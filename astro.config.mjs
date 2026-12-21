@@ -12,13 +12,30 @@ export default defineConfig({
   vite: {
     plugins: [
       {
-        name: "reviews-dev-middleware",
+        name: "clean-url-dev-middleware",
         configureServer(server) {
           server.middlewares.use((req, res, next) => {
-            if (req.url === "/reviews") {
-              res.writeHead(302, { Location: "/reviews.html" });
+            const rawUrl = req.url || "";
+            const [pathname, search] = rawUrl.split("?");
+            const qs = search ? "?" + search : "";
+            if (pathname === "/reviews") {
+              res.writeHead(302, { Location: "/reviews.html" + qs });
               res.end();
               return;
+            }
+            const adminRoutes = [
+              "/admin/crm",
+              "/admin/inventory",
+              "/admin/orders",
+              "/admin/analytics",
+              "/admin/reviews",
+              "/admin/loyalty",
+              "/admin/settings",
+            ];
+            if (pathname === "/admin" || pathname === "/admin/") {
+              req.url = "/admin/index.html" + qs;
+            } else if (adminRoutes.includes(pathname.replace(/\/$/, ""))) {
+              req.url = pathname.replace(/\/$/, "") + ".html" + qs;
             }
             next();
           });

@@ -1,0 +1,125 @@
+---
+import AdminLayout from "../../layouts/AdminLayout.astro";
+---
+<AdminLayout
+  title="Analytics"
+  pageTitle="Analytics & Attribution"
+  pageSubtitle="Website traffic, acquisition sources, AI discovery referrals, conversion funnel, and top content from real first-party data."
+  activeModule="analytics"
+  breadcrumb={[{ label: "Analytics" }]}
+  moduleScript="/js/admin/analytics.js"
+>
+  <div class="hba-toolbar">
+    <div class="hba-toolbar-group">
+      <select id="anDays" class="hba-select" aria-label="Date range">
+        <option value="7">Last 7 days</option>
+        <option value="30" selected>Last 30 days</option>
+        <option value="90">Last 90 days</option>
+        <option value="365">Last 12 months</option>
+      </select>
+      <select id="anSource" class="hba-select" aria-label="Traffic source filter">
+        <option value="all">All Sources</option>
+        <option value="Direct">Direct</option>
+        <option value="Google Search">Google Organic</option>
+        <option value="Google Ads">Google Ads</option>
+        <option value="Instagram">Instagram</option>
+        <option value="Facebook">Facebook</option>
+        <option value="WhatsApp">WhatsApp</option>
+        <option value="Social Media">Social Media</option>
+        <option value="Referral">Referral</option>
+        <option value="ChatGPT Search">ChatGPT</option>
+        <option value="Gemini AI">Gemini</option>
+        <option value="Perplexity AI">Perplexity</option>
+        <option value="Copilot AI">Microsoft Copilot</option>
+        <option value="Claude AI">Claude</option>
+      </select>
+      <select id="anGranularity" class="hba-select" aria-label="Chart granularity">
+        <option value="daily" selected>Daily</option>
+        <option value="weekly">Weekly</option>
+        <option value="monthly">Monthly</option>
+      </select>
+    </div>
+    <button type="button" id="anExportBtn" class="hba-btn">Export Sources CSV</button>
+  </div>
+
+  <div id="anError" class="hba-alert err" style="display:none;"></div>
+
+  <div class="hba-tabs" role="tablist">
+    <button type="button" class="hba-tab active" data-an-tab="overview">Overview &amp; Funnel</button>
+    <button type="button" class="hba-tab" data-an-tab="acquisition">Acquisition &amp; AI</button>
+    <button type="button" class="hba-tab" data-an-tab="content">Top Content</button>
+    <button type="button" class="hba-tab" data-an-tab="audience">Audience &amp; Devices</button>
+  </div>
+
+  <!-- Tab 1: Overview & Funnel -->
+  <section id="anViewOverview">
+    <div id="anKpis" class="hba-kpi-grid"><div class="hba-loading">Loading analytics…</div></div>
+
+    <div class="hba-card">
+      <div class="hba-card-head">
+        <div>
+          <h2 class="hba-card-title">Traffic Over Time</h2>
+          <p class="hba-card-sub">Sessions &amp; unique visitors (IST)</p>
+        </div>
+      </div>
+      <div id="anChart" class="hba-card-body hba-chart-wrap">
+        <div class="hba-loading">Loading chart…</div>
+      </div>
+    </div>
+
+    <div class="hba-card">
+      <div class="hba-card-head">
+        <div>
+          <h2 class="hba-card-title">Business Conversion Funnel</h2>
+          <p class="hba-card-sub">Website visit → Product/theme view → WhatsApp click → Enquiry → Confirmed order → Revenue</p>
+        </div>
+      </div>
+      <div id="anFunnel" class="hba-card-body"></div>
+    </div>
+  </section>
+
+  <!-- Tab 2: Acquisition & AI -->
+  <section id="anViewAcquisition" style="display:none;">
+    <div class="hba-alert info">
+      <strong>Attribution integrity:</strong> Visitors are classified as ChatGPT, Gemini, Perplexity, Copilot, or Claude <em>only</em> when the recorded referrer domain or <code>utm_source</code> explicitly supports that classification.
+    </div>
+    <div class="hba-grid-split">
+      <div class="hba-card">
+        <div class="hba-card-head"><h2 class="hba-card-title">Acquisition Sources</h2></div>
+        <div id="anSourcesTable" class="hba-table-wrap"></div>
+      </div>
+      <div class="hba-card">
+        <div class="hba-card-head"><h2 class="hba-card-title">AI Discovery Performance</h2></div>
+        <div id="anAiTable" class="hba-table-wrap"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Tab 3: Top Content -->
+  <section id="anViewContent" style="display:none;">
+    <div class="hba-grid-2">
+      <div class="hba-card">
+        <div class="hba-card-head"><h2 class="hba-card-title">Top Products &amp; Themes</h2></div>
+        <div id="anProductsTable" class="hba-table-wrap"></div>
+      </div>
+      <div class="hba-card">
+        <div class="hba-card-head"><h2 class="hba-card-title">Top Landing Pages</h2></div>
+        <div id="anLandingTable" class="hba-table-wrap"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Tab 4: Audience & Devices -->
+  <section id="anViewAudience" style="display:none;">
+    <div class="hba-grid-2">
+      <div class="hba-card">
+        <div class="hba-card-head"><h2 class="hba-card-title">Devices</h2></div>
+        <div id="anDevices" class="hba-card-body"></div>
+      </div>
+      <div class="hba-card">
+        <div class="hba-card-head"><h2 class="hba-card-title">Browsers</h2></div>
+        <div id="anBrowsers" class="hba-card-body"></div>
+      </div>
+    </div>
+  </section>
+</AdminLayout>

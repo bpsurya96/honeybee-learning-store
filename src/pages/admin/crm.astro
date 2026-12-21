@@ -1,0 +1,78 @@
+---
+import AdminLayout from "../../layouts/AdminLayout.astro";
+---
+<AdminLayout
+  title="CRM"
+  pageTitle="CRM & Enquiries"
+  pageSubtitle="Manage enquiries, WhatsApp leads, follow-ups, and customers across their full lifecycle — kept distinct from confirmed orders."
+  activeModule="crm"
+  breadcrumb={[{ label: "CRM" }]}
+  searchPlaceholder="Search name, mobile, email, ref…"
+  moduleScript="/js/admin/crm.js"
+>
+  <div id="crmStats" class="hba-kpi-grid"></div>
+
+  <div class="hba-tabs" role="tablist">
+    <button type="button" class="hba-tab active" data-crm-tab="enquiries">Enquiries &amp; Leads</button>
+    <button type="button" class="hba-tab" data-crm-tab="whatsapp">WhatsApp Enquiries</button>
+    <button type="button" class="hba-tab" data-crm-tab="followups">Follow-ups</button>
+    <button type="button" class="hba-tab" data-crm-tab="customers">Customers</button>
+  </div>
+
+  <!-- Enquiries / WhatsApp / Follow-ups Shared View -->
+  <section id="crmViewEnquiries" class="hba-card">
+    <div class="hba-card-head">
+      <div class="hba-toolbar-group">
+        <select id="crmStatusFilter" class="hba-select">
+          <option value="all">All Statuses</option>
+          <option value="new">New enquiry</option>
+          <option value="contacted">Contacted</option>
+          <option value="interested">Interested</option>
+          <option value="converted">Converted</option>
+          <option value="lost">Lost</option>
+        </select>
+        <select id="crmSourceFilter" class="hba-select">
+          <option value="all">All Sources</option>
+          <option value="whatsapp">WhatsApp</option>
+          <option value="website_form">Website Form</option>
+          <option value="instagram">Instagram</option>
+          <option value="phone">Phone</option>
+          <option value="referral">Referral</option>
+          <option value="other">Other</option>
+        </select>
+        <select id="crmAssigneeFilter" class="hba-select">
+          <option value="all">All Assignees</option>
+        </select>
+      </div>
+      <div class="hba-toolbar-group">
+        <button type="button" id="crmExportEnqBtn" class="hba-btn">Export CSV</button>
+        <button type="button" id="crmAddEnqBtn" class="hba-btn hba-btn-honey">+ Log Enquiry</button>
+      </div>
+    </div>
+    <div class="hba-alert info" style="margin:12px 18px 0;">
+      <strong>Lifecycle:</strong> New enquiry → Contacted → Interested → Converted → Lost. WhatsApp button clicks are tracked in <a href="/admin/analytics" style="font-weight:600;">Analytics</a> and are <em>never</em> automatically counted as confirmed orders.
+    </div>
+    <div id="crmEnqTable" class="hba-table-wrap">
+      <div class="hba-loading">Loading enquiries…</div>
+    </div>
+    <div id="crmEnqPager" class="hba-pagination" style="display:none;"></div>
+  </section>
+
+  <!-- Customers View -->
+  <section id="crmViewCustomers" class="hba-card" style="display:none;">
+    <div class="hba-card-head">
+      <div>
+        <h2 class="hba-card-title">Customer Directory</h2>
+        <p class="hba-card-sub">Linked across Bee Points, CRM enquiries, and order history</p>
+      </div>
+      <div class="hba-toolbar-group">
+        <button type="button" id="crmExportCustBtn" class="hba-btn">Export CSV</button>
+        <button type="button" id="crmAddCustBtn" class="hba-btn hba-btn-honey">+ Add Customer</button>
+      </div>
+    </div>
+    <div id="crmCustTable" class="hba-table-wrap">
+      <div class="hba-loading">Loading customers…</div>
+    </div>
+    <div id="crmCustPager" class="hba-pagination" style="display:none;"></div>
+  </section>
+</AdminLayout>

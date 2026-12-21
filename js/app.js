@@ -993,19 +993,55 @@ ${notes ? '\n*Notes:* ' + notes : ''}`;
     const origText = btn.innerHTML;
     btn.innerHTML = 'Sending... ⏳';
     
-    fetch('https://formsubmit.co/ajax/honeybeelearning.co@gmail.com', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-        body: JSON.stringify(payload)
-    }).then(r => r.json()).then(res => {
-        document.getElementById('orderIdBox').textContent = `ENQUIRY #${orderId}`;
-        const waLinkEl = document.getElementById('whatsappLink');
-        if (waLinkEl) waLinkEl.style.display = 'none';
-        document.getElementById('orderForm').style.display = 'none';
-        document.getElementById('successScreen').classList.add('show');
-    }).catch(e => {
-        errEl.textContent = '⚠️ Network error. Please try again.';
-        errEl.style.display = 'block';
+    const cfg = window.HBL_CONFIG || {};
+    const attr = (window.HBLTracker && window.HBLTracker.getAttribution) ? window.HBLTracker.getAttribution() : {};
+    const sbEnquiry = (cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY)
+        ? fetch(`${cfg.SUPABASE_URL}/rest/v1/rpc/submit_public_enquiry`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'apikey': cfg.SUPABASE_ANON_KEY,
+                'Authorization': `Bearer ${cfg.SUPABASE_ANON_KEY}`
+            },
+            body: JSON.stringify({
+                p_name: name,
+                p_mobile: phone,
+                p_source: 'website_form',
+                p_product_interest: currentCombo,
+                p_age_band: ['2-5', '5-8', '8-12', 'mixed'].includes(age) ? age : null,
+                p_quantity: parseInt(qty, 10) || null,
+                p_preferred_date: ddate || null,
+                p_notes: [child ? `Child: ${child}` : '', addr ? `Addr: ${addr}` : '', notes].filter(Boolean).join(' | '),
+                p_attribution: {
+                    traffic_source: attr.traffic_source || '',
+                    utm_source: attr.utm_source || '',
+                    utm_medium: attr.utm_medium || '',
+                    utm_campaign: attr.utm_campaign || '',
+                    landing_page: attr.landing_page || ''
+                }
+            })
+        }).catch(() => null)
+        : Promise.resolve(null);
+
+    Promise.allSettled([
+        sbEnquiry,
+        fetch('https://formsubmit.co/ajax/honeybeelearning.co@gmail.com', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+            body: JSON.stringify(payload)
+        }).then(r => r.json())
+    ]).then(results => {
+        const mailRes = results[1];
+        if (mailRes.status === 'fulfilled') {
+            document.getElementById('orderIdBox').textContent = `ENQUIRY #${orderId}`;
+            const waLinkEl = document.getElementById('whatsappLink');
+            if (waLinkEl) waLinkEl.style.display = 'none';
+            document.getElementById('orderForm').style.display = 'none';
+            document.getElementById('successScreen').classList.add('show');
+        } else {
+            errEl.textContent = '⚠️ Network error. Please try again.';
+            errEl.style.display = 'block';
+        }
     }).finally(() => {
         btn.innerHTML = origText;
     });

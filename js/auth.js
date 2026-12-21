@@ -47,6 +47,16 @@
     return _client;
   }
 
+  function getSiteBase() {
+    if (typeof global.HBL_BASE_PATH === 'string') {
+      return global.HBL_BASE_PATH.replace(/\/+$/, '');
+    }
+    var p = (global.location && global.location.pathname) || '/';
+    var idx = p.indexOf('/admin');
+    if (idx > 0) return p.slice(0, idx).replace(/\/+$/, '');
+    return '';
+  }
+
   function sanitizeReturnPath(raw) {
     var fallback = 'index.html';
     if (!raw || typeof raw !== 'string') return fallback;
@@ -97,12 +107,14 @@
     if (!client) {
       throw new Error('Supabase v2 project is not configured yet. Add your new SUPABASE_URL and SUPABASE_ANON_KEY in js/supabase-config.js.');
     }
-    var safeNext = sanitizeReturnPath(returnTo || (global.location.pathname.split('/').pop() || 'index.html'));
+    var defaultNext = (global.location.pathname || '/index.html').replace(/^\/+/, '') + (global.location.search || '') + (global.location.hash || '');
+    var safeNext = sanitizeReturnPath(returnTo || defaultNext);
     try {
       global.sessionStorage.setItem(RETURN_KEY, safeNext);
     } catch (_) {}
 
-    var redirectUrl = global.location.origin + global.location.pathname.replace(/[^/]*$/, '') + 'login.html';
+    var base = getSiteBase();
+    var redirectUrl = global.location.origin + base + '/login.html';
     var res = await client.auth.signInWithOAuth({
       provider: 'google',
       options: {
@@ -125,7 +137,9 @@
     }
     updateHeaderAuthUI(null);
     if (redirectTo) {
-      global.location.href = sanitizeReturnPath(redirectTo);
+      var safe = sanitizeReturnPath(redirectTo);
+      var base = getSiteBase();
+      global.location.href = (base ? base : '') + '/' + safe;
     }
   }
 

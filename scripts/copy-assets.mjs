@@ -31,18 +31,25 @@ for (const file of ["CNAME", "robots.txt", "sitemap.xml", "llms.txt", "favicon.i
   } catch (err) {}
 }
 
-// Dual-support both clean URLs (/about) and legacy extension URLs (/about.html)
+// Dual-support both clean URLs (/about, /admin/crm) and extension URLs (/about.html, /admin/crm.html)
 // across static hosting providers (Vercel, GitHub Pages, Netlify)
-try {
-  const files = await readdir(output);
-  for (const file of files) {
-    if (file.endsWith(".html") && file !== "index.html") {
-      const pageName = file.replace(/\.html$/, "");
-      const pageDir = path.join(output, pageName);
+async function mirrorCleanUrls(dir) {
+  const entries = await readdir(dir, { withFileTypes: true });
+  for (const entry of entries) {
+    const fullPath = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      await mirrorCleanUrls(fullPath);
+    } else if (entry.isFile() && entry.name.endsWith(".html") && entry.name !== "index.html") {
+      const pageName = entry.name.replace(/\.html$/, "");
+      const pageDir = path.join(dir, pageName);
       await mkdir(pageDir, { recursive: true });
-      await cp(path.join(output, file), path.join(pageDir, "index.html"), { force: true });
+      await cp(fullPath, path.join(pageDir, "index.html"), { force: true });
     }
   }
+}
+
+try {
+  await mirrorCleanUrls(output);
 } catch (err) {
   console.warn("Notice generating clean URL directory mirrors:", err);
 }

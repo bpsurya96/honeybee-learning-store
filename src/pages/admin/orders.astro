@@ -1,0 +1,45 @@
+---
+import AdminLayout from "../../layouts/AdminLayout.astro";
+---
+<AdminLayout
+  title="Orders"
+  pageTitle="Orders"
+  pageSubtitle="Manage confirmed and pending orders, fulfilment tracking, private child photos, and complete status audit history."
+  activeModule="orders"
+  breadcrumb={[{ label: "Orders" }]}
+  searchPlaceholder="Search order ref, name, mobile…"
+  moduleScript="/js/admin/orders.js"
+>
+  <div id="ordStats" class="hba-kpi-grid"></div>
+
+  <div class="hba-tabs" role="tablist">
+    <button type="button" class="hba-tab active" data-ord-tab="all">All Orders</button>
+    <button type="button" class="hba-tab" data-ord-tab="placed">Pending</button>
+    <button type="button" class="hba-tab" data-ord-tab="active">Confirmed &amp; Active</button>
+    <button type="button" class="hba-tab" data-ord-tab="delivered">Completed</button>
+    <button type="button" class="hba-tab" data-ord-tab="cancelled">Cancelled</button>
+  </div>
+
+  <div class="hba-card">
+    <div class="hba-card-head">
+      <div class="hba-toolbar-group">
+        <select id="ordPayFilter" class="hba-select">
+          <option value="all">All Payments</option>
+          <option value="pending_manual">Pending Manual</option>
+          <option value="paid">Paid</option>
+          <option value="refunded">Refunded</option>
+        </select>
+        <input type="date" id="ordDateFrom" class="hba-input" aria-label="From date" />
+        <input type="date" id="ordDateTo" class="hba-input" aria-label="To date" />
+        <button type="button" id="ordClearFilters" class="hba-btn hba-btn-sm">Reset</button>
+      </div>
+      <div class="hba-toolbar-group">
+        <button type="button" id="ordExportBtn" class="hba-btn">Export CSV</button>
+      </div>
+    </div>
+    <div id="ordTable" class="hba-table-wrap">
+      <div class="hba-loading">Loading orders…</div>
+    </div>
+    <div id="ordPager" class="hba-pagination" style="display:none;"></div>
+  </div>
+</AdminLayout>

@@ -1,0 +1,79 @@
+---
+import AdminLayout from "../../layouts/AdminLayout.astro";
+---
+<AdminLayout
+  title="Settings"
+  pageTitle="Settings & Permissions"
+  pageSubtitle="Manage store profile, WhatsApp configuration, product defaults, loyalty rules, analytics IDs, and authorized admin accounts."
+  activeModule="settings"
+  breadcrumb={[{ label: "Settings" }]}
+  moduleScript="/js/admin/settings.js"
+>
+  <div class="hba-alert warn">
+    <strong>Security notice:</strong> Never store Supabase <code>service_role</code> keys, OAuth secrets, or private API tokens in settings or frontend code. Only public identifiers belong here.
+  </div>
+
+  <div class="hba-grid-2">
+    <div class="hba-card">
+      <div class="hba-card-head"><h2 class="hba-card-title">Store Information</h2></div>
+      <form id="setStoreForm" class="hba-card-body">
+        <div class="hba-field"><label>Store Name</label><input id="stName" class="hba-input" /></div>
+        <div class="hba-field"><label>Tagline</label><input id="stTagline" class="hba-input" /></div>
+        <div class="hba-form-grid">
+          <div class="hba-field"><label>City</label><input id="stCity" class="hba-input" /></div>
+          <div class="hba-field"><label>State</label><input id="stState" class="hba-input" /></div>
+          <div class="hba-field"><label>Pincode</label><input id="stPin" class="hba-input" /></div>
+          <div class="hba-field"><label>Support Phone</label><input id="stPhone" class="hba-input" /></div>
+        </div>
+        <div class="hba-field"><label>Support Email</label><input type="email" id="stEmail" class="hba-input" /></div>
+        <div class="hba-field"><label>Instagram URL</label><input type="url" id="stInsta" class="hba-input" /></div>
+        <button type="submit" class="hba-btn hba-btn-honey">Save Store Info</button>
+      </form>
+    </div>
+
+    <div class="hba-card">
+      <div class="hba-card-head"><h2 class="hba-card-title">WhatsApp &amp; Loyalty Rules</h2></div>
+      <form id="setWaForm" class="hba-card-body">
+        <div class="hba-field"><label>WhatsApp Number (with country code)</label><input id="waNum" class="hba-input" placeholder="918883624873" /></div>
+        <div class="hba-field"><label>Default Greeting</label><input id="waGreet" class="hba-input" /></div>
+        <div class="hba-field"><label>Business Hours</label><input id="waHours" class="hba-input" /></div>
+        <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;" />
+        <div class="hba-form-grid">
+          <div class="hba-field"><label>Bee Points per ₹100</label><input type="number" min="1" id="bpRate" class="hba-input" /></div>
+          <div class="hba-field"><label>Redemption Channel</label><input id="bpChan" class="hba-input" /></div>
+        </div>
+        <button type="submit" class="hba-btn hba-btn-honey">Save WhatsApp &amp; Loyalty</button>
+      </form>
+    </div>
+
+    <div class="hba-card">
+      <div class="hba-card-head"><h2 class="hba-card-title">Product &amp; Analytics Configuration</h2></div>
+      <form id="setProdForm" class="hba-card-body">
+        <div class="hba-form-grid">
+          <div class="hba-field"><label>Min Return Gift Qty</label><input type="number" min="1" id="pcMinGift" class="hba-input" /></div>
+          <div class="hba-field"><label>Default Low-Stock Threshold</label><input type="number" min="0" id="pcLowStock" class="hba-input" /></div>
+          <div class="hba-field"><label>Max Child Photo (MB)</label><input type="number" min="1" max="10" id="pcMaxMb" class="hba-input" /></div>
+          <div class="hba-field"><label>First-Party Tracking</label><label class="hba-check" style="margin-top:8px;"><input type="checkbox" id="anEnabled" /> Enabled</label></div>
+        </div>
+        <div class="hba-form-grid">
+          <div class="hba-field"><label>GA4 Measurement ID</label><input id="anGa4" class="hba-input" placeholder="G-XXXXXXXXXX" /></div>
+          <div class="hba-field"><label>Meta Pixel ID</label><input id="anPixel" class="hba-input" /></div>
+        </div>
+        <button type="submit" class="hba-btn hba-btn-honey">Save Product &amp; Analytics</button>
+      </form>
+    </div>
+
+    <div class="hba-card">
+      <div class="hba-card-head">
+        <div>
+          <h2 class="hba-card-title">Admin Accounts &amp; Permissions</h2>
+          <p class="hba-card-sub">Enforced server-side via <code>public.admin_allowlist</code> &amp; RLS</p>
+        </div>
+        <button type="button" id="admAddBtn" class="hba-btn hba-btn-sm hba-btn-honey" style="display:none;">+ Add Admin</button>
+      </div>
+      <div id="setAdminsTable" class="hba-table-wrap">
+        <div class="hba-loading">Loading admin accounts…</div>
+      </div>
+    </div>
+  </div>
+</AdminLayout>

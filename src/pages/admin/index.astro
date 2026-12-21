@@ -1,0 +1,89 @@
+---
+import AdminLayout from "../../layouts/AdminLayout.astro";
+---
+<AdminLayout
+  title="Dashboard"
+  pageTitle="Dashboard"
+  pageSubtitle="Real-time overview of orders, enquiries, customers, inventory health, and website traffic."
+  activeModule="dashboard"
+  breadcrumb={[{ label: "Dashboard" }]}
+  moduleScript="/js/admin/dashboard.js"
+>
+  <div class="hba-toolbar">
+    <div class="hba-toolbar-group">
+      <select id="dashDays" class="hba-select" aria-label="Date range">
+        <option value="7">Last 7 days</option>
+        <option value="30" selected>Last 30 days</option>
+        <option value="90">Last 90 days</option>
+        <option value="365">Last 12 months</option>
+      </select>
+      <button type="button" id="dashRefresh" class="hba-btn">Refresh</button>
+    </div>
+    <div class="hba-toolbar-group">
+      <a href="/admin/crm#enquiries" class="hba-btn">+ New Enquiry</a>
+      <a href="/admin/orders" class="hba-btn hba-btn-honey">Manage Orders</a>
+    </div>
+  </div>
+
+  <div id="dashError" class="hba-alert err" style="display:none;"></div>
+
+  <section id="dashKpis" class="hba-kpi-grid" aria-label="Key metrics">
+    <div class="hba-loading">Loading live metrics…</div>
+  </section>
+
+  <div class="hba-grid-split">
+    <div class="hba-card">
+      <div class="hba-card-head">
+        <div>
+          <h2 class="hba-card-title">Recent Orders</h2>
+          <p class="hba-card-sub">Latest confirmed and pending storefront orders</p>
+        </div>
+        <a href="/admin/orders" class="hba-btn hba-btn-sm">View all</a>
+      </div>
+      <div id="dashRecentOrders" class="hba-table-wrap">
+        <div class="hba-loading">Loading orders…</div>
+      </div>
+    </div>
+
+    <div class="hba-card">
+      <div class="hba-card-head">
+        <div>
+          <h2 class="hba-card-title">Traffic Summary</h2>
+          <p class="hba-card-sub">Top acquisition sources for the selected period</p>
+        </div>
+        <a href="/admin/analytics" class="hba-btn hba-btn-sm">Full analytics</a>
+      </div>
+      <div id="dashTraffic" class="hba-card-body">
+        <div class="hba-loading">Loading traffic…</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hba-grid-split">
+    <div class="hba-card">
+      <div class="hba-card-head">
+        <div>
+          <h2 class="hba-card-title">Recent Enquiries</h2>
+          <p class="hba-card-sub">CRM leads &amp; WhatsApp enquiries (separate from confirmed orders)</p>
+        </div>
+        <a href="/admin/crm" class="hba-btn hba-btn-sm">Open CRM</a>
+      </div>
+      <div id="dashRecentEnquiries" class="hba-table-wrap">
+        <div class="hba-loading">Loading enquiries…</div>
+      </div>
+    </div>
+
+    <div class="hba-card">
+      <div class="hba-card-head">
+        <div>
+          <h2 class="hba-card-title">Inventory Summary</h2>
+          <p class="hba-card-sub">Catalog health &amp; stock alerts</p>
+        </div>
+        <a href="/admin/inventory" class="hba-btn hba-btn-sm">Open Inventory</a>
+      </div>
+      <div id="dashInventory" class="hba-card-body">
+        <div class="hba-loading">Loading inventory…</div>
+      </div>
+    </div>
+  </div>
+</AdminLayout>

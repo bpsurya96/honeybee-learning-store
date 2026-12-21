@@ -1,0 +1,39 @@
+---
+import AdminLayout from "../../layouts/AdminLayout.astro";
+---
+<AdminLayout
+  title="Reviews"
+  pageTitle="Customer Reviews"
+  pageSubtitle="Moderate incoming parent reviews, feature standout testimonials, and control storefront visibility."
+  activeModule="reviews"
+  breadcrumb={[{ label: "Reviews" }]}
+  searchPlaceholder="Search parent, city, quote…"
+  moduleScript="/js/admin/reviews.js"
+>
+  <div id="revStats" class="hba-kpi-grid"></div>
+
+  <div class="hba-card">
+    <div class="hba-card-head">
+      <div class="hba-toolbar-group">
+        <select id="revStatusFilter" class="hba-select">
+          <option value="all">All Statuses</option>
+          <option value="pending">Pending</option>
+          <option value="approved">Approved</option>
+          <option value="rejected">Rejected</option>
+          <option value="featured">Featured</option>
+        </select>
+        <select id="revCatFilter" class="hba-select">
+          <option value="all">All Categories</option>
+          <option value="activity">Activity Books</option>
+          <option value="reusable">Reusable Books</option>
+          <option value="return-gift">Return Gifts</option>
+          <option value="divine">Divine Series</option>
+        </select>
+      </div>
+      <button type="button" id="revExportBtn" class="hba-btn">Export CSV</button>
+    </div>
+    <div id="revTable" class="hba-table-wrap">
+      <div class="hba-loading">Loading reviews…</div>
+    </div>
+  </div>
+</AdminLayout>
