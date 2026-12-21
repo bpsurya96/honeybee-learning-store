@@ -1,1599 +1,317 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
 
-const title = "Admin Analytics & Business Dashboard | HoneyBee Learning";
-const description = "HoneyBee Learning Admin Portal";
+const title = "Admin Dashboard (v2) — HoneyBee Learning";
+const description = "HoneyBee Learning v2 Admin Portal — Inventory Management, Orders, Bee Points & Analytics";
 const canonicalUrl = "https://honeybeelearning.co.in/admin.html";
-const activeNav = "";
-const extraStylesheets = ['css/admin-dashboard.css'];
 ---
 <BaseLayout
   title={title}
   description={description}
   canonicalUrl={canonicalUrl}
-  activeNav={activeNav}
-  extraStylesheets={extraStylesheets}
   hideHeader={true}
   hideFooter={true}
   hideFab={true}
-  bodyClass="hbl-admin-body"
   disableTracking={true}
   skipCoreStyles={true}
 >
   <Fragment slot="head">
-    <meta name="robots" content="noindex, nofollow">
+    <meta name="robots" content="noindex, nofollow" />
   </Fragment>
 
-  <!-- ═══ LOGIN SCREEN ═══ -->
-  <div class="admin-login-wrap" id="loginScreen">
-    <div class="admin-login-card">
-      <div class="admin-login-logo">
-        <span class="admin-login-bee">🐝</span>
-        <div class="admin-login-brand">HoneyBee Learning</div>
-        <div class="admin-login-sub">Business &amp; Analytics Admin</div>
-      </div>
-
-      <h1 class="admin-login-title">Sign In to Dashboard</h1>
-
-      <form id="loginForm" onsubmit="window.HBLAdmin && window.HBLAdmin.handleLogin(event)">
-        <div class="admin-field">
-          <label for="loginUsername">Admin Email or Username</label>
-          <input type="text" id="loginUsername" class="admin-input" placeholder="Enter admin email or username" autocomplete="username" required>
-        </div>
-        <div class="admin-field">
-          <label for="loginPassword">Password</label>
-          <input type="password" id="loginPassword" class="admin-input" placeholder="Enter password" autocomplete="current-password" required>
-        </div>
-        <button type="submit" class="admin-login-btn" id="loginBtn">Sign In 🔑</button>
-      </form>
-
-      <p class="admin-login-error" id="loginError" aria-live="polite"></p>
+  <!-- 1. Google-Only Login Gate -->
+  <div id="admLoginGate" class="adm-gate" style="display:none;">
+    <div class="adm-gate-card">
+      <div style="font-size:2.6rem;">🐝</div>
+      <h1>HoneyBee Admin (v2)</h1>
+      <p>Sign in with your allowlisted Google account to manage inventory, orders, private child photos, Bee Points, and analytics.</p>
+      <button type="button" id="admGoogleBtn" class="adm-google-btn">Continue with Google</button>
+      <a href="index.html" class="adm-back-link">← Back to Storefront</a>
     </div>
   </div>
 
-  <!-- ═══ ADMIN DASHBOARD SHELL ═══ -->
-  <div class="hbl-shell" id="adminShell">
-    <div class="hbl-sb-backdrop" id="sbBackdrop" onclick="window.HBLAdmin && window.HBLAdmin.toggleMobileSidebar(false)"></div>
+  <!-- 2. Access Denied Gate -->
+  <div id="admDeniedGate" class="adm-gate" style="display:none;">
+    <div class="adm-gate-card">
+      <div style="font-size:2.6rem;">⛔</div>
+      <h1>Admin Access Denied</h1>
+      <p id="admDeniedMsg">This Google account is not authorized.</p>
+      <button type="button" class="adm-btn adm-danger" data-adm-logout="1">Sign Out</button>
+      <a href="index.html" class="adm-back-link">← Back to Storefront</a>
+    </div>
+  </div>
 
-    <!-- Collapsible Sidebar -->
-    <aside class="hbl-sidebar" id="adminSidebar" aria-label="Admin Navigation">
-      <div class="hbl-sb-header">
-        <div class="hbl-sb-brand">
-          <div class="hbl-sb-logo">🐝</div>
-          <div class="hbl-sb-brand-copy">
-            <div class="hbl-sb-brand-title">HoneyBee Admin</div>
-            <div class="hbl-sb-brand-sub">Business Analytics</div>
-          </div>
+  <!-- 3. Setup Pending Gate -->
+  <div id="admSetupGate" class="adm-gate" style="display:none;">
+    <div class="adm-gate-card">
+      <div style="font-size:2.6rem;">⚙️</div>
+      <h1>Connect Your New Supabase Project</h1>
+      <p style="text-align:left;line-height:1.6;">
+        1. Create a new Supabase project and run <code>supabase/migrations/001_initial_v2_schema.sql</code> and <code>002_seed_catalog.sql</code>.<br />
+        2. Enable Google OAuth in <strong>Authentication → Providers → Google</strong>.<br />
+        3. Paste your new URL and anon key into <code>js/supabase-config.js</code>.<br />
+        4. See <code>docs/BEE_POINTS_MIGRATION.md</code> to import existing Bee Points CSVs.
+      </p>
+      <a href="index.html" class="adm-back-link">← Back to Storefront</a>
+    </div>
+  </div>
+
+  <!-- 4. Admin Workspace -->
+  <div id="admApp" class="adm-shell" style="display:none;">
+    <aside class="adm-sidebar">
+      <div class="adm-brand">
+        <span>🐝</span>
+        <div>
+          <strong>HoneyBee Admin</strong>
+          <div id="admUserEmail" class="adm-sub" style="color:#d1fae5;"></div>
         </div>
-        <button type="button" class="hbl-sb-collapse-btn" id="sbCollapseBtn" onclick="window.HBLAdmin && window.HBLAdmin.toggleSidebar()" title="Toggle sidebar">
-          ⇄
-        </button>
       </div>
 
-      <div class="hbl-sb-nav" role="navigation" aria-label="Admin sections">
-        <div class="hbl-sb-group-label">Analytics</div>
-        <button type="button" class="hbl-nav-item active" data-tab="overview">
-          <span class="hbl-sb-icon">📊</span><span class="hbl-sb-text">Overview</span>
-        </button>
-        <button type="button" class="hbl-nav-item" data-tab="visits">
-          <span class="hbl-sb-icon">👣</span><span class="hbl-sb-text">Customer Visits</span>
-        </button>
-        <button type="button" class="hbl-nav-item" data-tab="journey">
-          <span class="hbl-sb-icon">🧭</span><span class="hbl-sb-text">Customer Journey</span>
-        </button>
-        <button type="button" class="hbl-nav-item" data-tab="products">
-          <span class="hbl-sb-icon">📚</span><span class="hbl-sb-text">Product Analytics</span>
-        </button>
-        <button type="button" class="hbl-nav-item" data-tab="marketing">
-          <span class="hbl-sb-icon">📣</span><span class="hbl-sb-text">Marketing Analytics</span>
-        </button>
+      <nav class="adm-nav" aria-label="Admin navigation">
+        <button type="button" class="adm-nav-btn active" data-adm-tab="overview">📊 Overview</button>
+        <button type="button" class="adm-nav-btn" data-adm-tab="inventory">📦 Inventory</button>
+        <button type="button" class="adm-nav-btn" data-adm-tab="orders">🧾 Orders</button>
+        <button type="button" class="adm-nav-btn" data-adm-tab="bee-points">🍯 Bee Points</button>
+        <button type="button" class="adm-nav-btn" data-adm-tab="reviews">⭐ Reviews</button>
+      </nav>
 
-        <div class="hbl-sb-group-label">Operations</div>
-        <button type="button" class="hbl-nav-item" data-tab="orders">
-          <span class="hbl-sb-icon">📦</span><span class="hbl-sb-text">Order Management</span>
-          <span class="hbl-nav-badge" id="awaitingShipmentBadge" style="display:none;background:#f4a227;color:#2b180a;">0</span>
-        </button>
-        <button type="button" class="hbl-nav-item" data-tab="customers">
-          <span class="hbl-sb-icon">👥</span><span class="hbl-sb-text">Customers</span>
-        </button>
-        <button type="button" class="hbl-nav-item" data-tab="bee-points">
-          <span class="hbl-sb-icon">🍯</span><span class="hbl-sb-text">Bee Points</span>
-        </button>
-        <button type="button" class="hbl-nav-item" data-tab="reviews">
-          <span class="hbl-sb-icon">⭐</span><span class="hbl-sb-text">Reviews</span>
-          <span class="hbl-nav-badge" id="pendingReviewsBadge" style="display:none;">0</span>
-        </button>
-        <button type="button" class="hbl-nav-item" data-tab="activity">
-          <span class="hbl-sb-icon">⚡</span><span class="hbl-sb-text">Recent Activity</span>
-        </button>
-
-        <div class="hbl-sb-group-label">System</div>
-        <button type="button" class="hbl-nav-item" data-tab="settings">
-          <span class="hbl-sb-icon">⚙️</span><span class="hbl-sb-text">Settings</span>
-        </button>
-      </div>
-
-      <div class="hbl-sb-footer">
-        <a href="index.html" target="_blank" rel="noopener" class="hbl-sb-site-link">
-          <span>🌐</span><span class="hbl-sb-footer-text">View Storefront</span>
-        </a>
-        <button type="button" class="hbl-btn hbl-btn-sm hbl-btn-danger" onclick="window.HBLAdmin && window.HBLAdmin.handleLogout()">
-          <span class="hbl-sb-footer-text">Sign Out</span> 🚪
-        </button>
+      <div class="adm-side-foot">
+        <a href="index.html" class="adm-btn" style="text-decoration:none;text-align:center;">View Storefront</a>
+        <button type="button" class="adm-btn adm-danger" data-adm-logout="1">Sign Out</button>
       </div>
     </aside>
 
-    <!-- Main Workspace -->
-    <div class="hbl-main">
-      <header class="hbl-topbar">
-        <div class="hbl-tb-left">
-          <button type="button" class="hbl-mobile-menu-btn" onclick="window.HBLAdmin && window.HBLAdmin.toggleMobileSidebar(true)" aria-label="Open menu">☰</button>
-          <div>
-            <h1 class="hbl-page-title" id="activeSectionTitle">Business Overview</h1>
-            <div class="hbl-page-sub" id="activeSectionSub">Key metrics, comparisons, and store performance</div>
-          </div>
-        </div>
-
-        <div class="hbl-tb-controls">
-          <select id="globalDateRange" class="hbl-select" aria-label="Date range">
-            <option value="today">Today</option>
-            <option value="yesterday">Yesterday</option>
-            <option value="7d" selected>Last 7 Days</option>
-            <option value="30d">Last 30 Days</option>
-            <option value="custom">Custom Range</option>
-          </select>
-
-          <div class="hbl-custom-dates" id="customDateInputs">
-            <input type="date" id="customStartDate" class="hbl-date-input" aria-label="Start date">
-            <span>to</span>
-            <input type="date" id="customEndDate" class="hbl-date-input" aria-label="End date">
-            <button type="button" class="hbl-btn hbl-btn-sm hbl-btn-primary" onclick="window.HBLAdmin && window.HBLAdmin.applyCustomDates()">Apply</button>
-          </div>
-
-          <select id="compareRangeSelect" class="hbl-select" aria-label="Comparison period">
-            <option value="prev_period">vs Previous Period</option>
-            <option value="prev_day">vs Previous Day</option>
-            <option value="prev_7d">vs Previous 7 Days</option>
-            <option value="prev_30d">vs Previous 30 Days</option>
-            <option value="prev_month">vs Previous Month</option>
-          </select>
-
-          <span class="hbl-sync-pill" id="syncStatusPill">
-            <span class="hbl-sync-dot"></span>
-            <span id="syncStatusText">Checking...</span>
-          </span>
-
-          <button type="button" class="hbl-btn" onclick="window.HBLAdmin && window.HBLAdmin.refreshAll()" id="refreshBtn">
-            🔄 Refresh
-          </button>
-        </div>
-      </header>
-
-      <main class="hbl-content">
-        <!-- Schema Setup Notice (shown only if analytics tables/RPCs are missing) -->
-        <div class="hbl-banner" id="schemaSetupBanner" style="display:none;">
-          <div>
-            <strong>⚙️ Analytics Database Setup Needed:</strong> Core Bee Points customer data is connected, but the new analytics tables/RPCs are not installed in Supabase yet. Run <code>supabase/migrations/20261206_admin_analytics_upgrade.sql</code> in Supabase SQL Editor to enable visit, funnel, product, and review tracking.
-          </div>
-          <button type="button" class="hbl-btn hbl-btn-primary hbl-btn-sm" onclick="window.HBLAdmin && window.HBLAdmin.switchTab('settings')">Open Setup Guide →</button>
-        </div>
-
-        <!-- ═══════════════════════════════════════════════
-             1. OVERVIEW
-             ═══════════════════════════════════════════════ -->
-        <section class="hbl-section active" id="tab-overview">
-          <div class="hbl-kpi-grid" id="overviewKpiGrid"></div>
-
-          <div class="hbl-grid-2">
-            <div class="hbl-card">
-              <div class="hbl-card-head">
-                <div>
-                  <h2 class="hbl-card-title">Daily Traffic &amp; Enquiries Trend</h2>
-                  <div class="hbl-card-sub">Visitors, product views, and WhatsApp enquiries</div>
-                </div>
-              </div>
-              <div class="hbl-chart-wrap" id="overviewTrendChart"></div>
-            </div>
-
-            <div class="hbl-card">
-              <div class="hbl-card-head">
-                <div>
-                  <h2 class="hbl-card-title">Conversion Funnel Snapshot</h2>
-                  <div class="hbl-card-sub">WhatsApp clicks are enquiries; confirmed orders require Order Ledger entries</div>
-                </div>
-                <button type="button" class="hbl-btn hbl-btn-sm" onclick="window.HBLAdmin && window.HBLAdmin.switchTab('journey')">Full Journey →</button>
-              </div>
-              <div id="overviewFunnelMini"></div>
-            </div>
-          </div>
-
-          <div class="hbl-grid-2">
-            <div class="hbl-card">
-              <div class="hbl-card-head">
-                <div>
-                  <h2 class="hbl-card-title">Top Products (Views &amp; Enquiries)</h2>
-                  <div class="hbl-card-sub">Sorted by interest in selected period</div>
-                </div>
-                <button type="button" class="hbl-btn hbl-btn-sm" onclick="window.HBLAdmin && window.HBLAdmin.switchTab('products')">All Products →</button>
-              </div>
-              <div id="overviewTopProducts"></div>
-            </div>
-
-            <div class="hbl-card">
-              <div class="hbl-card-head">
-                <div>
-                  <h2 class="hbl-card-title">Traffic Sources</h2>
-                  <div class="hbl-card-sub">Where your visitors arrive from</div>
-                </div>
-                <button type="button" class="hbl-btn hbl-btn-sm" onclick="window.HBLAdmin && window.HBLAdmin.switchTab('marketing')">Marketing →</button>
-              </div>
-              <div id="overviewTrafficMini"></div>
-            </div>
-          </div>
-        </section>
-
-        <!-- ═══════════════════════════════════════════════
-             2. CUSTOMER VISITS
-             ═══════════════════════════════════════════════ -->
-        <section class="hbl-section" id="tab-visits">
-          <div class="hbl-kpi-grid" id="visitsKpiGrid"></div>
-
-          <div class="hbl-grid-3">
-            <div class="hbl-card">
-              <div class="hbl-card-head"><h2 class="hbl-card-title">Device Breakdown</h2></div>
-              <div id="visitsDeviceChart" class="hbl-bar-list"></div>
-            </div>
-            <div class="hbl-card">
-              <div class="hbl-card-head"><h2 class="hbl-card-title">Browsers &amp; OS</h2></div>
-              <div id="visitsBrowserOsChart" class="hbl-bar-list"></div>
-            </div>
-            <div class="hbl-card">
-              <div class="hbl-card-head">
-                <div>
-                  <h2 class="hbl-card-title">Timezone / Region Estimate</h2>
-                  <div class="hbl-card-sub">Estimated from browser timezone only — not GPS or IP geolocation</div>
-                </div>
-              </div>
-              <div id="visitsRegionChart" class="hbl-bar-list"></div>
-            </div>
-          </div>
-
-          <div class="hbl-card">
-            <div class="hbl-card-head">
-              <div>
-                <h2 class="h2 hbl-card-title">Visitor Sessions Log</h2>
-                <div class="hbl-card-sub">Paginated session details with landing page, pages visited, duration &amp; attribution</div>
-              </div>
-              <button type="button" class="hbl-btn hbl-btn-sm" onclick="window.HBLAdmin && window.HBLAdmin.exportCsv('sessions')">⬇ Export CSV</button>
-            </div>
-
-            <div class="hbl-toolbar">
-              <input type="text" id="visitsSearch" class="hbl-search-input" placeholder="Search landing page, referrer, campaign, browser...">
-              <select id="visitsVisitorFilter" class="hbl-select">
-                <option value="all">All Visitors</option>
-                <option value="new">First-Time Visitors</option>
-                <option value="returning">Returning Visitors</option>
-              </select>
-              <select id="visitsDeviceFilter" class="hbl-select">
-                <option value="all">All Devices</option>
-                <option value="Mobile">Mobile</option>
-                <option value="Desktop">Desktop</option>
-                <option value="Tablet">Tablet</option>
-              </select>
-              <select id="visitsSourceFilter" class="hbl-select">
-                <option value="all">All Sources</option>
-                <option value="Direct">Direct</option>
-                <option value="Google Search">Google Search</option>
-                <option value="Instagram">Instagram</option>
-                <option value="Facebook">Facebook</option>
-                <option value="WhatsApp">WhatsApp</option>
-                <option value="Social Media">Social Media</option>
-                <option value="Referral">Referral</option>
-                <option value="Campaign">Campaign</option>
-              </select>
-            </div>
-
-            <div class="hbl-table-wrap">
-              <table class="hbl-table">
-                <thead>
-                  <tr>
-                    <th>Date &amp; Time</th>
-                    <th>Visitor</th>
-                    <th>Landing Page</th>
-                    <th>Pages Visited</th>
-                    <th>Duration</th>
-                    <th>Source / Campaign</th>
-                    <th>Device / OS</th>
-                    <th>Timezone (Region Est.)</th>
-                  </tr>
-                </thead>
-                <tbody id="visitsTableBody"></tbody>
-              </table>
-            </div>
-            <div class="hbl-pagination" id="visitsPagination"></div>
-          </div>
-        </section>
-
-        <!-- ═══════════════════════════════════════════════
-             3. CUSTOMER JOURNEY
-             ═══════════════════════════════════════════════ -->
-        <section class="hbl-section" id="tab-journey">
-          <div class="hbl-banner info">
-            <div>
-              <strong>ℹ️ Enquiry vs Confirmed Order Distinction:</strong> Clicking a WhatsApp button records a <strong>WhatsApp Enquiry</strong>. Confirmed Orders are counted strictly from verified entries in the Order Ledger (Bee Points / Orders), never assumed from WhatsApp clicks.
-            </div>
-          </div>
-
-          <div class="hbl-card">
-            <div class="hbl-card-head">
-              <div>
-                <h2 class="hbl-card-title">Customer Journey Funnel</h2>
-                <div class="hbl-card-sub">Stage-to-stage conversion across the selected date range</div>
-              </div>
-            </div>
-            <div id="journeyFunnelContainer" class="hbl-funnel"></div>
-          </div>
-
-          <div class="hbl-card">
-            <div class="hbl-card-head">
-              <div>
-                <h2 class="hbl-card-title">All 11 Tracked Journey Milestones</h2>
-                <div class="hbl-card-sub">Event counts from first-party website tracking</div>
-              </div>
-            </div>
-            <div class="hbl-table-wrap">
-              <table class="hbl-table">
-                <thead>
-                  <tr>
-                    <th>#</th>
-                    <th>Milestone Event</th>
-                    <th>Event Key</th>
-                    <th>Count in Period</th>
-                    <th>Share of Opened Sessions</th>
-                  </tr>
-                </thead>
-                <tbody id="journeyMilestonesBody"></tbody>
-              </table>
-            </div>
-          </div>
-        </section>
-
-        <!-- ═══════════════════════════════════════════════
-             4. PRODUCT ANALYTICS
-             ═══════════════════════════════════════════════ -->
-        <section class="hbl-section" id="tab-products">
-          <div class="hbl-card">
-            <div class="hbl-card-head">
-              <div>
-                <h2 class="hbl-card-title">Category-Level Performance</h2>
-                <div class="hbl-card-sub">Views, personalisation attempts, WhatsApp enquiries &amp; confirmed orders by category</div>
-              </div>
-            </div>
-            <div class="hbl-kpi-grid" id="categoryPerformanceGrid"></div>
-          </div>
-
-          <div class="hbl-grid-2">
-            <div class="hbl-card">
-              <div class="hbl-card-head"><h2 class="hbl-card-title">🔥 Most Popular Products</h2></div>
-              <div id="popularProductsList"></div>
-            </div>
-            <div class="hbl-card">
-              <div class="hbl-card-head">
-                <div>
-                  <h2 class="hbl-card-title">💡 High Views, Low Enquiries</h2>
-                  <div class="hbl-card-sub">Products getting attention that may benefit from clearer pricing/details</div>
-                </div>
-              </div>
-              <div id="lowConversionProductsList"></div>
-            </div>
-          </div>
-
-          <div class="hbl-card">
-            <div class="hbl-card-head">
-              <div>
-                <h2 class="hbl-card-title">Product-Level Performance Table</h2>
-                <div class="hbl-card-sub">All catalogue products merged with live analytics &amp; review ratings</div>
-              </div>
-              <button type="button" class="hbl-btn hbl-btn-sm" onclick="window.HBLAdmin && window.HBLAdmin.exportCsv('products')">⬇ Export CSV</button>
-            </div>
-            <div class="hbl-toolbar">
-              <input type="text" id="productSearchFilter" class="hbl-search-input" placeholder="Search product name or ID...">
-              <select id="productCategoryFilter" class="hbl-select">
-                <option value="all">All Categories</option>
-                <option value="Activity Books">Activity Books</option>
-                <option value="Reusable Books">Reusable Books</option>
-                <option value="Story Books">Story Books</option>
-                <option value="Ocean Learning Kits">Ocean Learning Kits</option>
-                <option value="Return Gifts">Return Gifts</option>
-                <option value="Other Learning">Other Learning</option>
-              </select>
-              <select id="productSortFilter" class="hbl-select">
-                <option value="views_desc">Sort: Most Views</option>
-                <option value="enquiries_desc">Sort: Most Enquiries</option>
-                <option value="orders_desc">Sort: Most Orders</option>
-                <option value="conv_desc">Sort: Enquiry Conversion %</option>
-                <option value="name_asc">Sort: Name A–Z</option>
-              </select>
-            </div>
-            <div class="hbl-table-wrap">
-              <table class="hbl-table">
-                <thead>
-                  <tr>
-                    <th>Product</th>
-                    <th>Category</th>
-                    <th>Price</th>
-                    <th>Views</th>
-                    <th>Unique Visitors</th>
-                    <th>Personalisation</th>
-                    <th>WA Enquiries</th>
-                    <th>Confirmed Orders</th>
-                    <th>Enquiry Conv %</th>
-                    <th>Category Rating</th>
-                  </tr>
-                </thead>
-                <tbody id="productsTableBody"></tbody>
-              </table>
-            </div>
-            <div class="hbl-pagination" id="productsPagination"></div>
-          </div>
-        </section>
-
-        <!-- ═══════════════════════════════════════════════
-             4B. ORDER MANAGEMENT CRM
-             ═══════════════════════════════════════════════ -->
-        <section class="hbl-section" id="tab-orders">
-          <div class="hbl-banner" id="crmSchemaBanner" style="display:none;">
-            <div>
-              <strong>⚙️ Order CRM Database Setup Needed:</strong> Run <code>supabase/migrations/20261218_order_crm.sql</code> in Supabase SQL Editor to enable full Order CRM items, cost/profit breakdown, shipping tracking, and order-linked reviews.
-            </div>
-            <button type="button" class="hbl-btn hbl-btn-primary hbl-btn-sm" onclick="window.HBLAdmin && window.HBLAdmin.switchTab('settings')">Open Setup Guide →</button>
-          </div>
-
-          <div class="hbl-subtabs">
-            <div class="hbl-subtab-group" role="tablist" aria-label="Order CRM views">
-              <button type="button" class="hbl-subtab-btn active" id="crmSubtabListBtn" onclick="window.HBLOrderCRM && window.HBLOrderCRM.switchSubTab('list')">📋 Orders &amp; Entry</button>
-              <button type="button" class="hbl-subtab-btn" id="crmSubtabAnalyticsBtn" onclick="window.HBLOrderCRM && window.HBLOrderCRM.switchSubTab('analytics')">📈 CRM Analytics</button>
-            </div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <button type="button" class="hbl-btn hbl-btn-primary" onclick="window.HBLOrderCRM && window.HBLOrderCRM.openOrderModal()">➕ Create New Order</button>
-              <button type="button" class="hbl-btn" onclick="window.HBLOrderCRM && window.HBLOrderCRM.exportOrdersCsv()">⬇ Export CRM CSV</button>
-            </div>
-          </div>
-
-          <!-- CRM Sub-View 1: Orders List -->
-          <div id="crmOrdersListView">
-            <div class="hbl-kpi-grid" id="crmQuickSummaryGrid"></div>
-
-            <div class="hbl-card">
-              <div class="hbl-card-head">
-                <div>
-                  <h2 class="hbl-card-title">Order Management Directory</h2>
-                  <div class="hbl-card-sub">Search, filter, update status/shipping, inspect profit, or export orders</div>
-                </div>
-                <button type="button" class="hbl-btn hbl-btn-sm" onclick="window.HBLOrderCRM && window.HBLOrderCRM.resetFilters()">↺ Reset Filters</button>
-              </div>
-
-              <div class="hbl-toolbar">
-                <input type="text" id="crmOrderSearch" class="hbl-search-input" placeholder="Search Order ID, customer, mobile, child name, tracking no...">
-                <input type="date" id="crmDateFrom" class="hbl-date-input" title="From order date" aria-label="From order date">
-                <input type="date" id="crmDateTo" class="hbl-date-input" title="To order date" aria-label="To order date">
-                <select id="crmStatusFilter" class="hbl-select" aria-label="Filter by order status">
-                  <option value="all">All Statuses</option>
-                  <option value="pending">Pending</option>
-                  <option value="confirmed">Confirmed</option>
-                  <option value="in_progress">In Progress</option>
-                  <option value="ready_to_ship">Ready to Ship</option>
-                  <option value="shipped">Shipped</option>
-                  <option value="dispatched">Dispatched</option>
-                  <option value="delivered">Delivered</option>
-                  <option value="cancelled">Cancelled</option>
-                  <option value="returned">Returned</option>
-                </select>
-                <select id="crmBookTypeFilter" class="hbl-select" aria-label="Filter by book type">
-                  <option value="all">All Book Types</option>
-                  <option value="Activity Books">Activity Books</option>
-                  <option value="Reusable Books">Reusable Books</option>
-                  <option value="Story Books">Story Books</option>
-                  <option value="Ocean Learning Kits">Ocean Learning Kits</option>
-                  <option value="Return Gifts">Return Gifts</option>
-                  <option value="Other Learning">Other Learning</option>
-                  <option value="Custom Order">Custom Order</option>
-                </select>
-                <select id="crmSourceFilter" class="hbl-select" aria-label="Filter by traffic source">
-                  <option value="all">All Sources</option>
-                  <option value="Website">Website</option>
-                  <option value="Instagram">Instagram</option>
-                  <option value="WhatsApp">WhatsApp</option>
-                  <option value="Facebook">Facebook</option>
-                  <option value="Google Search">Google Search</option>
-                  <option value="Referral">Referral</option>
-                  <option value="Direct">Direct</option>
-                  <option value="Other">Other</option>
-                </select>
-                <select id="crmCourierFilter" class="hbl-select" aria-label="Filter by courier">
-                  <option value="all">All Couriers</option>
-                </select>
-              </div>
-
-              <div class="hbl-table-wrap">
-                <table class="hbl-table">
-                  <thead>
-                    <tr>
-                      <th>Order ID</th>
-                      <th>Order Date</th>
-                      <th>Customer</th>
-                      <th>Mobile</th>
-                      <th>Child</th>
-                      <th>Book Type</th>
-                      <th>Qty</th>
-                      <th>Order Amount</th>
-                      <th>Net Profit</th>
-                      <th>Order Status</th>
-                      <th>Courier</th>
-                      <th>Tracking No.</th>
-                      <th>Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody id="crmOrdersTableBody"></tbody>
-                </table>
-              </div>
-              <div class="hbl-pagination" id="crmOrdersPagination"></div>
-            </div>
-          </div>
-
-          <!-- CRM Sub-View 2: CRM Analytics -->
-          <div id="crmOrdersAnalyticsView" style="display:none;">
-            <div class="hbl-banner info">
-              <div>
-                <strong>📊 Financial Accuracy Rule:</strong> All revenue, manufacturing, packaging, shipping expense, profit, and AOV metrics below automatically <strong>exclude Cancelled orders</strong> and avoid double-counting.
-              </div>
-              <select id="crmAnalyticsScope" class="hbl-select" aria-label="Analytics period scope" onchange="window.HBLOrderCRM && window.HBLOrderCRM.renderAnalytics()">
-                <option value="all">All Time CRM Orders</option>
-                <option value="global">Match Top Date Filter</option>
-                <option value="filtered">Match Current Table Filters</option>
-              </select>
-            </div>
-
-            <div class="hbl-kpi-grid" id="crmAnalyticsKpiGrid"></div>
-
-            <div class="hbl-grid-2">
-              <div class="hbl-card">
-                <div class="hbl-card-head">
-                  <div>
-                    <h2 class="hbl-card-title">1. Revenue Over Time</h2>
-                    <div class="hbl-card-sub">Daily Selling Price + Shipping Collected (excl. cancelled)</div>
-                  </div>
-                </div>
-                <div class="hbl-chart-wrap" id="crmRevenueChart"></div>
-              </div>
-
-              <div class="hbl-card">
-                <div class="hbl-card-head">
-                  <div>
-                    <h2 class="hbl-card-title">2. Net Profit Over Time</h2>
-                    <div class="hbl-card-sub">Daily net profit after manufacturing, stationery, packaging &amp; actual courier costs</div>
-                  </div>
-                </div>
-                <div class="hbl-chart-wrap" id="crmProfitChart"></div>
-              </div>
-            </div>
-
-            <div class="hbl-grid-2">
-              <div class="hbl-card">
-                <div class="hbl-card-head"><h2 class="hbl-card-title">3. Orders by Book Type</h2></div>
-                <div id="crmBookTypeChart" class="hbl-bar-list"></div>
-              </div>
-              <div class="hbl-card">
-                <div class="hbl-card-head"><h2 class="hbl-card-title">4. Orders by Marketing Source</h2></div>
-                <div id="crmSourceChart" class="hbl-bar-list"></div>
-              </div>
-            </div>
-
-            <div class="hbl-grid-3">
-              <div class="hbl-card">
-                <div class="hbl-card-head"><h2 class="hbl-card-title">5. Order Status Distribution</h2></div>
-                <div id="crmStatusChart" class="hbl-bar-list"></div>
-              </div>
-              <div class="hbl-card">
-                <div class="hbl-card-head"><h2 class="hbl-card-title">6. Most Profitable Products</h2></div>
-                <div id="crmProfitableProductsChart" class="hbl-bar-list"></div>
-              </div>
-              <div class="hbl-card">
-                <div class="hbl-card-head"><h2 class="hbl-card-title">7. Repeat vs New Customers</h2></div>
-                <div id="crmRepeatCustomersChart" class="hbl-bar-list"></div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- ═══════════════════════════════════════════════
-             5. CUSTOMERS
-             ═══════════════════════════════════════════════ -->
-        <section class="hbl-section" id="tab-customers">
-          <div class="hbl-banner info">
-            <div>
-              <strong>🔒 Privacy-First Customer Directory:</strong> Customer profiles are built strictly from legitimate business records (Bee Points accounts, Confirmed Orders, and submitted Reviews). Anonymous website visitors are never fingerprinted or deanonymised.
-            </div>
-          </div>
-
-          <div class="hbl-card">
-            <div class="hbl-card-head">
-              <div>
-                <h2 class="hbl-card-title">Customer Directory</h2>
-                <div class="hbl-card-sub">Click any customer to inspect their order, Bee Points &amp; review history</div>
-              </div>
-              <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                <button type="button" class="hbl-btn hbl-btn-sm" id="toggleRevealMobilesBtn" onclick="window.HBLAdmin && window.HBLAdmin.toggleMobileReveal()">👁️ Show Full Mobiles</button>
-                <button type="button" class="hbl-btn hbl-btn-sm" onclick="window.HBLAdmin && window.HBLAdmin.exportCsv('customers')">⬇ Export CSV</button>
-              </div>
-            </div>
-
-            <div class="hbl-toolbar">
-              <input type="text" id="customersSearch" class="hbl-search-input" placeholder="Search customer name, mobile, or notes...">
-            </div>
-
-            <div class="hbl-table-wrap">
-              <table class="hbl-table">
-                <thead>
-                  <tr>
-                    <th>Customer</th>
-                    <th>Mobile</th>
-                    <th>First Activity</th>
-                    <th>Last Activity</th>
-                    <th>Confirmed Orders</th>
-                    <th>Total Spent</th>
-                    <th>Bee Points</th>
-                    <th>Reviews</th>
-                    <th>Profile</th>
-                  </tr>
-                </thead>
-                <tbody id="customersTableBody"></tbody>
-              </table>
-            </div>
-            <div class="hbl-pagination" id="customersPagination"></div>
-          </div>
-        </section>
-
-        <!-- ═══════════════════════════════════════════════
-             6. MARKETING ANALYTICS
-             ═══════════════════════════════════════════════ -->
-        <section class="hbl-section" id="tab-marketing">
-          <div class="hbl-grid-2">
-            <div class="hbl-card">
-              <div class="hbl-card-head"><h2 class="hbl-card-title">Visitors &amp; Enquiries by Source</h2></div>
-              <div id="marketingSourceChart" class="hbl-bar-list"></div>
-            </div>
-
-            <div class="hbl-card">
-              <div class="hbl-card-head">
-                <div>
-                  <h2 class="hbl-card-title">UTM Campaign Link Builder</h2>
-                  <div class="hbl-card-sub">Create trackable links for Instagram, WhatsApp &amp; Meta Ads</div>
-                </div>
-              </div>
-              <div class="hbl-form-row">
-                <div class="hbl-form-group">
-                  <label for="utmLanding">Landing Page</label>
-                  <select id="utmLanding" class="hbl-form-input">
-                    <option value="https://honeybeelearning.co.in/">Homepage</option>
-                    <option value="https://honeybeelearning.co.in/products.html">All Products</option>
-                    <option value="https://honeybeelearning.co.in/ocean-kits.html">Ocean Kits</option>
-                    <option value="https://honeybeelearning.co.in/divine-stories.html">Divine Stories</option>
-                    <option value="https://honeybeelearning.co.in/return-gifts.html">Return Gifts</option>
-                  </select>
-                </div>
-                <div class="hbl-form-group">
-                  <label for="utmSourceInput">utm_source</label>
-                  <input type="text" id="utmSourceInput" class="hbl-form-input" placeholder="e.g. instagram, whatsapp, facebook" value="instagram">
-                </div>
-              </div>
-              <div class="hbl-form-row">
-                <div class="hbl-form-group">
-                  <label for="utmMediumInput">utm_medium</label>
-                  <input type="text" id="utmMediumInput" class="hbl-form-input" placeholder="e.g. social, reel, status, cpc" value="reel">
-                </div>
-                <div class="hbl-form-group">
-                  <label for="utmCampaignInput">utm_campaign</label>
-                  <input type="text" id="utmCampaignInput" class="hbl-form-input" placeholder="e.g. summer_ocean_kits" value="summer_launch">
-                </div>
-              </div>
-              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-                <input type="text" id="utmGeneratedUrl" class="hbl-form-input" readonly style="flex:1;background:#faf6ed;">
-                <button type="button" class="hbl-btn hbl-btn-primary" onclick="window.HBLAdmin && window.HBLAdmin.copyUtmUrl()">📋 Copy Link</button>
-              </div>
-            </div>
-          </div>
-
-          <div class="hbl-card">
-            <div class="hbl-card-head"><h2 class="hbl-card-title">Traffic Source Performance</h2></div>
-            <div class="hbl-table-wrap">
-              <table class="hbl-table">
-                <thead>
-                  <tr>
-                    <th>Traffic Source</th>
-                    <th>Visits</th>
-                    <th>Unique Visitors</th>
-                    <th>Product Views</th>
-                    <th>WA Enquiries</th>
-                    <th>Confirmed Orders</th>
-                    <th>Confirmed Revenue</th>
-                  </tr>
-                </thead>
-                <tbody id="marketingSourcesBody"></tbody>
-              </table>
-            </div>
-          </div>
-
-          <div class="hbl-card">
-            <div class="hbl-card-head"><h2 class="hbl-card-title">UTM Campaign Performance</h2></div>
-            <div class="hbl-table-wrap">
-              <table class="hbl-table">
-                <thead>
-                  <tr>
-                    <th>utm_source</th>
-                    <th>utm_medium</th>
-                    <th>utm_campaign</th>
-                    <th>Visits</th>
-                    <th>Visitors</th>
-                    <th>Product Views</th>
-                    <th>WA Enquiries</th>
-                  </tr>
-                </thead>
-                <tbody id="marketingCampaignsBody"></tbody>
-              </table>
-            </div>
-          </div>
-        </section>
-
-        <!-- ═══════════════════════════════════════════════
-             7. BEE POINTS & CONFIRMED ORDERS
-             ═══════════════════════════════════════════════ -->
-        <section class="hbl-section" id="tab-bee-points">
-          <div class="hbl-kpi-grid" id="beePointsKpiGrid"></div>
-
-          <div class="hbl-card">
-            <div class="hbl-card-head">
-              <div>
-                <h2 class="hbl-card-title">Bee Points Customers</h2>
-                <div class="hbl-card-sub">Manage loyalty accounts, record confirmed orders, award or redeem points</div>
-              </div>
-              <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                <button type="button" class="hbl-btn hbl-btn-green" onclick="window.HBLAdmin && window.HBLAdmin.openOrderTxModal()">📦 Record Order / Points</button>
-                <button type="button" class="hbl-btn hbl-btn-primary" onclick="window.HBLAdmin && window.HBLAdmin.openCustomerModal()">➕ Add Customer</button>
-              </div>
-            </div>
-
-            <div class="hbl-toolbar">
-              <input type="text" id="bpSearch" class="hbl-search-input" placeholder="Search by name, mobile, or notes...">
-              <select id="bpSort" class="hbl-select">
-                <option value="points_desc">Sort: Highest Points</option>
-                <option value="spent_desc">Sort: Highest Spend</option>
-                <option value="orders_desc">Sort: Most Orders</option>
-                <option value="recent_desc">Sort: Recently Added</option>
-              </select>
-            </div>
-
-            <div class="hbl-table-wrap">
-              <table class="hbl-table">
-                <thead>
-                  <tr>
-                    <th>#</th>
-                    <th>Customer Name</th>
-                    <th>Mobile</th>
-                    <th>Balance 🐝</th>
-                    <th>Orders</th>
-                    <th>Total Spent</th>
-                    <th>Member Since</th>
-                    <th>Actions</th>
-                  </tr>
-                </thead>
-                <tbody id="bpTableBody"></tbody>
-              </table>
-            </div>
-            <div class="hbl-pagination" id="bpPagination"></div>
-          </div>
-
-          <div class="hbl-grid-2">
-            <div class="hbl-card">
-              <div class="hbl-card-head"><h2 class="hbl-card-title">🏆 Most Active Customers</h2></div>
-              <div id="bpTopCustomersList"></div>
-            </div>
-
-            <div class="hbl-card">
-              <div class="hbl-card-head">
-                <div>
-                  <h2 class="hbl-card-title">Points &amp; Redemption History</h2>
-                  <div class="hbl-card-sub">Server-paginated ledger filtered by global date range</div>
-                </div>
-                <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-                  <input type="text" id="bpTxSearch" class="hbl-search-input" style="min-width:160px;padding:6px 10px;" placeholder="Search customer/ref/notes...">
-                  <select id="bpTxTypeFilter" class="hbl-select">
-                    <option value="all">All Types</option>
-                    <option value="earn">Earned</option>
-                    <option value="redeem">Redeemed</option>
-                    <option value="adjust">Adjusted</option>
-                    <option value="refund">Refund</option>
-                    <option value="reversal">Reversal</option>
-                    <option value="expired">Expired</option>
-                  </select>
-                </div>
-              </div>
-              <div class="hbl-table-wrap">
-                <table class="hbl-table">
-                  <thead>
-                    <tr>
-                      <th>Date</th>
-                      <th>Customer</th>
-                      <th>Type</th>
-                      <th>Points</th>
-                      <th>Order Amt</th>
-                      <th>Notes</th>
-                    </tr>
-                  </thead>
-                  <tbody id="bpTxTableBody"></tbody>
-                </table>
-              </div>
-              <div class="hbl-pagination" id="bpTxPagination"></div>
-            </div>
-          </div>
-        </section>
-
-        <!-- ═══════════════════════════════════════════════
-             8. REVIEWS & FEEDBACK
-             ═══════════════════════════════════════════════ -->
-        <section class="hbl-section" id="tab-reviews">
-          <div class="hbl-kpi-grid" id="reviewsKpiGrid"></div>
-
-          <div class="hbl-grid-2">
-            <div class="hbl-card">
-              <div class="hbl-card-head"><h2 class="hbl-card-title">Rating Distribution</h2></div>
-              <div id="reviewsDistChart" class="hbl-bar-list"></div>
-            </div>
-            <div class="hbl-card">
-              <div class="hbl-card-head"><h2 class="hbl-card-title">Category-Wise Ratings</h2></div>
-              <div id="reviewsCategoryList" class="hbl-bar-list"></div>
-            </div>
-          </div>
-
-          <div class="hbl-card">
-            <div class="hbl-card-head">
-              <div>
-                <h2 class="hbl-card-title">Customer Reviews &amp; Moderation</h2>
-                <div class="hbl-card-sub">Includes live submissions from Write-a-Review plus published reviews from reviews.json</div>
-              </div>
-            </div>
-
-            <div class="hbl-toolbar">
-              <input type="text" id="reviewsSearch" class="hbl-search-input" placeholder="Search reviewer name, location, or review text...">
-              <select id="reviewsStatusFilter" class="hbl-select">
-                <option value="all">All Statuses</option>
-                <option value="pending">Pending Moderation</option>
-                <option value="approved">Approved (Dynamic)</option>
-                <option value="rejected">Rejected</option>
-                <option value="published">Published (reviews.json)</option>
-              </select>
-              <select id="reviewsCatFilter" class="hbl-select">
-                <option value="all">All Categories</option>
-                <option value="activity">Activity Books</option>
-                <option value="reusable">Reusable Books</option>
-                <option value="divine">Divine Series</option>
-                <option value="return-gift">Return Gifts</option>
-              </select>
-            </div>
-
-            <div class="hbl-table-wrap">
-              <table class="hbl-table">
-                <thead>
-                  <tr>
-                    <th>Reviewer</th>
-                    <th>Category</th>
-                    <th>Rating</th>
-                    <th>Review Excerpt</th>
-                    <th>Date</th>
-                    <th>Status</th>
-                    <th>Actions</th>
-                  </tr>
-                </thead>
-                <tbody id="reviewsTableBody"></tbody>
-              </table>
-            </div>
-            <div class="hbl-pagination" id="reviewsPagination"></div>
-          </div>
-        </section>
-
-        <!-- ═══════════════════════════════════════════════
-             9. RECENT ACTIVITY
-             ═══════════════════════════════════════════════ -->
-        <section class="hbl-section" id="tab-activity">
-          <div class="hbl-card">
-            <div class="hbl-card-head">
-              <div>
-                <h2 class="hbl-card-title">Recent Storefront &amp; Business Activity</h2>
-                <div class="hbl-card-sub" id="activityLastSyncedNote">Polled from Supabase on load/refresh (auto-refresh optional)</div>
-              </div>
-              <div style="display:flex;gap:8px;align-items:center;">
-                <label style="font-size:0.8rem;font-weight:700;display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
-                  <input type="checkbox" id="activityAutoRefresh"> Auto-refresh (30s)
-                </label>
-                <button type="button" class="hbl-btn hbl-btn-sm" onclick="window.HBLAdmin && window.HBLAdmin.loadActivityPage()">🔄 Refresh Log</button>
-              </div>
-            </div>
-
-            <div class="hbl-toolbar">
-              <input type="text" id="activitySearch" class="hbl-search-input" placeholder="Search event, page, product, or traffic source...">
-              <select id="activityTypeFilter" class="hbl-select">
-                <option value="all">All Event Types</option>
-                <option value="website_opened">Website Opened</option>
-                <option value="home_page_viewed">Home Page Viewed</option>
-                <option value="product_category_viewed">Category Viewed</option>
-                <option value="product_details_viewed">Product Viewed</option>
-                <option value="personalisation_started">Personalisation Started</option>
-                <option value="personalisation_completed">Personalisation Completed</option>
-                <option value="whatsapp_order_clicked">WhatsApp Enquiry Clicked</option>
-                <option value="review_page_visited">Review Page Visited</option>
-                <option value="review_submitted">Review Submitted</option>
-                <option value="bee_points_page_visited">Bee Points Visited</option>
-                <option value="bee_points_lookup_performed">Bee Points Lookup</option>
-                <option value="page_view">Page View</option>
-              </select>
-            </div>
-
-            <div class="hbl-table-wrap">
-              <table class="hbl-table">
-                <thead>
-                  <tr>
-                    <th>Time</th>
-                    <th>Event</th>
-                    <th>Page / Product</th>
-                    <th>Source / Campaign</th>
-                    <th>Visitor</th>
-                    <th>Details</th>
-                  </tr>
-                </thead>
-                <tbody id="activityTableBody"></tbody>
-              </table>
-            </div>
-            <div class="hbl-pagination" id="activityPagination"></div>
-          </div>
-        </section>
-
-        <!-- ═══════════════════════════════════════════════
-             10. SETTINGS
-             ═══════════════════════════════════════════════ -->
-        <section class="hbl-section" id="tab-settings">
-          <div class="hbl-grid-2">
-            <div class="hbl-card">
-              <div class="hbl-card-head">
-                <div>
-                  <h2 class="hbl-card-title">Database &amp; Tracking Health</h2>
-                  <div class="hbl-card-sub">Live status of Supabase tables &amp; RPC endpoints</div>
-                </div>
-                <button type="button" class="hbl-btn hbl-btn-sm" onclick="window.HBLAdmin && window.HBLAdmin.checkSystemHealth()">Re-check</button>
-              </div>
-              <div id="settingsHealthList"></div>
-            </div>
-
-            <div class="hbl-card">
-              <div class="hbl-card-head">
-                <div>
-                  <h2 class="hbl-card-title">Connected Integrations</h2>
-                  <div class="hbl-card-sub">Third-party tags &amp; reporting architecture notes</div>
-                </div>
-              </div>
-              <div id="settingsIntegrationsList"></div>
-            </div>
-          </div>
-
-          <div class="hbl-card">
-            <div class="hbl-card-head">
-              <div>
-                <h2 class="hbl-card-title">Supabase Migration &amp; Deployment Instructions</h2>
-                <div class="hbl-card-sub">Required once to enable persistent visits, funnel, product, orders, and review tracking</div>
-              </div>
-            </div>
-            <p style="font-size:0.88rem;line-height:1.6;color:var(--hbl-muted);margin-top:0;">
-              1. Open your Supabase project (<code>hoxeqhzremcmgwcdatdf</code>) → <strong>SQL Editor</strong>.<br>
-              2. Run <code>supabase/migrations/20261206_admin_analytics_upgrade.sql</code>, <code>supabase/migrations/20261206_audit_remediation.sql</code>, <code>supabase/migrations/20261218_order_crm.sql</code>, <code>supabase/migrations/20261218_order_crm_reconciliation.sql</code>, and <code>supabase/migrations/20261218_order_crm_production_hardening.sql</code> from your repository.<br>
-              3. Ensure both admin users (<code>bpsurya96@gmail.com</code> and <code>honeybeelearning@gmail.com</code>) exist and are email-confirmed under <strong>Authentication → Users</strong>.<br>
-              4. Confirm <strong>Authentication → Providers → Email</strong> has public sign-ups disabled (invite-only) so only authorized admins can sign in.
-            </p>
-            <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;">
-              <button type="button" class="hbl-btn" onclick="window.HBLAdmin && window.HBLAdmin.exportCsv('sessions')">⬇ Export Sessions CSV</button>
-              <button type="button" class="hbl-btn" onclick="window.HBLAdmin && window.HBLAdmin.exportCsv('products')">⬇ Export Product Stats CSV</button>
-              <button type="button" class="hbl-btn" onclick="window.HBLAdmin && window.HBLAdmin.exportCsv('customers')">⬇ Export Customers CSV</button>
-              <button type="button" class="hbl-btn" onclick="window.HBLOrderCRM ? window.HBLOrderCRM.exportOrdersCsv() : (window.HBLAdmin && window.HBLAdmin.exportCsv('orders'))">⬇ Export Order CRM CSV</button>
-            </div>
-          </div>
-        </section>
-      </main>
-    </div>
-  </div>
-
-  <!-- ═══ MODAL: ADD / EDIT BEE POINTS CUSTOMER ═══ -->
-  <div class="hbl-modal-overlay" id="customerModal" onclick="if(event.target===this) window.HBLAdmin.closeModal('customerModal')">
-    <div class="hbl-modal" role="dialog" aria-modal="true" aria-labelledby="customerModalTitle">
-      <div class="hbl-modal-head">
-        <h2 class="hbl-modal-title" id="customerModalTitle">Add Customer 🐝</h2>
-        <button type="button" class="hbl-modal-close" onclick="window.HBLAdmin.closeModal('customerModal')" aria-label="Close">✕</button>
-      </div>
-      <div class="hbl-form-group">
-        <label for="modalName">Customer Name *</label>
-        <input type="text" id="modalName" class="hbl-form-input" placeholder="e.g. Priya Kumar">
-      </div>
-      <div class="hbl-form-group">
-        <label for="modalMobile">Mobile Number *</label>
-        <input type="tel" id="modalMobile" class="hbl-form-input" placeholder="10-digit number" maxlength="10" inputmode="numeric">
-      </div>
-      <div class="hbl-form-row">
-        <div class="hbl-form-group">
-          <label for="modalPoints">Bee Points 🐝</label>
-          <input type="number" id="modalPoints" class="hbl-form-input" min="0" value="0">
-        </div>
-        <div class="hbl-form-group">
-          <label for="modalOrders">Total Orders</label>
-          <input type="number" id="modalOrders" class="hbl-form-input" min="0" value="0">
-        </div>
-      </div>
-      <div class="hbl-form-row">
-        <div class="hbl-form-group">
-          <label for="modalSpent">Total Spent (₹)</label>
-          <input type="number" id="modalSpent" class="hbl-form-input" min="0" value="0">
-        </div>
-        <div class="hbl-form-group">
-          <label for="modalNotes">Notes (optional)</label>
-          <input type="text" id="modalNotes" class="hbl-form-input" placeholder="e.g. Repeat customer">
-        </div>
-      </div>
-      <p class="hbl-form-error" id="modalError" aria-live="polite"></p>
-      <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px;">
-        <button type="button" class="hbl-btn" onclick="window.HBLAdmin.closeModal('customerModal')">Cancel</button>
-        <button type="button" class="hbl-btn hbl-btn-primary" id="modalSaveBtn" onclick="window.HBLAdmin.saveCustomer()">Save Customer ✓</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ═══ MODAL: DELETE CUSTOMER ═══ -->
-  <div class="hbl-modal-overlay" id="deleteModal" onclick="if(event.target===this) window.HBLAdmin.closeModal('deleteModal')">
-    <div class="hbl-modal" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
-      <div class="hbl-modal-head">
-        <h2 class="hbl-modal-title" id="deleteModalTitle" style="color:var(--hbl-red);">Delete Customer?</h2>
-        <button type="button" class="hbl-modal-close" onclick="window.HBLAdmin.closeModal('deleteModal')" aria-label="Close">✕</button>
-      </div>
-      <p style="font-size:0.92rem;line-height:1.5;margin:0 0 18px;">
-        Are you sure you want to delete <strong id="deleteCustomerName"></strong>? This permanently removes their Bee Points record.
-      </p>
-      <div style="display:flex;justify-content:flex-end;gap:10px;">
-        <button type="button" class="hbl-btn" onclick="window.HBLAdmin.closeModal('deleteModal')">Cancel</button>
-        <button type="button" class="hbl-btn hbl-btn-danger" onclick="window.HBLAdmin.confirmDelete()">Yes, Delete</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ═══ MODAL: RECORD CONFIRMED ORDER / POINTS TRANSACTION ═══ -->
-  <div class="hbl-modal-overlay" id="orderTxModal" onclick="if(event.target===this) window.HBLAdmin.closeModal('orderTxModal')">
-    <div class="hbl-modal hbl-modal-wide" role="dialog" aria-modal="true" aria-labelledby="orderTxTitle">
-      <div class="hbl-modal-head">
-        <h2 class="hbl-modal-title" id="orderTxTitle">📦 Record Confirmed Order / Bee Points</h2>
-        <button type="button" class="hbl-modal-close" onclick="window.HBLAdmin.closeModal('orderTxModal')" aria-label="Close">✕</button>
-      </div>
-
-      <div class="hbl-form-row">
-        <div class="hbl-form-group">
-          <label for="txCustomerSelect">Customer *</label>
-          <select id="txCustomerSelect" class="hbl-form-input"></select>
-        </div>
-        <div class="hbl-form-group">
-          <label for="txType">Transaction Type *</label>
-          <select id="txType" class="hbl-form-input" onchange="window.HBLAdmin.onTxTypeChange()">
-            <option value="earn">Confirmed Order + Earn Bee Points</option>
-            <option value="redeem">Redeem Bee Points</option>
-            <option value="adjust">Manual Points Adjustment</option>
-            <option value="refund">Order Refund (Deduct Points &amp; Order)</option>
-            <option value="reversal">Points Reversal</option>
-            <option value="expired">Points Expired</option>
+    <main class="adm-main">
+      <!-- Tab 1: Overview -->
+      <section id="adm-tab-overview" class="adm-section active">
+        <div class="adm-head">
+          <h2>Overview &amp; Funnel</h2>
+          <select id="admDaysSelect" class="adm-select">
+            <option value="7">Last 7 Days</option>
+            <option value="30" selected>Last 30 Days</option>
+            <option value="90">Last 90 Days</option>
           </select>
         </div>
-      </div>
-
-      <div id="txOrderFields">
-        <div class="hbl-form-row">
-          <div class="hbl-form-group">
-            <label for="txProductSelect">Product (Optional)</label>
-            <select id="txProductSelect" class="hbl-form-input"></select>
-          </div>
-          <div class="hbl-form-group">
-            <label for="txOrderAmount">Order Amount (₹)</label>
-            <input type="number" id="txOrderAmount" class="hbl-form-input" min="0" value="349" oninput="window.HBLAdmin.recalcTxPoints()">
-          </div>
+        <div id="admOverviewKpis" class="adm-kpi-grid"></div>
+        <div class="adm-card">
+          <h3>Traffic Sources (incl. AI Referrals &amp; UTMs)</h3>
+          <div id="admOverviewSources"></div>
         </div>
-        <div class="hbl-form-row">
-          <div class="hbl-form-group">
-            <label for="txQuantity">Quantity</label>
-            <input type="number" id="txQuantity" class="hbl-form-input" min="1" value="1">
-          </div>
-          <div class="hbl-form-group">
-            <label for="txTrafficSource">Attribution Source (Optional)</label>
-            <select id="txTrafficSource" class="hbl-form-input">
-              <option value="WhatsApp">WhatsApp</option>
-              <option value="Instagram">Instagram</option>
-              <option value="Google Search">Google Search</option>
-              <option value="Direct">Direct</option>
-              <option value="Referral">Referral</option>
-              <option value="Facebook">Facebook</option>
+      </section>
+
+      <!-- Tab 2: Inventory Management -->
+      <section id="adm-tab-inventory" class="adm-section">
+        <div class="adm-head">
+          <h2>Inventory Management</h2>
+          <span class="adm-sub">Saving a variant price clears the "Sample" flag automatically.</span>
+        </div>
+
+        <div id="admInvStats" class="adm-kpi-grid"></div>
+
+        <div class="adm-card">
+          <div class="adm-toolbar">
+            <input type="text" id="admInvSearch" class="adm-input" placeholder="Search theme or SKU..." />
+            <select id="admInvCategory" class="adm-select">
+              <option value="all">All Categories</option>
+              <option value="activity">Activity Books</option>
+              <option value="reusable">Reusable Books</option>
+            </select>
+            <select id="admInvAge" class="adm-select">
+              <option value="all">All Ages</option>
+              <option value="2-5">2–5 years</option>
+              <option value="5-8">5–8 years</option>
+              <option value="8-12">8–12 years</option>
+            </select>
+            <select id="admInvType" class="adm-select">
+              <option value="all">All Types</option>
+              <option value="standard">Standard</option>
+              <option value="customized">Customized</option>
+            </select>
+            <select id="admInvStock" class="adm-select">
+              <option value="all">All Stock</option>
+              <option value="low">Low Stock</option>
+              <option value="out">Out of Stock</option>
+              <option value="sample">Sample Prices</option>
             </select>
           </div>
+          <div class="adm-table-wrap">
+            <table class="adm-table">
+              <thead>
+                <tr><th>Theme / SKU</th><th>Age Band</th><th>Type</th><th>Price (₹)</th><th>Stock Qty</th><th>Visibility</th><th>Action</th></tr>
+              </thead>
+              <tbody id="admInvBody"></tbody>
+            </table>
+          </div>
         </div>
-      </div>
 
-      <div class="hbl-form-row">
-        <div class="hbl-form-group">
-          <label for="txPointsDelta">Bee Points (<span id="txPointsHint">10 pts per ₹100</span>)</label>
-          <input type="number" id="txPointsDelta" class="hbl-form-input" value="30">
-        </div>
-        <div class="hbl-form-group">
-          <label for="txNotes">Order Ref / Notes</label>
-          <input type="text" id="txNotes" class="hbl-form-input" placeholder="e.g. Dino theme book for Aarav">
-        </div>
-      </div>
-
-      <p class="hbl-form-error" id="txError" aria-live="polite"></p>
-      <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px;">
-        <button type="button" class="hbl-btn" onclick="window.HBLAdmin.closeModal('orderTxModal')">Cancel</button>
-        <button type="button" class="hbl-btn hbl-btn-green" id="txSaveBtn" onclick="window.HBLAdmin.saveOrderTransaction()">Save Transaction ✓</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ═══ MODAL: CUSTOMER PROFILE ═══ -->
-  <div class="hbl-modal-overlay" id="profileModal" onclick="if(event.target===this) window.HBLAdmin.closeModal('profileModal')">
-    <div class="hbl-modal hbl-modal-wide" role="dialog" aria-modal="true" aria-labelledby="profileModalTitle">
-      <div class="hbl-modal-head">
-        <h2 class="hbl-modal-title" id="profileModalTitle">Customer Profile</h2>
-        <button type="button" class="hbl-modal-close" onclick="window.HBLAdmin.closeModal('profileModal')" aria-label="Close">✕</button>
-      </div>
-      <div id="profileModalBody"></div>
-    </div>
-  </div>
-
-  <!-- ═══ MODAL: CREATE / EDIT CRM ORDER ═══ -->
-  <div class="hbl-modal-overlay" id="crmOrderModal" onclick="if(event.target===this) window.HBLAdmin.closeModal('crmOrderModal')">
-    <div class="hbl-modal hbl-modal-xl" role="dialog" aria-modal="true" aria-labelledby="crmOrderModalTitle">
-      <div class="hbl-modal-head">
-        <h2 class="hbl-modal-title" id="crmOrderModalTitle">📦 Create New Order</h2>
-        <button type="button" class="hbl-modal-close" onclick="window.HBLAdmin.closeModal('crmOrderModal')" aria-label="Close">✕</button>
-      </div>
-
-      <form id="crmOrderForm" onsubmit="window.HBLOrderCRM && window.HBLOrderCRM.saveOrder(event)">
-        <!-- A. Order Information -->
-        <div class="hbl-crm-section">
-          <div class="hbl-crm-section-title">A. Order Information</div>
-          <div class="hbl-form-row-3">
-            <div class="hbl-form-group">
-              <label for="crmOrderRef">Order ID (Auto-generated)</label>
-              <input type="text" id="crmOrderRef" class="hbl-form-input" readonly style="background:#f5efe4;">
-            </div>
-            <div class="hbl-form-group">
-              <label for="crmOrderDate">Order Date *</label>
-              <input type="date" id="crmOrderDate" class="hbl-form-input" required>
-            </div>
-            <div class="hbl-form-group">
-              <label for="crmOrderStatus">Order Status *</label>
-              <select id="crmOrderStatus" class="hbl-form-input">
-                <option value="pending">Pending</option>
-                <option value="confirmed" selected>Confirmed</option>
-                <option value="in_progress">In Progress</option>
-                <option value="ready_to_ship">Ready to Ship</option>
-                <option value="shipped">Shipped</option>
-                <option value="dispatched">Dispatched</option>
-                <option value="delivered">Delivered</option>
-                <option value="cancelled">Cancelled</option>
-                <option value="returned">Returned</option>
+        <div class="adm-grid-2">
+          <div class="adm-card">
+            <h3>+ Add New Theme</h3>
+            <form id="newThemeForm" class="adm-form">
+              <input id="newThemeName" class="adm-input" placeholder="Theme Name (e.g. Peppa Pig)" required />
+              <input id="newThemeSlug" class="adm-input" placeholder="Slug (e.g. peppa-pig)" required />
+              <select id="newThemeCat" class="adm-select">
+                <option value="activity">Activity Book</option>
+                <option value="reusable">Reusable Wipe &amp; Learn</option>
               </select>
-            </div>
+              <input id="newThemeImg" class="adm-input" placeholder="Image path (e.g. images/products/1/6.png)" />
+              <input id="newThemeDesc" class="adm-input" placeholder="Short description" />
+              <button type="submit" class="adm-btn adm-primary">Add Theme</button>
+            </form>
           </div>
-          <div class="hbl-form-row">
-            <div class="hbl-form-group">
-              <label for="crmExpectedDeliveryDate">Expected Delivery Date</label>
-              <input type="date" id="crmExpectedDeliveryDate" class="hbl-form-input">
-            </div>
-            <div class="hbl-form-group">
-              <label for="crmOrderNotes">Order Notes</label>
-              <input type="text" id="crmOrderNotes" class="hbl-form-input" placeholder="Special instructions, gift wrap notes, etc.">
-            </div>
-          </div>
-        </div>
-
-        <!-- B. Customer Information -->
-        <div class="hbl-crm-section">
-          <div class="hbl-crm-section-title">
-            <span>B. Customer Information</span>
-            <select id="crmCustomerPrefill" class="hbl-select" style="font-size:0.78rem;max-width:280px;" aria-label="Prefill from existing customer" onchange="window.HBLOrderCRM && window.HBLOrderCRM.prefillCustomer(this.value)">
-              <option value="">— Quick-fill Existing Customer —</option>
-            </select>
-          </div>
-          <div class="hbl-form-row-3">
-            <div class="hbl-form-group">
-              <label for="crmCustomerName">Customer Name *</label>
-              <input type="text" id="crmCustomerName" class="hbl-form-input" placeholder="e.g. Priya Kumar" required>
-            </div>
-            <div class="hbl-form-group">
-              <label for="crmCustomerMobile">Mobile Number</label>
-              <input type="tel" id="crmCustomerMobile" class="hbl-form-input" placeholder="10-digit mobile" maxlength="10" inputmode="numeric">
-            </div>
-            <div class="hbl-form-group">
-              <label for="crmCustomerEmail">Email</label>
-              <input type="email" id="crmCustomerEmail" class="hbl-form-input" placeholder="customer@example.com">
-            </div>
-          </div>
-          <div class="hbl-form-group">
-            <label for="crmDeliveryAddress">Full Delivery Address</label>
-            <input type="text" id="crmDeliveryAddress" class="hbl-form-input" placeholder="House / Flat No., Street, Landmark">
-          </div>
-          <div class="hbl-form-row-3">
-            <div class="hbl-form-group">
-              <label for="crmDeliveryCity">City</label>
-              <input type="text" id="crmDeliveryCity" class="hbl-form-input" placeholder="e.g. Chennai">
-            </div>
-            <div class="hbl-form-group">
-              <label for="crmDeliveryState">State</label>
-              <input type="text" id="crmDeliveryState" class="hbl-form-input" placeholder="e.g. Tamil Nadu">
-            </div>
-            <div class="hbl-form-group">
-              <label for="crmDeliveryPincode">PIN Code</label>
-              <input type="text" id="crmDeliveryPincode" class="hbl-form-input" placeholder="6-digit PIN" maxlength="6" inputmode="numeric">
-            </div>
-          </div>
-        </div>
-
-        <!-- C. Child Information -->
-        <div class="hbl-crm-section">
-          <div class="hbl-crm-section-title">C. Child &amp; Personalisation Information</div>
-          <div class="hbl-form-row-3">
-            <div class="hbl-form-group">
-              <label for="crmChildName">Child Name</label>
-              <input type="text" id="crmChildName" class="hbl-form-input" placeholder="e.g. Aarav">
-            </div>
-            <div class="hbl-form-group">
-              <label for="crmChildAge">Child Age</label>
-              <input type="text" id="crmChildAge" class="hbl-form-input" placeholder="e.g. 4 years">
-            </div>
-            <div class="hbl-form-group">
-              <label for="crmBookTheme">Book Theme</label>
-              <input type="text" id="crmBookTheme" class="hbl-form-input" placeholder="e.g. Unicorn, Dinosaur, Space, Ocean">
-            </div>
-          </div>
-          <div class="hbl-form-group" style="margin-bottom:0;">
-            <label for="crmPersonalizationDetails">Personalisation Details</label>
-            <textarea id="crmPersonalizationDetails" class="hbl-form-input" rows="2" placeholder="Name spelling on cover, photo status, dedication note, birthday date..."></textarea>
-          </div>
-        </div>
-
-        <!-- D. Product Information (Multi-Product Ready) -->
-        <div class="hbl-crm-section">
-          <div class="hbl-crm-section-title">
-            <span>D. Product Information</span>
-            <button type="button" class="hbl-btn hbl-btn-sm" onclick="window.HBLOrderCRM && window.HBLOrderCRM.addOrderItemRow()">➕ Add Another Book / Product</button>
-          </div>
-          <div id="crmOrderItemsContainer"></div>
-          <div class="hbl-inline-note">Supports one or multiple personalised books/products under the same order.</div>
-        </div>
-
-        <!-- E. Financial Information -->
-        <div class="hbl-crm-section">
-          <div class="hbl-crm-section-title">
-            <span>E. Financial Information &amp; Profit Calculation</span>
-            <button type="button" class="hbl-btn hbl-btn-sm" onclick="window.HBLOrderCRM && window.HBLOrderCRM.setFreeShipping()">🎁 Free Shipping (₹0 Collected)</button>
-          </div>
-          <div class="hbl-form-row-3">
-            <div class="hbl-form-group">
-              <label for="crmSellingPrice">Selling Price (₹) *</label>
-              <input type="number" id="crmSellingPrice" class="hbl-form-input" min="0" step="0.01" value="0" required oninput="window.HBLOrderCRM && window.HBLOrderCRM.recalcFinancials()">
-            </div>
-            <div class="hbl-form-group">
-              <label for="crmManufacturingCost">Manufacturing Cost (₹)</label>
-              <input type="number" id="crmManufacturingCost" class="hbl-form-input" min="0" step="0.01" value="0" oninput="window.HBLOrderCRM && window.HBLOrderCRM.recalcFinancials()">
-            </div>
-            <div class="hbl-form-group">
-              <label for="crmStationeryCost">Stationery Cost (₹)</label>
-              <input type="number" id="crmStationeryCost" class="hbl-form-input" min="0" step="0.01" value="0" oninput="window.HBLOrderCRM && window.HBLOrderCRM.recalcFinancials()">
-            </div>
-          </div>
-          <div class="hbl-form-row-3">
-            <div class="hbl-form-group">
-              <label for="crmPackagingCost">Packaging Cost (₹)</label>
-              <input type="number" id="crmPackagingCost" class="hbl-form-input" min="0" step="0.01" value="0" oninput="window.HBLOrderCRM && window.HBLOrderCRM.recalcFinancials()">
-            </div>
-            <div class="hbl-form-group">
-              <label for="crmShippingCollected">Shipping Collected from Customer (₹)</label>
-              <input type="number" id="crmShippingCollected" class="hbl-form-input" min="0" step="0.01" value="0" oninput="window.HBLOrderCRM && window.HBLOrderCRM.recalcFinancials()">
-            </div>
-            <div class="hbl-form-group">
-              <label for="crmActualShippingCost">Actual Courier / Shipping Expense (₹)</label>
-              <input type="number" id="crmActualShippingCost" class="hbl-form-input" min="0" step="0.01" value="0" oninput="window.HBLOrderCRM && window.HBLOrderCRM.recalcFinancials()">
-            </div>
-          </div>
-          <div class="hbl-form-row">
-            <div class="hbl-form-group">
-              <label for="crmBeePointsAwarded">Bee Points Awarded</label>
-              <div style="display:flex;gap:8px;">
-                <input type="number" id="crmBeePointsAwarded" class="hbl-form-input" min="0" step="1" value="0">
-                <button type="button" class="hbl-btn hbl-btn-sm" onclick="window.HBLOrderCRM && window.HBLOrderCRM.autoCalcBeePoints()" title="10 points per ₹100 selling price">Auto (10/₹100)</button>
-              </div>
-              <div class="hbl-inline-note" id="crmBeePointsHint">Points are credited once to the linked Bee Points customer (if mobile is provided).</div>
-            </div>
-            <div class="hbl-form-group">
-              <label for="crmTrafficSource">F. Marketing Attribution Source</label>
-              <select id="crmTrafficSource" class="hbl-form-input">
-                <option value="Website">Website</option>
-                <option value="Instagram">Instagram</option>
-                <option value="WhatsApp" selected>WhatsApp</option>
-                <option value="Facebook">Facebook</option>
-                <option value="Google Search">Google Search</option>
-                <option value="Referral">Referral</option>
-                <option value="Direct">Direct</option>
-                <option value="Other">Other</option>
+          <div class="adm-card">
+            <h3>+ Add Variant</h3>
+            <form id="newVariantForm" class="adm-form">
+              <select id="newVarTheme" class="adm-select"></select>
+              <select id="newVarAge" class="adm-select">
+                <option value="2-5">2–5 years</option>
+                <option value="5-8">5–8 years</option>
+                <option value="8-12">8–12 years</option>
               </select>
-            </div>
-          </div>
-
-          <div class="hbl-profit-summary">
-            <div class="hbl-profit-box">
-              <span class="hbl-profit-label">Order Total (Selling + Shipping Collected)</span>
-              <span class="hbl-profit-val" id="crmCalcOrderTotal">₹0</span>
-            </div>
-            <div class="hbl-profit-box">
-              <span class="hbl-profit-label">Total Expenses (Mfg + Stat + Pack + Courier)</span>
-              <span class="hbl-profit-val" id="crmCalcTotalCost">₹0</span>
-            </div>
-            <div class="hbl-profit-box">
-              <span class="hbl-profit-label">Estimated Net Profit</span>
-              <span class="hbl-profit-val pos" id="crmCalcNetProfit">₹0</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- G. Shipping Information -->
-        <div class="hbl-crm-section">
-          <div class="hbl-crm-section-title">G. Shipping &amp; Courier Tracking</div>
-          <div class="hbl-form-row-3">
-            <div class="hbl-form-group">
-              <label for="crmShippingProvider">Integration Provider</label>
-              <select id="crmShippingProvider" class="hbl-form-input" onchange="window.HBLOrderCRM && window.HBLOrderCRM.onShippingProviderChange()">
-                <option value="manual" selected>Manual Entry (Active)</option>
-                <option value="shiprocket">Shiprocket (API Ready)</option>
-                <option value="nimbuspost">NimbusPost (API Ready)</option>
-                <option value="shippo">Shippo (API Ready)</option>
+              <select id="newVarType" class="adm-select">
+                <option value="standard">Standard</option>
+                <option value="customized">Customized (Name + Photo)</option>
               </select>
-            </div>
-            <div class="hbl-form-group">
-              <label for="crmCourierCompany">Courier Company</label>
-              <input type="text" id="crmCourierCompany" list="crmCourierPresetList" class="hbl-form-input" placeholder="Select or type courier name">
-              <datalist id="crmCourierPresetList"></datalist>
-            </div>
-            <div class="hbl-form-group">
-              <label for="crmShippingStatus">Shipping Status</label>
-              <select id="crmShippingStatus" class="hbl-form-input">
-                <option value="Not Shipped" selected>Not Shipped</option>
-                <option value="Ready to Ship">Ready to Ship</option>
-                <option value="Shipped">Shipped</option>
-                <option value="In Transit">In Transit</option>
-                <option value="Out for Delivery">Out for Delivery</option>
-                <option value="Delivered">Delivered</option>
-                <option value="Delivery Failed">Delivery Failed</option>
-                <option value="Returned">Returned</option>
-              </select>
-            </div>
-          </div>
-          <div class="hbl-form-row">
-            <div class="hbl-form-group">
-              <label for="crmTrackingNumber">Tracking Number / AWB</label>
-              <input type="text" id="crmTrackingNumber" class="hbl-form-input" placeholder="e.g. ET123456789IN">
-            </div>
-            <div class="hbl-form-group">
-              <label for="crmTrackingUrl">Tracking URL</label>
-              <div style="display:flex;gap:6px;">
-                <input type="url" id="crmTrackingUrl" class="hbl-form-input" placeholder="https://...">
-                <button type="button" class="hbl-btn hbl-btn-sm" onclick="window.HBLOrderCRM && window.HBLOrderCRM.autoFillTrackingUrl()">Auto-fill</button>
-              </div>
-            </div>
-          </div>
-          <div class="hbl-form-row-3">
-            <div class="hbl-form-group">
-              <label for="crmShipmentDate">Shipment Date</label>
-              <input type="date" id="crmShipmentDate" class="hbl-form-input">
-            </div>
-            <div class="hbl-form-group">
-              <label for="crmDeliveryDate">Actual Delivery Date</label>
-              <input type="date" id="crmDeliveryDate" class="hbl-form-input">
-            </div>
-            <div class="hbl-form-group">
-              <label for="crmShippingNotes">Shipping Notes</label>
-              <input type="text" id="crmShippingNotes" class="hbl-form-input" placeholder="Parcel weight, pickup note...">
-            </div>
-          </div>
-          <div class="hbl-inline-note" id="crmShippingProviderNote">Manual shipping mode active. Live courier API calls require backend Edge Function credentials.</div>
-        </div>
-
-        <!-- H. Reviews & Feedback -->
-        <div class="hbl-crm-section">
-          <div class="hbl-crm-section-title">H. Customer Review &amp; Feedback (Optional)</div>
-          <div class="hbl-form-row">
-            <div class="hbl-form-group">
-              <label for="crmReviewRating">Rating (1–5)</label>
-              <select id="crmReviewRating" class="hbl-form-input">
-                <option value="">No review captured yet</option>
-                <option value="5">5 ★ — Excellent</option>
-                <option value="4">4 ★ — Good</option>
-                <option value="3">3 ★ — Average</option>
-                <option value="2">2 ★ — Fair</option>
-                <option value="1">1 ★ — Poor</option>
-              </select>
-            </div>
-            <div class="hbl-form-group">
-              <label for="crmReviewDate">Review Date</label>
-              <input type="date" id="crmReviewDate" class="hbl-form-input">
-            </div>
-          </div>
-          <div class="hbl-form-group" style="margin-bottom:0;">
-            <label for="crmReviewFeedback">Customer Feedback</label>
-            <textarea id="crmReviewFeedback" class="hbl-form-input" rows="2" placeholder="Optional parent feedback linked to this customer &amp; order..."></textarea>
+              <input id="newVarPrice" type="number" min="1" class="adm-input" placeholder="Price in INR" required />
+              <input id="newVarStock" type="number" min="0" class="adm-input" placeholder="Starting Stock Qty" value="10" required />
+              <button type="submit" class="adm-btn adm-primary">Add Variant</button>
+            </form>
           </div>
         </div>
 
-        <p class="hbl-form-error" id="crmOrderError" aria-live="polite"></p>
-        <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:14px;">
-          <button type="button" class="hbl-btn" onclick="window.HBLAdmin.closeModal('crmOrderModal')">Cancel</button>
-          <button type="submit" class="hbl-btn hbl-btn-green" id="crmOrderSaveBtn">Save Order ✓</button>
+        <div class="adm-card">
+          <h3>Recent Stock Adjustments Audit Log</h3>
+          <div id="admAdjList"></div>
         </div>
-      </form>
-    </div>
-  </div>
+      </section>
 
-  <!-- ═══ MODAL: VIEW CRM ORDER DETAILS ═══ -->
-  <div class="hbl-modal-overlay" id="crmOrderViewModal" onclick="if(event.target===this) window.HBLAdmin.closeModal('crmOrderViewModal')">
-    <div class="hbl-modal hbl-modal-xl" role="dialog" aria-modal="true" aria-labelledby="crmOrderViewTitle">
-      <div class="hbl-modal-head">
-        <h2 class="hbl-modal-title" id="crmOrderViewTitle">Order Details</h2>
-        <button type="button" class="hbl-modal-close" onclick="window.HBLAdmin.closeModal('crmOrderViewModal')" aria-label="Close">✕</button>
-      </div>
-      <div id="crmOrderViewBody"></div>
-    </div>
-  </div>
-
-  <!-- ═══ MODAL: QUICK UPDATE ORDER STATUS ═══ -->
-  <div class="hbl-modal-overlay" id="crmQuickStatusModal" onclick="if(event.target===this) window.HBLAdmin.closeModal('crmQuickStatusModal')">
-    <div class="hbl-modal" role="dialog" aria-modal="true" aria-labelledby="crmQuickStatusTitle">
-      <div class="hbl-modal-head">
-        <h2 class="hbl-modal-title" id="crmQuickStatusTitle">🔄 Update Order Status</h2>
-        <button type="button" class="hbl-modal-close" onclick="window.HBLAdmin.closeModal('crmQuickStatusModal')" aria-label="Close">✕</button>
-      </div>
-      <div class="hbl-form-group">
-        <label for="crmQuickOrderStatusSelect">New Order Status *</label>
-        <select id="crmQuickOrderStatusSelect" class="hbl-form-input">
-          <option value="pending">Pending</option>
-          <option value="confirmed">Confirmed</option>
-          <option value="in_progress">In Progress</option>
-          <option value="ready_to_ship">Ready to Ship</option>
-          <option value="shipped">Shipped</option>
-          <option value="dispatched">Dispatched</option>
-          <option value="delivered">Delivered</option>
-          <option value="cancelled">Cancelled</option>
-          <option value="returned">Returned</option>
-        </select>
-      </div>
-      <div class="hbl-form-group">
-        <label for="crmQuickOrderStatusNote">Status Note (optional)</label>
-        <input type="text" id="crmQuickOrderStatusNote" class="hbl-form-input" placeholder="e.g. Printing completed, ready for dispatch">
-      </div>
-      <p class="hbl-form-error" id="crmQuickStatusError" aria-live="polite"></p>
-      <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:14px;">
-        <button type="button" class="hbl-btn" onclick="window.HBLAdmin.closeModal('crmQuickStatusModal')">Cancel</button>
-        <button type="button" class="hbl-btn hbl-btn-primary" id="crmQuickStatusSaveBtn" onclick="window.HBLOrderCRM && window.HBLOrderCRM.saveQuickStatus()">Update Status ✓</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ═══ MODAL: QUICK UPDATE SHIPPING ═══ -->
-  <div class="hbl-modal-overlay" id="crmQuickShippingModal" onclick="if(event.target===this) window.HBLAdmin.closeModal('crmQuickShippingModal')">
-    <div class="hbl-modal hbl-modal-wide" role="dialog" aria-modal="true" aria-labelledby="crmQuickShippingTitle">
-      <div class="hbl-modal-head">
-        <h2 class="hbl-modal-title" id="crmQuickShippingTitle">🚚 Update Shipping &amp; Tracking</h2>
-        <button type="button" class="hbl-modal-close" onclick="window.HBLAdmin.closeModal('crmQuickShippingModal')" aria-label="Close">✕</button>
-      </div>
-      <div class="hbl-form-row">
-        <div class="hbl-form-group">
-          <label for="crmQuickShipProvider">Integration Provider</label>
-          <select id="crmQuickShipProvider" class="hbl-form-input">
-            <option value="manual">Manual Entry (Active)</option>
-            <option value="shiprocket">Shiprocket (API Ready)</option>
-            <option value="nimbuspost">NimbusPost (API Ready)</option>
-            <option value="shippo">Shippo (API Ready)</option>
+      <!-- Tab 3: Orders -->
+      <section id="adm-tab-orders" class="adm-section">
+        <div class="adm-head">
+          <h2>Customer Orders</h2>
+          <select id="admOrderStatusFilter" class="adm-select">
+            <option value="all">All Statuses</option>
+            <option value="placed">Placed</option>
+            <option value="confirmed">Confirmed</option>
+            <option value="in_progress">In Progress</option>
+            <option value="ready_to_ship">Ready to Ship</option>
+            <option value="shipped">Shipped</option>
+            <option value="delivered">Delivered</option>
+            <option value="cancelled">Cancelled</option>
           </select>
         </div>
-        <div class="hbl-form-group">
-          <label for="crmQuickShipCourier">Courier Company</label>
-          <input type="text" id="crmQuickShipCourier" list="crmCourierPresetList" class="hbl-form-input" placeholder="e.g. India Post, DTDC">
+        <p class="adm-sub" style="margin-bottom:14px;">Cancelling an order automatically restores stock quantities. Child photos open via short-lived (5 min) private signed URLs.</p>
+        <div id="admOrdersList"></div>
+      </section>
+
+      <!-- Tab 4: Bee Points -->
+      <section id="adm-tab-bee-points" class="adm-section">
+        <div class="adm-head">
+          <h2>Bee Points Loyalty</h2>
+          <input type="text" id="admBpSearch" class="adm-input" style="max-width:260px;" placeholder="Search name or mobile..." />
         </div>
-      </div>
-      <div class="hbl-form-row">
-        <div class="hbl-form-group">
-          <label for="crmQuickShipTrackingNum">Tracking Number</label>
-          <input type="text" id="crmQuickShipTrackingNum" class="hbl-form-input" placeholder="AWB / Consignment No.">
+        <div class="adm-card">
+          <h3>+ Add Bee Points Customer</h3>
+          <form id="bpNewForm" class="adm-toolbar">
+            <input id="bpNewName" class="adm-input" placeholder="Customer Name" required />
+            <input id="bpNewMobile" class="adm-input" placeholder="10-digit Mobile" maxlength="10" required />
+            <input id="bpNewEmail" class="adm-input" placeholder="Email (optional, links Google)" />
+            <input id="bpNewPts" type="number" min="0" class="adm-input" style="max-width:120px;" placeholder="Points" value="0" />
+            <button type="submit" class="adm-btn adm-primary">Add</button>
+          </form>
         </div>
-        <div class="hbl-form-group">
-          <label for="crmQuickShipStatus">Shipping Status</label>
-          <select id="crmQuickShipStatus" class="hbl-form-input">
-            <option value="Not Shipped">Not Shipped</option>
-            <option value="Ready to Ship">Ready to Ship</option>
-            <option value="Shipped">Shipped</option>
-            <option value="In Transit">In Transit</option>
-            <option value="Out for Delivery">Out for Delivery</option>
-            <option value="Delivered">Delivered</option>
-            <option value="Delivery Failed">Delivery Failed</option>
-            <option value="Returned">Returned</option>
-          </select>
+        <div class="adm-card adm-table-wrap">
+          <table class="adm-table">
+            <thead>
+              <tr><th>Customer</th><th>Mobile</th><th>Points</th><th>Orders</th><th>Spent</th><th>Action</th></tr>
+            </thead>
+            <tbody id="admBpBody"></tbody>
+          </table>
         </div>
-      </div>
-      <div class="hbl-form-group">
-        <label for="crmQuickShipTrackingUrl">Tracking URL</label>
-        <div style="display:flex;gap:6px;">
-          <input type="url" id="crmQuickShipTrackingUrl" class="hbl-form-input" placeholder="https://...">
-          <button type="button" class="hbl-btn hbl-btn-sm" onclick="window.HBLOrderCRM && window.HBLOrderCRM.autoFillQuickTrackingUrl()">Auto-fill</button>
-        </div>
-      </div>
-      <div class="hbl-form-row-3">
-        <div class="hbl-form-group">
-          <label for="crmQuickShipDate">Shipment Date</label>
-          <input type="date" id="crmQuickShipDate" class="hbl-form-input">
-        </div>
-        <div class="hbl-form-group">
-          <label for="crmQuickShipExpectedDate">Expected Delivery</label>
-          <input type="date" id="crmQuickShipExpectedDate" class="hbl-form-input">
-        </div>
-        <div class="hbl-form-group">
-          <label for="crmQuickShipDeliveredDate">Actual Delivery</label>
-          <input type="date" id="crmQuickShipDeliveredDate" class="hbl-form-input">
-        </div>
-      </div>
-      <div class="hbl-form-group">
-        <label for="crmQuickShipNotes">Shipping Notes</label>
-        <input type="text" id="crmQuickShipNotes" class="hbl-form-input" placeholder="Optional dispatch remarks">
-      </div>
-      <p class="hbl-form-error" id="crmQuickShipError" aria-live="polite"></p>
-      <div style="display:flex;justify-content:space-between;gap:10px;margin-top:14px;flex-wrap:wrap;">
-        <button type="button" class="hbl-btn hbl-btn-sm" onclick="window.HBLOrderCRM && window.HBLOrderCRM.checkProviderTracking()">📡 Check Live Provider Status</button>
-        <div style="display:flex;gap:10px;">
-          <button type="button" class="hbl-btn" onclick="window.HBLAdmin.closeModal('crmQuickShippingModal')">Cancel</button>
-          <button type="button" class="hbl-btn hbl-btn-green" id="crmQuickShipSaveBtn" onclick="window.HBLOrderCRM && window.HBLOrderCRM.saveQuickShipping()">Save Shipping ✓</button>
-        </div>
-      </div>
-    </div>
+      </section>
+
+      <!-- Tab 5: Reviews -->
+      <section id="adm-tab-reviews" class="adm-section">
+        <div class="adm-head"><h2>Customer Reviews Moderation</h2></div>
+        <div id="admReviewsList"></div>
+      </section>
+    </main>
   </div>
 
-  <!-- ═══ MODAL: DELETE CRM ORDER CONFIRMATION ═══ -->
-  <div class="hbl-modal-overlay" id="crmDeleteOrderModal" onclick="if(event.target===this) window.HBLAdmin.closeModal('crmDeleteOrderModal')">
-    <div class="hbl-modal" role="dialog" aria-modal="true" aria-labelledby="crmDeleteOrderTitle">
-      <div class="hbl-modal-head">
-        <h2 class="hbl-modal-title" id="crmDeleteOrderTitle" style="color:var(--hbl-red);">Delete Order?</h2>
-        <button type="button" class="hbl-modal-close" onclick="window.HBLAdmin.closeModal('crmDeleteOrderModal')" aria-label="Close">✕</button>
-      </div>
-      <p style="font-size:0.92rem;line-height:1.5;margin:0 0 18px;">
-        Are you sure you want to permanently delete order <strong id="crmDeleteOrderRef"></strong>? This removes its items, shipping record, and status history.
-      </p>
-      <div style="display:flex;justify-content:flex-end;gap:10px;">
-        <button type="button" class="hbl-btn" onclick="window.HBLAdmin.closeModal('crmDeleteOrderModal')">Cancel</button>
-        <button type="button" class="hbl-btn hbl-btn-danger" id="crmDeleteOrderConfirmBtn" onclick="window.HBLOrderCRM && window.HBLOrderCRM.confirmDeleteOrder()">Yes, Delete Order</button>
-      </div>
-    </div>
-  </div>
+  <div id="admToast" class="adm-toast" role="status" aria-live="polite"></div>
 
-  <!-- Toast Notifications -->
-  <div class="hbl-toast-container" id="hblToastContainer" aria-live="polite"></div>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: 'Nunito', -apple-system, BlinkMacSystemFont, sans-serif; background: #f6f4ee; color: #1f2937; }
+    .adm-gate { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; background: linear-gradient(135deg, #fffdf5, #fef0bd); }
+    .adm-gate-card { max-width: 480px; width: 100%; background: #fff; border: 2px solid #f4d378; border-radius: 22px; padding: 34px 28px; text-align: center; box-shadow: 0 18px 40px rgba(74, 37, 17, 0.1); }
+    .adm-gate-card h1 { font-family: 'Fredoka One', cursive; color: #4a2511; margin: 10px 0; }
+    .adm-google-btn { width: 100%; padding: 13px 18px; border-radius: 12px; border: 2px solid #dadce0; background: #fff; font-weight: 800; font-size: 1rem; cursor: pointer; margin: 14px 0; font-family: inherit; }
+    .adm-google-btn:hover { border-color: #4285F4; }
+    .adm-back-link { display: inline-block; margin-top: 12px; color: #6b3a1f; font-weight: 800; text-decoration: none; font-size: 0.9rem; }
 
-  <!-- Supabase & Admin Scripts -->
-  <script is:inline src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script is:inline src="js/supabase-config.js"></script>
-  <script is:inline src="js/shipping-provider.js"></script>
-  <script is:inline src="js/admin-dashboard.js"></script>
-  <script is:inline src="js/admin-orders.js"></script>
+    .adm-shell { display: grid; grid-template-columns: 240px 1fr; min-height: 100vh; }
+    .adm-sidebar { background: #1a6b3c; color: #fff; padding: 20px 16px; display: flex; flex-direction: column; gap: 18px; }
+    .adm-brand { display: flex; gap: 10px; align-items: center; font-size: 1.05rem; }
+    .adm-brand span { font-size: 1.8rem; }
+    .adm-nav { display: flex; flex-direction: column; gap: 6px; }
+    .adm-nav-btn { text-align: left; border: none; background: transparent; color: #e2f5e9; padding: 10px 12px; border-radius: 10px; font-weight: 800; font-family: inherit; cursor: pointer; font-size: 0.92rem; }
+    .adm-nav-btn.active, .adm-nav-btn:hover { background: rgba(255, 255, 255, 0.18); color: #fff; }
+    .adm-side-foot { margin-top: auto; display: flex; flex-direction: column; gap: 8px; }
+
+    .adm-main { padding: 24px 28px; overflow-x: hidden; }
+    .adm-section { display: none; }
+    .adm-section.active { display: block; }
+    .adm-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 18px; }
+    .adm-head h2 { font-family: 'Fredoka One', cursive; margin: 0; color: #4a2511; font-size: 1.6rem; }
+    .adm-card { background: #fff; border: 1.5px solid #e7e1d1; border-radius: 16px; padding: 18px; margin-bottom: 18px; }
+    .adm-card h3 { margin: 0 0 12px; color: #4a2511; font-size: 1.05rem; }
+    .adm-kpi-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-bottom: 18px; }
+    .adm-kpi { background: #fff; border: 1.5px solid #e7e1d1; border-radius: 14px; padding: 14px; }
+    .adm-kpi.warn { border-color: #f59e0b; background: #fffbeb; }
+    .adm-kpi-label { font-size: 0.76rem; color: #64748b; font-weight: 800; text-transform: uppercase; }
+    .adm-kpi-val { font-family: 'Fredoka One', cursive; font-size: 1.55rem; color: #1a6b3c; margin-top: 4px; }
+    .adm-kpi.warn .adm-kpi-val { color: #b45309; }
+
+    .adm-toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .adm-form { display: flex; flex-direction: column; gap: 8px; }
+    .adm-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+    .adm-input, .adm-select { padding: 8px 11px; border: 1.5px solid #d1d5db; border-radius: 9px; font-family: inherit; font-size: 0.88rem; background: #fff; }
+    .adm-num-in { width: 82px; padding: 6px 8px; border: 1.5px solid #d1d5db; border-radius: 8px; font-weight: 800; font-family: inherit; }
+    .adm-num-in.warn { border-color: #f59e0b; background: #fffbeb; }
+    .adm-num-in.bad { border-color: #dc2626; background: #fef2f2; }
+    .adm-btn { padding: 8px 14px; border-radius: 9px; border: 1.5px solid #d1d5db; background: #fff; font-weight: 800; cursor: pointer; font-family: inherit; color: #1f2937; }
+    .adm-btn-sm { padding: 6px 10px; font-size: 0.8rem; }
+    .adm-primary { background: #1a6b3c; border-color: #1a6b3c; color: #fff; }
+    .adm-danger { background: #fef2f2; border-color: #fecaca; color: #b91c1c; }
+
+    .adm-table-wrap { overflow-x: auto; }
+    .adm-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    .adm-table th, .adm-table td { text-align: left; padding: 9px 10px; border-bottom: 1px solid #f1ece0; }
+    .adm-table th { font-size: 0.74rem; text-transform: uppercase; color: #64748b; }
+    .adm-sub { font-size: 0.76rem; color: #64748b; font-weight: 600; }
+    .adm-muted { color: #64748b; font-size: 0.88rem; }
+    .adm-err { color: #b91c1c; font-weight: 700; }
+    .adm-pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 800; text-transform: capitalize; background: #eef2ff; color: #3730a3; }
+    .adm-pill.customized { background: #fdf2f8; color: #be185d; }
+    .adm-pill.warn { background: #fef3c7; color: #b45309; }
+    .adm-switch { display: inline-flex; align-items: center; gap: 5px; font-weight: 700; font-size: 0.8rem; }
+
+    .adm-src-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px dashed #ece5d2; font-size: 0.88rem; }
+    .adm-ord-card { background: #fff; border: 1.5px solid #e7e1d1; border-radius: 14px; padding: 14px 16px; margin-bottom: 12px; }
+    .adm-ord-head { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding-bottom: 10px; border-bottom: 1px dashed #e5e7eb; margin-bottom: 8px; }
+    .adm-ord-item { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; padding: 6px 0; font-size: 0.88rem; }
+
+    .adm-toast { position: fixed; bottom: 20px; right: 20px; background: #1a6b3c; color: #fff; padding: 11px 18px; border-radius: 12px; font-weight: 800; font-size: 0.88rem; opacity: 0; transform: translateY(10px); transition: all 0.2s ease; pointer-events: none; z-index: 2000; }
+    .adm-toast.show { opacity: 1; transform: translateY(0); }
+    .adm-toast.err { background: #b91c1c; }
+
+    @media (max-width: 820px) {
+      .adm-shell { grid-template-columns: 1fr; }
+      .adm-grid-2 { grid-template-columns: 1fr; }
+      .adm-nav { flex-direction: row; flex-wrap: wrap; }
+    }
+  </style>
+
+  <script is:inline src="js/admin-v2.js" slot="scripts"></script>
 </BaseLayout>
