@@ -1,29 +1,22 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
-import productsOther from "../../data/products_other.json";
-import productsActivity from "../../data/products_activity.json";
-import productsReusable from "../../data/products_reusable.json";
 import productsStories from "../../data/products_stories.json";
 import returnGifts from "../../data/return-gifts.json";
 import reviewsData from "../../data/reviews.json";
 
 const title = "HoneyBee Learning — Personalised Activity Books & Kids Birthday Return Gifts, Chennai";
-const description = "Shop personalised activity books for kids (ages 2–12), reusable wipe & clean workbooks, divine bedtime story books, ocean kits & birthday return gift packs from ₹39. Handcrafted in Chennai, Pan-India delivery.";
+const description = "Choose a theme, age group (2–5, 5–8, or 8–12 years), and Standard or Customized activity book for your child. Also explore Divine Stories, Ocean Learning Kits & Birthday Return Gifts from ₹39.";
 const canonicalUrl = "https://honeybeelearning.co.in/";
 const activeNav = "index.html";
-const extraStylesheets = ['css/splash.css'];
 
-// Customised products merged (activity + reusable)
-const productsCustomised = [...productsActivity, ...productsReusable];
-
-// The 4 Ocean Kits from ocean-kits.astro
+// Unchanged Ocean Kits
 const oceanKits = [
   {
     id: "kit-starter",
     title: "Ocean Starter Learning Kit",
     price: 340,
     mrp: 500,
-    badge: "Age 3–5",
+    badge: "Age 3–4",
     image: "images/ocean-kits/starter-kit.jpg",
     desc: "Starter ocean activities, marine animal flashcards, tracing & fun worksheets.",
     link: "https://wa.me/918883624873?text=Hi%20HoneyBee!%20I%20want%20to%20order%20the%20Ocean%20Starter%20Learning%20Kit%20(%E2%82%B9340)."
@@ -33,7 +26,7 @@ const oceanKits = [
     title: "Ocean Skill Builder Kit",
     price: 440,
     mrp: 650,
-    badge: "Age 4–7",
+    badge: "Age 4–5",
     image: "images/ocean-kits/skill-builder-kit.jpg",
     desc: "Skill building underwater activities, coloring, mazes & early math cards.",
     link: "https://wa.me/918883624873?text=Hi%20HoneyBee!%20I%20want%20to%20order%20the%20Ocean%20Skill%20Builder%20Kit%20(%E2%82%B9440)."
@@ -43,7 +36,7 @@ const oceanKits = [
     title: "Ocean Brain Booster Kit",
     price: 600,
     mrp: 850,
-    badge: "Age 5–9",
+    badge: "Age 5–7",
     image: "images/ocean-kits/brain-booster-kit.jpg",
     desc: "Comprehensive brain teaser puzzles, reusable tracing & ocean learning cards.",
     link: "https://wa.me/918883624873?text=Hi%20HoneyBee!%20I%20want%20to%20order%20the%20Ocean%20Brain%20Booster%20Kit%20(%E2%82%B9600)."
@@ -53,17 +46,15 @@ const oceanKits = [
     title: "Ocean Genius Puzzle Kit",
     price: 650,
     mrp: 950,
-    badge: "Mega Combo",
+    badge: "Age 8–12",
     image: "images/ocean-kits/genius-kit.jpg",
     desc: "Full mega combo with giant floor puzzle, flashcards, activity book & ocean passport!",
     link: "https://wa.me/918883624873?text=Hi%20HoneyBee!%20I%20want%20to%20order%20the%20Ocean%20Genius%20Puzzle%20Kit%20(%E2%82%B9650)."
   }
 ];
 
-// Pick 4 featured genuine reviews
 const featuredReviews = (reviewsData && reviewsData.text) ? reviewsData.text.slice(0, 4) : [];
 
-// 11 Milestone Age Guides
 const ageGuides = [
   { age: 2, title: "Age 2: Toddler Basics", badge: "Age 2+", img: "images/age-guides/age-2.jpeg" },
   { age: 3, title: "Age 3: Early Pre-Writing", badge: "Age 3+", img: "images/age-guides/age-3.jpeg" },
@@ -77,441 +68,175 @@ const ageGuides = [
   { age: 11, title: "Age 11: Critical Thinking", badge: "Age 11+", img: "images/age-guides/age-11.jpeg" },
   { age: 12, title: "Age 12: Independent Mastery", badge: "Age 12+", img: "images/age-guides/age-12.jpeg" },
 ];
-
 ---
 <BaseLayout
   title={title}
   description={description}
   canonicalUrl={canonicalUrl}
   activeNav={activeNav}
-  extraStylesheets={extraStylesheets}
   hideHeader={false}
   hideFooter={false}
   hideFab={false}
 >
   <Fragment slot="head">
     <script is:inline type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "LocalBusiness",
-    "name": "HoneyBee Learning",
-    "description": "India's first personalised activity book brand for kids aged 0–12 — custom birthday return gift packs (from ₹39), themed activity books, reusable wipe & clean workbooks, divine bedtime stories, and ocean learning kits.",
-    "url": "https://honeybeelearning.co.in/",
-    "logo": "https://honeybeelearning.co.in/images/logo/logo.png",
-    "image": "https://honeybeelearning.co.in/images/logo/logo.png",
-    "telephone": "+918883624873",
-    "email": "honeybeelearning.co@gmail.com",
-    "founder": {
-      "@type": "Person",
-      "name": "Shanmugi"
-    },
-    "address": {
-      "@type": "PostalAddress",
-      "streetAddress": "Medavakkam",
-      "addressLocality": "Chennai",
-      "addressRegion": "Tamil Nadu",
-      "postalCode": "600100",
-      "addressCountry": "IN"
-    },
-    "areaServed": [
-      { "@type": "City", "name": "Chennai" },
-      { "@type": "State", "name": "Tamil Nadu" },
-      { "@type": "Country", "name": "India" }
-    ],
-    "openingHours": "Mo-Sa 09:00-20:00",
-    "priceRange": "₹39 - ₹499",
-    "paymentAccepted": "UPI, GPay, PhonePe, Bank Transfer",
-    "currenciesAccepted": "INR",
-    "hasOfferCatalog": {
-      "@type": "OfferCatalog",
-      "name": "Personalised Kids Books & Birthday Return Gifts",
-      "itemListElement": [
-        { "@type": "OfferCatalog", "name": "Birthday Return Gift Packs (₹39–₹250, MOQ 10 sets)", "url": "https://honeybeelearning.co.in/return-gifts.html" },
-        { "@type": "OfferCatalog", "name": "Personalised Theme Activity Books (₹399)", "url": "https://honeybeelearning.co.in/products.html" },
-        { "@type": "OfferCatalog", "name": "Reusable Wipe & Clean Activity Books (₹449–₹499)", "url": "https://honeybeelearning.co.in/products.html" },
-        { "@type": "OfferCatalog", "name": "Divine Bedtime Story Books (₹86)", "url": "https://honeybeelearning.co.in/divine-stories.html" },
-        { "@type": "OfferCatalog", "name": "Ocean Learning Kits (from ₹340)", "url": "https://honeybeelearning.co.in/ocean-kits.html" }
-      ]
-    },
-    "sameAs": [
-      "https://www.instagram.com/honeybee.learning.co",
-      "https://wa.me/918883624873"
-    ]
-  }
-  </script>
-    <meta name="keywords"
-    content="personalised kids books Chennai, personalised activity books India, birthday return gifts Chennai, kids birthday gifts under 100, birthday return gifts under 50, return gifts for kids birthday party India, educational gifts for 2 year old, gift for 3 year old, gift for 4 year old, gift for 5 year old, screen free gifts for kids, reusable wipe and clean books for kids, personalised bedtime storybooks India, divine story books for kids, kids activity books Medavakkam, HoneyBee Learning">
-    <meta name="robots" content="index, follow">
-    <meta name="author" content="Shanmugi, HoneyBee Learning">
-    <meta property="og:type" content="website">
-    <meta property="og:url" content="https://honeybeelearning.co.in/">
-    <meta property="og:title" content="HoneyBee Learning — Personalised Activity Books &amp; Birthday Return Gifts for Kids">
-    <meta property="og:description"
-    content="Personalised activity books, reusable workbooks, divine storybooks &amp; birthday return gift combos from ₹39. Handcrafted in Chennai with Pan-India delivery.">
-    <meta property="og:image" content="https://honeybeelearning.co.in/images/logo/logo.png">
-    <meta property="og:site_name" content="HoneyBee Learning">
-    <meta property="og:locale" content="en_IN">
+      {
+        "@context": "https://schema.org",
+        "@type": "LocalBusiness",
+        "name": "HoneyBee Learning",
+        "description": "India's first personalised activity book brand for kids aged 2–12 — choose a theme, age band (2–5, 5–8, or 8–12 years), and Standard or Customized edition. Also Divine Stories (₹86), Ocean Learning Kits (from ₹340), and Birthday Return Gifts (from ₹39).",
+        "url": "https://honeybeelearning.co.in/",
+        "logo": "https://honeybeelearning.co.in/images/logo/logo.png",
+        "image": "https://honeybeelearning.co.in/images/logo/logo.png",
+        "telephone": "+918883624873",
+        "email": "honeybeelearning.co@gmail.com",
+        "founder": { "@type": "Person", "name": "Shanmugi" },
+        "address": {
+          "@type": "PostalAddress",
+          "streetAddress": "Medavakkam",
+          "addressLocality": "Chennai",
+          "addressRegion": "Tamil Nadu",
+          "postalCode": "600100",
+          "addressCountry": "IN"
+        },
+        "areaServed": [
+          { "@type": "City", "name": "Chennai" },
+          { "@type": "State", "name": "Tamil Nadu" },
+          { "@type": "Country", "name": "India" }
+        ],
+        "openingHours": "Mo-Sa 09:00-20:00",
+        "priceRange": "₹39 - ₹650",
+        "sameAs": [
+          "https://www.instagram.com/honeybee.learning.co",
+          "https://wa.me/918883624873"
+        ]
+      }
+    </script>
+    <meta name="keywords" content="personalised kids books Chennai, personalised activity books India, birthday return gifts Chennai, reusable wipe and clean books for kids, divine story books for kids, ocean learning kits, HoneyBee Learning" />
+    <meta name="robots" content="index, follow" />
+    <meta name="author" content="Shanmugi, HoneyBee Learning" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://honeybeelearning.co.in/" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content="https://honeybeelearning.co.in/images/logo/logo.png" />
+    <meta property="og:site_name" content="HoneyBee Learning" />
+    <meta property="og:locale" content="en_IN" />
   </Fragment>
 
-
-
-  <!-- ═══════════════════════════════════════════
-       WELCOME SPLASH — shows once per session
-       ═══════════════════════════════════════════ -->
-  <div class="splash" id="welcomeSplash">
-
-    <!-- Floating hexagons background -->
-    <div class="splash-hexagons" aria-hidden="true">
-      <div class="hex hex1">⬡</div>
-      <div class="hex hex2">⬡</div>
-      <div class="hex hex3">⬡</div>
-      <div class="hex hex4">⬡</div>
-      <div class="hex hex5">⬡</div>
-      <div class="hex hex6">⬡</div>
-    </div>
-
-    <!-- Floating emoji confetti -->
-    <div class="splash-confetti" aria-hidden="true">
-      <span style="--d:0.1s;--x:12%">📚</span>
-      <span style="--d:0.4s;--x:28%">⭐</span>
-      <span style="--d:0.2s;--x:48%">🌸</span>
-      <span style="--d:0.6s;--x:65%">🎨</span>
-      <span style="--d:0.3s;--x:80%">✏️</span>
-      <span style="--d:0.5s;--x:92%">🎁</span>
-    </div>
-
-    <!-- Main content -->
-    <div class="splash-content">
-      <!-- Bee flying in -->
-      <div class="splash-bee" aria-hidden="true">🐝</div>
-
-      <!-- Logo -->
-      <div class="splash-logo">
-        <img src="images/logo/logo.png" alt="HoneyBee Learning" onerror="this.style.display='none'">
-      </div>
-
-      <!-- Brand name -->
-      <div class="splash-brand">
-        <span class="splash-honey">HoneyBee</span>
-        <span class="splash-learning">Learning</span>
-      </div>
-
-      <!-- Tagline with typing feel -->
-      <p class="splash-tagline">
-        🍯 Making every child's name <strong>extra special</strong> ✨
-      </p>
-
-      <!-- Progress bar -->
-      <div class="splash-bar-wrap">
-        <div class="splash-bar" id="splashBar"></div>
-      </div>
-
-      <p class="splash-skip">Tap anywhere to enter →</p>
-    </div>
-
-  </div>
-
-  <!-- NAV -->
-  
-  <div class="nav-drawer-overlay" id="navOverlay"></div>
-
-  <!-- ═══ HERO CAROUSEL ═══ -->
-  <section class="hero-carousel-section" id="home" aria-label="Hero slideshow">
-
-    <!-- ── Slides ── -->
-    <div class="hcs-track" id="hcsTrack">
-
-      <!-- ══ SLIDE 1: Personalised Name ══ -->
-      <div class="hcs-slide hcs-slide--1" data-slide="0">
-        <div class="hcs-image-side" onclick="window.location.href='#streams'" style="cursor:pointer;"
-          title="Explore Products">
-          <img src="images/hero/slide1.png" alt="Child holding a personalised activity book with their name on it"
-            class="hcs-img" loading="eager">
+  <!-- ═══ V2 HERO ═══ -->
+  <section class="v2-hero" id="home" aria-label="HoneyBee Learning Hero">
+    <div class="v2-hero-inner">
+      <div>
+        <div class="v2-eyebrow">🇮🇳 Handcrafted in Chennai · 1,200+ Happy Families</div>
+        <h1 class="v2-hero-title">Build Your Child's Perfect <span>Learning Book</span> in 3 Simple Steps</h1>
+        <p class="v2-hero-sub">
+          Pick a favourite theme, select the right age band, and choose <strong>Standard</strong> or <strong>Customized</strong> with your child's name &amp; photo. No online payment — add to cart and place your order!
+        </p>
+        <div class="v2-hero-steps-strip">
+          <span class="v2-hero-step-pill">1. Choose Theme</span>
+          <span class="v2-hero-step-pill">2. Age Band (2–5 · 5–8 · 8–12)</span>
+          <span class="v2-hero-step-pill">3. Standard or Customized</span>
         </div>
-        <div class="hcs-text-side">
-          <div class="hcs-tag">🇮🇳 India's First — Chennai</div>
-          <h1 class="hcs-headline">Your Child's Name<br><span class="hcs-accent">On Every Page!</span></h1>
-          <p class="hcs-body">We print <strong>your child's name</strong> across every page of the book — making
-            learning feel magical, personal and exciting. Works for kids aged 2–12!</p>
-          <div class="hcs-trust-row">
-            <span>✅ Personalised</span>
-            <span>✅ Ages 2–12</span>
-            <span>✅ 1200+ Delivered</span>
-          </div>
-          <div class="hcs-btns">
-            <a href="https://wa.me/918883624873" target="_blank" rel="noopener" class="hcs-btn-primary">Order on
-              WhatsApp 💬</a>
-            <a href="#streams" class="hcs-btn-secondary">See Products 📚</a>
-          </div>
+        <div class="v2-hero-actions">
+          <a href="#book-builder" class="v2-btn-primary">Build a Book Now 📚</a>
+          <a href="#showcase-divine" class="v2-btn-secondary">Divine Stories, Kits &amp; Gifts</a>
         </div>
       </div>
-
-      <!-- ══ SLIDE 2: 8+ Themes ══ -->
-      <div class="hcs-slide hcs-slide--2" data-slide="1">
-        <div class="hcs-image-side" onclick="window.location.href='#streams'" style="cursor:pointer;"
-          title="Explore Products">
-          <img src="images/hero/slide2.png" alt="8 different themed activity books for kids" class="hcs-img"
-            loading="lazy">
-        </div>
-        <div class="hcs-text-side">
-          <div class="hcs-tag">🎨 Choose Their Favourite</div>
-          <h2 class="hcs-headline">15+ Fun Themes<br><span class="hcs-accent">Let Them Pick!</span></h2>
-          <p class="hcs-body">From Thomas 🚂 to Spiderman 🕸️ to Unicorn 🦄 — we have every child's favourite character.
-            When they love the theme, they love to learn!</p>
-          <div class="hcs-theme-chips">
-            <span>🚂 Thomas</span><span>🦇 Batman</span><span>🦄 Unicorn</span>
-            <span>🍉 Cocomelon</span><span>🕸️ Spiderman</span><span>🦸 Hulk</span>
-            <span>🧭 Dora</span><span>🚗 Cars</span>
-          </div>
-          <div class="hcs-btns">
-            <a href="https://wa.me/918883624873" target="_blank" rel="noopener" class="hcs-btn-primary">Order on
-              WhatsApp 💬</a>
-            <a href="#streams" class="hcs-btn-secondary">Explore Books 📚</a>
-          </div>
-        </div>
-      </div>
-
-      <!-- ══ SLIDE 3: Wipe & Learn ══ -->
-      <div class="hcs-slide hcs-slide--3" data-slide="2">
-        <div class="hcs-image-side" onclick="window.location.href='#streams'" style="cursor:pointer;"
-          title="Explore Products">
-          <img src="images/hero/slide3.png" alt="Child writing on a laminated book page and wiping it clean"
-            class="hcs-img" loading="lazy">
-        </div>
-        <div class="hcs-text-side">
-          <div class="hcs-tag">♻️ Reusable — Zero Waste</div>
-          <h2 class="hcs-headline">Write, Wipe &amp;<br><span class="hcs-accent">Repeat 100+ Times!</span></h2>
-          <p class="hcs-body">Every page is <strong>fully laminated</strong> — your child writes with a whiteboard
-            marker, wipes it clean, and starts again. One book lasts <strong>years</strong> of daily practice!</p>
-          <div class="hcs-trust-row">
-            <span>✅ Fully Laminated</span>
-            <span>✅ Screen-Free</span>
-            <span>✅ 100+ Sessions</span>
-          </div>
-          <div class="hcs-btns">
-            <a href="https://wa.me/918883624873" target="_blank" rel="noopener" class="hcs-btn-primary">Order on
-              WhatsApp 💬</a>
-            <a href="#streams" class="hcs-btn-secondary">View Books 📚</a>
-          </div>
-        </div>
-      </div>
-
-      <!-- ══ SLIDE 4: Birthday Return Gifts ══ -->
-      <div class="hcs-slide hcs-slide--4" data-slide="3">
-        <div class="hcs-image-side" onclick="window.location.href='#streams'" style="cursor:pointer;"
-          title="Explore Products">
-          <img src="images/hero/slide4.png" alt="Birthday return gift sets beautifully packed" class="hcs-img"
-            loading="lazy">
-        </div>
-        <div class="hcs-text-side">
-          <div class="hcs-tag">🎁 Birthday Return Gifts</div>
-          <h2 class="hcs-headline">Perfect Return Gifts<br><span class="hcs-accent">Starting ₹39!</span></h2>
-          <p class="hcs-body">Give something <strong>meaningful</strong> instead of plastic toys! Our birthday return
-            gift combos come with personalised books, stationery &amp; thank-you cards — packed and ready for every child!</p>
-          <div class="hcs-trust-row">
-            <span>✅ From ₹39</span>
-            <span>✅ Pan-India Delivery</span>
-            <span>✅ Bulk Orders</span>
-          </div>
-          <div class="hcs-btns">
-            <a href="https://wa.me/918883624873" target="_blank" rel="noopener" class="hcs-btn-primary">Order Gifts
-              🎁</a>
-            <a href="#streams" class="hcs-btn-secondary">See Gift Combos</a>
-          </div>
-        </div>
-      </div>
-
-    
-      <!-- ══ SLIDE 5: Divine Stories (New Series) ══ -->
-      <div class="hcs-slide hcs-slide--5" data-slide="4">
-        <div class="hcs-image-side" onclick="window.location.href='divine-stories.html'" style="cursor:pointer;"
-          title="Explore Divine Story Books">
-          <img src="images/divine_kits/Krishna/IMG20260729084104~2.jpg" alt="Personalised Divine Story Books for kids"
-            class="hcs-img" loading="lazy">
-        </div>
-        <div class="hcs-text-side">
-          <div class="hcs-tag" style="background:#FFF6D6;color:#d97706;border-color:rgba(217,119,6,0.3);">&#x1F549;&#xFE0F; New! Divine Stories Series</div>
-          <h2 class="hcs-headline">Gods Teach Values<br><span class="hcs-accent" style="color:#FF9933;">In Your Child's Name!</span></h2>
-          <p class="hcs-body">Lord Krishna, Ganesha, Shiva &amp; Hanuman speak <strong>your child's name</strong> to teach friendship, bravery, kindness and devotion — starting at just <strong>&#x20B9;65</strong>!</p>
-          <div class="hcs-trust-row">
-            <span>&#x1FA99; Krishna, Ganesha &amp; Shiva</span>
-            <span>&#x2728; Name on Every Page</span>
-            <span>&#x1F4DA; From &#x20B9;65</span>
-          </div>
-          <div class="hcs-btns">
-            <a href="https://wa.me/918883624873?text=Hi!%20I%20would%20like%20to%20order%20Divine%20Story%20Books%20for%20my%20child" target="_blank" rel="noopener" class="hcs-btn-primary" style="background:linear-gradient(135deg,#4A0E8F,#FF9933);">Order Divine Books &#x1F4AC;</a>
-            <a href="divine-stories.html" class="hcs-btn-secondary" style="border-color:#FF9933;color:#4A0E8F;text-decoration:none;">Explore Stories &#x1F549;&#xFE0F;</a>
-          </div>
-        </div>
-      </div>
-
-    </div><!-- /hcs-track -->
-
-    <!-- ── Prev / Next arrows ── -->
-    <button class="hcs-arrow hcs-arrow--prev" id="hcsPrev" onclick="hcsNav(-1)"
-      aria-label="Previous slide">&#8249;</button>
-    <button class="hcs-arrow hcs-arrow--next" id="hcsNext" onclick="hcsNav(1)" aria-label="Next slide">&#8250;</button>
-
-    <!-- ── Slide Status Bar (Clean & Compact) ── -->
-    <div class="hcs-status-wrap">
-      <div class="hcs-dots" id="hcsDots" role="tablist">
-        <button class="hcs-dot active" onclick="hcsGoTo(0)" role="tab" aria-label="Slide 1"></button>
-        <button class="hcs-dot" onclick="hcsGoTo(1)" role="tab" aria-label="Slide 2"></button>
-        <button class="hcs-dot" onclick="hcsGoTo(2)" role="tab" aria-label="Slide 3"></button>
-        <button class="hcs-dot" onclick="hcsGoTo(3)" role="tab" aria-label="Slide 4"></button>
-        <button class="hcs-dot" onclick="hcsGoTo(4)" role="tab" aria-label="Slide 5"></button>
-      </div>
-      <span class="hcs-counter-pill" id="hcsCounterPill">1 / 5</span>
-    </div>
-
-    <!-- ── Progress bar ── -->
-    <div class="hcs-progress">
-      <div class="hcs-progress-bar" id="hcsProgressBar"></div>
-    </div>
-
-  </section><!-- /hero-carousel-section -->
-
-  <!-- ═══ WHAT ARE YOU LOOKING FOR TODAY? CARDS ═══ -->
-  <section class="section-block" style="padding: 36px 20px 20px; max-width: 1320px; margin: 0 auto;" aria-label="What are you looking for today?">
-    <div style="text-align: center; margin-bottom: 24px;">
-      <span class="showcase-tag">✨ Quick Explorer</span>
-      <h2 style="font-family: 'Fredoka One', cursive; font-size: 2rem; color: var(--text-dark, #2d3436); margin: 6px 0;">What are you looking for today?</h2>
-      <p style="font-size: 0.95rem; color: var(--text-soft, #636e72); font-weight: 600;">Tap any collection below to jump directly to its products</p>
-    </div>
-
-    <div class="what-looking-grid">
-      <!-- 1. Standard -->
-      <a href="#showcase-standard" class="what-looking-card">
-        <span class="what-looking-icon">📚</span>
-        <h3 class="what-looking-title">Standard Learning</h3>
-        <p class="what-looking-sub">Phonics L1 &amp; L2, Tamil books, charts &amp; tables</p>
-        <span class="what-looking-cta">Explore Standard ↓</span>
-      </a>
-
-      <!-- 2. Customised -->
-      <a href="#showcase-customised" class="what-looking-card">
-        <span class="what-looking-icon">✨</span>
-        <h3 class="what-looking-title">Customised Books</h3>
-        <p class="what-looking-sub">Child's photo, name &amp; 15+ themes on every page</p>
-        <span class="what-looking-cta">Explore Customised ↓</span>
-      </a>
-
-      <!-- 3. Divine Stories -->
-      <a href="#showcase-divine" class="what-looking-card">
-        <span class="what-looking-icon">🕉️</span>
-        <h3 class="what-looking-title">Divine Stories</h3>
-        <p class="what-looking-sub">Gods teach values calling your child by name</p>
-        <span class="what-looking-cta">Explore Stories ↓</span>
-      </a>
-
-      <!-- 4. Ocean Kits -->
-      <a href="#showcase-ocean" class="what-looking-card">
-        <span class="what-looking-icon">🌊</span>
-        <h3 class="what-looking-title">Ocean Kits</h3>
-        <p class="what-looking-sub">4 marine adventure combos with puzzles &amp; books</p>
-        <span class="what-looking-cta">Explore Kits ↓</span>
-      </a>
-
-      <!-- 5. Return Gifts -->
-      <a href="#showcase-gifts" class="what-looking-card">
-        <span class="what-looking-icon">🎁</span>
-        <h3 class="what-looking-title">Return Gifts</h3>
-        <p class="what-looking-sub">12 party combos starting ₹39 with custom name tag</p>
-        <span class="what-looking-cta">Explore Gifts ↓</span>
-      </a>
-    </div>
-  </section>
-
-
-  <!-- ═══ WHAT WE OFFER GRAND TITLE ═══ -->
-  <div style="text-align: center; padding: 44px 20px 10px; max-width: 1320px; margin: 0 auto;" id="what-we-offer">
-    <span class="showcase-tag">Our Products</span>
-    <h2 style="font-family: 'Fredoka One', cursive; font-size: 2.3rem; color: var(--green, #1a6b3c); margin: 6px 0 10px;">What We Offer</h2>
-    <p style="font-size: 1rem; color: var(--text-soft, #636e72); font-weight: 600; max-width: 680px; margin: 0 auto;">
-      Swipe or scroll right on each collection to explore all available products.
-    </p>
-  </div>
-
-
-  <!-- ═══ SHOWCASE 1: STANDARD LEARNING (products_other.json) ═══ -->
-  <section class="showcase-section" id="showcase-standard">
-    <div class="showcase-header">
-      <div class="showcase-title-wrap">
-        <span class="showcase-tag">Curriculum &amp; Skills</span>
-        <h3 class="showcase-title">📚 Standard Learning Books &amp; Charts</h3>
-        <p class="showcase-sub">Phonics L1 &amp; L2, Tamil books, visual learning 0+, math tables &amp; reusable charts</p>
-      </div>
-      <div class="showcase-actions">
-        <span style="font-size: 0.8rem; font-weight: 700; color: var(--text-soft);">Scroll right →</span>
-        <button class="showcase-nav-btn" onclick="scrollShowcase('scroller-standard', -1)" aria-label="Scroll left">‹</button>
-        <button class="showcase-nav-btn" onclick="scrollShowcase('scroller-standard', 1)" aria-label="Scroll right">›</button>
-      </div>
-    </div>
-
-    <div class="showcase-track-wrap">
-      <div class="showcase-scroller" id="scroller-standard">
-        {productsOther.map((p) => (
-          <div class="showcase-card">
-            <div class="scard-img-wrap">
-              <span class="scard-badge">{p.badge || 'Standard'}</span>
-              <img src={p.image} alt={p.title} loading="lazy" onerror="this.src='images/logo/logo.png'" />
-              <div class="scard-price">₹{p.price}</div>
-            </div>
-            <div class="scard-body">
-              <div class="scard-title">{p.title}</div>
-              <div class="scard-desc">{p.shortDesc}</div>
-              <a href={`product.html?id=${p.id}`} class="scard-btn">View &amp; Order 📚</a>
-            </div>
-          </div>
-        ))}
+      <div class="v2-hero-visual">
+        <img src="images/hero/slide1.png" alt="Child holding a personalised HoneyBee Learning activity book" loading="eager" />
       </div>
     </div>
   </section>
 
+  <!-- ═══ GUIDED 4-STEP BOOK BUILDER ═══ -->
+  <section class="v2-builder-section" id="book-builder" aria-label="Guided book selection">
+    <div class="v2-builder-header">
+      <span class="showcase-tag">✨ Easy Parent Selector</span>
+      <h2>Choose Theme → Age Group → Book Type</h2>
+      <p>Unavailable combinations are disabled automatically so you only see real prices and in-stock options.</p>
+      <div id="v2SourceBadge" class="v2-sample-banner" style="display:none;"></div>
+    </div>
 
-  <!-- ═══ SHOWCASE 2: CUSTOMISED BOOKS (products_activity + products_reusable) ═══ -->
-  <section class="showcase-section" id="showcase-customised">
-    <div class="showcase-header">
-      <div class="showcase-title-wrap">
-        <span class="showcase-tag" style="background: rgba(244, 162, 39, 0.12); color: #d35400;">Personalised Keepsakes</span>
-        <h3 class="showcase-title">✨ Customised &amp; Personalised Books</h3>
-        <p class="showcase-sub">Printed with your child's name, photo &amp; favorite themes · 100+ reusable wipe &amp; write</p>
+    <!-- Stepper -->
+    <div class="v2-stepper" role="navigation" aria-label="Selection progress">
+      <button type="button" class="v2-step-chip active" id="v2Chip1">
+        <div class="v2-step-num">1</div>
+        <div class="v2-step-meta"><strong>Theme</strong><span>Pick a theme</span></div>
+      </button>
+      <button type="button" class="v2-step-chip" id="v2Chip2">
+        <div class="v2-step-num">2</div>
+        <div class="v2-step-meta"><strong>Age Group</strong><span>Choose age band</span></div>
+      </button>
+      <button type="button" class="v2-step-chip" id="v2Chip3">
+        <div class="v2-step-num">3</div>
+        <div class="v2-step-meta"><strong>Book Type</strong><span>Standard / Customized</span></div>
+      </button>
+      <button type="button" class="v2-step-chip" id="v2Chip4">
+        <div class="v2-step-num">4</div>
+        <div class="v2-step-meta"><strong>Price &amp; Cart</strong><span>Price &amp; cart</span></div>
+      </button>
+    </div>
+
+    <!-- Step 1: Choose Theme -->
+    <div class="v2-step-panel" id="v2Step1">
+      <div class="v2-panel-head">
+        <div>
+          <h3 class="v2-panel-title">Step 1: Choose a Theme</h3>
+          <p class="v2-panel-sub">Browse all activity &amp; reusable wipe-and-learn themes.</p>
+        </div>
+        <div class="v2-cat-pills" role="group" aria-label="Filter themes">
+          <button type="button" class="v2-cat-pill active" data-v2-cat="all">All Themes</button>
+          <button type="button" class="v2-cat-pill" data-v2-cat="activity">Activity Books</button>
+          <button type="button" class="v2-cat-pill" data-v2-cat="reusable">Reusable Wipe &amp; Learn</button>
+        </div>
       </div>
-      <div class="showcase-actions">
-        <span style="font-size: 0.8rem; font-weight: 700; color: var(--text-soft);">Scroll right →</span>
-        <button class="showcase-nav-btn" onclick="scrollShowcase('scroller-customised', -1)" aria-label="Scroll left">‹</button>
-        <button class="showcase-nav-btn" onclick="scrollShowcase('scroller-customised', 1)" aria-label="Scroll right">›</button>
+      <div class="v2-theme-grid" id="v2ThemeGrid">
+        <p style="color:#64748b;font-weight:700;">Loading themes...</p>
       </div>
     </div>
 
-    <div class="showcase-track-wrap">
-      <div class="showcase-scroller" id="scroller-customised">
-        {productsCustomised.map((p) => (
-          <div class="showcase-card">
-            <div class="scard-img-wrap">
-              <span class="scard-badge">{p.badge || 'Customised'}</span>
-              <img src={p.image} alt={p.title} loading="lazy" onerror="this.src='images/logo/logo.png'" />
-              <div class="scard-price">₹{p.price}</div>
-            </div>
-            <div class="scard-body">
-              <div class="scard-title">{p.title}</div>
-              <div class="scard-desc">{p.shortDesc}</div>
-              <a href={`product.html?id=${p.id}`} class="scard-btn">Personalise 📚</a>
-            </div>
-          </div>
-        ))}
+    <!-- Step 2: Choose Age Band -->
+    <div class="v2-step-panel locked" id="v2Step2">
+      <div class="v2-panel-head">
+        <div>
+          <h3 class="v2-panel-title">Step 2: Choose an Age Group</h3>
+          <p class="v2-panel-sub" id="v2Step2Sub">Select a theme in Step 1 first.</p>
+        </div>
       </div>
+      <div class="v2-age-grid" id="v2AgeGrid"></div>
+    </div>
+
+    <!-- Step 3: Choose Book Type -->
+    <div class="v2-step-panel locked" id="v2Step3">
+      <div class="v2-panel-head">
+        <div>
+          <h3 class="v2-panel-title">Step 3: Choose Standard or Customized</h3>
+          <p class="v2-panel-sub" id="v2Step3Sub">Select a theme and age band first.</p>
+        </div>
+      </div>
+      <div class="v2-type-grid" id="v2TypeGrid"></div>
+    </div>
+
+    <!-- Step 4: Price Summary, Personalization & Add to Cart -->
+    <div class="v2-step-panel locked" id="v2Step4">
+      <div class="v2-panel-head">
+        <div>
+          <h3 class="v2-panel-title">Step 4: Price Summary &amp; Add to Cart</h3>
+          <p class="v2-panel-sub">Personalization fields appear only when Customized is selected.</p>
+        </div>
+      </div>
+      <div id="v2SummaryContainer"></div>
     </div>
   </section>
 
-
-  <!-- ═══ SHOWCASE 3: DIVINE STORIES (products_stories.json) ═══ -->
+  <!-- ═══ UNCHANGED COLLECTION 1: DIVINE STORIES ═══ -->
   <section class="showcase-section" id="showcase-divine">
     <div class="showcase-header">
       <div class="showcase-title-wrap">
         <span class="showcase-tag" style="background: rgba(142, 68, 173, 0.1); color: #8e44ad;">Values &amp; Morals</span>
         <h3 class="showcase-title">🕉️ Divine Story Books</h3>
-        <p class="showcase-sub">Gods (Krishna, Ganesha, Hanuman, Shiva...) address your child by name and teach timeless values</p>
+        <p class="showcase-sub">Gods (Krishna, Ganesha, Hanuman, Shiva...) address your child by name and teach timeless values — ₹86 each</p>
       </div>
       <div class="showcase-actions">
         <a href="divine-stories.html" class="showcase-view-all">Explore Series →</a>
@@ -519,7 +244,6 @@ const ageGuides = [
         <button class="showcase-nav-btn" onclick="scrollShowcase('scroller-divine', 1)" aria-label="Scroll right">›</button>
       </div>
     </div>
-
     <div class="showcase-track-wrap">
       <div class="showcase-scroller" id="scroller-divine">
         {productsStories.map((s) => (
@@ -534,6 +258,13 @@ const ageGuides = [
               <a href={`product.html?id=${s.id}`} style="text-decoration:none;color:inherit;"><div class="scard-title">{s.title}</div></a>
               <div class="scard-desc">{s.shortDesc}</div>
               <a href={`product.html?id=${s.id}`} class="scard-btn">View &amp; Order 📚</a>
+              <button
+                type="button"
+                class="v2-add-mini-btn"
+                onclick={`window.HBLCart && window.HBLCart.addItem({ item_kind: 'divine_story', legacy_item_id: '${s.id}', title: ${JSON.stringify(s.title)}, unit_price_inr: ${s.price}, quantity: 1, image_url: '${s.image}' })`}
+              >
+                + Add to Cart 🛒
+              </button>
             </div>
           </div>
         ))}
@@ -541,8 +272,7 @@ const ageGuides = [
     </div>
   </section>
 
-
-  <!-- ═══ SHOWCASE 4: OCEAN LEARNING KITS (Compact 4 Products) ═══ -->
+  <!-- ═══ UNCHANGED COLLECTION 2: OCEAN LEARNING KITS ═══ -->
   <section class="showcase-section" id="showcase-ocean">
     <div class="showcase-header">
       <div class="showcase-title-wrap">
@@ -556,7 +286,6 @@ const ageGuides = [
         <button class="showcase-nav-btn" onclick="scrollShowcase('scroller-ocean', 1)" aria-label="Scroll right">›</button>
       </div>
     </div>
-
     <div class="showcase-track-wrap">
       <div class="showcase-scroller" id="scroller-ocean">
         {oceanKits.map((k) => (
@@ -580,6 +309,13 @@ const ageGuides = [
                 data-track-product-category="Ocean Learning Kits"
                 data-track-context="home_ocean_showcase"
               >Order on WhatsApp 💬</a>
+              <button
+                type="button"
+                class="v2-add-mini-btn"
+                onclick={`window.HBLCart && window.HBLCart.addItem({ item_kind: 'ocean_kit', legacy_item_id: '${k.id}', title: ${JSON.stringify(k.title)}, unit_price_inr: ${k.price}, quantity: 1, image_url: '${k.image}' })`}
+              >
+                + Add to Cart 🛒
+              </button>
             </div>
           </div>
         ))}
@@ -587,14 +323,13 @@ const ageGuides = [
     </div>
   </section>
 
-
-  <!-- ═══ SHOWCASE 5: BIRTHDAY RETURN GIFTS (return-gifts.json) ═══ -->
+  <!-- ═══ UNCHANGED COLLECTION 3: BIRTHDAY RETURN GIFTS ═══ -->
   <section class="showcase-section" id="showcase-gifts">
     <div class="showcase-header">
       <div class="showcase-title-wrap">
         <span class="showcase-tag" style="background: rgba(230, 126, 34, 0.12); color: #d35400;">Party Favorites</span>
         <h3 class="showcase-title">🎁 Birthday Return Gift Packs</h3>
-        <p class="showcase-sub">12 ready-to-gift educational combos starting ₹39 with personalized name card included</p>
+        <p class="showcase-sub">12 ready-to-gift educational combos starting ₹39 with personalized name card included (MOQ 10 sets)</p>
       </div>
       <div class="showcase-actions">
         <a href="return-gifts.html" class="showcase-view-all">All 12 Combos →</a>
@@ -602,7 +337,6 @@ const ageGuides = [
         <button class="showcase-nav-btn" onclick="scrollShowcase('scroller-gifts', 1)" aria-label="Scroll right">›</button>
       </div>
     </div>
-
     <div class="showcase-track-wrap">
       <div class="showcase-scroller" id="scroller-gifts">
         {returnGifts.map((g) => (
@@ -626,6 +360,13 @@ const ageGuides = [
               >
                 Customise &amp; Order 🎁
               </button>
+              <button
+                type="button"
+                class="v2-add-mini-btn"
+                onclick={`window.HBLCart && window.HBLCart.addItem({ item_kind: 'return_gift', legacy_item_id: '${g.id}', title: ${JSON.stringify(g.name)}, unit_price_inr: ${g.price}, quantity: 10, emoji: ${JSON.stringify(g.emoji)} })`}
+              >
+                + Add 10 Sets to Cart 🛒
+              </button>
             </div>
           </div>
         ))}
@@ -633,22 +374,19 @@ const ageGuides = [
     </div>
   </section>
 
-
-  <!-- ═══ SHOWCASE 6: WHAT YOUR CHILD WILL LEARN (AGE-BY-AGE MILESTONES) ═══ -->
+  <!-- ═══ AGE-BY-AGE MILESTONES ═══ -->
   <section class="showcase-section" id="showcase-milestones" style="background: linear-gradient(180deg, #faf7f2 0%, #fffdf5 100%);">
     <div class="showcase-header">
       <div class="showcase-title-wrap">
         <span class="showcase-tag" style="background: rgba(26, 107, 60, 0.1); color: var(--green, #1a6b3c);">Milestone Roadmap</span>
         <h3 class="showcase-title">🎯 What Your Child Will Learn</h3>
-        <p class="showcase-sub">From first scribbles at Age 2 to logic &amp; problem-solving at Age 12 — swipe across ages to see skills developed!</p>
+        <p class="showcase-sub">From first scribbles at Age 2 to logic &amp; problem-solving at Age 12</p>
       </div>
       <div class="showcase-actions">
-        <span style="font-size: 0.8rem; font-weight: 700; color: var(--text-soft);">Scroll Ages →</span>
         <button class="showcase-nav-btn" onclick="scrollShowcase('scroller-age-guides', -1)" aria-label="Scroll left">‹</button>
         <button class="showcase-nav-btn" onclick="scrollShowcase('scroller-age-guides', 1)" aria-label="Scroll right">›</button>
       </div>
     </div>
-
     <div class="showcase-track-wrap">
       <div class="showcase-scroller" id="scroller-age-guides">
         {ageGuides.map((guide) => (
@@ -665,15 +403,10 @@ const ageGuides = [
     </div>
   </section>
 
-
-  <!-- ═══ REVIEWS SECTION (Simple & Random Sample) ═══ -->
+  <!-- ═══ REVIEWS ═══ -->
   <section class="simple-reviews-section reveal" id="reviews-highlight">
     <span class="showcase-tag">Verified Parents</span>
     <h2 style="font-family: 'Fredoka One', cursive; font-size: 2.1rem; color: var(--green, #1a6b3c); margin: 8px 0 6px;">Loved by 1,200+ Happy Families Across India ⭐️</h2>
-    <p style="font-size: 0.95rem; color: var(--text-soft, #636e72); font-weight: 600; max-width: 620px; margin: 0 auto 28px;">
-      Real stories, real smiles, and authentic parent experiences from families across India!
-    </p>
-
     <div class="simple-reviews-grid">
       {featuredReviews.map((r) => (
         <div class="simple-review-card">
@@ -686,107 +419,12 @@ const ageGuides = [
         </div>
       ))}
     </div>
-
     <div style="margin-top: 10px;">
       <a href="reviews.html" class="see-all-reviews-btn">See Customer Reviews &amp; Reel Videos →</a>
     </div>
   </section>
 
-
-  <script is:inline>
-    function scrollShowcase(id, direction) {
-      var scroller = document.getElementById(id);
-      if (scroller) {
-        scroller.scrollBy({ left: direction * 320, behavior: 'smooth' });
-      }
-    }
-  </script>
-<!-- ABOUT TEASER (SIMPLE, CLEAN & HEARTFELT) -->
-  <section class="about-section" id="about" style="padding: 44px 20px 36px;">
-    <div class="about-inner" style="max-width: 1080px; margin: 0 auto;">
-      <div class="about-text" style="width: 100%;">
-        <div style="text-align: center; margin-bottom: 22px;">
-          <span class="showcase-tag">Our Story</span>
-          <h2 style="font-family: 'Fredoka One', cursive; font-size: 2.2rem; color: var(--green, #1a6b3c); margin: 6px 0 10px;">
-            Made with Love in Chennai 🍯
-          </h2>
-          <p style="font-size: 1rem; color: #4b5563; max-width: 720px; margin: 0 auto; line-height: 1.6;">
-            Hi! I'm <strong>Shanmugi</strong>, a parent from <strong>Medavakkam, Chennai</strong>. HoneyBee began with a simple wish:
-            replacing disposable plastic return gifts with meaningful, personalized learning books children cherish — inspired by my
-            daughter, a proud <strong style="color:var(--green, #1a6b3c);">multiple record holder</strong>!
-          </p>
-        </div>
-
-        <div class="story-cards-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin: 24px 0;">
-          <div class="story-mini-card" style="background: #ffffff; border: 1.5px solid #eef2e6; border-radius: 16px; padding: 20px 18px; box-shadow: 0 4px 14px rgba(0,0,0,0.03);">
-            <div style="font-size: 1.8rem; margin-bottom: 8px;">🏡</div>
-            <h4 style="font-family: 'Fredoka One', cursive; font-size: 1.05rem; color: #2d3436; margin-bottom: 6px;">Home-Based &amp; Handcrafted</h4>
-            <p style="font-size: 0.88rem; color: #636e72; line-height: 1.5; margin: 0;">
-              Every single book is designed, printed, and hand-packed with personal love right here in Medavakkam.
-            </p>
-          </div>
-
-          <div class="story-mini-card" style="background: #ffffff; border: 1.5px solid #eef2e6; border-radius: 16px; padding: 20px 18px; box-shadow: 0 4px 14px rgba(0,0,0,0.03);">
-            <div style="font-size: 1.8rem; margin-bottom: 8px;">🎁</div>
-            <h4 style="font-family: 'Fredoka One', cursive; font-size: 1.05rem; color: #2d3436; margin-bottom: 6px;">Zero Waste, 100% Value</h4>
-            <p style="font-size: 0.88rem; color: #636e72; line-height: 1.5; margin: 0;">
-              Starting ₹39, our gift packs feature custom name cards, reusable wipe &amp; clean pages, and educational activities.
-            </p>
-          </div>
-
-          <div class="story-mini-card" style="background: #ffffff; border: 1.5px solid #eef2e6; border-radius: 16px; padding: 20px 18px; box-shadow: 0 4px 14px rgba(0,0,0,0.03);">
-            <div style="font-size: 1.8rem; margin-bottom: 8px;">❤️</div>
-            <h4 style="font-family: 'Fredoka One', cursive; font-size: 1.05rem; color: #2d3436; margin-bottom: 6px;">1,200+ Happy Families</h4>
-            <p style="font-size: 0.88rem; color: #636e72; line-height: 1.5; margin: 0;">
-              Direct 1-on-1 WhatsApp consultation before you order, and personal follow-up after delivery.
-            </p>
-          </div>
-        </div>
-
-        <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; padding-top: 14px; border-top: 1px solid #f0f0f0;">
-          <div style="display: flex; align-items: center; gap: 10px;">
-            <div style="width: 50px; height: 50px; border-radius: 50%; overflow: hidden; border: 2px solid var(--honey, #ffcc00); box-shadow: 0 2px 8px rgba(0,0,0,0.08); flex-shrink: 0; cursor: pointer;" onclick="openLightboxFromHome('images/record-holder-1.jpeg')" title="View record holder photo">
-              <img src="images/record-holder-1.jpeg" alt="Record Holder" style="width:100%;height:100%;object-fit:cover;" onerror="this.style.display='none'" />
-            </div>
-            <div style="width: 50px; height: 50px; border-radius: 50%; overflow: hidden; border: 2px solid var(--honey, #ffcc00); box-shadow: 0 2px 8px rgba(0,0,0,0.08); flex-shrink: 0; cursor: pointer;" onclick="openLightboxFromHome('images/record-holder-2.jpeg')" title="View record holder photo">
-              <img src="images/record-holder-2.jpeg" alt="Record Holder" style="width:100%;height:100%;object-fit:cover;" onerror="this.style.display='none'" />
-            </div>
-            <div style="font-size: 0.82rem; font-weight: 700; color: #555;">
-              <span>🏅 Multiple Record Holder Inspiration</span>
-              <span style="display:block; font-size:0.75rem; color:#888; font-weight:600;">Tap photo to view</span>
-            </div>
-          </div>
-
-          <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-            <a href="about.html" class="about-wa-btn" style="background: var(--green, #1a6b3c); padding: 10px 22px; font-size: 0.9rem;">📖 Read Full Story</a>
-            <a href="https://wa.me/918883624873?text=Hi%20Shanmugi!%20I%20would%20love%20to%20know%20more%20about%20HoneyBee%20Learning" target="_blank" rel="noopener" class="about-wa-btn" style="padding: 10px 22px; font-size: 0.9rem;">💬 Chat on WhatsApp</a>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- DETAIL MODAL -->
-  <div class="dmodal-overlay" id="dmodalOverlay" onclick="closeDetailOnBg(event)">
-    <div class="dmodal">
-      <div class="dmodal-img"><img id="dmImg" src="" alt=""><button class="dmodal-close"
-          onclick="closeDetailModal()">✕</button></div>
-      <div class="dmodal-body">
-        <div class="dmodal-title" id="dmTitle"></div>
-        <div class="dmodal-price-row">
-          <div class="dmodal-price" id="dmPrice"></div>
-        </div>
-        <div class="dmodal-desc" id="dmDesc"></div>
-        <div class="dmodal-tags" id="dmTags"></div>
-        <button class="dmodal-btn" id="dmBtn">Send Enquiry ✉️</button>
-        <p class="dmodal-note">We will reach out to you and customize based on your preference.</p>
-      </div>
-    </div>
-  </div>
-
-  
-
-  <!-- ORDER MODAL -->
+  <!-- ═══ RETURN GIFT ORDER MODAL (preserved) ═══ -->
   <div class="modal-overlay" id="modalOverlay" onclick="closeModalOnBg(event)">
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
       <div class="modal-header">
@@ -799,242 +437,52 @@ const ageGuides = [
           <span class="osum-name" id="modalComboLabel">—</span>
           <span class="osum-price" id="modalPrice">—</span>
         </div>
-
         <div id="orderForm">
           <div class="form-row">
-            <div class="form-group">
-              <label for="buyerName">Your Name *</label>
-              <input type="text" id="buyerName" placeholder="Your full name" autocomplete="name">
-            </div>
-            <div class="form-group">
-              <label for="buyerPhone">WhatsApp Number *</label>
-              <input type="tel" id="buyerPhone" placeholder="10-digit number" autocomplete="tel">
-            </div>
+            <div class="form-group"><label for="buyerName">Your Name *</label><input type="text" id="buyerName" placeholder="Your full name" /></div>
+            <div class="form-group"><label for="buyerPhone">WhatsApp Number *</label><input type="tel" id="buyerPhone" placeholder="10-digit number" /></div>
           </div>
-
           <div class="form-row">
-            <div class="form-group">
-              <label for="childName">Birthday Child's Name *</label>
-              <input type="text" id="childName" placeholder="e.g. Aarav">
-            </div>
-            <div class="form-group">
-              <label for="quantity">Quantity (sets) *</label>
-              <input type="number" id="quantity" min="10" value="10">
-            </div>
+            <div class="form-group"><label for="childName">Birthday Child's Name *</label><input type="text" id="childName" placeholder="e.g. Aarav" /></div>
+            <div class="form-group"><label for="quantity">Quantity (sets) *</label><input type="number" id="quantity" min="10" value="10" /></div>
           </div>
-
           <div class="form-row">
             <div class="form-group">
               <label for="ageGroup">Age Group</label>
               <select id="ageGroup">
                 <option value="">Select age group</option>
-                <option value="2-4">2–4 years</option>
-                <option value="4-6">4–6 years</option>
-                <option value="6-8">6–8 years</option>
+                <option value="2-5">2–5 years</option>
+                <option value="5-8">5–8 years</option>
                 <option value="8-12">8–12 years</option>
                 <option value="mixed">Mixed ages</option>
               </select>
             </div>
-            <div class="form-group">
-              <label for="deliveryDate">Party / Delivery Date *</label>
-              <input type="date" id="deliveryDate">
-            </div>
+            <div class="form-group"><label for="deliveryDate">Party / Delivery Date *</label><input type="date" id="deliveryDate" /></div>
           </div>
-
-          <div class="form-group">
-            <label for="address">Delivery Address *</label>
-            <textarea id="address" placeholder="Full address with pincode"></textarea>
-          </div>
-
-          <div class="form-group">
-            <label for="notes">Extra Notes</label>
-            <textarea id="notes" placeholder="Guest name list, special requests, etc."></textarea>
-          </div>
-
-          <div id="formError" style="display:none;color:#c0392b;font-weight:700;font-size:0.88rem;margin-bottom:10px;">
-          </div>
-
+          <div class="form-group"><label for="address">Delivery Address *</label><textarea id="address" placeholder="Full address with pincode"></textarea></div>
+          <div class="form-group"><label for="notes">Extra Notes</label><textarea id="notes" placeholder="Guest name list, special requests, etc."></textarea></div>
+          <div id="formError" style="display:none;color:#c0392b;font-weight:700;font-size:0.88rem;margin-bottom:10px;"></div>
           <button class="btn-submit" onclick="submitOrder()">Send Enquiry 💬</button>
         </div>
-
         <div id="successScreen" style="display:none;text-align:center;padding:20px 0;">
           <div style="font-size:3rem;margin-bottom:12px;">🎉</div>
-          <div style="font-family:'Fredoka One',cursive;font-size:1.5rem;color:var(--green);margin-bottom:8px;">Enquiry
-            sent!</div>
-          <div style="font-size:0.88rem;color:var(--text-soft);font-weight:600;margin-bottom:16px;">
-            We'll reply on WhatsApp shortly to confirm your order details.
-          </div>
-          <div id="orderIdBox"
-            style="background:var(--green-pale);color:var(--green);padding:8px 20px;border-radius:50px;font-weight:800;display:inline-block;margin-bottom:16px;">
-          </div>
-          <br>
-          <a id="waProceedBtn" href="#" target="_blank" rel="noopener" class="btn-primary"
-            style="display:inline-block;margin-bottom:12px;background:#25D366;border-color:#25D366;box-shadow:0 8px 24px rgba(37,211,102,0.3);">Proceed
-            to WhatsApp 💬</a>
-          <br>
-          <button onclick="closeOrderModal()" class="btn-secondary"
-            style="border:none;cursor:pointer;background:transparent;color:var(--text-soft);">Close</button>
+          <div style="font-family:'Fredoka One',cursive;font-size:1.5rem;color:var(--green);margin-bottom:8px;">Enquiry sent!</div>
+          <div id="orderIdBox" style="background:var(--green-pale);color:var(--green);padding:8px 20px;border-radius:50px;font-weight:800;display:inline-block;margin-bottom:16px;"></div>
+          <br />
+          <a id="waProceedBtn" href="#" target="_blank" rel="noopener" class="btn-primary" style="display:inline-block;margin-bottom:12px;background:#25D366;border-color:#25D366;">Proceed to WhatsApp 💬</a>
+          <br />
+          <button onclick="closeOrderModal()" class="btn-secondary" style="border:none;cursor:pointer;background:transparent;color:var(--text-soft);">Close</button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- ═══ WHY HONEYBEE EXPLAINER MODAL ═══ -->
-  <div class="explainer-overlay" id="explainerOverlay" onclick="closeExplainerModal(event)" role="dialog"
-    aria-modal="true" aria-label="Why HoneyBee Learning — explainer">
-    <div class="explainer-panel" onclick="event.stopPropagation()">
-
-      <!-- Close -->
-      <button class="explainer-close" onclick="closeExplainerModal()" aria-label="Close">✕</button>
-
-      <!-- Progress bar -->
-      <div class="explainer-progress" id="explainerProgress">
-        <div class="ep-track" id="epTrack"></div>
-      </div>
-
-      <!-- Slides wrapper -->
-      <div class="explainer-slides" id="explainerSlides">
-
-        <!-- Slide 1: Fun learning -->
-        <div class="explainer-slide" data-slide="0">
-          <div class="esl-icon" style="background:linear-gradient(135deg,#fff8dc,#ffe066);">🎉</div>
-          <div class="esl-step">Step 1 of 4</div>
-          <h2 class="esl-title">Learning with Fun!</h2>
-          <p class="esl-desc">
-            Children learn <strong>best when they enjoy</strong> what they do.
-            HoneyBee books mix tracing, colouring, puzzles and games —
-            so your child asks <em>"Can I do one more page?"</em> every single day! 🌟
-          </p>
-          <div class="esl-highlights">
-            <span>✏️ Tracing &amp; Writing</span>
-            <span>🎨 Colouring</span>
-            <span>🧩 Puzzles &amp; Games</span>
-            <span>📚 100+ Sessions Per Book</span>
-          </div>
-        </div>
-
-        <!-- Slide 2: Many themes -->
-        <div class="explainer-slide" data-slide="1" style="display:none">
-          <div class="esl-icon" style="background:linear-gradient(135deg,#e3f2fd,#90caf9);">🎨</div>
-          <div class="esl-step">Step 2 of 4</div>
-          <h2 class="esl-title">8+ Exciting Themes!</h2>
-          <p class="esl-desc">
-            Every child has a favourite character — and <strong>we have them all!</strong>
-            Let your child pick a theme they love, and we make learning feel like
-            an adventure with <em>their favourite hero</em> on every page.
-          </p>
-          <div class="esl-theme-grid">
-            <span>🚂 Thomas</span>
-            <span>🦇 Batman</span>
-            <span>🦄 Unicorn</span>
-            <span>🍉 Cocomelon</span>
-            <span>🕸️ Spiderman</span>
-            <span>🦸 Hulk</span>
-            <span>🧭 Dora</span>
-            <span>🚗 Cars</span>
-          </div>
-        </div>
-
-        <!-- Slide 3: Certificate -->
-        <div class="explainer-slide" data-slide="2" style="display:none">
-          <div class="esl-icon" style="background:linear-gradient(135deg,#fce4ec,#f48fb1);">🏅</div>
-          <div class="esl-step">Step 3 of 4</div>
-          <h2 class="esl-title">A Certificate at the End!</h2>
-          <p class="esl-desc">
-            Every HoneyBee book ends with a <strong>personalised completion certificate</strong> —
-            printed with your child's own name! This creates <em>discipline, pride and a sense of
-              achievement</em> that encourages them to finish every page.
-          </p>
-          <div class="esl-cert-preview" aria-hidden="true">
-            <div class="esl-cert-card">
-              <div class="esl-cert-icon">🏆</div>
-              <div class="esl-cert-name">Certificate of Achievement</div>
-              <div class="esl-cert-child">Awarded to <strong>Your Child's Name</strong></div>
-              <div class="esl-cert-sub">For completing HoneyBee Learning Activity Book</div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Slide 4: Personalised name -->
-        <div class="explainer-slide" data-slide="3" style="display:none">
-          <div class="esl-icon" style="background:linear-gradient(135deg,#e8f5d8,#a5d66a);">✨</div>
-          <div class="esl-step">Step 4 of 4</div>
-          <h2 class="esl-title">Their Name. Every Page.</h2>
-          <p class="esl-desc">
-            When a child <strong>sees their own name</strong> on every page of a book,
-            they become deeply attached to it — spending more time reading,
-            practising and learning. It's the secret to <em>less screen time, naturally.</em> 🐝
-          </p>
-          <div class="esl-name-demo" aria-hidden="true">
-            <div class="esl-book-preview">
-              <div class="esl-book-cover">
-                <span class="esl-book-emoji">📖</span>
-                <div class="esl-book-personalised">"<span class="esl-name-highlight">Aarav</span>'s Adventure Book"
-                </div>
-                <div class="esl-book-sub">Every page printed with your child's name ✨</div>
-              </div>
-            </div>
-          </div>
-          <!-- Final CTA -->
-          <a href="https://wa.me/918883624873" target="_blank" class="esl-final-cta"
-            onclick="closeExplainerModal()">Order Your Personalised Book 💬</a>
-        </div>
-
-      </div><!-- /explainer-slides -->
-
-      <!-- Navigation -->
-      <div class="explainer-nav">
-        <button class="enav-btn enav-prev" id="ePrev" onclick="explainerNav(-1)" aria-label="Previous slide">‹</button>
-        <div class="enav-dots" id="enavDots">
-          <span class="enav-dot active" onclick="goExplainerSlide(0)"></span>
-          <span class="enav-dot" onclick="goExplainerSlide(1)"></span>
-          <span class="enav-dot" onclick="goExplainerSlide(2)"></span>
-          <span class="enav-dot" onclick="goExplainerSlide(3)"></span>
-        </div>
-        <button class="enav-btn enav-next" id="eNext" onclick="explainerNav(1)" aria-label="Next slide">›</button>
-      </div>
-
-    </div><!-- /explainer-panel -->
-  </div><!-- /explainer-overlay -->
-
-  <!-- STICKY WHATSAPP BUTTON -->
-  
-
-  <script is:inline src="js/app.js"></script>
-  
-
-
-  <!-- ═══ WELCOME SPLASH LOGIC ═══ -->
   <script is:inline>
-    (function () {
-      const splash = document.getElementById('welcomeSplash');
-      if (!splash) return;
-
-      // Only show once per browser session
-      if (sessionStorage.getItem('hbl_welcomed')) {
-        splash.classList.add('gone');
-        return;
-      }
-
-      // Lock scroll while splash is shown
-      document.body.classList.add('splash-open');
-
-      function dismissSplash() {
-        splash.classList.add('hiding');
-        document.body.classList.remove('splash-open');
-        sessionStorage.setItem('hbl_welcomed', '1');
-        setTimeout(() => splash.classList.add('gone'), 580); // after CSS fade-out
-      }
-
-      // Auto-dismiss after 2.8s (matches the progress bar)
-      const timer = setTimeout(dismissSplash, 2800);
-
-      // Tap / click to skip early
-      splash.addEventListener('click', function () {
-        clearTimeout(timer);
-        dismissSplash();
-      });
-    })();
+    function scrollShowcase(id, direction) {
+      var scroller = document.getElementById(id);
+      if (scroller) scroller.scrollBy({ left: direction * 320, behavior: 'smooth' });
+    }
   </script>
-
+  <script is:inline src="js/app.js"></script>
+  <script is:inline src="js/catalog-selector.js" defer></script>
 </BaseLayout>
