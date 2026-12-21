@@ -1,14 +1,15 @@
 /* ═══════════════════════════════════════════════════════════
    HoneyBee Learning Store (v2) — New Supabase Configuration
-   IMPORTANT: Point this ONLY to your NEW v2 Supabase project.
-   Never commit service_role keys or private secrets in client JS.
+   Project: ahoxenaspjpnddpnctss (v2 standalone store)
+   Note: Only the public URL and publishable/anon key belong here.
+   Never place service_role keys or private secrets in client JS.
    ═══════════════════════════════════════════════════════════ */
 (function (global) {
   'use strict';
 
   global.HBL_CONFIG = global.HBL_CONFIG || {
-    SUPABASE_URL: '',
-    SUPABASE_ANON_KEY: '',
+    SUPABASE_URL: 'https://ahoxenaspjpnddpnctss.supabase.co',
+    SUPABASE_ANON_KEY: 'sb_publishable_WJnLlx3ndKw4e3hwq-qwvA_LcZPqugC',
     ORDER_EMAIL_ENDPOINT: 'https://formsubmit.co/ajax/honeybeelearning.co@gmail.com',
     WHATSAPP_NUMBER: '918883624873',
     ADMIN_EMAILS: [

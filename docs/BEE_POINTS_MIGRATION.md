@@ -6,8 +6,8 @@ This guide copies **only** your existing **Bee Points** customer balances and tr
 
 1. Create a new project in Supabase Dashboard.
 2. Open **SQL Editor** and run in order:
-   - `supabase/migrations/001_initial_v2_schema.sql`
-   - `supabase/migrations/002_seed_catalog.sql`
+   - `supabase/migrations/20261221000001_initial_v2_schema.sql`
+   - `supabase/migrations/20261221000002_seed_catalog.sql`
 3. Enable **Google OAuth**:
    - **Authentication → Providers → Google → Enable**
    - Paste your Google Cloud OAuth Client ID & Secret.

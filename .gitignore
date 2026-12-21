@@ -14,3 +14,7 @@ dist/
 .DS_Store
 Thumbs.db
 *.log
+
+# Supabase CLI local cache
+supabase/.temp/
+supabase/.branches/
