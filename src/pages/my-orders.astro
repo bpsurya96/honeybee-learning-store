@@ -1,0 +1,299 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+
+const title = "My Orders & Bee Points — HoneyBee Learning";
+const description = "View your HoneyBee Learning orders, order statuses, and linked Bee Points balance.";
+const canonicalUrl = "https://honeybeelearning.co.in/my-orders.html";
+---
+<BaseLayout
+  title={title}
+  description={description}
+  canonicalUrl={canonicalUrl}
+  activeNav=""
+  hideHeader={false}
+  hideFooter={false}
+  hideFab={false}
+>
+  <Fragment slot="head">
+    <meta name="robots" content="noindex, nofollow" />
+  </Fragment>
+
+  <main class="hb-orders-page">
+    <div class="hb-orders-wrap">
+      <header class="hb-orders-head">
+        <div>
+          <h1 class="hb-orders-title">My Orders &amp; Bee Points 🐝</h1>
+          <p class="hb-orders-sub" id="ordersUserLabel">Track your personalized books and rewards</p>
+        </div>
+        <div class="hb-orders-head-actions">
+          <a href="admin.html" id="ordersAdminBtn" class="hb-pill-btn hb-pill-admin" style="display:none;">Admin Panel</a>
+          <button type="button" id="ordersSignOutBtn" class="hb-pill-btn hb-pill-out" style="display:none;">Sign Out</button>
+        </div>
+      </header>
+
+      <!-- Gate when signed out -->
+      <div id="ordersAuthGate" class="hb-orders-gate" style="display:none;">
+        <div style="font-size:2.6rem;margin-bottom:8px;">🔑</div>
+        <h2 style="font-family:'Fredoka One',cursive;color:#4a2511;margin:0 0 8px;">Sign in with Google to view your orders</h2>
+        <p style="color:#5f6368;max-width:460px;margin:0 auto 18px;font-size:0.94rem;">
+          Your orders and customized child photos are strictly private to your Google account.
+        </p>
+        <a href="login.html?next=my-orders.html" class="hb-pill-btn hb-pill-primary">Continue with Google →</a>
+      </div>
+
+      <!-- Setup notice -->
+      <div id="ordersSetupNotice" class="hb-orders-gate" style="display:none;">
+        <h2 style="font-family:'Fredoka One',cursive;color:#4a2511;margin:0 0 8px;">Database Setup Pending</h2>
+        <p style="color:#5f6368;max-width:520px;margin:0 auto;font-size:0.92rem;">
+          Connect your new v2 Supabase project in <code>js/supabase-config.js</code> after running the SQL migrations to load live orders and Bee Points.
+        </p>
+      </div>
+
+      <!-- Linked content -->
+      <div id="ordersContent" style="display:none;">
+        <section class="hb-bp-strip" id="myBeePointsCard">
+          <div>
+            <div class="hb-bp-label">Linked Bee Points Balance</div>
+            <div class="hb-bp-value" id="myBpPoints">—</div>
+          </div>
+          <div class="hb-bp-meta" id="myBpMeta">Place orders or check via mobile on the Bee Points page.</div>
+          <a href="bee-points.html" class="hb-pill-btn hb-pill-secondary">Rewards Guide →</a>
+        </section>
+
+        <section>
+          <h2 class="hb-orders-section-title">Your Orders</h2>
+          <div id="myOrdersList" class="hb-orders-list">
+            <p style="color:#6b7280;">Loading your orders...</p>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <style>
+    .hb-orders-page {
+      min-height: calc(100vh - 140px);
+      padding: 96px 20px 64px;
+      background: #fffdf6;
+    }
+    .hb-orders-wrap { max-width: 960px; margin: 0 auto; }
+    .hb-orders-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+    .hb-orders-title { font-family: 'Fredoka One', cursive; font-size: 2rem; color: #4a2511; margin: 0; }
+    .hb-orders-sub { color: #64748b; font-weight: 700; margin: 4px 0 0; font-size: 0.92rem; }
+    .hb-orders-head-actions { display: flex; gap: 8px; }
+    .hb-pill-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.88rem;
+      text-decoration: none;
+      cursor: pointer;
+      border: none;
+      font-family: inherit;
+    }
+    .hb-pill-primary { background: #1a6b3c; color: #fff; }
+    .hb-pill-secondary { background: #fff8e1; color: #6b3a1f; border: 1.5px solid #f4a227; }
+    .hb-pill-admin { background: #4a0e8f; color: #fff; }
+    .hb-pill-out { background: #fef2f2; color: #b91c1c; border: 1.5px solid #fecaca; }
+    .hb-orders-gate {
+      background: #fff;
+      border: 2px solid #f5e6b3;
+      border-radius: 22px;
+      padding: 40px 24px;
+      text-align: center;
+    }
+    .hb-bp-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+      background: linear-gradient(135deg, #fff8dc, #ffe79a);
+      border: 2px solid #f4a227;
+      border-radius: 20px;
+      padding: 20px 24px;
+      margin-bottom: 28px;
+    }
+    .hb-bp-label { font-size: 0.82rem; font-weight: 800; color: #78350f; text-transform: uppercase; letter-spacing: 0.04em; }
+    .hb-bp-value { font-family: 'Fredoka One', cursive; font-size: 2rem; color: #4a2511; }
+    .hb-bp-meta { flex: 1; font-size: 0.88rem; color: #78350f; font-weight: 700; min-width: 180px; }
+    .hb-orders-section-title { font-family: 'Fredoka One', cursive; font-size: 1.35rem; color: #1a6b3c; margin: 0 0 14px; }
+    .hb-orders-list { display: flex; flex-direction: column; gap: 16px; }
+    :global(.hb-order-card) {
+      background: #fff;
+      border: 1.5px solid #ece5d0;
+      border-radius: 18px;
+      padding: 18px 20px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
+    }
+    :global(.hb-order-top) {
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding-bottom: 12px;
+      border-bottom: 1px dashed #e5e7eb;
+      margin-bottom: 12px;
+    }
+    :global(.hb-order-ref) { font-weight: 900; color: #4a2511; font-size: 1rem; }
+    :global(.hb-order-date) { font-size: 0.82rem; color: #6b7280; font-weight: 600; }
+    :global(.hb-status-badge) {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-transform: capitalize;
+      background: #e8f5e9;
+      color: #1a6b3c;
+    }
+    :global(.hb-status-badge.cancelled) { background: #fee2e2; color: #b91c1c; }
+    :global(.hb-order-item-row) {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 0;
+      font-size: 0.9rem;
+    }
+    :global(.hb-order-photo-thumb) {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      object-fit: cover;
+      border: 1.5px solid #f4a227;
+    }
+    :global(.hb-order-foot) {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding-top: 12px;
+      border-top: 1px dashed #e5e7eb;
+      margin-top: 8px;
+      font-weight: 800;
+      color: #4a2511;
+    }
+  </style>
+
+  <script is:inline slot="scripts">
+    (function () {
+      function esc(s) {
+        return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
+      var gateEl = document.getElementById('ordersAuthGate');
+      var noticeEl = document.getElementById('ordersSetupNotice');
+      var contentEl = document.getElementById('ordersContent');
+      var listEl = document.getElementById('myOrdersList');
+      var adminBtn = document.getElementById('ordersAdminBtn');
+      var signOutBtn = document.getElementById('ordersSignOutBtn');
+      var userLabel = document.getElementById('ordersUserLabel');
+
+      async function loadPage() {
+        if (!window.HBLAuth || !window.HBLAuth.isConfigured()) {
+          noticeEl.style.display = 'block';
+          return;
+        }
+        var user = await window.HBLAuth.getUser();
+        if (!user) {
+          gateEl.style.display = 'block';
+          return;
+        }
+
+        userLabel.textContent = 'Signed in as ' + user.email;
+        signOutBtn.style.display = 'inline-flex';
+        signOutBtn.onclick = function () { window.HBLAuth.signOut('index.html'); };
+        if (window.HBLAuth.isAdmin(user)) adminBtn.style.display = 'inline-flex';
+        contentEl.style.display = 'block';
+
+        var client = window.HBLAuth.getClient();
+
+        // 1. Linked Bee Points
+        try {
+          var bpRes = await client.rpc('get_my_bee_points');
+          var bp = (bpRes.data && bpRes.data[0]) || null;
+          if (bp) {
+            document.getElementById('myBpPoints').textContent = Number(bp.points).toLocaleString('en-IN') + ' pts';
+            document.getElementById('myBpMeta').textContent = bp.total_orders + ' orders · ₹' + Number(bp.total_spent).toLocaleString('en-IN') + ' lifetime spend';
+          } else {
+            document.getElementById('myBpPoints').textContent = '0 pts';
+            document.getElementById('myBpMeta').textContent = 'No linked Bee Points profile yet for ' + user.email + '.';
+          }
+        } catch (_) {
+          document.getElementById('myBpPoints').textContent = '—';
+        }
+
+        // 2. Customer orders + items
+        try {
+          var ordRes = await client
+            .from('orders')
+            .select('*, order_items(*)')
+            .order('created_at', { ascending: false });
+
+          if (ordRes.error) throw ordRes.error;
+          var orders = ordRes.data || [];
+
+          if (!orders.length) {
+            listEl.innerHTML = '<div class="hb-orders-gate"><div style="font-size:2rem;margin-bottom:8px;">🛍️</div><p style="font-weight:700;color:#4a2511;margin:0 0 12px;">No orders yet!</p><a href="index.html#book-builder" class="hb-pill-btn hb-pill-primary">Explore Books</a></div>';
+            return;
+          }
+
+          listEl.innerHTML = orders.map(function (o) {
+            var dt = new Date(o.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+            var itemsHtml = (o.order_items || []).map(function (it) {
+              var badge = it.book_type ? (' · ' + esc(it.age_band || '') + ' yrs · ' + esc(it.book_type)) : '';
+              var cust = it.child_name ? ('<div style="font-size:0.8rem;color:#6b7280;">Personalised for: <strong>' + esc(it.child_name) + '</strong>' + (it.child_photo_path ? ' · 🔒 Private photo attached' : '') + '</div>') : '';
+              return '<div class="hb-order-item-row">' +
+                '<div style="display:flex;align-items:center;gap:10px;">' +
+                (it.child_photo_path ? '<img class="hb-order-photo-thumb" data-photo-path="' + esc(it.child_photo_path) + '" alt="Uploaded cover photo" style="display:none;" />' : '') +
+                '<div><strong>' + esc(it.title) + '</strong>' + badge + ' × ' + Number(it.quantity) + cust + '</div></div>' +
+                '<div style="font-weight:800;white-space:nowrap;">₹' + Number(it.line_total_inr).toLocaleString('en-IN') + '</div>' +
+              '</div>';
+            }).join('');
+
+            return '<article class="hb-order-card">' +
+              '<div class="hb-order-top">' +
+                '<div><div class="hb-order-ref">' + esc(o.order_ref) + '</div><div class="hb-order-date">' + esc(dt) + ' · Payment: Manual Confirmation</div></div>' +
+                '<span class="hb-status-badge ' + esc(o.status) + '">' + esc(String(o.status || 'placed').replace(/_/g, ' ')) + '</span>' +
+              '</div>' +
+              itemsHtml +
+              '<div class="hb-order-foot">' +
+                '<span>Email: ' + esc(o.email_status || 'pending') + '</span>' +
+                '<span>Total: ₹' + Number(o.total_inr).toLocaleString('en-IN') + '</span>' +
+              '</div>' +
+            '</article>';
+          }).join('');
+
+          // Hydrate short-lived private signed URLs for the customer's OWN photos
+          listEl.querySelectorAll('[data-photo-path]').forEach(async function (img) {
+            var path = img.getAttribute('data-photo-path');
+            if (!path) return;
+            try {
+              var s = await client.storage.from('child-photos').createSignedUrl(path, 300);
+              if (s.data && s.data.signedUrl) {
+                img.src = s.data.signedUrl;
+                img.style.display = 'block';
+              }
+            } catch (_) {}
+          });
+        } catch (err) {
+          listEl.innerHTML = '<p style="color:#b91c1c;font-weight:700;">Could not load orders: ' + esc(err && err.message || 'Unknown error') + '</p>';
+        }
+      }
+
+      loadPage();
+    })();
+  </script>
+</BaseLayout>

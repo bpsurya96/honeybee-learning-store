@@ -1,0 +1,208 @@
+/* ═══════════════════════════════════════════════════════════
+   HoneyBee Learning Store (v2) — Shared Supabase & Google Auth
+   Google OAuth only. Real authorization is enforced by Supabase
+   RLS & server-side RPCs (client allowlist check is UI-only).
+   ═══════════════════════════════════════════════════════════ */
+(function (global) {
+  'use strict';
+
+  var RETURN_KEY = 'hbl_v2_auth_return';
+  var _client = null;
+  var _listeners = [];
+
+  function getConfig() {
+    return global.HBL_CONFIG || {};
+  }
+
+  function isConfigured() {
+    var cfg = getConfig();
+    var url = String(cfg.SUPABASE_URL || '').trim();
+    var key = String(cfg.SUPABASE_ANON_KEY || '').trim();
+    return Boolean(url && key && url.indexOf('YOUR_') === -1 && key.indexOf('YOUR_') === -1);
+  }
+
+  function getClient() {
+    if (_client) return _client;
+    if (!isConfigured()) return null;
+    if (!global.supabase || typeof global.supabase.createClient !== 'function') return null;
+    var cfg = getConfig();
+    try {
+      _client = global.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY, {
+        auth: {
+          persistSession: true,
+          autoRefreshToken: true,
+          detectSessionInUrl: true
+        }
+      });
+      _client.auth.onAuthStateChange(function (_event, session) {
+        updateHeaderAuthUI(session ? session.user : null);
+        _listeners.forEach(function (fn) {
+          try { fn(session ? session.user : null, session); } catch (_) {}
+        });
+      });
+    } catch (e) {
+      console.warn('Supabase client init failed:', e);
+      return null;
+    }
+    return _client;
+  }
+
+  function sanitizeReturnPath(raw) {
+    var fallback = 'index.html';
+    if (!raw || typeof raw !== 'string') return fallback;
+    var trimmed = raw.trim();
+    // Allow only relative same-site paths (block protocol-relative or external URLs)
+    if (/^(https?:)?\/\//i.test(trimmed) || /^javascript:/i.test(trimmed)) return fallback;
+    return trimmed.replace(/^\/+/, '') || fallback;
+  }
+
+  function consumeReturnPath() {
+    try {
+      var val = global.sessionStorage.getItem(RETURN_KEY);
+      if (val) global.sessionStorage.removeItem(RETURN_KEY);
+      return val ? sanitizeReturnPath(val) : '';
+    } catch (_) {
+      return '';
+    }
+  }
+
+  function isAdminEmail(email) {
+    if (!email) return false;
+    var list = (getConfig().ADMIN_EMAILS || []).map(function (e) { return String(e).toLowerCase().trim(); });
+    return list.indexOf(String(email).toLowerCase().trim()) !== -1;
+  }
+
+  function isAdmin(user) {
+    return Boolean(user && user.email && isAdminEmail(user.email));
+  }
+
+  async function getSession() {
+    var client = getClient();
+    if (!client) return null;
+    try {
+      var res = await client.auth.getSession();
+      return (res && res.data) ? res.data.session : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  async function getUser() {
+    var session = await getSession();
+    return session ? session.user : null;
+  }
+
+  async function signInWithGoogle(returnTo) {
+    var client = getClient();
+    if (!client) {
+      throw new Error('Supabase v2 project is not configured yet. Add your new SUPABASE_URL and SUPABASE_ANON_KEY in js/supabase-config.js.');
+    }
+    var safeNext = sanitizeReturnPath(returnTo || (global.location.pathname.split('/').pop() || 'index.html'));
+    try {
+      global.sessionStorage.setItem(RETURN_KEY, safeNext);
+    } catch (_) {}
+
+    var redirectUrl = global.location.origin + global.location.pathname.replace(/[^/]*$/, '') + 'login.html';
+    var res = await client.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo: redirectUrl,
+        queryParams: {
+          prompt: 'select_account'
+        }
+      }
+    });
+    if (res.error) throw res.error;
+    return res.data;
+  }
+
+  async function signOut(redirectTo) {
+    var client = getClient();
+    if (client) {
+      try {
+        await client.auth.signOut();
+      } catch (_) {}
+    }
+    updateHeaderAuthUI(null);
+    if (redirectTo) {
+      global.location.href = sanitizeReturnPath(redirectTo);
+    }
+  }
+
+  function onAuthChange(cb) {
+    if (typeof cb === 'function') _listeners.push(cb);
+  }
+
+  function updateHeaderAuthUI(user) {
+    var desktopBtn = global.document.getElementById('hbAuthLink');
+    var drawerBtn = global.document.getElementById('hbDrawerAuthLink');
+    var drawerSub = global.document.getElementById('hbDrawerAuthDesc');
+    var adminLink = global.document.getElementById('hbDrawerAdminItem');
+
+    var displayName = 'Sign In';
+    var href = 'login.html';
+    var subText = 'Google Sign-In for orders & photo uploads';
+
+    if (user && user.email) {
+      var meta = user.user_metadata || {};
+      var full = meta.full_name || meta.name || user.email.split('@')[0];
+      displayName = String(full).split(/\s+/)[0].slice(0, 14);
+      href = 'my-orders.html';
+      subText = 'Signed in as ' + user.email;
+    }
+
+    if (desktopBtn) {
+      desktopBtn.href = href;
+      desktopBtn.innerHTML = user
+        ? '<span aria-hidden="true">👤</span><span>' + escapeHtml(displayName) + '</span>'
+        : '<span aria-hidden="true">🔑</span><span>Sign In</span>';
+      desktopBtn.setAttribute('aria-label', user ? ('My account (' + displayName + ')') : 'Sign in with Google');
+    }
+    if (drawerBtn) {
+      drawerBtn.href = href;
+      var titleEl = drawerBtn.querySelector('.hb-tile-title');
+      if (titleEl) titleEl.textContent = user ? ('My Orders (' + displayName + ')') : 'Sign In with Google';
+    }
+    if (drawerSub) {
+      drawerSub.textContent = subText;
+    }
+    if (adminLink) {
+      adminLink.style.display = isAdmin(user) ? 'block' : 'none';
+    }
+  }
+
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;');
+  }
+
+  global.HBLAuth = {
+    isConfigured: isConfigured,
+    getClient: getClient,
+    getSession: getSession,
+    getUser: getUser,
+    isAdmin: isAdmin,
+    signInWithGoogle: signInWithGoogle,
+    signOut: signOut,
+    onAuthChange: onAuthChange,
+    sanitizeReturnPath: sanitizeReturnPath,
+    consumeReturnPath: consumeReturnPath,
+    updateHeaderAuthUI: updateHeaderAuthUI
+  };
+
+  function boot() {
+    getUser().then(function (u) {
+      updateHeaderAuthUI(u);
+    });
+  }
+
+  if (global.document.readyState === 'loading') {
+    global.document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
+})(window);

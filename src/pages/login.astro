@@ -1,0 +1,317 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+
+const title = "Sign In with Google — HoneyBee Learning";
+const description = "Sign in securely with Google to place orders, upload child personalization photos privately, and track your HoneyBee Learning orders & Bee Points.";
+const canonicalUrl = "https://honeybeelearning.co.in/login.html";
+---
+<BaseLayout
+  title={title}
+  description={description}
+  canonicalUrl={canonicalUrl}
+  activeNav=""
+  hideHeader={false}
+  hideFooter={false}
+  hideFab={true}
+>
+  <Fragment slot="head">
+    <meta name="robots" content="noindex, nofollow" />
+  </Fragment>
+
+  <main class="hb-auth-page">
+    <div class="hb-auth-card">
+      <div class="hb-auth-brand">
+        <img src="images/logo/logo.png" alt="HoneyBee Learning" class="hb-auth-logo" onerror="this.style.display='none'" />
+        <span class="hb-auth-pill">Google Sign-In Only</span>
+      </div>
+
+      <!-- Signed-out view -->
+      <div id="authSignedOut">
+        <h1 class="hb-auth-title">Welcome to HoneyBee 🍯</h1>
+        <p class="hb-auth-sub">
+          Sign in with your Google account to place your order, upload your child's photo privately for customized books, and track your order history.
+        </p>
+
+        <div class="hb-auth-benefits">
+          <div>🔒 <strong>Private Child Photos</strong> — stored securely, never public</div>
+          <div>📦 <strong>Order History</strong> — track status anytime</div>
+          <div>🍯 <strong>Bee Points</strong> — linked to your account</div>
+          <div>💳 <strong>No Online Payment</strong> — we confirm directly by email &amp; WhatsApp</div>
+        </div>
+
+        <button type="button" id="googleSignInBtn" class="hb-google-btn">
+          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#4285F4" d="M23.52 12.27c0-.85-.08-1.68-.22-2.48H12v4.69h6.46a5.52 5.52 0 0 1-2.39 3.62v3.01h3.87c2.26-2.08 3.58-5.15 3.58-8.84z"/>
+            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.94-2.9l-3.87-3.01c-1.07.72-2.45 1.15-4.07 1.15-3.13 0-5.78-2.11-6.73-4.96H1.27v3.11A12 12 0 0 0 12 24z"/>
+            <path fill="#FBBC05" d="M5.27 14.28A7.2 7.2 0 0 1 4.9 12c0-.79.14-1.56.37-2.28V6.61H1.27A12 12 0 0 0 0 12c0 1.94.46 3.77 1.27 5.39l4-3.11z"/>
+            <path fill="#EA4335" d="M12 4.76c1.76 0 3.34.61 4.58 1.8l3.43-3.43C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.27 6.61l4 3.11c.95-2.85 3.6-4.96 6.73-4.96z"/>
+          </svg>
+          <span>Continue with Google</span>
+        </button>
+
+        <p class="hb-auth-note">No password needed. We never post to or access your Google Drive/Contacts.</p>
+      </div>
+
+      <!-- Signed-in view -->
+      <div id="authSignedIn" style="display:none;">
+        <div class="hb-auth-avatar-wrap">
+          <img id="authUserAvatar" src="" alt="" class="hb-auth-avatar" style="display:none;" />
+          <div id="authUserInitial" class="hb-auth-avatar-fallback">👤</div>
+        </div>
+        <h1 class="hb-auth-title" id="authUserName">Signed In</h1>
+        <p class="hb-auth-sub" id="authUserEmail"></p>
+
+        <div class="hb-auth-actions">
+          <a href="index.html#book-builder" class="hb-auth-action-primary">Start Building a Book 📚</a>
+          <a href="my-orders.html" class="hb-auth-action-secondary">My Orders &amp; Bee Points</a>
+          <a href="admin.html" id="authAdminLink" class="hb-auth-action-admin" style="display:none;">Open Admin Dashboard 🛠️</a>
+          <button type="button" id="authSignOutBtn" class="hb-auth-signout">Sign Out</button>
+        </div>
+      </div>
+
+      <!-- Setup notice (only if Supabase v2 config is still empty) -->
+      <div id="authConfigNotice" class="hb-auth-notice" style="display:none;">
+        <strong>⚙️ Setup Pending:</strong> Connect your new v2 Supabase project URL &amp; anon key in <code>js/supabase-config.js</code> and enable the Google provider in Supabase Auth.
+      </div>
+
+      <p id="authError" class="hb-auth-error" aria-live="polite" style="display:none;"></p>
+    </div>
+  </main>
+
+  <style>
+    .hb-auth-page {
+      min-height: calc(100vh - 140px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 96px 20px 60px;
+      background: linear-gradient(180deg, #fffdf5 0%, #fef5d4 100%);
+    }
+    .hb-auth-card {
+      width: 100%;
+      max-width: 460px;
+      background: #ffffff;
+      border: 2px solid #f5e6b3;
+      border-radius: 24px;
+      padding: 36px 28px;
+      box-shadow: 0 18px 48px rgba(107, 58, 31, 0.1);
+      text-align: center;
+    }
+    .hb-auth-brand {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .hb-auth-logo {
+      width: 64px;
+      height: 64px;
+      border-radius: 18px;
+      object-fit: contain;
+    }
+    .hb-auth-pill {
+      display: inline-block;
+      background: #e8f5e9;
+      color: #1a6b3c;
+      font-weight: 800;
+      font-size: 0.78rem;
+      padding: 4px 12px;
+      border-radius: 999px;
+      letter-spacing: 0.03em;
+    }
+    .hb-auth-title {
+      font-family: 'Fredoka One', cursive;
+      font-size: 1.75rem;
+      color: #4a2511;
+      margin: 0 0 10px;
+    }
+    .hb-auth-sub {
+      color: #5f6368;
+      font-size: 0.94rem;
+      line-height: 1.55;
+      margin: 0 0 20px;
+    }
+    .hb-auth-benefits {
+      background: #fffaf0;
+      border: 1.5px solid #fde68a;
+      border-radius: 16px;
+      padding: 14px 16px;
+      text-align: left;
+      font-size: 0.85rem;
+      color: #4a2511;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 22px;
+    }
+    .hb-google-btn {
+      width: 100%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 14px 20px;
+      border-radius: 14px;
+      border: 2px solid #dadce0;
+      background: #ffffff;
+      color: #202124;
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    }
+    .hb-google-btn:hover:not(:disabled) {
+      border-color: #4285F4;
+      box-shadow: 0 8px 20px rgba(66, 133, 244, 0.18);
+      transform: translateY(-1px);
+    }
+    .hb-google-btn:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+    .hb-auth-note {
+      font-size: 0.78rem;
+      color: #78716c;
+      margin: 14px 0 0;
+    }
+    .hb-auth-avatar-wrap {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 12px;
+    }
+    .hb-auth-avatar, .hb-auth-avatar-fallback {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      border: 3px solid #f4a227;
+      object-fit: cover;
+    }
+    .hb-auth-avatar-fallback {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2rem;
+      background: #fff8e1;
+    }
+    .hb-auth-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .hb-auth-action-primary, .hb-auth-action-secondary, .hb-auth-action-admin, .hb-auth-signout {
+      display: block;
+      width: 100%;
+      padding: 13px 16px;
+      border-radius: 12px;
+      text-decoration: none;
+      font-weight: 800;
+      font-family: inherit;
+      font-size: 0.95rem;
+      cursor: pointer;
+      border: none;
+      box-sizing: border-box;
+    }
+    .hb-auth-action-primary { background: #1a6b3c; color: #fff; }
+    .hb-auth-action-secondary { background: #fff8e1; color: #6b3a1f; border: 1.5px solid #f4a227; }
+    .hb-auth-action-admin { background: #4a0e8f; color: #fff; }
+    .hb-auth-signout { background: #fef2f2; color: #b91c1c; border: 1.5px solid #fecaca; }
+    .hb-auth-notice {
+      margin-top: 18px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: #eff6ff;
+      border: 1.5px solid #bfdbfe;
+      color: #1e3a8a;
+      font-size: 0.83rem;
+      line-height: 1.5;
+      text-align: left;
+    }
+    .hb-auth-error {
+      margin-top: 14px;
+      color: #b91c1c;
+      font-weight: 700;
+      font-size: 0.86rem;
+    }
+  </style>
+
+  <script is:inline slot="scripts">
+    (function () {
+      var outEl = document.getElementById('authSignedOut');
+      var inEl = document.getElementById('authSignedIn');
+      var noticeEl = document.getElementById('authConfigNotice');
+      var errEl = document.getElementById('authError');
+      var googleBtn = document.getElementById('googleSignInBtn');
+      var signOutBtn = document.getElementById('authSignOutBtn');
+
+      var params = new URLSearchParams(window.location.search);
+      var nextParam = params.get('next') || '';
+
+      function showError(msg) {
+        if (!errEl) return;
+        errEl.textContent = msg;
+        errEl.style.display = 'block';
+      }
+
+      function renderUser(user) {
+        if (!user) {
+          outEl.style.display = 'block';
+          inEl.style.display = 'none';
+          return;
+        }
+        // Auto-return to where user started (e.g. cart checkout or admin) after OAuth callback
+        var returnTo = window.HBLAuth.consumeReturnPath();
+        if (returnTo && returnTo !== 'login.html') {
+          window.location.replace(returnTo);
+          return;
+        }
+
+        outEl.style.display = 'none';
+        inEl.style.display = 'block';
+
+        var meta = user.user_metadata || {};
+        document.getElementById('authUserName').textContent = meta.full_name || meta.name || 'Welcome!';
+        document.getElementById('authUserEmail').textContent = user.email || '';
+
+        var avatarEl = document.getElementById('authUserAvatar');
+        var initEl = document.getElementById('authUserInitial');
+        if (meta.avatar_url) {
+          avatarEl.src = meta.avatar_url;
+          avatarEl.style.display = 'block';
+          initEl.style.display = 'none';
+        }
+
+        var adminLink = document.getElementById('authAdminLink');
+        if (adminLink) {
+          adminLink.style.display = window.HBLAuth.isAdmin(user) ? 'block' : 'none';
+        }
+      }
+
+      if (!window.HBLAuth || !window.HBLAuth.isConfigured()) {
+        if (noticeEl) noticeEl.style.display = 'block';
+        if (googleBtn) googleBtn.disabled = true;
+      } else {
+        window.HBLAuth.onAuthChange(renderUser);
+        window.HBLAuth.getUser().then(renderUser);
+      }
+
+      if (googleBtn) {
+        googleBtn.addEventListener('click', function () {
+          errEl.style.display = 'none';
+          googleBtn.disabled = true;
+          window.HBLAuth.signInWithGoogle(nextParam || 'my-orders.html').catch(function (err) {
+            googleBtn.disabled = false;
+            showError(err && err.message ? err.message : 'Unable to start Google Sign-In.');
+          });
+        });
+      }
+
+      if (signOutBtn) {
+        signOutBtn.addEventListener('click', function () {
+          window.HBLAuth.signOut('login.html');
+        });
+      }
+    })();
+  </script>
+</BaseLayout>

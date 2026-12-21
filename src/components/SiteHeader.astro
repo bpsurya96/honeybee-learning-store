@@ -126,6 +126,30 @@ const isSeriesActive = ["products.html", "ocean-kits.html", "divine-stories.html
 
     <!-- 3. Right: Quick Actions -->
     <div class="hb-nav-actions">
+      <!-- Cart Drawer Trigger (wired in Step 4) -->
+      <button
+        type="button"
+        id="hbCartBtn"
+        class="hb-cart-trigger"
+        aria-label="Open cart"
+        style="display:none;align-items:center;gap:5px;padding:7px 12px;border-radius:999px;border:1.5px solid #f4a227;background:#fff8e1;color:#6b3a1f;font-weight:800;font-size:0.84rem;cursor:pointer;font-family:inherit;"
+      >
+        <span aria-hidden="true">🛒</span>
+        <span id="hbCartCount">0</span>
+      </button>
+
+      <!-- Google Account / Sign In Link -->
+      <a
+        href="login.html"
+        id="hbAuthLink"
+        class="hb-nav-link"
+        style="display:inline-flex;align-items:center;gap:5px;padding:7px 12px;border-radius:999px;border:1.5px solid #e5e7eb;background:#fff;color:#374151;font-weight:800;font-size:0.82rem;text-decoration:none;white-space:nowrap;"
+        aria-label="Sign in with Google"
+      >
+        <span aria-hidden="true">🔑</span>
+        <span>Sign In</span>
+      </a>
+
       <!-- Quick Mobile WhatsApp Tap -->
       <a
         href="https://wa.me/918883624873?text=Hi%20HoneyBee%20Learning%2C%20I%20have%20an%20enquiry!"
@@ -237,8 +261,28 @@ const isSeriesActive = ["products.html", "ocean-kits.html", "divine-stories.html
     </ul>
 
     <!-- Loyalty, Reviews & Story Section -->
-    <div class="hb-drawer-section-title" style="margin-top: 18px;">Loyalty & Community</div>
+    <div class="hb-drawer-section-title" style="margin-top: 18px;">Account & Community</div>
     <ul class="hb-drawer-menu">
+      <li>
+        <a href="login.html" id="hbDrawerAuthLink" class="hb-tile-link">
+          <span class="hb-tile-icon" style="background: rgba(66, 133, 244, 0.12); color: #2563eb;">🔑</span>
+          <div class="hb-tile-content">
+            <span class="hb-tile-title">Sign In with Google</span>
+            <span class="hb-tile-desc" id="hbDrawerAuthDesc">Google Sign-In for orders &amp; photo uploads</span>
+          </div>
+          <span class="hb-tile-arrow" aria-hidden="true">→</span>
+        </a>
+      </li>
+      <li id="hbDrawerAdminItem" style="display:none;">
+        <a href="admin.html" class="hb-tile-link">
+          <span class="hb-tile-icon" style="background: rgba(74, 14, 143, 0.12); color: #4a0e8f;">🛠️</span>
+          <div class="hb-tile-content">
+            <span class="hb-tile-title">Admin Dashboard</span>
+            <span class="hb-tile-desc">Inventory, orders &amp; Bee Points</span>
+          </div>
+          <span class="hb-tile-arrow" aria-hidden="true">→</span>
+        </a>
+      </li>
       <li>
         <a href="bee-points.html" class={activeNav === "bee-points.html" ? "hb-tile-link active" : "hb-tile-link"}>
           <span class="hb-tile-icon" style="background: rgba(230, 57, 70, 0.12); color: #E63946;">🐝</span>
