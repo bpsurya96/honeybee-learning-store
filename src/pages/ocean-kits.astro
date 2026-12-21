@@ -1,0 +1,509 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+
+const title = "Ocean Learning Kits — Activity Combo Kits for Kids | HoneyBee Learning";
+const description = "Ocean-themed combo learning kits for kids aged 3–9 years. Activity books, tracing, maze puzzles & coloring included. Screen-free learning starting ₹340. Order on WhatsApp – HoneyBee Learning, Chennai.";
+const canonicalUrl = "https://honeybeelearning.co.in/ocean-kits.html";
+const activeNav = "ocean-kits.html";
+const extraStylesheets = ['css/ocean-kits.css'];
+---
+<BaseLayout
+  title={title}
+  description={description}
+  canonicalUrl={canonicalUrl}
+  activeNav={activeNav}
+  extraStylesheets={extraStylesheets}
+  hideHeader={false}
+  hideFooter={false}
+  hideFab={false}
+>
+  <Fragment slot="head">
+    <script is:inline type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    "name": "Ocean Learning Kits for Kids (Ages 3–9)",
+    "description": "Ocean-themed screen-free combo learning kits for kids aged 3–9 years with activity books, tracing, maze puzzles, and colouring.",
+    "brand": { "@type": "Brand", "name": "HoneyBee Learning" },
+    "image": "https://honeybeelearning.co.in/images/ocean-kits/hero-banner.png",
+    "offers": {
+      "@type": "Offer",
+      "priceCurrency": "INR",
+      "price": "340",
+      "availability": "https://schema.org/InStock",
+      "url": "https://honeybeelearning.co.in/ocean-kits.html"
+    }
+  }
+  </script>
+    <meta name="keywords"
+    content="kids activity kit, ocean theme activity book, summer activity book for kids, kids learning kit, screen free learning activities, educational birthday gift for 3 to 9 year old, ocean learning combo, kids activity combo Chennai, maze puzzle book for kids, coloring book combo India">
+    <meta name="robots" content="index, follow">
+    <meta name="author" content="HoneyBee Learning">
+    <meta property="og:type" content="product">
+    <meta property="og:url" content="https://honeybeelearning.co.in/ocean-kits.html">
+    <meta property="og:title" content="Ocean Learning Kits — HoneyBee Learning">
+    <meta property="og:description"
+    content="Ocean-themed activity combo kits for kids aged 3–9. Starting ₹340. Screen-free, fun and educational!">
+    <meta property="og:image" content="https://honeybeelearning.co.in/images/ocean-kits/hero-banner.png">
+    <meta property="og:site_name" content="HoneyBee Learning">
+    <meta property="og:locale" content="en_IN">
+  </Fragment>
+
+
+
+  <!-- ═══ NAV ═══ -->
+  
+  <div class="nav-drawer-overlay" id="navOverlay"></div>
+  
+
+  <!-- ═══ HERO BANNER ═══ -->
+  <section class="ok-hero" id="ok-hero">
+    <div class="ok-hero-bg" aria-hidden="true">
+      <div class="ok-bubble ok-b1"></div>
+      <div class="ok-bubble ok-b2"></div>
+      <div class="ok-bubble ok-b3"></div>
+      <div class="ok-bubble ok-b4"></div>
+      <div class="ok-bubble ok-b5"></div>
+    </div>
+    <div class="ok-hero-inner">
+      <div class="ok-hero-text">
+        <div class="ok-hero-tag">🌊 Summer Special Offer</div>
+        <h1 class="ok-hero-title">Ocean Learning Kits</h1>
+        <p class="ok-hero-sub">Screen-free activity combos that kids actually love — ocean-themed books packed with
+          tracing, mazes, coloring & puzzles. <strong>Free freebies included!</strong></p>
+        <div class="ok-hero-badges">
+          <span class="ok-badge">📚 4 Combo Kits</span>
+          <span class="ok-badge">🎯 Ages 3–9 Years</span>
+          <span class="ok-badge">🎁 Freebies Included</span>
+          <span class="ok-badge">📦 Starting ₹340</span>
+        </div>
+        <a class="ok-hero-cta" href="#ok-products">Explore Kits ↓</a>
+      </div>
+      <div class="ok-hero-img-wrap">
+        <img src="images/ocean-kits/hero-banner.png" alt="Honeybee Learning Ocean Kits" class="ok-hero-img"
+          loading="eager">
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════
+       PRICING PSYCHOLOGY STRIP
+       ═══════════════════════════════════ -->
+  <div class="ok-pricing-strip">
+    <div class="ok-pricing-strip-inner">
+      <div class="ok-ps-item">
+        <span class="ok-ps-icon">💰</span>
+        <div>
+          <div class="ok-ps-label">Best Value</div>
+          <div class="ok-ps-val">Kits worth ₹900+</div>
+        </div>
+      </div>
+      <div class="ok-ps-divider"></div>
+      <div class="ok-ps-item">
+        <span class="ok-ps-icon">🎁</span>
+        <div>
+          <div class="ok-ps-label">Free Freebies</div>
+          <div class="ok-ps-val">Pencil · Eraser · Stickers · Crayon</div>
+        </div>
+      </div>
+      <div class="ok-ps-divider"></div>
+      <div class="ok-ps-item">
+        <span class="ok-ps-icon">📖</span>
+        <div>
+          <div class="ok-ps-label">Reusable Books</div>
+          <div class="ok-ps-val">Laminated & Wipe-clean</div>
+        </div>
+      </div>
+      <div class="ok-ps-divider"></div>
+      <div class="ok-ps-item">
+        <span class="ok-ps-icon">🌊</span>
+        <div>
+          <div class="ok-ps-label">Ocean Theme</div>
+          <div class="ok-ps-val">Kids love the design!</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════
+       PRODUCTS SECTION
+       ═══════════════════════════════════ -->
+  <section class="ok-products-section" id="ok-products">
+    <div class="ok-section-header">
+      <div class="ok-section-tag">🐠 Ocean Combo Kits</div>
+      <h2 class="ok-section-title">Choose Your Kit</h2>
+      <p class="ok-section-sub">Bigger kits = better value! Browse all 4 combos designed for every age group.</p>
+    </div>
+
+    <!-- ─── PRODUCT CARDS GRID ─── -->
+    <div class="ok-products-grid">
+
+      <!-- ══ CARD 1: Ocean Genius Puzzle Kit ══ (Anchor — shown first, highest price) -->
+      <div class="ok-card ok-card-featured" id="kit-genius">
+        <div class="ok-card-banner">🏆 Most Popular</div>
+        <div class="ok-card-img-wrap">
+          <img src="images/ocean-kits/genius-kit.jpg" alt="Ocean Genius Puzzle Kit" class="ok-card-img" loading="lazy">
+        </div>
+        <div class="ok-card-body">
+          <div class="ok-card-age">Ages 8–12 Years 🚀</div>
+          <h3 class="ok-card-title">Ocean Genius Puzzle Kit</h3>
+          <div class="ok-card-price-row">
+            <span class="ok-price-tag">₹650</span>
+            <span class="ok-price-original">Worth ₹950+</span>
+          </div>
+          <p class="ok-card-desc">For kids who love challenges! Advanced maze puzzles, word search and crossword games
+            that strengthen vocabulary and problem-solving skills.</p>
+
+          <div class="ok-card-includes">
+            <div class="ok-includes-title">📦 What's Included</div>
+            <ul class="ok-includes-list">
+              <li>✔ A5 Reusable Laminated Lesson Book</li>
+              <li>✔ A4 Maze Challenge Book</li>
+              <li>✔ A4 Word Search Book</li>
+              <li>✔ A4 Crossword Puzzle Book</li>
+            </ul>
+          </div>
+
+          <div class="ok-card-skills">
+            <div class="ok-skills-title">🧠 Skills Developed</div>
+            <div class="ok-skills-tags">
+              <span>Vocabulary</span>
+              <span>Memory</span>
+              <span>Logical Reasoning</span>
+              <span>Puzzle Solving</span>
+            </div>
+          </div>
+
+          <div class="ok-card-freebies">
+            <span>🎁 Free Pencil + Eraser + Crayon</span>
+            <span>🎁 Motivational Stickers</span>
+          </div>
+
+          <a class="ok-order-btn"
+            data-track-product-id="kit-genius"
+            data-track-product-name="Ocean Genius Puzzle Kit"
+            data-track-product-category="Ocean Learning Kits"
+            data-track-context="ocean_kits_card"
+            href="https://wa.me/918883624873?text=Hi!%20I'm%20interested%20in%20the%20Ocean%20Genius%20Puzzle%20Kit%20(₹650)%20for%20my%20child%20%F0%9F%9A%80"
+            target="_blank" rel="noopener">Order on WhatsApp 💬</a>
+        </div>
+      </div>
+
+      <!-- ══ CARD 2: Ocean Brain Booster Kit ══ -->
+      <div class="ok-card" id="kit-brain">
+        <div class="ok-card-img-wrap">
+          <img src="images/ocean-kits/brain-booster-kit.jpg" alt="Ocean Brain Booster Kit" class="ok-card-img"
+            loading="lazy">
+        </div>
+        <div class="ok-card-body">
+          <div class="ok-card-age">Ages 5–7 Years 🧠</div>
+          <h3 class="ok-card-title">Ocean Brain Booster Kit</h3>
+          <div class="ok-card-price-row">
+            <span class="ok-price-tag">₹600</span>
+            <span class="ok-price-original">Worth ₹850+</span>
+          </div>
+          <p class="ok-card-desc">A perfect blend of learning and fun! Writing practice, maze puzzles, and coloring
+            designed to improve focus and logical thinking in growing minds.</p>
+
+          <div class="ok-card-includes">
+            <div class="ok-includes-title">📦 What's Included</div>
+            <ul class="ok-includes-list">
+              <li>✔ A5 Reusable Laminated Lesson Book</li>
+              <li>✔ A4 Tracing / Writing Book</li>
+              <li>✔ A4 Maze Puzzle Book</li>
+              <li>✔ A4 Ocean Coloring Book</li>
+            </ul>
+          </div>
+
+          <div class="ok-card-skills">
+            <div class="ok-skills-title">🧠 Skills Developed</div>
+            <div class="ok-skills-tags">
+              <span>Logical Thinking</span>
+              <span>Problem Solving</span>
+              <span>Writing Practice</span>
+              <span>Focus</span>
+            </div>
+          </div>
+
+          <div class="ok-card-freebies">
+            <span>🎁 Free Pencil + Eraser + Crayon</span>
+            <span>🎁 Motivational Stickers</span>
+          </div>
+
+          <a class="ok-order-btn"
+            data-track-product-id="kit-brain"
+            data-track-product-name="Ocean Brain Booster Kit"
+            data-track-product-category="Ocean Learning Kits"
+            data-track-context="ocean_kits_card"
+            href="https://wa.me/918883624873?text=Hi!%20I'm%20interested%20in%20the%20Ocean%20Brain%20Booster%20Kit%20(₹600)%20for%20my%20child%20%F0%9F%A7%A0"
+            target="_blank" rel="noopener">Order on WhatsApp 💬</a>
+        </div>
+      </div>
+
+      <!-- ══ CARD 3: Ocean Skill Builder Kit ══ -->
+      <div class="ok-card" id="kit-skill">
+        <div class="ok-card-img-wrap">
+          <img src="images/ocean-kits/skill-builder-kit.jpg" alt="Ocean Skill Builder Kit" class="ok-card-img"
+            loading="lazy">
+        </div>
+        <div class="ok-card-body">
+          <div class="ok-card-age">Ages 4–5 Years 🌊</div>
+          <h3 class="ok-card-title">Ocean Skill Builder Kit</h3>
+          <div class="ok-card-price-row">
+            <span class="ok-price-tag">₹440</span>
+            <span class="ok-price-original">Worth ₹650+</span>
+          </div>
+          <p class="ok-card-desc">Build confidence and early writing skills through engaging tracing and coloring. Kids
+            learn letters, shapes, and patterns in a fun ocean-themed world.</p>
+
+          <div class="ok-card-includes">
+            <div class="ok-includes-title">📦 What's Included</div>
+            <ul class="ok-includes-list">
+              <li>✔ A5 Reusable Laminated Lesson Book</li>
+              <li>✔ A4 Tracing Practice Book</li>
+              <li>✔ A4 Ocean Coloring Book</li>
+            </ul>
+          </div>
+
+          <div class="ok-card-skills">
+            <div class="ok-skills-title">🧠 Skills Developed</div>
+            <div class="ok-skills-tags">
+              <span>Handwriting Readiness</span>
+              <span>Creativity</span>
+              <span>Pattern Recognition</span>
+              <span>Fine Motor</span>
+            </div>
+          </div>
+
+          <div class="ok-card-freebies">
+            <span>🎁 Free Pencil + Eraser + Crayon</span>
+            <span>🎁 Motivational Stickers</span>
+          </div>
+
+          <a class="ok-order-btn"
+            data-track-product-id="kit-skill"
+            data-track-product-name="Ocean Skill Builder Kit"
+            data-track-product-category="Ocean Learning Kits"
+            data-track-context="ocean_kits_card"
+            href="https://wa.me/918883624873?text=Hi!%20I'm%20interested%20in%20the%20Ocean%20Skill%20Builder%20Kit%20(₹440)%20for%20my%20child%20%F0%9F%8C%8A"
+            target="_blank" rel="noopener">Order on WhatsApp 💬</a>
+        </div>
+      </div>
+
+      <!-- ══ CARD 4: Ocean Starter Learning Kit ══ -->
+      <div class="ok-card" id="kit-starter">
+        <div class="ok-card-banner ok-banner-green">🌟 Great for Beginners</div>
+        <div class="ok-card-img-wrap">
+          <img src="images/ocean-kits/starter-kit.jpg" alt="Ocean Starter Learning Kit" class="ok-card-img"
+            loading="lazy">
+        </div>
+        <div class="ok-card-body">
+          <div class="ok-card-age">Ages 3–4 Years 🐠</div>
+          <h3 class="ok-card-title">Ocean Starter Learning Kit</h3>
+          <div class="ok-card-price-row">
+            <span class="ok-price-tag">₹340</span>
+            <span class="ok-price-original">Worth ₹500+</span>
+          </div>
+          <p class="ok-card-desc">Introduce your toddler to the joy of learning! Colorful ocean pages that help
+            explore shapes, colors, and simple activities while improving motor skills.</p>
+
+          <div class="ok-card-includes">
+            <div class="ok-includes-title">📦 What's Included</div>
+            <ul class="ok-includes-list">
+              <li>✔ A5 Reusable Laminated Lesson Book</li>
+              <li>✔ A4 Ocean Coloring Book</li>
+            </ul>
+          </div>
+
+          <div class="ok-card-skills">
+            <div class="ok-skills-title">🧠 Skills Developed</div>
+            <div class="ok-skills-tags">
+              <span>Color Recognition</span>
+              <span>Observation</span>
+              <span>Fine Motor Skills</span>
+              <span>Creativity</span>
+            </div>
+          </div>
+
+          <div class="ok-card-freebies">
+            <span>🎁 Motivational Stickers Included</span>
+          </div>
+
+          <a class="ok-order-btn"
+            data-track-product-id="kit-starter"
+            data-track-product-name="Ocean Starter Learning Kit"
+            data-track-product-category="Ocean Learning Kits"
+            data-track-context="ocean_kits_card"
+            href="https://wa.me/918883624873?text=Hi!%20I'm%20interested%20in%20the%20Ocean%20Starter%20Learning%20Kit%20(₹340)%20for%20my%20child%20%F0%9F%90%A0"
+            target="_blank" rel="noopener">Order on WhatsApp 💬</a>
+        </div>
+      </div>
+
+    </div><!-- /ok-products-grid -->
+  </section>
+
+  <!-- ═══════════════════════════════════
+       COMPARISON TABLE
+       ═══════════════════════════════════ -->
+  <section class="ok-compare-section">
+    <div class="ok-section-header">
+      <div class="ok-section-tag">🔍 Quick Comparison</div>
+      <h2 class="ok-section-title">Which Kit is Right for Your Child?</h2>
+    </div>
+    <div class="ok-compare-wrap">
+      <table class="ok-compare-table">
+        <thead>
+          <tr>
+            <th>Kit</th>
+            <th>Age</th>
+            <th class="col-books">Books</th>
+            <th class="col-freebies">Freebies</th>
+            <th>Price</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="ok-ctr-featured">
+            <td><strong>🚀 Genius Puzzle</strong></td>
+            <td>8–12 yrs</td>
+            <td class="col-books">4 Books</td>
+            <td class="col-freebies">Pencil + Eraser + Stickers + Crayon</td>
+            <td><strong>₹650</strong></td>
+            <td><a href="#kit-genius" class="ok-cta-sm">Order →</a></td>
+          </tr>
+          <tr>
+            <td><strong>🧠 Brain Booster</strong></td>
+            <td>5–7 yrs</td>
+            <td class="col-books">4 Books</td>
+            <td class="col-freebies">Pencil + Eraser + Stickers + Crayon</td>
+            <td><strong>₹600</strong></td>
+            <td><a href="#kit-brain" class="ok-cta-sm">Order →</a></td>
+          </tr>
+          <tr>
+            <td><strong>🌊 Skill Builder</strong></td>
+            <td>4–5 yrs</td>
+            <td class="col-books">3 Books</td>
+            <td class="col-freebies">Pencil + Eraser + Stickers + Crayon</td>
+            <td><strong>₹440</strong></td>
+            <td><a href="#kit-skill" class="ok-cta-sm">Order →</a></td>
+          </tr>
+          <tr>
+            <td><strong>🐠 Starter Kit</strong></td>
+            <td>3–4 yrs</td>
+            <td class="col-books">2 Books</td>
+            <td class="col-freebies">Stickers</td>
+            <td><strong>₹340</strong></td>
+            <td><a href="#kit-starter" class="ok-cta-sm">Order →</a></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════
+       TRUST BUILDER — Why Parents Love
+       ═══════════════════════════════════ -->
+  <section class="ok-trust-section">
+    <div class="ok-section-header">
+      <div class="ok-section-tag">💛 Parent Approved</div>
+      <h2 class="ok-section-title">Why Parents Love HoneyBee Learning</h2>
+    </div>
+    <div class="ok-trust-grid">
+      <div class="ok-trust-card">
+        <div class="ok-trust-icon">🎯</div>
+        <h3>Age-Based Activities</h3>
+        <p>Every kit is carefully curated for the right age group — so your child isn't bored or overwhelmed.</p>
+      </div>
+      <div class="ok-trust-card">
+        <div class="ok-trust-icon">♻️</div>
+        <h3>Reusable Lesson Book</h3>
+        <p>The laminated lesson book can be used 100+ times — wipe clean and practice again and again!</p>
+      </div>
+      <div class="ok-trust-card">
+        <div class="ok-trust-icon">📵</div>
+        <h3>Screen-Free Learning</h3>
+        <p>Real books, real pens — the best way for children to build focus, patience and handwriting.</p>
+      </div>
+      <div class="ok-trust-card">
+        <div class="ok-trust-icon">🌊</div>
+        <h3>Ocean Theme Kids Love</h3>
+        <p>Children are instantly drawn to the vibrant ocean illustrations — making them want to do more!</p>
+      </div>
+      <div class="ok-trust-card">
+        <div class="ok-trust-icon">🏡</div>
+        <h3>Home-Made with Love</h3>
+        <p>Handcrafted in Medavakkam, Chennai — every order personally prepared by Shanmugi.</p>
+      </div>
+      <div class="ok-trust-card">
+        <div class="ok-trust-icon">💬</div>
+        <h3>WhatsApp Support</h3>
+        <p>Direct access to the creator — ask questions, track orders and get advice on WhatsApp anytime.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════
+       BIG CTA SECTION
+       ═══════════════════════════════════ -->
+  <section class="ok-cta-section">
+    <div class="ok-cta-inner">
+      <div class="ok-cta-wave" aria-hidden="true"></div>
+      <div class="ok-cta-emoji">🐝</div>
+      <h2 class="ok-cta-title">Ready to Order Your Ocean Kit?</h2>
+      <p class="ok-cta-sub">Chat with us on WhatsApp — we'll help you pick the perfect kit for your child's age and
+        deliver it to your door!</p>
+      <div class="ok-cta-btns">
+        <a class="ok-cta-btn ok-cta-wa"
+          href="https://wa.me/918883624873?text=Hi!%20I'm%20interested%20in%20the%20Ocean%20Learning%20Kits.%20Please%20help%20me%20choose%20the%20right%20one%20%F0%9F%8C%8A"
+          target="_blank" rel="noopener">
+          <svg width="22" height="22" viewBox="0 0 32 32" fill="none" style="vertical-align:middle;margin-right:6px;">
+            <circle cx="16" cy="16" r="16" fill="white" fill-opacity="0.3" />
+            <path
+              d="M23.5 8.5A10.44 10.44 0 0 0 16 5.5C10.2 5.5 5.5 10.2 5.5 16c0 1.84.48 3.63 1.39 5.21L5.5 26.5l5.42-1.42A10.44 10.44 0 0 0 16 26.5c5.8 0 10.5-4.7 10.5-10.5 0-2.8-1.09-5.43-3-7.5z"
+              fill="white" />
+          </svg>
+          Order Your Ocean Kit Now
+        </a>
+        <a class="ok-cta-btn ok-cta-secondary" href="products.html">← Browse All Products</a>
+      </div>
+      <p class="ok-cta-note">🚚 Delivery charges applicable · Free pickup in Medavakkam · 3–5 days delivery</p>
+    </div>
+  </section>
+
+  <!-- ═══ FOOTER ═══ -->
+  
+
+  <!-- STICKY MOBILE WHATSAPP ORDER BAR (shows only on mobile) -->
+  <a class="ok-mobile-wa-bar"
+    href="https://wa.me/918883624873?text=Hi!%20I'm%20interested%20in%20the%20Ocean%20Learning%20Kits.%20Please%20help%20me%20choose%20the%20right%20one%20%F0%9F%8C%8A"
+    target="_blank" rel="noopener" aria-label="Order Ocean Kit on WhatsApp">
+    <svg width="22" height="22" viewBox="0 0 32 32" fill="none">
+      <circle cx="16" cy="16" r="16" fill="rgba(255,255,255,0.25)" />
+      <path
+        d="M23.5 8.5A10.44 10.44 0 0 0 16 5.5C10.2 5.5 5.5 10.2 5.5 16c0 1.84.48 3.63 1.39 5.21L5.5 26.5l5.42-1.42A10.44 10.44 0 0 0 16 26.5c5.8 0 10.5-4.7 10.5-10.5 0-2.8-1.09-5.43-3-7.5z"
+        fill="white" />
+    </svg>
+    <span>🌊 Order Your Ocean Kit Now</span>
+  </a>
+
+  <!-- STICKY WHATSAPP BUTTON -->
+  
+
+  <!-- Scroll reveal micro-animation -->
+  <script is:inline>
+    (function () {
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach(e => {
+          if (e.isIntersecting) {
+            e.target.classList.add('ok-visible');
+            observer.unobserve(e.target);
+          }
+        });
+      }, { threshold: 0.12 });
+
+      document.querySelectorAll('.ok-card, .ok-trust-card, .ok-compare-table').forEach(el => observer.observe(el));
+    })();
+  </script>
+
+
+</BaseLayout>

@@ -1,0 +1,48 @@
+# HoneyBee Learning — Robots & AI Search Crawler Policy
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /admin.html
+
+# Explicitly welcome AI Search & Answer Engines (AEO / GEO)
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /admin
+Disallow: /admin.html
+
+User-agent: GPTBot
+Allow: /
+Disallow: /admin
+Disallow: /admin.html
+
+User-agent: ChatGPT-User
+Allow: /
+Disallow: /admin
+Disallow: /admin.html
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /admin
+Disallow: /admin.html
+
+User-agent: ClaudeBot
+Allow: /
+Disallow: /admin
+Disallow: /admin.html
+
+User-agent: Claude-Web
+Allow: /
+Disallow: /admin
+Disallow: /admin.html
+
+User-agent: Google-Extended
+Allow: /
+Disallow: /admin
+Disallow: /admin.html
+
+User-agent: Applebot-Extended
+Allow: /
+Disallow: /admin
+Disallow: /admin.html
+
+Sitemap: https://honeybeelearning.co.in/sitemap.xml

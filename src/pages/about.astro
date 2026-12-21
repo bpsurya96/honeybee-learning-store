@@ -1,0 +1,601 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+
+const title = "Our Story — HoneyBee Learning | Personalised Kids Books, Chennai";
+const description = "Learn about HoneyBee Learning — a home-based small business from Medavakkam, Chennai, crafting personalised kids books and birthday return gifts with love.";
+const canonicalUrl = "https://honeybeelearning.co.in/about.html";
+const activeNav = "about.html";
+const extraStylesheets = ['css/pages.css'];
+---
+<BaseLayout
+  title={title}
+  description={description}
+  canonicalUrl={canonicalUrl}
+  activeNav={activeNav}
+  extraStylesheets={extraStylesheets}
+  hideHeader={false}
+  hideFooter={false}
+  hideFab={false}
+>
+  <Fragment slot="head">
+    <style is:global>
+    body {
+      background: #fafaf7;
+    }
+
+    .page-hero {
+      background: linear-gradient(135deg, #3d6b24 0%, #5a9435 55%, #f4a227 100%);
+    }
+
+    .founder-photo {
+      width: 90px;
+      height: 90px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 3.5px solid white;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.15);
+      flex-shrink: 0;
+    }
+
+    .about-page-wrap {
+      max-width: 800px;
+      margin: 44px auto;
+      padding: 0 24px 60px;
+    }
+
+    .about-story-block {
+      background: white;
+      border-radius: 20px;
+      padding: 36px 40px;
+      box-shadow: 0 4px 24px rgba(0, 0, 0, 0.05);
+      margin-bottom: 28px;
+    }
+
+    .about-story-block h2 {
+      font-family: 'Fredoka One', cursive;
+      color: var(--green);
+      font-size: 1.6rem;
+      margin: 0 0 16px;
+    }
+
+    .about-story-block p {
+      color: var(--text-soft);
+      font-size: 1rem;
+      font-weight: 600;
+      line-height: 1.75;
+      margin-bottom: 14px;
+    }
+
+    .about-story-block p:last-child {
+      margin-bottom: 0;
+    }
+
+    .values-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 18px;
+      margin-top: 24px;
+    }
+
+    .value-card {
+      background: #f9f7f0;
+      border-radius: 14px;
+      padding: 22px 20px;
+      text-align: center;
+      border: 1.5px solid #f0ead8;
+    }
+
+    .value-card .v-icon {
+      font-size: 2rem;
+      margin-bottom: 10px;
+    }
+
+    .value-card .v-title {
+      font-family: 'Fredoka One', cursive;
+      color: var(--green);
+      font-size: 1.05rem;
+      margin-bottom: 6px;
+    }
+
+    .value-card .v-desc {
+      font-size: 0.87rem;
+      color: var(--text-soft);
+      font-weight: 600;
+      line-height: 1.5;
+    }
+
+    .founder-card {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      background: linear-gradient(135deg, #f0f9e8, #fff8e1);
+      border-radius: 20px;
+      padding: 32px 36px;
+      margin-bottom: 28px;
+      border: 1.5px solid #d4edaa;
+    }
+
+    .founder-avatar {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--green), var(--honey));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.5rem;
+      flex-shrink: 0;
+    }
+
+    .founder-name {
+      font-family: 'Fredoka One', cursive;
+      font-size: 1.4rem;
+      color: var(--green);
+      margin-bottom: 4px;
+    }
+
+    .founder-role {
+      font-size: 0.88rem;
+      color: var(--brown);
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    .founder-quote {
+      font-size: 0.93rem;
+      color: var(--text-soft);
+      font-weight: 600;
+      font-style: italic;
+      line-height: 1.6;
+    }
+
+    .cta-strip {
+      background: linear-gradient(135deg, var(--green), #1a7a3c);
+      color: white;
+      border-radius: 20px;
+      padding: 36px 32px;
+      text-align: center;
+    }
+
+    .cta-strip h2 {
+      font-family: 'Fredoka One', cursive;
+      font-size: 1.6rem;
+      margin: 0 0 10px;
+    }
+
+    .cta-strip p {
+      font-weight: 600;
+      opacity: 0.9;
+      margin: 0 0 22px;
+      font-size: 0.95rem;
+    }
+
+    .cta-strip .cta-btns {
+      display: flex;
+      gap: 14px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .cta-strip a {
+      display: inline-block;
+      padding: 13px 28px;
+      border-radius: 50px;
+      font-weight: 800;
+      font-size: 0.95rem;
+      text-decoration: none;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .cta-strip a:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+    }
+
+    .cta-btn-wa {
+      background: #25D366;
+      color: white;
+    }
+
+    .cta-btn-browse {
+      background: white;
+      color: var(--green);
+    }
+
+    .tech-partner-card {
+      margin-top: 28px;
+      background: linear-gradient(135deg, #071426 0%, #0f2342 100%);
+      color: #e2e8f0;
+      border-radius: 20px;
+      padding: 32px 36px;
+      border: 1.5px solid rgba(251, 191, 36, 0.28);
+      box-shadow: 0 8px 28px rgba(7, 20, 38, 0.14);
+    }
+
+    .tech-partner-tag {
+      display: inline-block;
+      font-size: 0.74rem;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      color: #fbbf24;
+      background: rgba(251, 191, 36, 0.12);
+      border: 1px solid rgba(251, 191, 36, 0.28);
+      padding: 4px 12px;
+      border-radius: 50px;
+      margin-bottom: 12px;
+    }
+
+    .tech-partner-card h2 {
+      font-family: 'Fredoka One', cursive;
+      color: #ffffff;
+      font-size: 1.45rem;
+      margin: 0 0 10px;
+    }
+
+    .tech-partner-card p {
+      color: #cbd5e1;
+      font-size: 0.95rem;
+      font-weight: 600;
+      line-height: 1.7;
+      margin: 0 0 20px;
+    }
+
+    .tech-partner-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .tech-partner-btn-primary {
+      display: inline-block;
+      background: #fbbf24;
+      color: #071426;
+      font-weight: 800;
+      font-size: 0.9rem;
+      padding: 11px 22px;
+      border-radius: 50px;
+      text-decoration: none;
+      transition: transform 0.2s, box-shadow 0.2s, background 0.2s;
+    }
+
+    .tech-partner-btn-primary:hover {
+      background: #fef08a;
+      transform: translateY(-2px);
+      box-shadow: 0 6px 18px rgba(251, 191, 36, 0.28);
+    }
+
+    .tech-partner-btn-secondary {
+      display: inline-block;
+      background: rgba(255, 255, 255, 0.08);
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      font-weight: 700;
+      font-size: 0.88rem;
+      padding: 10px 20px;
+      border-radius: 50px;
+      text-decoration: none;
+      transition: background 0.2s, border-color 0.2s, transform 0.2s;
+    }
+
+    .tech-partner-btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.15);
+      border-color: rgba(255, 255, 255, 0.4);
+      transform: translateY(-2px);
+    }
+
+    @media (max-width: 600px) {
+      .about-story-block,
+      .tech-partner-card {
+        padding: 24px 20px;
+      }
+
+      .founder-card {
+        flex-direction: column;
+        text-align: center;
+      }
+    }
+  </style>
+    <script is:inline type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "AboutPage",
+    "name": "Our Story — HoneyBee Learning",
+    "url": "https://honeybeelearning.co.in/about.html",
+    "mainEntity": {
+      "@type": "LocalBusiness",
+      "name": "HoneyBee Learning",
+      "url": "https://honeybeelearning.co.in/",
+      "founder": {
+        "@type": "Person",
+        "name": "Shanmugi"
+      },
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "Medavakkam",
+        "addressLocality": "Chennai",
+        "addressRegion": "Tamil Nadu",
+        "postalCode": "600100",
+        "addressCountry": "IN"
+      },
+      "telephone": "+918883624873",
+      "sameAs": ["https://www.instagram.com/honeybee.learning.co"]
+    }
+  }
+  </script>
+    <meta name="keywords"
+    content="HoneyBee Learning about, personalised activity books founder Chennai, India first kids book brand, Shanmugi HoneyBee Learning, Medavakkam kids books">
+    <meta name="robots" content="index, follow">
+    <meta name="author" content="Shanmugi, HoneyBee Learning">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://honeybeelearning.co.in/about.html">
+    <meta property="og:title" content="Our Story — HoneyBee Learning | India's First Personalised Activity Book for Kids">
+    <meta property="og:description"
+    content="Learn about Shanmugi and the HoneyBee Learning story — India's first personalised activity book for kids, home-based in Medavakkam, Chennai.">
+    <meta property="og:image" content="https://honeybeelearning.co.in/images/logo/logo.png">
+    <meta property="og:site_name" content="HoneyBee Learning">
+  </Fragment>
+
+
+  <!-- NAV -->
+  
+  <div class="nav-drawer-overlay" id="navOverlay"></div>
+  
+
+  <!-- BREADCRUMB -->
+  <div class="breadcrumb">
+    <a href="index.html">🏠 Home</a>
+    <span>›</span>
+    <strong style="color:var(--green);">🍯 About</strong>
+  </div>
+
+  <!-- PAGE HERO -->
+  <div class="page-hero">
+    <span class="page-hero-emoji">🍯</span>
+    <h1>Our Story</h1>
+    <p>India's first personalised activity book for kids — a home-based dream from Medavakkam, Chennai, made with love
+      for
+      every little learner.</p>
+  </div>
+
+  <!-- India First Banner -->
+  <div style="max-width:800px;margin:0 auto;padding:20px 24px 0;">
+    <div class="india-banner">
+      <span class="flag">🇮🇳</span>
+      <span><strong>India's first personalised activity book for kids</strong> — crafting books with your child's name
+        woven into every page, from our home studio in Chennai.</span>
+    </div>
+  </div>
+
+  <div class="about-page-wrap">
+
+    <!-- FOUNDER -->
+    <div class="founder-card" style="align-items: flex-start;">
+      <div style="flex-shrink: 0; display: flex; flex-direction: column; align-items: center;">
+        <img src="images/shanmugi_PP.jpg.jpeg" alt="Shanmugi, Founder of HoneyBee Learning" class="founder-photo"
+          onerror="this.style.display='none'; this.nextElementSibling.style.display='flex'">
+        <!-- Fallback avatar shown if photo not uploaded yet -->
+        <div class="founder-avatar" style="display:none;">👩</div>
+      </div>
+      <div style="flex: 1;">
+        <div class="founder-name">Shanmugi</div>
+        <div class="founder-role">Founder, HoneyBee Learning · Medavakkam, Chennai</div>
+        <div class="founder-quote">"I wanted every child at my daughter's birthday party to go home with something
+          meaningful — not another forgotten plastic toy. That's where HoneyBee Learning began."</div>
+
+        <div
+          style="margin-top: 18px; padding: 18px; background: rgba(255,255,255,0.6); border-radius: 14px; border: 1.5px dashed #bccf9b;">
+          <h4 style="margin: 0 0 8px 0; color: var(--green); font-family: 'Fredoka One', cursive; font-size: 1.15rem;">A
+            Proud Inspiration 🏆</h4>
+          <p
+            style="margin: 0 0 14px 0; font-size: 0.92rem; color: var(--text-soft); font-weight: 600; line-height: 1.6;">
+            Our true inspiration is my daughter — a <strong>multiple record holder</strong>! Her boundless curiosity and
+            love for learning spark the ideas behind every personalised book we create.</p>
+          <div style="display: flex; gap: 14px; flex-wrap: wrap;">
+            <!-- Placeholders for images: swap src out when images are uploaded -->
+            <div style="width: 110px;">
+              <div
+                style="width: 110px; height: 110px; background: #eef2e6; border-radius: 10px; display: flex; align-items: center; justify-content: center; overflow: hidden; border: 2px solid white; box-shadow: 0 4px 12px rgba(0,0,0,0.06);">
+                <img src="images/record-holder-1.jpeg" alt="Record Holder 1"
+                  style="width: 100%; height: 100%; object-fit: cover; cursor: pointer;"
+                  onclick="openLightboxFromHome(this.src)"
+                  onerror="this.style.display='none'; this.nextElementSibling.style.display='block'">
+                <span
+                  style="display: none; font-size: 0.75rem; color: #7f9a5f; padding: 8px; text-align: center; font-weight: 700;">Upload
+                  Photo 1</span>
+              </div>
+            </div>
+            <div style="width: 110px;">
+              <div
+                style="width: 110px; height: 110px; background: #eef2e6; border-radius: 10px; display: flex; align-items: center; justify-content: center; overflow: hidden; border: 2px solid white; box-shadow: 0 4px 12px rgba(0,0,0,0.06);">
+                <img src="images/record-holder-2.jpeg" alt="Record Holder 2"
+                  style="width: 100%; height: 100%; object-fit: cover; cursor: pointer;"
+                  onclick="openLightboxFromHome(this.src)"
+                  onerror="this.style.display='none'; this.nextElementSibling.style.display='block'">
+                <span
+                  style="display: none; font-size: 0.75rem; color: #7f9a5f; padding: 8px; text-align: center; font-weight: 700;">Upload
+                  Photo 2</span>
+              </div>
+            </div>
+          </div>
+          <div style="margin-top: 18px;">
+            <p style="margin: 0 0 10px 0; font-size: 0.95rem; color: var(--text-soft); font-weight: 700;">View her
+              incredible records:</p>
+            <ul style="margin: 0; padding-left: 20px; font-size: 0.9rem; line-height: 1.8;">
+              <li><a
+                  href="https://www.worldwideworldrecords.com/post/maximum-indian-states-identifiedusing-indian-map-pieces-puzzle-in-30-seconds-by-the-youngest-kid-ag"
+                  target="_blank" rel="noopener noreferrer"
+                  style="color: var(--green); text-decoration: none; font-weight: 600; border-bottom: 1.5px dashed var(--green); transition: opacity 0.2s;"
+                  onmouseover="this.style.opacity='0.8'" onmouseout="this.style.opacity='1'">Worldwide World Records</a>
+              </li>
+              <li><a href="https://indiabookofrecords.in/t-k-natchathiraa-ibr-achiever/" target="_blank"
+                  rel="noopener noreferrer"
+                  style="color: var(--green); text-decoration: none; font-weight: 600; border-bottom: 1.5px dashed var(--green); transition: opacity 0.2s;"
+                  onmouseover="this.style.opacity='0.8'" onmouseout="this.style.opacity='1'">India Book of Records</a>
+              </li>
+              <li><a
+                  href="https://www.internationalbookofrecords.com/records/fastest-to-identify-all-indian-states-from-a-15-piece-indian-map-knob-puzzle-toddler/"
+                  target="_blank" rel="noopener noreferrer"
+                  style="color: var(--green); text-decoration: none; font-weight: 600; border-bottom: 1.5px dashed var(--green); transition: opacity 0.2s;"
+                  onmouseover="this.style.opacity='0.8'" onmouseout="this.style.opacity='1'">International Book of
+                  Records</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- STORY -->
+    <div class="about-story-block">
+      <h2>How It All Started 🌱</h2>
+      <div class="india-banner" style="background:linear-gradient(135deg,#fff3cd,#fff8e1);border-color:#f4a227;">
+        <span class="flag">🇮🇳</span>
+        <span>HoneyBee Learning is <strong>India's first personalised activity book for kids</strong> crafting books
+          with
+          each child's name woven into every page.</span>
+      </div>
+      <p>HoneyBee Learning started in 2024 from a small home studio in Medavakkam, Chennai, with one simple idea —
+        personalised books and return gifts that children actually value.</p>
+      <p>As a parent, Shanmugi noticed how birthday return gifts were often generic — plastic toys that broke within
+        days, candies that were forgotten, and stationery that never felt special. She wanted something different: gifts
+        that had the child's name on them, that were fun to use, and that parents would genuinely appreciate.</p>
+      <p>Each book is thoughtfully designed, printed in-house, and packed by hand. Every order is reviewed personally
+        before it ships — because to us, it's not just a product; it's a memory your child will carry.</p>
+    </div>
+
+    <!-- WHAT WE DO -->
+    <div class="about-story-block">
+      <h2>What We Make ✨</h2>
+      <p>We specialise in two categories of personalised products, both crafted with your child's name and love:</p>
+      <div class="values-grid">
+        <div class="value-card">
+          <div class="v-icon">📚</div>
+          <div class="v-title">Learning Products</div>
+          <div class="v-desc">Personalised activity books, reusable wipe & learn books, flashcards and alphabet charts —
+            all with your child's name.</div>
+        </div>
+        <div class="value-card">
+          <div class="v-icon">🎁</div>
+          <div class="v-title">Birthday Return Gifts</div>
+          <div class="v-desc">Thoughtfully curated gift combos starting from ₹39/set — printed, packed and delivered for
+            your child's special day.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- VALUES -->
+    <div class="about-story-block">
+      <h2>What We Stand For 💛</h2>
+      <div class="values-grid">
+        <div class="value-card">
+          <div class="v-icon">❤️</div>
+          <div class="v-title">Made with Love</div>
+          <div class="v-desc">Every order is packed by hand, reviewed personally, and shipped with care — because your
+            child deserves the best.</div>
+        </div>
+        <div class="value-card">
+          <div class="v-icon">✏️</div>
+          <div class="v-title">Personalised Always</div>
+          <div class="v-desc">Every book carries your child's own name — making learning personal, meaningful, and truly
+            special.</div>
+        </div>
+        <div class="value-card">
+          <div class="v-icon">📦</div>
+          <div class="v-title">Quality You Can Trust</div>
+          <div class="v-desc">We share a preview before printing. You approve it. Only then do we print and ship — no
+            surprises.</div>
+        </div>
+        <div class="value-card">
+          <div class="v-icon">🌱</div>
+          <div class="v-title">Local & Small Business</div>
+          <div class="v-desc">100% home-based, in Medavakkam. Every order supports a local family directly — no
+            intermediaries.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CTA -->
+    <div class="cta-strip">
+      <h2>Ready to Make It Personal? 🎨</h2>
+      <p>Browse our products or drop us a message — we're happy to help you find the perfect gift!</p>
+      <div class="cta-btns">
+        <a href="products.html" class="cta-btn-browse">📚 Browse Learning Products</a>
+        <a href="https://wa.me/918883624873" target="_blank" class="cta-btn-wa">💬 WhatsApp Us</a>
+      </div>
+    </div>
+
+    <!-- TECHNOLOGY & ARCHITECTURE PARTNER -->
+    <div class="tech-partner-card">
+      <span class="tech-partner-tag">⚡ Web Architecture &amp; Technology Partner</span>
+      <h2>Developed &amp; Architected by Vectarise Analytics</h2>
+      <p>
+        The HoneyBee Learning digital storefront, product discovery experience, WhatsApp order workflow, and analytics
+        architecture were engineered by <strong>Vectarise Analytics</strong> — an India-based Digital Technology, AI
+        Automation, Data Analytics &amp; Custom Web Software company turning technology and intelligence into business
+        growth.
+      </p>
+      <div class="tech-partner-actions">
+        <a
+          href="https://vectariseanalytics.in/"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="tech-partner-btn-primary"
+        >
+          Visit Vectarise Analytics ↗
+        </a>
+        <a
+          href="https://vectariseanalytics.in/portfolio"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="tech-partner-btn-secondary"
+        >
+          View Portfolio &amp; Work ↗
+        </a>
+      </div>
+    </div>
+
+  </div>
+
+  
+
+  
+
+  <!-- DETAIL MODAL (REUSED FOR LIGHTBOX) -->
+  <div class="dmodal-overlay" id="dmodalOverlay" onclick="closeDetailOnBg(event)">
+    <div class="dmodal">
+      <div class="dmodal-img"><img id="dmImg" src="" alt=""><button class="dmodal-close"
+          onclick="closeDetailModal()">✕</button></div>
+      <div class="dmodal-body">
+        <div class="dmodal-title" id="dmTitle"></div>
+        <div class="dmodal-price-row">
+          <div class="dmodal-price" id="dmPrice"></div>
+        </div>
+        <div class="dmodal-desc" id="dmDesc"></div>
+        <div class="dmodal-tags" id="dmTags"></div>
+        <button class="dmodal-btn" id="dmBtn">Send Enquiry ✉️</button>
+        <p class="dmodal-note">We will reach out to you and customize based on your preference.</p>
+      </div>
+    </div>
+  </div>
+
+  <script is:inline>
+    function openLightboxFromHome(imgSrc) {
+      const lightbox = document.getElementById('dmodalOverlay');
+      if (lightbox) {
+        document.getElementById('dmImg').src = imgSrc;
+        document.getElementById('dmTitle').textContent = "";
+        document.getElementById('dmPrice').textContent = '';
+        document.getElementById('dmDesc').textContent = '';
+        document.getElementById('dmTags').innerHTML = '';
+        document.getElementById('dmBtn').style.display = 'none';
+        document.querySelector('.dmodal-note').style.display = 'none';
+        lightbox.classList.add('open');
+        document.body.style.overflow = 'hidden';
+      }
+    }
+    function closeDetailModal() { document.getElementById('dmodalOverlay').classList.remove('open'); document.body.style.overflow = ''; }
+    function closeDetailOnBg(e) { if (e.target === document.getElementById('dmodalOverlay')) closeDetailModal(); }
+  </script>
+
+</BaseLayout>

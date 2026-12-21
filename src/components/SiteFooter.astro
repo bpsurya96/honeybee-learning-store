@@ -1,0 +1,95 @@
+---
+---
+<footer id="footer" class="hb-modern-footer">
+  <div class="hb-footer-container">
+    <div class="hb-footer-grid">
+      <!-- Col 1: Brand & Origin -->
+      <div class="hb-footer-brand-col">
+        <div class="hb-footer-logo-row">
+          <span class="hb-footer-honey-icon">🍯</span>
+          <span class="hb-footer-brand-name">HoneyBee Learning</span>
+        </div>
+        <p class="hb-footer-tagline">
+          India's 1st Personalised Kids Activity Books &amp; Educational Return Gift Packs. Handcrafted with love in Medavakkam, Chennai.
+        </p>
+        <div class="hb-footer-trust-chips">
+          <span class="hb-footer-chip">🏡 Handcrafted in Chennai</span>
+          <span class="hb-footer-chip">📦 1,200+ Happy Families</span>
+        </div>
+      </div>
+
+      <!-- Col 2: Quick Links (Organized 2-Col Grid) -->
+      <div class="hb-footer-links-col">
+        <div class="hb-footer-heading">Explore</div>
+        <div class="hb-footer-links-grid">
+          <a href="products.html">🛍️ All Products</a>
+          <a href="return-gifts.html">🎁 Return Gifts (₹39+)</a>
+          <a href="divine-stories.html">🕉️ Divine Stories</a>
+          <a href="ocean-kits.html">🌊 Ocean Kits</a>
+          <a href="about.html">📖 Our Story</a>
+          <a href="reviews.html">⭐️ Parent Reviews</a>
+          <a href="faq.html">❓ FAQ</a>
+          <a href="bee-points.html">🐝 Bee Points</a>
+        </div>
+      </div>
+
+      <!-- Col 3: Direct Connect & Support -->
+      <div class="hb-footer-contact-col">
+        <div class="hb-footer-heading">Direct Contact</div>
+        <p class="hb-footer-contact-sub">Personal WhatsApp support for customizations &amp; orders:</p>
+        <div class="hb-footer-contact-links">
+          <a href="https://wa.me/918883624873" target="_blank" rel="noopener" class="hb-footer-wa-btn">
+            💬 WhatsApp: +91 88836 24873
+          </a>
+          <div class="hb-footer-meta-row">
+            <a href="tel:8883624873" class="hb-footer-meta-link">📞 Call Us</a>
+            <span class="hb-footer-sep">·</span>
+            <a href="https://www.instagram.com/honeybee.learning.co?igsh=aDJ3enhnNWs1eHZ0" target="_blank" rel="noopener" class="hb-footer-meta-link">📸 Instagram</a>
+          </div>
+          <div class="hb-footer-loc">📍 Medavakkam, Chennai, Tamil Nadu — Pan-India Delivery 🇮🇳</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Copyright -->
+    <div class="hb-footer-bottom">
+      <div class="hb-footer-copy-text">
+        © 2026 HoneyBee Learning · Handcrafted in Chennai · Made with ❤️ for Curious Little Minds
+        <span class="hb-footer-sep">·</span>
+        <button type="button" id="hblPrivacyToggleBtn" onclick="toggleHblPrivacy()" style="background:none;border:none;color:inherit;text-decoration:underline;cursor:pointer;font:inherit;opacity:0.85;padding:0;">
+          Analytics Privacy
+        </button>
+      </div>
+      <div class="hb-footer-dev-wrap">
+        <a
+          href="https://vectariseanalytics.in/"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="hb-footer-dev-badge"
+          title="Vectarise Analytics — AI, Analytics & Custom Web Solutions"
+        >
+          <span class="hb-footer-dev-dot" aria-hidden="true">⚡</span>
+          <span class="hb-footer-dev-label">Web Architecture &amp; Development by</span>
+          <span class="hb-footer-dev-brand">Vectarise Analytics ↗</span>
+        </a>
+      </div>
+    </div>
+  </div>
+</footer>
+<script is:inline>
+  function updateHblPrivacyLabel() {
+    var btn = document.getElementById('hblPrivacyToggleBtn');
+    if (!btn || !window.HBLTracker) return;
+    btn.textContent = window.HBLTracker.isOptedOut() ? 'Analytics: Disabled (Enable)' : 'Analytics Privacy (Opt Out)';
+  }
+  function toggleHblPrivacy() {
+    if (!window.HBLTracker) return;
+    var currentlyOff = window.HBLTracker.isOptedOut();
+    window.HBLTracker.setOptOut(!currentlyOff);
+    updateHblPrivacyLabel();
+    alert(!currentlyOff
+      ? 'Non-essential analytics tracking has been disabled on this browser.'
+      : 'Analytics tracking has been re-enabled.');
+  }
+  document.addEventListener('DOMContentLoaded', updateHblPrivacyLabel);
+</script>

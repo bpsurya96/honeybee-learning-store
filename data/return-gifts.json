@@ -1,0 +1,177 @@
+[
+    {
+        "id": "honeybee-mini-fun-pack",
+        "name": "HoneyBee Mini Fun Pack",
+        "emoji": "\ud83d\udc1d",
+        "price": 39,
+        "mrpLabel": "Under \u20b950",
+        "category": "under50",
+        "items": [
+            "3 A4 B/W personalised activity sheets",
+            "Pencil",
+            "Eraser",
+            "Thank-you card",
+            "Neatly packed as a ready-to-gift set"
+        ]
+    },
+    {
+        "id": "honeybee-colour-fun-pack",
+        "name": "HoneyBee Colour Fun Pack",
+        "emoji": "\ud83c\udf08",
+        "price": 49,
+        "mrpLabel": "Under \u20b950",
+        "category": "under50",
+        "items": [
+            "3 A4 Colour personalised activity sheets",
+            "Pencil",
+            "Eraser",
+            "Thank-you card",
+            "Neatly packed as a ready-to-gift set"
+        ]
+    },
+    {
+        "id": "honeybee-creative-pack",
+        "name": "HoneyBee Creative Pack",
+        "emoji": "\ud83c\udfa8",
+        "price": 59,
+        "mrpLabel": "Under \u20b975",
+        "category": "under50",
+        "items": [
+            "5 A4 B/W personalised activity sheets",
+            "Pencil + eraser + sharpener",
+            "Thank-you card",
+            "Neatly packed as a ready-to-gift set"
+        ]
+    },
+    {
+        "id": "honeybee-creative-fun-pack",
+        "name": "HoneyBee Creative Fun Pack",
+        "emoji": "\ud83c\udfa8",
+        "price": 69,
+        "mrpLabel": "Under \u20b975",
+        "category": "under100",
+        "items": [
+            "5 A4 Colour personalised activity sheets",
+            "Pencil + eraser + sharpener",
+            "Thank-you card",
+            "Neatly packed as a ready-to-gift set"
+        ]
+    },
+    {
+        "id": "honeybee-mini-practice-pack",
+        "name": "HoneyBee Mini Practice Pack",
+        "emoji": "\u270f\ufe0f",
+        "price": 79,
+        "mrpLabel": "Under \u20b9100",
+        "category": "under100",
+        "items": [
+            "20-page A5 B/W personalised activity book",
+            "Pencil + eraser + sharpener",
+            "10-crayon set",
+            "Thank-you card",
+            "Neatly packed as a ready-to-gift set"
+        ]
+    },
+    {
+        "id": "honeybee-mini-activity-pack",
+        "name": "HoneyBee Mini Activity Pack",
+        "emoji": "\ud83c\udf08",
+        "price": 99,
+        "mrpLabel": "Under \u20b9100",
+        "category": "under100",
+        "items": [
+            "20-page A5 Colour personalised activity book",
+            "Pencil + eraser + sharpener",
+            "10-crayon set",
+            "Thank-you card",
+            "Neatly packed as a ready-to-gift set"
+        ]
+    },
+    {
+        "id": "honeybee-little-learner-pack",
+        "name": "HoneyBee Little Learner Pack",
+        "emoji": "\u270f\ufe0f",
+        "price": 99,
+        "mrpLabel": "Under \u20b9100",
+        "category": "under100",
+        "items": [
+            "24-page A5 B/W personalised activity book",
+            "Pencil + eraser + sharpener",
+            "10-crayon set",
+            "Thank-you card",
+            "Neatly packed as a ready-to-gift set"
+        ]
+    },
+    {
+        "id": "honeybee-little-learner-fun-pack",
+        "name": "HoneyBee Little Learner Fun Pack",
+        "emoji": "\u270f\ufe0f",
+        "price": 109,
+        "mrpLabel": "Under \u20b9100",
+        "category": "under100",
+        "items": [
+            "24-page A5 Colour personalised activity book",
+            "Pencil + eraser + sharpener",
+            "10-crayon set",
+            "Thank-you card",
+            "Neatly packed as a ready-to-gift set"
+        ]
+    },
+    {
+        "id": "honeybee-learning-gift-pack",
+        "name": "HoneyBee Learning Gift Pack",
+        "emoji": "\ud83d\udc1d",
+        "price": 125,
+        "mrpLabel": "Under \u20b9150",
+        "category": "under200",
+        "items": [
+            "30-page B/W personalised activity book",
+            "Pencil + eraser + sharpener + crayons",
+            "Thank-you card",
+            "Neatly packed as a ready-to-gift set"
+        ]
+    },
+    {
+        "id": "honeybee-creative-gift-pack",
+        "name": "HoneyBee Creative Gift Pack",
+        "emoji": "\ud83c\udfa8",
+        "price": 150,
+        "mrpLabel": "Under \u20b9150",
+        "category": "under200",
+        "items": [
+            "30-page Colour personalised activity book",
+            "Pencil + eraser + sharpener + crayons",
+            "Thank-you card",
+            "Neatly packed as a ready-to-gift set"
+        ]
+    },
+    {
+        "id": "honeybee-celebration-pack",
+        "name": "HoneyBee Celebration Pack",
+        "emoji": "\ud83c\udf81",
+        "price": 175,
+        "mrpLabel": "Under \u20b9200",
+        "category": "under200",
+        "items": [
+            "35-page B/W personalised activity book",
+            "Pencil + eraser + sharpener + scale + crayons",
+            "Thank-you card",
+            "Neatly packed as a ready-to-gift set"
+        ]
+    },
+    {
+        "id": "honeybee-premium-celebration-pack",
+        "name": "HoneyBee Premium Celebration Pack",
+        "emoji": "\ud83c\udf08",
+        "price": 250,
+        "mrpLabel": "Best Value",
+        "category": "premium",
+        "isPremium": true,
+        "items": [
+            "40-page Colour personalised activity book",
+            "Pencil + eraser + sharpener + scale + crayons",
+            "Thank-you card",
+            "Neatly packed as a ready-to-gift set"
+        ]
+    }
+]

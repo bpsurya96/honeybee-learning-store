@@ -1,0 +1,501 @@
+/* ═══════════════════════════════════════════════
+   HoneyBee Learning — Custom Order Section
+   ═══════════════════════════════════════════════ */
+
+/* ─── WRAPPER ─── */
+.custom-section {
+    background: linear-gradient(135deg, #fffdf5 0%, #fff8e1 40%, #e8f5d8 100%);
+    border-top: 3px solid #ffe08250;
+    border-bottom: 3px solid #ffe08250;
+    padding: 64px 5%;
+    position: relative;
+    overflow: hidden;
+}
+
+/* Decorative honeycomb blobs */
+.custom-section::before {
+    content: '🍯';
+    position: absolute;
+    top: -10px;
+    right: 4%;
+    font-size: 8rem;
+    opacity: 0.07;
+    pointer-events: none;
+    transform: rotate(12deg);
+}
+
+.custom-section::after {
+    content: '🎨';
+    position: absolute;
+    bottom: -10px;
+    left: 3%;
+    font-size: 7rem;
+    opacity: 0.07;
+    pointer-events: none;
+    transform: rotate(-15deg);
+}
+
+.custom-inner {
+    max-width: 860px;
+    margin: 0 auto;
+    position: relative;
+    z-index: 1;
+}
+
+/* ─── HEADER ─── */
+.custom-header {
+    text-align: center;
+    margin-bottom: 44px;
+}
+
+.custom-badge {
+    display: inline-block;
+    background: linear-gradient(135deg, var(--honey), #ffca28);
+    color: var(--brown);
+    font-weight: 800;
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    padding: 6px 18px;
+    border-radius: 50px;
+    margin-bottom: 14px;
+    box-shadow: 0 3px 12px rgba(255, 179, 0, 0.35);
+}
+
+.custom-title {
+    font-family: 'Fredoka One', cursive;
+    font-size: clamp(1.8rem, 4vw, 2.6rem);
+    color: var(--brown);
+    line-height: 1.25;
+    margin-bottom: 12px;
+}
+
+.custom-title span {
+    color: var(--green);
+    position: relative;
+}
+
+.custom-title span::after {
+    content: '';
+    position: absolute;
+    bottom: -2px;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--honey), var(--green));
+    border-radius: 2px;
+}
+
+.custom-sub {
+    font-size: 1rem;
+    color: var(--text-soft);
+    font-weight: 600;
+    line-height: 1.7;
+    max-width: 600px;
+    margin: 0 auto;
+}
+
+/* ─── STEP BLOCKS ─── */
+.custom-step {
+    background: white;
+    border-radius: var(--radius);
+    padding: 24px 26px;
+    margin-bottom: 18px;
+    border: 2px solid var(--green-pale);
+    box-shadow: 0 2px 16px rgba(61, 107, 36, 0.06);
+    transition: box-shadow 0.25s;
+}
+
+.custom-step:focus-within {
+    box-shadow: 0 4px 24px rgba(61, 107, 36, 0.14);
+    border-color: var(--green-light);
+}
+
+.custom-step-label {
+    font-weight: 800;
+    font-size: 0.95rem;
+    color: var(--brown);
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.step-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    background: var(--green);
+    color: white;
+    border-radius: 50%;
+    font-size: 0.78rem;
+    font-weight: 800;
+    flex-shrink: 0;
+}
+
+.step-hint {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-soft);
+}
+
+/* ─── THEME CHIPS ─── */
+.theme-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+}
+
+.theme-chip {
+    padding: 7px 14px;
+    border-radius: 50px;
+    border: 2px solid var(--green-pale);
+    background: var(--cream);
+    font-family: 'Nunito', sans-serif;
+    font-weight: 700;
+    font-size: 0.83rem;
+    cursor: pointer;
+    transition: all 0.18s;
+    color: var(--text-soft);
+    white-space: nowrap;
+}
+
+.theme-chip:hover {
+    background: var(--green-pale);
+    border-color: var(--green-light);
+    color: var(--green);
+    transform: translateY(-1px);
+}
+
+.theme-chip.selected {
+    background: var(--green);
+    border-color: var(--green);
+    color: white;
+    box-shadow: 0 3px 10px rgba(61, 107, 36, 0.3);
+}
+
+.theme-chip.custom-chip {
+    border-color: var(--honey);
+    color: var(--brown);
+    background: var(--honey-pale);
+}
+
+.theme-chip.custom-chip:hover,
+.theme-chip.custom-chip.selected {
+    background: var(--honey);
+    border-color: var(--honey);
+    color: var(--brown);
+}
+
+/* ─── PRODUCT TYPE CARDS ─── */
+.product-type-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 12px;
+}
+
+.pt-card {
+    border: 2.5px solid var(--green-pale);
+    border-radius: var(--radius-sm);
+    padding: 16px 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: var(--cream);
+    text-align: center;
+}
+
+.pt-card:hover {
+    border-color: var(--green-light);
+    background: var(--green-pale);
+    transform: translateY(-3px);
+    box-shadow: 0 6px 18px rgba(61, 107, 36, 0.12);
+}
+
+.pt-card.selected {
+    border-color: var(--green);
+    background: linear-gradient(135deg, var(--green-pale), #d4edb0);
+    box-shadow: 0 0 0 3px rgba(61, 107, 36, 0.15), 0 6px 20px rgba(61, 107, 36, 0.15);
+}
+
+.pt-icon {
+    font-size: 2rem;
+    margin-bottom: 6px;
+}
+
+.pt-name {
+    font-family: 'Fredoka One', cursive;
+    font-size: 1rem;
+    color: var(--brown);
+    margin-bottom: 4px;
+}
+
+.pt-desc {
+    font-size: 0.73rem;
+    color: var(--text-soft);
+    font-weight: 600;
+    line-height: 1.4;
+    margin-bottom: 6px;
+}
+
+.pt-price {
+    display: inline-block;
+    background: var(--honey-pale);
+    color: var(--brown);
+    font-weight: 800;
+    font-size: 0.75rem;
+    padding: 2px 10px;
+    border-radius: 50px;
+    border: 1.5px solid #ffe082;
+}
+
+.pt-card.selected .pt-price {
+    background: var(--honey);
+    border-color: var(--honey);
+}
+
+/* ─── SPECIAL FEATURE CHECKBOXES ─── */
+.special-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+}
+
+.special-chip {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 13px;
+    border-radius: 50px;
+    border: 2px solid var(--green-pale);
+    background: var(--cream);
+    font-weight: 700;
+    font-size: 0.82rem;
+    color: var(--text-soft);
+    cursor: pointer;
+    transition: all 0.18s;
+    user-select: none;
+}
+
+.special-chip:hover {
+    background: var(--green-pale);
+    border-color: var(--green-light);
+    color: var(--green);
+}
+
+.special-chip input[type="checkbox"] {
+    width: 15px;
+    height: 15px;
+    accent-color: var(--green);
+    cursor: pointer;
+}
+
+.special-chip:has(input:checked) {
+    background: var(--green-pale);
+    border-color: var(--green);
+    color: var(--green);
+}
+
+/* ─── FORM INPUTS ─── */
+.custom-form-row {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+}
+
+.custom-form-group {
+    flex: 1;
+    min-width: 160px;
+}
+
+.custom-label {
+    display: block;
+    font-weight: 800;
+    font-size: 0.82rem;
+    color: var(--brown);
+    margin-bottom: 6px;
+}
+
+.custom-input {
+    width: 100%;
+    padding: 11px 15px;
+    border: 2px solid var(--green-pale);
+    border-radius: var(--radius-sm);
+    background: white;
+    font-family: 'Nunito', sans-serif;
+    font-weight: 600;
+    font-size: 0.92rem;
+    color: var(--text);
+    transition: all 0.2s;
+    outline: none;
+    appearance: none;
+    -webkit-appearance: none;
+}
+
+.custom-input:focus {
+    border-color: var(--green);
+    box-shadow: 0 0 0 3px rgba(61, 107, 36, 0.1);
+}
+
+.custom-input::placeholder {
+    color: var(--text-soft);
+    opacity: 0.55;
+    font-weight: 600;
+}
+
+.custom-textarea {
+    min-height: 100px;
+    resize: vertical;
+    border-radius: var(--radius-sm);
+    line-height: 1.6;
+}
+
+/* ─── SUBMIT BUTTON ─── */
+.cust-submit-btn {
+    width: 100%;
+    padding: 18px 24px;
+    background: linear-gradient(135deg, #3d6b24, #5a9435);
+    color: white;
+    border: none;
+    border-radius: 50px;
+    font-family: 'Nunito', sans-serif;
+    font-weight: 800;
+    font-size: 1.08rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 10px;
+    margin-bottom: 14px;
+    box-shadow: 0 8px 24px rgba(61, 107, 36, 0.35);
+    transition: transform 0.2s, box-shadow 0.2s;
+    letter-spacing: 0.3px;
+}
+
+.cust-submit-btn:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 32px rgba(61, 107, 36, 0.45);
+}
+
+.cust-submit-btn:active {
+    transform: translateY(0);
+}
+
+/* ─── ERROR & NOTE ─── */
+.cust-error {
+    color: #c0392b;
+    font-size: 0.86rem;
+    font-weight: 700;
+    margin-bottom: 10px;
+    padding: 10px 14px;
+    background: #fdf0ed;
+    border-radius: 10px;
+    border-left: 4px solid #c0392b;
+}
+
+.cust-note {
+    text-align: center;
+    font-size: 0.82rem;
+    color: var(--text-soft);
+    font-weight: 600;
+    line-height: 1.7;
+}
+
+/* ─── AGE CURRICULUM CARD (Text-based) ─── */
+.age-curr-card {
+    background: #fffdf5;
+    border: 2px solid var(--honey);
+    border-radius: var(--radius-sm);
+    padding: 16px;
+    text-align: left;
+    margin-top: 14px;
+    box-shadow: 0 4px 15px rgba(255,179,0,0.15);
+}
+
+.curr-header {
+    font-weight: 800;
+    font-size: 1.05rem;
+    color: var(--brown);
+    margin-bottom: 12px;
+    border-bottom: 2px dashed #ffe082;
+    padding-bottom: 8px;
+}
+
+.curr-header span {
+    color: var(--green);
+}
+
+.curr-body {
+    margin-bottom: 12px;
+}
+
+.curr-body strong {
+    font-size: 0.9rem;
+    color: var(--text-soft);
+    display: block;
+    margin-bottom: 8px;
+}
+
+.curr-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.curr-tag {
+    background: white;
+    border: 1.5px solid var(--green-pale);
+    color: var(--text-soft);
+    font-size: 0.78rem;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 50px;
+}
+
+.curr-footer {
+    font-size: 0.85rem;
+    color: var(--text-soft);
+    background: var(--honey-pale);
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-weight: 600;
+}
+
+.curr-footer strong {
+    color: var(--brown);
+}
+
+/* ─── RESPONSIVE ─── */
+@media (max-width: 600px) {
+    .custom-section {
+        padding: 48px 4%;
+    }
+
+    .custom-step {
+        padding: 18px 16px;
+    }
+
+    .product-type-cards {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .custom-form-row {
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .cust-submit-btn {
+        font-size: 0.97rem;
+        padding: 16px 18px;
+    }
+}
+
+@media (max-width: 380px) {
+    .product-type-cards {
+        grid-template-columns: 1fr;
+    }
+}
