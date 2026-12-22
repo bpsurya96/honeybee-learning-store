@@ -34,7 +34,15 @@ export default defineConfig({
             ];
             if (pathname === "/admin" || pathname === "/admin/") {
               req.url = "/admin/index.html" + qs;
+            } else if (pathname === "/order-confirmation" || pathname === "/order-confirmation/") {
+              req.url = "/order-confirmation.html" + qs;
+            } else if (pathname === "/cart" || pathname === "/cart/") {
+              req.url = "/cart.html" + qs;
+            } else if (pathname === "/profile" || pathname === "/profile/") {
+              req.url = "/profile.html" + qs;
             } else if (adminRoutes.includes(pathname.replace(/\/$/, ""))) {
+              req.url = pathname.replace(/\/$/, "") + ".html" + qs;
+            } else if (/^\/products\/[^/]+\/?$/.test(pathname)) {
               req.url = pathname.replace(/\/$/, "") + ".html" + qs;
             }
             next();

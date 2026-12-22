@@ -50,7 +50,7 @@ function buildDivineWALink(prod) {
         '• Price: ₹' + prod.price + '\n\n' +
         'Please share sample pages and tell me how to personalise it with my child’s name. 🙏'
     );
-    return 'https://wa.me/918883624873?text=' + msg;
+    return '/products/' + encodeURIComponent(prod.id);
 }
 
 function getCanonicalProductCategory(prod) {
@@ -489,13 +489,13 @@ function handleMainOrderClick() {
                 metadata: { has_child_name: true, type: 'divine' }
             });
         }
-        trackProductEvent('whatsapp_order_clicked', p, {
+        trackProductEvent('order_form_submitted', p, {
             keepalive: true,
             dedupeKey: 'wa_' + p.id + '_' + Math.floor(Date.now() / 3000),
             metadata: { context: 'product_order_btn_divine' }
         });
         const msg = `Hi HoneyBee Learning! 🕉️\nI would like to order the Divine Story Book:\n• Story: ${p.title} (₹${p.price})\n• Child's Name: ${childName}\n\nPlease share sample pages & payment details!`;
-        window.open(`https://wa.me/918883624873?text=${encodeURIComponent(msg)}`, '_blank');
+        window.open(`/#themes`, '_blank');
         return;
     }
 
@@ -529,25 +529,25 @@ function handleMainOrderClick() {
             dedupeKey: 'pc_' + p.id,
             metadata: { theme: theme, age: childAge, has_child_name: true }
         });
-        trackProductEvent('whatsapp_order_clicked', p, {
+        trackProductEvent('order_form_submitted', p, {
             keepalive: true,
             dedupeKey: 'wa_' + p.id + '_' + Math.floor(Date.now() / 3000),
             metadata: { context: 'product_order_btn_custom', theme: theme, age: childAge }
         });
 
-        const msg = `Hi HoneyBee Learning! 🐝\nI would like to order a Personalised Book:\n• Book: ${p.title} (₹${p.price})\n• Child's Name: ${childName}\n• Age: ${childAge}\n• Theme: ${theme}\n📸 I will send my child's photo here on WhatsApp!\n\n(Noted: 1st design review included, ₹50 per customization after 1st review).`;
-        window.open(`https://wa.me/918883624873?text=${encodeURIComponent(msg)}`, '_blank');
+        const msg = `Hi HoneyBee Learning! 🐝\nI would like to order a Personalised Book:\n• Book: ${p.title} (₹${p.price})\n• Child's Name: ${childName}\n• Age: ${childAge}\n• Theme: ${theme}\n📸 I will send my child's photo here via our order form!\n\n(Noted: 1st design review included, ₹50 per customization after 1st review).`;
+        window.open(`/#themes`, '_blank');
         return;
     }
 
     // 3. Standard Books & Learning Charts
-    trackProductEvent('whatsapp_order_clicked', p, {
+    trackProductEvent('order_form_submitted', p, {
         keepalive: true,
         dedupeKey: 'wa_' + p.id + '_' + Math.floor(Date.now() / 3000),
         metadata: { context: 'product_order_btn_standard' }
     });
     const msg = `Hi HoneyBee Learning! 🐝\nI want to order:\n• Product: ${p.title} (₹${p.price})\n\nPlease share availability & payment details!`;
-    window.open(`https://wa.me/918883624873?text=${encodeURIComponent(msg)}`, '_blank');
+    window.open(`/#themes`, '_blank');
 }
 
 function shareProduct() {
@@ -760,14 +760,14 @@ function submitCustomOrder() {
         return;
     }
     if (!phone || !/^\d{10}$/.test(phone.replace(/\s/g, ''))) {
-        showCustError('⚠️ Please enter a valid 10-digit WhatsApp number.');
+        showCustError('⚠️ Please enter a valid 10-digit Email number.');
         return;
     }
 
     const errEl = document.getElementById('custError');
     if (errEl) errEl.style.display = 'none';
 
-    // Build rich WhatsApp enquiry message
+    // Build rich Email enquiry message
     const msg = `Hi HoneyBee Learning! 🐝\nI would like to place a Custom / Bulk Enquiry:\n` +
         `• Theme: ${theme}\n` +
         `• Product Type: ${selectedProductType || 'Custom Order'}\n` +
@@ -780,7 +780,7 @@ function submitCustomOrder() {
         `• Best Time to Contact: ${time}\n\n` +
         `(Customization Policy: 1st review included, ₹50 per customization after 1st review).`;
 
-    // Open WhatsApp
+    // Open Email
     if (window.HBLTracker) {
         window.HBLTracker.track('personalisation_completed', {
             productId: p ? String(p.id) : 'custom-enquiry',
@@ -789,7 +789,7 @@ function submitCustomOrder() {
             dedupeKey: 'pc_custom_' + (p ? p.id : 'form'),
             metadata: { theme: theme, age: age, quantity: qty, budget: budget }
         });
-        window.HBLTracker.track('whatsapp_order_clicked', {
+        window.HBLTracker.track('order_form_submitted', {
             productId: p ? String(p.id) : 'custom-enquiry',
             productName: p ? p.title : (selectedProductType || theme),
             productCategory: getCanonicalProductCategory(p),
@@ -798,7 +798,7 @@ function submitCustomOrder() {
             metadata: { context: 'custom_bulk_form', quantity: qty, budget: budget }
         });
     }
-    window.open(`https://wa.me/918883624873?text=${encodeURIComponent(msg)}`, '_blank');
+    window.open(`/#themes`, '_blank');
 
     // Async post to FormSubmit
     const payload = {

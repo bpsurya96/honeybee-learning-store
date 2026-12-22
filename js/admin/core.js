@@ -96,10 +96,10 @@
     var st = String(status || '').toLowerCase();
     var label = st.replace(/_/g, ' ') || '—';
     var cls = '';
-    if (['delivered', 'confirmed', 'converted', 'approved', 'paid', 'sent', 'active', 'earn'].indexOf(st) !== -1) cls = 'green';
-    else if (['placed', 'pending', 'pending_manual', 'new', 'contacted', 'in_progress', 'ready_to_ship', 'adjust'].indexOf(st) !== -1) cls = 'amber';
-    else if (['shipped', 'interested'].indexOf(st) !== -1) cls = 'blue';
-    else if (['cancelled', 'rejected', 'lost', 'failed', 'refunded', 'redeem', 'reversal', 'expired'].indexOf(st) !== -1) cls = 'red';
+    if (['completed', 'confirmed', 'approved', 'paid', 'sent', 'active', 'earn', 'ready'].indexOf(st) !== -1) cls = 'green';
+    else if (['pending', 'processing', 'sending', 'adjust'].indexOf(st) !== -1) cls = 'amber';
+    else if (['unpaid'].indexOf(st) !== -1) cls = 'blue';
+    else if (['cancelled', 'rejected', 'failed', 'refunded', 'redeem', 'reversal', 'expired'].indexOf(st) !== -1) cls = 'red';
     return '<span class="hba-badge ' + cls + '">' + esc(label) + '</span>';
   }
 
@@ -202,9 +202,8 @@
       }
       var d = res.data;
       var items = [];
-      if (d.pending_orders > 0) items.push({ label: 'Pending orders to confirm', count: d.pending_orders, href: url('/admin/orders#placed'), cls: 'amber' });
-      if (d.followups_due > 0) items.push({ label: 'CRM follow-ups due today', count: d.followups_due, href: url('/admin/crm#followups'), cls: 'blue' });
-      if (d.new_enquiries > 0) items.push({ label: 'New enquiries', count: d.new_enquiries, href: url('/admin/crm#enquiries'), cls: 'amber' });
+      if (d.pending_orders > 0) items.push({ label: 'Pending orders to review', count: d.pending_orders, href: url('/admin/orders#pending'), cls: 'amber' });
+      if (d.failed_notifications > 0) items.push({ label: 'Failed email / Slack notifications', count: d.failed_notifications, href: url('/admin/orders'), cls: 'red' });
       if (d.pending_reviews > 0) items.push({ label: 'Reviews awaiting moderation', count: d.pending_reviews, href: url('/admin/reviews'), cls: 'purple' });
       if ((d.low_stock_variants || 0) + (d.out_of_stock_variants || 0) > 0) {
         items.push({ label: 'Low / out-of-stock variants', count: (d.low_stock_variants || 0) + (d.out_of_stock_variants || 0), href: url('/admin/inventory#variants'), cls: 'red' });

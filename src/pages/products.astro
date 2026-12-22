@@ -10,51 +10,88 @@ const title = "All Products & Kids Birthday Return Gifts — HoneyBee Learning";
 const canonicalUrl = "https://honeybeelearning.co.in/products.html";
 const activeNav = "products.html";
 
-const makeWa = (name: string, price: number | string, note = "") => {
-  const msg = `Hi HoneyBee Learning! I would like to order:\n*${name}* (Price: Rs.${price})\n${note ? note + '\n' : ''}Please share details.`;
-  return `https://wa.me/918883624873?text=${encodeURIComponent(msg)}`;
+const SLUG_BY_NUMERIC_ID: Record<string, string> = {
+  "1": "dino",
+  "3": "krishna",
+  "4": "christmas",
+  "5": "radha-krishna",
+  "6": "space",
+  "7": "murugan",
+  "8": "ocean",
+  "9": "princess",
+  "10": "butterfly",
+  "11": "jungle",
+  "12": "unicorn",
+  "13": "dora",
+  "14": "singham",
+  "101": "thomas",
+  "102": "batman",
+  "103": "unicorn",
+  "104": "cars",
+  "105": "cocomelon",
+  "106": "dora",
+  "107": "hulk",
+  "108": "spiderman",
+  "109": "vir-robot",
+  "110": "jungle",
+  "111": "dora",
+  "112": "cocomelon",
+};
+
+const AI_THEME_COVERS: Record<string, string> = {
+  dino: "images/themes-ai/dino.jpg",
+  krishna: "images/themes-ai/krishna.jpg",
+  ocean: "images/themes-ai/ocean.jpg",
+  unicorn: "images/themes-ai/unicorn.jpg",
+  thomas: "images/themes-ai/thomas.jpg",
 };
 
 // 1. Customized Products (Activity + Reusable) - 25 items
-const normalizedActivity = productsActivity.map((p: any) => ({
-  id: String(p.id),
-  title: p.title,
-  price: Number(p.price) || 349,
-  mrp: Number(p.mrp) || 499,
-  category: "customized",
-  canonicalCategory: p.title && p.title.toLowerCase().includes("ocean") ? "Ocean Learning Kits" : "Activity Books",
-  categoryLabel: "Customized",
-  categoryIcon: "\u2702\uFE0F",
-  badge: "Personalised",
-  badgeClass: "badge-custom",
-  image: p.image || "images/logo/logo.png",
-  fallbackEmoji: p.fallbackEmoji || "\U0001F4D6",
-  shortDesc: p.shortDesc || "Personalised activity book customized with child's name and photo.",
-  tags: p.tags && p.tags.length ? p.tags.slice(0, 3) : ["Personalised", "Activity", "Age 2+"],
-  link: `product.html?id=${p.id}`,
-  waLink: makeWa(p.title, p.price, "Child's name & photo customization enquiry."),
-  isGift: false,
-}));
+const normalizedActivity = productsActivity.map((p: any) => {
+  const slug = SLUG_BY_NUMERIC_ID[String(p.id)] || String(p.id);
+  return {
+    id: String(p.id),
+    slug,
+    title: p.title,
+    price: Number(p.price) || 349,
+    mrp: Number(p.mrp) || 499,
+    category: "customized",
+    canonicalCategory: p.title && p.title.toLowerCase().includes("ocean") ? "Ocean Learning Kits" : "Activity Books",
+    categoryLabel: "Customized",
+    categoryIcon: "\u2702\uFE0F",
+    badge: "Personalised",
+    badgeClass: "badge-custom",
+    image: AI_THEME_COVERS[slug] || p.image || "images/logo/logo.png",
+    fallbackEmoji: p.fallbackEmoji || "\U0001F4D6",
+    shortDesc: p.shortDesc || "Personalised activity book customized with child's name and photo.",
+    tags: p.tags && p.tags.length ? p.tags.slice(0, 3) : ["Personalised", "Activity", "Age 2+"],
+    link: `/products/${slug}`,
+    isGift: false,
+  };
+});
 
-const normalizedReusable = productsReusable.map((p: any) => ({
-  id: String(p.id),
-  title: p.title,
-  price: Number(p.price) || 399,
-  mrp: Number(p.mrp) || 549,
-  category: "customized",
-  canonicalCategory: "Reusable Books",
-  categoryLabel: "Customized",
-  categoryIcon: "\u267B\uFE0F",
-  badge: "Reusable Wipe & Clean",
-  badgeClass: "badge-reusable",
-  image: p.image || "images/logo/logo.png",
-  fallbackEmoji: p.fallbackEmoji || "\u267B\uFE0F",
-  shortDesc: p.shortDesc || "Wipe & clean reusable workbook with marker. Write, wipe, learn again!",
-  tags: p.tags && p.tags.length ? p.tags.slice(0, 3) : ["Reusable", "Wipe & Clean", "Marker Included"],
-  link: `product.html?id=${p.id}`,
-  waLink: makeWa(p.title, p.price, "Reusable wipe-clean workbook enquiry."),
-  isGift: false,
-}));
+const normalizedReusable = productsReusable.map((p: any) => {
+  const slug = SLUG_BY_NUMERIC_ID[String(p.id)] || String(p.id);
+  return {
+    id: String(p.id),
+    slug,
+    title: p.title,
+    price: Number(p.price) || 399,
+    mrp: Number(p.mrp) || 549,
+    category: "customized",
+    canonicalCategory: "Reusable Books",
+    categoryLabel: "Customized",
+    categoryIcon: "\u267B\uFE0F",
+    badge: "Reusable Wipe & Clean",
+    badgeClass: "badge-reusable",
+    image: AI_THEME_COVERS[slug] || p.image || "images/logo/logo.png",
+    fallbackEmoji: p.fallbackEmoji || "\u267B\uFE0F",
+    shortDesc: p.shortDesc || "Wipe & clean reusable workbook with marker. Write, wipe, learn again!",
+    tags: p.tags && p.tags.length ? p.tags.slice(0, 3) : ["Reusable", "Wipe & Clean", "Marker Included"],
+    link: `/products/${slug}`,
+    isGift: false,
+  };
+});
 
 // 2. Standard Products - 10 items
 const normalizedOther = productsOther.map((p: any) => ({
@@ -72,8 +109,7 @@ const normalizedOther = productsOther.map((p: any) => ({
   fallbackEmoji: p.fallbackEmoji || "\U0001F4D5",
   shortDesc: p.shortDesc || "Early learning essential foundation workbooks and charts for kids.",
   tags: p.tags && p.tags.length ? p.tags.slice(0, 3) : ["Foundation", "Standard", "Kids Learning"],
-  link: `product.html?id=${p.id}`,
-  waLink: makeWa(p.title, p.price, "Standard learning product enquiry."),
+  link: `/product.html?id=${encodeURIComponent(String(p.id))}`,
   isGift: false,
 }));
 
@@ -93,8 +129,7 @@ const normalizedStories = productsStories.map((p: any) => ({
   fallbackEmoji: p.godEmoji || "\u2728",
   shortDesc: `${p.lessonEmoji || "\U0001F4A1"} Moral: ${p.lesson || "Wisdom & Devotion"}. Child's name woven into story.`,
   tags: p.tags && p.tags.length ? p.tags.slice(0, 3) : ["Divine Story", "Moral Values", "Personalised"],
-  link: `product.html?id=${p.id}`,
-  waLink: makeWa(p.title, p.price, "Divine moral story book enquiry."),
+  link: `/products/${p.id}`,
   isGift: false,
 }));
 
@@ -115,8 +150,7 @@ const normalizedReturnGifts = returnGifts.map((g: any) => ({
   fallbackEmoji: g.emoji || "\U0001F381",
   shortDesc: Array.isArray(g.items) ? g.items.slice(0, 3).join(" \u2022 ") : "Personalised birthday return gift combo pack.",
   tags: ["Return Gift", "Birthday Combo", "Bulk Ready"],
-  link: "return-gifts.html",
-  waLink: makeWa(g.name, g.price, "Birthday return gifts bulk enquiry."),
+  link: `/products/${g.id}`,
   isGift: true,
 }));
 
@@ -374,43 +408,15 @@ const catalogSchema = {
                   )}
                 </div>
 
-                <!-- Dual Action Buttons -->
+                <!-- Action Button -->
                 <div class="card-actions-row">
-                  {p.isGift ? (
-                    <button
-                      type="button"
-                      class="btn-details"
-                      onclick={`openOrderModal('${p.title.replace(/'/g, "\\'")}', '₹${p.price}')`}
-                      aria-label={`Customise and order ${p.title}`}
-                      style="cursor: pointer; border: 1.5px solid #f4a227; font-family: inherit;"
-                    >
-                      <span>Customise &amp; Order &#127873;</span>
-                    </button>
-                  ) : (
-                    <a
-                      href={p.link}
-                      class="btn-details"
-                      aria-label={`View details of ${p.title}`}
-                    >
-                      <span>View Book &#128214;</span>
-                    </a>
-                  )}
-
                   <a
-                    href={p.waLink}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="btn-whatsapp"
-                    data-track-product-id={p.id}
-                    data-track-product-name={p.title}
-                    data-track-product-category={p.canonicalCategory}
-                    data-track-context="products_catalog_wa"
-                    aria-label={`Order ${p.title} via WhatsApp`}
-                    title="Instant WhatsApp Order"
+                    href={p.link}
+                    class="btn-details"
+                    style="width: 100%;"
+                    aria-label={`Customize and order ${p.title}`}
                   >
-                    <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
-                      <path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.816 9.816 0 0 0 12.04 2zm.01 18.06c-1.48 0-2.93-.4-4.2-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.106 8.106 0 0 1-1.25-4.29c0-4.48 3.65-8.13 8.14-8.13 2.17 0 4.21.85 5.75 2.38 1.53 1.54 2.38 3.58 2.38 5.76-.01 4.49-3.66 8.14-8.13 8.14zm4.46-6.09c-.24-.12-1.45-.71-1.67-.79-.23-.09-.39-.12-.56.12-.17.24-.65.79-.8 1-.15.12-.3.14-.54.02-.24-.12-1.03-.38-1.96-1.21-.72-.65-1.21-1.45-1.35-1.69-.15-.24-.02-.37.11-.49.11-.11.24-.29.37-.43.12-.15.17-.24.25-.41.08-.17.04-.32-.02-.44-.06-.12-.56-1.35-.77-1.85-.2-.49-.41-.42-.56-.43h-.48c-.17 0-.44.06-.67.31-.23.25-.88.86-.88 2.1s.9 2.43 1.03 2.6c.12.17 1.77 2.7 4.29 3.79.6.26 1.07.41 1.43.53.6.19 1.15.17 1.58.1.48-.07 1.45-.59 1.66-1.17.2-.57.2-1.07.14-1.17-.06-.11-.23-.17-.47-.29z"/>
-                    </svg>
+                    <span>{p.isGift ? "Customize & Order 🎁" : "Customize & Order →"}</span>
                   </a>
                 </div>
               </div>
@@ -455,7 +461,7 @@ const catalogSchema = {
               <input type="text" id="buyerName" placeholder="Your full name" autocomplete="name">
             </div>
             <div class="form-group">
-              <label for="buyerPhone">WhatsApp Number *</label>
+              <label for="buyerPhone">Mobile Number *</label>
               <input type="tel" id="buyerPhone" placeholder="10-digit number" autocomplete="tel">
             </div>
           </div>
@@ -502,23 +508,21 @@ const catalogSchema = {
           <div id="formError" style="display:none;color:#c0392b;font-weight:700;font-size:0.88rem;margin-bottom:10px;">
           </div>
 
-          <button class="btn-submit" onclick="submitOrder()">Send Enquiry 💬</button>
+          <button class="btn-submit" onclick="submitOrder()">Submit Request</button>
         </div>
 
         <div id="successScreen" style="display:none;text-align:center;padding:20px 0;">
           <div style="font-size:3rem;margin-bottom:12px;">🎉</div>
-          <div style="font-family:'Fredoka One',cursive;font-size:1.5rem;color:var(--green);margin-bottom:8px;">Enquiry
+          <div style="font-family:'Fredoka One',cursive;font-size:1.5rem;color:var(--green);margin-bottom:8px;">Request
             sent!</div>
           <div style="font-size:0.88rem;color:var(--text-soft);font-weight:600;margin-bottom:16px;">
-            We'll reply on WhatsApp shortly to confirm your order details.
+            We'll reply by email shortly to confirm your order details.
           </div>
           <div id="orderIdBox"
             style="background:var(--green-pale);color:var(--green);padding:8px 20px;border-radius:50px;font-weight:800;display:inline-block;margin-bottom:16px;">
           </div>
           <br>
-          <a id="waProceedBtn" href="#" target="_blank" rel="noopener" class="btn-primary"
-            style="display:inline-block;margin-bottom:12px;background:#25D366;border-color:#25D366;box-shadow:0 8px 24px rgba(37,211,102,0.3);">Proceed
-            to WhatsApp 💬</a>
+          <a href="/cart.html" class="btn-primary" style="display:inline-block;margin-bottom:12px;">Open Cart</a>
           <br>
           <button onclick="closeOrderModal()" class="btn-secondary"
             style="border:none;cursor:pointer;background:transparent;color:var(--text-soft);">Close</button>
@@ -1416,15 +1420,6 @@ const catalogSchema = {
 *Address:* ${addr}
 ${notes ? '\n*Notes:* ' + notes : ''}`;
 
-      const waUrl = `https://wa.me/918883624873?text=${encodeURIComponent(waText)}`;
-      const waProceedBtn = document.getElementById('waProceedBtn');
-      if (waProceedBtn) {
-        waProceedBtn.href = waUrl;
-        waProceedBtn.setAttribute('data-track-product-name', currentCombo);
-        waProceedBtn.setAttribute('data-track-product-category', 'Return Gifts');
-        waProceedBtn.setAttribute('data-track-context', 'products_rg_modal_wa');
-      }
-
       if (window.HBLTracker) {
         window.HBLTracker.track('personalisation_completed', {
           productName: currentCombo,
@@ -1462,7 +1457,7 @@ ${notes ? '\n*Notes:* ' + notes : ''}`;
         document.getElementById('orderForm').style.display = 'none';
         document.getElementById('successScreen').style.display = 'block';
       }).catch(() => {
-        errEl.textContent = '⚠️ Network error. Please try WhatsApp directly.';
+        errEl.textContent = '⚠️ Network error. Please try Email directly.';
         errEl.style.display = 'block';
       }).finally(() => {
         btn.innerHTML = origText;

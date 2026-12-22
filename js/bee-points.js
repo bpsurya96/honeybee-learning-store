@@ -178,13 +178,13 @@ async function lookupPoints(e) {
     }
 
     if (!customer) {
-      showLookupError('📱 No account found for this number. Place an order via WhatsApp to start earning Bee Points!');
+      showLookupError('📱 No account found for this number. Place an order via our order form to start earning Bee Points!');
     } else {
       displayCustomerResult(customer);
     }
   } catch (err) {
     console.error('Lookup error:', err);
-    showLookupError('Unable to check points right now. Please try again or contact us on WhatsApp.');
+    showLookupError('Unable to check points right now. Please try again or contact us via our order form.');
   } finally {
     btnText.textContent = 'Check My Points 🐝';
     btn.disabled = false;

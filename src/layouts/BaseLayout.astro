@@ -1,7 +1,6 @@
 ---
 import SiteHeader from "../components/SiteHeader.astro";
 import SiteFooter from "../components/SiteFooter.astro";
-import WhatsAppFAB from "../components/WhatsAppFAB.astro";
 
 interface Props {
   title: string;
@@ -15,26 +14,29 @@ interface Props {
   bodyClass?: string;
   disableTracking?: boolean;
   skipCoreStyles?: boolean;
+  ogImage?: string;
 }
 
 const {
   title,
-  description = "India's First Personalised Activity Book for Kids & Birthday Return Gifts, Chennai. Screen-free learning customized with child's name.",
+  description = "Personalised activity books, reusable wipe-and-learn workbooks, and joyful screen-free learning kits handcrafted in Chennai for kids aged 2–12.",
   canonicalUrl = "https://honeybeelearning.co.in/",
   activeNav = "",
   extraStylesheets = [],
   hideHeader = false,
   hideFooter = false,
-  hideFab = false,
   bodyClass = "",
   disableTracking = false,
   skipCoreStyles = false,
+  ogImage = "https://honeybeelearning.co.in/images/logo/logo.png",
 } = Astro.props;
+
+const base = (import.meta.env.BASE_URL || "/").replace(/\/$/, "");
+const withBase = (p: string) => `${base}${p.startsWith("/") ? p : "/" + p}`;
 ---
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- 1. MANDATORY: Charset MUST be the very first element in <head> within byte 0-1024 -->
   <meta charset="UTF-8">
   <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -42,28 +44,27 @@ const {
   <meta name="description" content={description}>
   <link rel="canonical" href={canonicalUrl}>
   <link rel="alternate" type="text/plain" href="https://honeybeelearning.co.in/llms.txt" title="HoneyBee Learning AI & LLM Summary">
-  <link rel="icon" href="images/logo/logo.png" type="image/png">
+  <link rel="icon" href={withBase("/images/logo/logo.png")} type="image/png">
+  <meta property="og:image" content={ogImage}>
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content={title}>
   <meta name="twitter:description" content={description}>
-  <meta name="twitter:image" content="https://honeybeelearning.co.in/images/logo/logo.png">
+  <meta name="twitter:image" content={ogImage}>
 
-  <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 
-  <!-- Core CSS -->
   {!skipCoreStyles && (
     <Fragment>
-      <link rel="stylesheet" href="css/style.css">
-      <link rel="stylesheet" href="css/responsive.css">
-      <link rel="stylesheet" href="css/modern-responsive-fixes.css">
-      <link rel="stylesheet" href="css/storefront-v2.css">
+      <link rel="stylesheet" href={withBase("/css/style.css")}>
+      <link rel="stylesheet" href={withBase("/css/responsive.css")}>
+      <link rel="stylesheet" href={withBase("/css/modern-responsive-fixes.css")}>
+      <link rel="stylesheet" href={withBase("/css/storefront-redesign.css")}>
     </Fragment>
   )}
   {extraStylesheets.map((sheet) => (
-    <link rel="stylesheet" href={sheet}>
+    <link rel="stylesheet" href={sheet.startsWith("http") || sheet.startsWith("/") ? sheet : withBase("/" + sheet)}>
   ))}
 
   {!disableTracking && (
@@ -85,7 +86,6 @@ const {
       <img height="1" width="1" style="display:none"
       src="https://www.facebook.com/tr?id=1578885053978376&ev=PageView&noscript=1"/>
       </noscript>
-      <!-- End Meta Pixel Code -->
 
       <!-- Google tag (gtag.js) -->
       <script is:inline async src="https://www.googletagmanager.com/gtag/js?id=G-R4YMNFP0WP"></script>
@@ -98,18 +98,20 @@ const {
     </Fragment>
   )}
 
+  <script is:inline define:vars={{ basePath: base }}>
+    window.HBL_BASE_PATH = basePath || '';
+  </script>
   <slot name="head" />
 </head>
 <body class={bodyClass || undefined}>
   {!hideHeader && <SiteHeader activeNav={activeNav} />}
   <slot />
   {!hideFooter && <SiteFooter />}
-  {!hideFab && <WhatsAppFAB />}
   <script is:inline src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script is:inline src="js/supabase-config.js"></script>
-  <script is:inline src="js/auth.js"></script>
-  {!skipCoreStyles && <script is:inline src="js/cart.js" defer></script>}
-  {!disableTracking && <script is:inline src="js/tracker.js" defer></script>}
+  <script is:inline src={withBase("/js/supabase-config.js")}></script>
+  <script is:inline src={withBase("/js/auth.js")}></script>
+  {!skipCoreStyles && <script is:inline src={withBase("/js/cart.js")} defer></script>}
+  {!disableTracking && <script is:inline src={withBase("/js/tracker.js")} defer></script>}
   <slot name="scripts" />
 </body>
 </html>

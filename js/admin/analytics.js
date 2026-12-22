@@ -1,4 +1,4 @@
-/* HoneyBee Learning Admin — Analytics (/admin/analytics) */
+/* HoneyBee Learning Admin — Analytics (/admin/analytics) — Form Funnel */
 (function (global) {
   'use strict';
   var A = global.HBLAdmin;
@@ -23,9 +23,8 @@
     var map = {};
     daily.forEach(function (d) {
       var key = d.day;
-      if (mode === 'monthly') {
-        key = String(d.day).slice(0, 7);
-      } else if (mode === 'weekly') {
+      if (mode === 'monthly') key = String(d.day).slice(0, 7);
+      else if (mode === 'weekly') {
         var dt = new Date(d.day + 'T00:00:00Z');
         var dayNum = dt.getUTCDay() || 7;
         dt.setUTCDate(dt.getUTCDate() + 1 - dayNum);
@@ -43,47 +42,33 @@
     var el = document.getElementById('anChart');
     var rows = bucketSeries(daily, state.granularity);
     if (!rows.length) {
-      el.innerHTML = '<div class="hba-empty"><strong>No session data in this range</strong>Traffic from the live storefront will appear here automatically.</div>';
+      el.innerHTML = '<div class="hba-empty"><strong>No session data in this range</strong></div>';
       return;
     }
-
-    var w = Math.max(520, rows.length * 46);
-    var h = 210;
-    var padL = 38, padR = 16, padT = 18, padB = 34;
-    var plotW = w - padL - padR;
-    var plotH = h - padT - padB;
+    var w = Math.max(520, rows.length * 46), h = 210, padL = 38, padR = 16, padT = 18, padB = 34;
+    var plotW = w - padL - padR, plotH = h - padT - padB;
     var maxVal = rows.reduce(function (m, r) { return Math.max(m, r.sessions, r.visitors); }, 1);
-    var slotW = plotW / rows.length;
-    var barW = Math.min(28, Math.max(8, slotW * 0.56));
-
-    var gridLines = '';
+    var slotW = plotW / rows.length, barW = Math.min(28, Math.max(8, slotW * 0.56));
+    var grid = '';
     for (var g = 0; g <= 4; g++) {
       var gy = padT + (plotH * g) / 4;
-      var gv = Math.round(maxVal * (1 - g / 4));
-      gridLines += '<line x1="' + padL + '" y1="' + gy + '" x2="' + (w - padR) + '" y2="' + gy + '" stroke="#e7e1d4" stroke-dasharray="3 3" />' +
-        '<text x="' + (padL - 8) + '" y="' + (gy + 4) + '" text-anchor="end" font-size="10" fill="#7a7e7b">' + gv + '</text>';
+      grid += '<line x1="' + padL + '" y1="' + gy + '" x2="' + (w - padR) + '" y2="' + gy + '" stroke="#e7e1d4" stroke-dasharray="3 3" />' +
+        '<text x="' + (padL - 8) + '" y="' + (gy + 4) + '" text-anchor="end" font-size="10" fill="#7a7e7b">' + Math.round(maxVal * (1 - g / 4)) + '</text>';
     }
-
     var bars = rows.map(function (r, idx) {
       var cx = padL + slotW * idx + slotW / 2;
       var bh = Math.max(2, (r.sessions / maxVal) * plotH);
       var by = padT + plotH - bh;
       var lbl = String(r.day).length === 10 ? String(r.day).slice(5) : String(r.day);
       var showLbl = rows.length <= 16 || idx % Math.ceil(rows.length / 12) === 0;
-      return '<rect x="' + (cx - barW / 2) + '" y="' + by + '" width="' + barW + '" height="' + bh + '" rx="4" fill="#f4a227">' +
-          '<title>' + A.esc(r.day) + ': ' + r.sessions + ' sessions, ' + r.visitors + ' visitors, ' + r.page_views + ' page views</title>' +
-        '</rect>' +
+      return '<rect x="' + (cx - barW / 2) + '" y="' + by + '" width="' + barW + '" height="' + bh + '" rx="4" fill="#f4a227"><title>' + A.esc(r.day) + ': ' + r.sessions + ' sessions</title></rect>' +
         (showLbl ? '<text x="' + cx + '" y="' + (h - 10) + '" text-anchor="middle" font-size="10" fill="#7a7e7b">' + A.esc(lbl) + '</text>' : '');
     }).join('');
-
-    el.innerHTML = '<svg class="hba-chart-svg" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="xMidYMid meet">' + gridLines + bars + '</svg>';
+    el.innerHTML = '<svg class="hba-chart-svg" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="xMidYMid meet">' + grid + bars + '</svg>';
   }
 
   function renderBars(el, items, colorCls) {
-    if (!Array.isArray(items) || !items.length) {
-      el.innerHTML = '<div class="hba-empty"><strong>No data recorded</strong></div>';
-      return;
-    }
+    if (!Array.isArray(items) || !items.length) { el.innerHTML = '<div class="hba-empty"><strong>No data recorded</strong></div>'; return; }
     var max = items.reduce(function (m, i) { return Math.max(m, Number(i.count || 0)); }, 1);
     el.innerHTML = items.map(function (it) {
       var pct = Math.max(4, Math.round((Number(it.count || 0) / max) * 100));
@@ -98,79 +83,60 @@
     errEl.style.display = 'none';
 
     var res = await A.client().rpc('get_v2_analytics_dashboard', { p_days: days, p_source: source === 'all' ? null : source });
-    if (res.error) {
-      errEl.textContent = 'Could not load analytics: ' + res.error.message;
-      errEl.style.display = 'block';
-      return;
-    }
+    if (res.error) { errEl.textContent = 'Could not load analytics: ' + res.error.message; errEl.style.display = 'block'; return; }
     var d = res.data || {};
     state.data = d;
     var s = d.summary || {};
 
-    var convRate = s.sessions > 0 ? ((Number(s.confirmed_orders || 0) / Number(s.sessions)) * 100).toFixed(2) + '%' : '0%';
     document.getElementById('anKpis').innerHTML = [
       { label: 'Total Visitors (All Time)', val: A.fmtNum(s.total_visitors) },
       { label: 'Unique Visitors (' + days + 'd)', val: A.fmtNum(s.unique_visitors) },
       { label: 'Sessions', val: A.fmtNum(s.sessions), sub: A.fmtNum(s.returning_sessions) + ' returning' },
-      { label: 'Page Views', val: A.fmtNum(s.page_views) },
-      { label: 'Product / Theme Views', val: A.fmtNum(s.product_views) },
-      { label: 'WhatsApp Clicks', val: A.fmtNum(s.whatsapp_clicks) },
-      { label: 'Enquiries', val: A.fmtNum(s.enquiries) },
-      { label: 'Confirmed Orders', val: A.fmtNum(s.confirmed_orders), sub: convRate + ' conv rate', cls: 'is-good' },
-      { label: 'Revenue', val: A.fmtINR(s.revenue_inr), cls: 'is-good' }
+      { label: 'Theme / Product Views', val: A.fmtNum(s.product_views) },
+      { label: 'Form Starts', val: A.fmtNum(s.form_starts) },
+      { label: 'Form Submissions', val: A.fmtNum(s.form_submissions) },
+      { label: 'Orders Created', val: A.fmtNum(s.orders_created) },
+      { label: 'Confirmed Orders', val: A.fmtNum(s.confirmed_orders), cls: 'is-good' },
+      { label: 'Paid Revenue', val: A.fmtINR(s.revenue_paid), sub: 'All non-cancelled: ' + A.fmtINR(s.revenue_total), cls: 'is-good' }
     ].map(function (k) {
       return '<div class="hba-kpi ' + (k.cls || '') + '"><div class="hba-kpi-label">' + A.esc(k.label) + '</div><div class="hba-kpi-val">' + A.esc(k.val) + '</div>' + (k.sub ? '<div class="hba-kpi-sub">' + A.esc(k.sub) + '</div>' : '') + '</div>';
     }).join('');
 
     renderChart(d.daily || []);
 
-    // Funnel
     var funnel = Array.isArray(d.funnel) ? d.funnel : [];
     var fMax = Math.max(1, funnel.reduce(function (m, f) { return Math.max(m, Number(f.count || 0)); }, 0));
     var prev = null;
     document.getElementById('anFunnel').innerHTML = '<div class="hba-funnel">' + funnel.map(function (f) {
-      var pct = fMax > 0 ? Math.max(2, Math.round((Number(f.count || 0) / fMax) * 100)) : 0;
-      var stepRate = (prev && prev > 0) ? (' · ' + ((Number(f.count || 0) / prev) * 100).toFixed(1) + '%') : '';
+      var pct = Number(f.count || 0) > 0 ? Math.max(3, Math.round((Number(f.count) / fMax) * 100)) : 0;
+      var rate = (prev && prev > 0) ? (' · ' + ((Number(f.count || 0) / prev) * 100).toFixed(1) + '%') : '';
       prev = Number(f.count || 0);
-      return '<div class="hba-funnel-step"><span style="font-weight:600;">' + A.esc(f.stage) + '</span>' +
-        '<div class="hba-funnel-bar"><div class="hba-funnel-fill" style="width:' + (Number(f.count || 0) > 0 ? pct : 0) + '%;"></div></div>' +
-        '<span style="text-align:right;font-weight:600;">' + A.fmtNum(f.count) + '<span class="hba-cell-sub">' + stepRate + '</span></span></div>';
-    }).join('') + '</div><div class="hba-list-row" style="margin-top:12px;border-top:1px solid var(--border);padding-top:12px;"><strong>Attributed Revenue</strong><strong style="color:var(--accent-green);">' + A.fmtINR(s.revenue_inr) + '</strong></div>';
+      return '<div class="hba-funnel-step"><span style="font-weight:600;">' + A.esc(f.stage) + '</span><div class="hba-funnel-bar"><div class="hba-funnel-fill" style="width:' + pct + '%;"></div></div><span style="text-align:right;font-weight:600;">' + A.fmtNum(f.count) + '<span class="hba-cell-sub">' + rate + '</span></span></div>';
+    }).join('') + '</div>';
 
-    // Acquisition Sources
-    var srcs = Array.isArray(d.sources) ? d.sources : [];
+    var srcs = d.sources || [];
     document.getElementById('anSourcesTable').innerHTML = srcs.length
       ? '<table class="hba-table"><thead><tr><th>Source</th><th>Sessions</th><th>Visitors</th><th>Returning</th><th>Avg Time</th></tr></thead><tbody>' +
-        srcs.map(function (r) {
-          return '<tr><td class="hba-cell-main">' + A.esc(r.source) + '</td><td>' + A.fmtNum(r.sessions) + '</td><td>' + A.fmtNum(r.visitors) + '</td><td>' + A.fmtNum(r.returning_sessions) + '</td><td class="hba-cell-sub">' + A.fmtDuration(r.avg_duration_sec) + '</td></tr>';
-        }).join('') + '</tbody></table>'
+        srcs.map(function (r) { return '<tr><td class="hba-cell-main">' + A.esc(r.source) + '</td><td>' + A.fmtNum(r.sessions) + '</td><td>' + A.fmtNum(r.visitors) + '</td><td>' + A.fmtNum(r.returning_sessions) + '</td><td class="hba-cell-sub">' + A.fmtDuration(r.avg_duration_sec) + '</td></tr>'; }).join('') + '</tbody></table>'
       : '<div class="hba-empty"><strong>No sources recorded</strong></div>';
 
-    // AI Discovery
-    var ai = Array.isArray(d.ai_sources) ? d.ai_sources : [];
+    var ai = d.ai_sources || [];
     document.getElementById('anAiTable').innerHTML = ai.length
       ? '<table class="hba-table"><thead><tr><th>AI Source</th><th>Sessions</th><th>Visitors</th><th>Referrers</th></tr></thead><tbody>' +
-        ai.map(function (r) {
-          return '<tr><td class="hba-cell-main">' + A.esc(r.source) + '</td><td>' + A.fmtNum(r.sessions) + '</td><td>' + A.fmtNum(r.visitors) + '</td><td class="hba-cell-sub">' + A.esc(r.referrers || 'UTM') + '</td></tr>';
-        }).join('') + '</tbody></table>'
-      : '<div class="hba-empty"><strong>No AI referral sessions yet</strong>Sessions with verified ChatGPT, Gemini, Perplexity, Copilot, or Claude referrers/UTMs will appear here.</div>';
+        ai.map(function (r) { return '<tr><td class="hba-cell-main">' + A.esc(r.source) + '</td><td>' + A.fmtNum(r.sessions) + '</td><td>' + A.fmtNum(r.visitors) + '</td><td class="hba-cell-sub">' + A.esc(r.referrers || 'UTM') + '</td></tr>'; }).join('') + '</tbody></table>'
+      : '<div class="hba-empty"><strong>No AI referral sessions yet</strong></div>';
 
-    // Top products & landing pages
-    var prods = Array.isArray(d.top_products) ? d.top_products : [];
+    var prods = d.top_products || [];
     document.getElementById('anProductsTable').innerHTML = prods.length
-      ? '<table class="hba-table"><thead><tr><th>Product / Theme</th><th>Category</th><th>Views</th><th>WA Clicks</th></tr></thead><tbody>' +
-        prods.map(function (p) {
-          return '<tr><td class="hba-cell-main">' + A.esc(p.product) + '</td><td class="hba-cell-sub">' + A.esc(p.category) + '</td><td>' + A.fmtNum(p.views) + '</td><td>' + A.fmtNum(p.wa_clicks) + '</td></tr>';
-        }).join('') + '</tbody></table>'
-      : '<div class="hba-empty"><strong>No product view events yet</strong></div>';
+      ? '<table class="hba-table"><thead><tr><th>Theme / Product</th><th>Category</th><th>Views</th><th>Form Actions</th></tr></thead><tbody>' +
+        prods.map(function (p) { return '<tr><td class="hba-cell-main">' + A.esc(p.product) + '</td><td class="hba-cell-sub">' + A.esc(p.category) + '</td><td>' + A.fmtNum(p.views) + '</td><td>' + A.fmtNum(p.form_actions) + '</td></tr>'; }).join('') + '</tbody></table>'
+      : '<div class="hba-empty"><strong>No product events yet</strong></div>';
 
-    var lps = Array.isArray(d.landing_pages) ? d.landing_pages : [];
+    var lps = d.landing_pages || [];
     document.getElementById('anLandingTable').innerHTML = lps.length
       ? '<table class="hba-table"><thead><tr><th>Landing Page</th><th>Sessions</th><th>Visitors</th><th>Avg Time</th></tr></thead><tbody>' +
-        lps.map(function (l) {
-          return '<tr><td class="hba-cell-main">' + A.esc(l.page_path) + '</td><td>' + A.fmtNum(l.sessions) + '</td><td>' + A.fmtNum(l.visitors) + '</td><td class="hba-cell-sub">' + A.fmtDuration(l.avg_duration_sec) + '</td></tr>';
-        }).join('') + '</tbody></table>'
-      : '<div class="hba-empty"><strong>No landing page data yet</strong></div>';
+        lps.map(function (l) { return '<tr><td class="hba-cell-main">' + A.esc(l.page_path) + '</td><td>' + A.fmtNum(l.sessions) + '</td><td>' + A.fmtNum(l.visitors) + '</td><td class="hba-cell-sub">' + A.fmtDuration(l.avg_duration_sec) + '</td></tr>'; }).join('') + '</tbody></table>'
+      : '<div class="hba-empty"><strong>No landing pages yet</strong></div>';
 
     renderBars(document.getElementById('anDevices'), d.devices || [], 'green');
     renderBars(document.getElementById('anBrowsers'), d.browsers || [], 'blue');
@@ -182,7 +148,6 @@
     });
     global.addEventListener('hashchange', setTabFromHash);
     setTabFromHash();
-
     document.getElementById('anDays').addEventListener('change', loadAnalytics);
     document.getElementById('anSource').addEventListener('change', loadAnalytics);
     document.getElementById('anGranularity').addEventListener('change', function (e) {
@@ -190,13 +155,9 @@
       if (state.data) renderChart(state.data.daily || []);
     });
     document.getElementById('anExportBtn').addEventListener('click', function () {
-      var srcs = (state.data && state.data.sources) || [];
-      A.csvExport('honeybee-analytics-sources.csv',
-        ['Source', 'Sessions', 'Visitors', 'Returning Sessions', 'Avg Duration Sec'],
-        srcs.map(function (r) { return [r.source, r.sessions, r.visitors, r.returning_sessions, r.avg_duration_sec]; })
-      );
+      A.csvExport('honeybee-analytics-sources.csv', ['Source', 'Sessions', 'Visitors', 'Returning', 'Avg Duration Sec'],
+        ((state.data && state.data.sources) || []).map(function (r) { return [r.source, r.sessions, r.visitors, r.returning_sessions, r.avg_duration_sec]; }));
     });
-
     loadAnalytics();
   });
 })(window);

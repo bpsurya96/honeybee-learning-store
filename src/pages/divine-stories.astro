@@ -887,7 +887,7 @@ const divineSchema = {
       </div>
 
       <div style="margin-top:24px;">
-        <a href="https://wa.me/918883624873?text=Hi!%20I%20want%20to%20order%20a%20Divine%20Story%20Book%20for%20my%20child!"
+        <a href="/#themes"
           target="_blank" rel="noopener" class="btn-divine-primary" id="storyOrderBtn">
           &#x1F4AC; Order This Story Book &mdash; &#x20B9;75
         </a>
@@ -982,7 +982,7 @@ const divineSchema = {
       </div>
       <div class="divine-why-card"><span class="divine-why-icon">&#x1F4E6;</span>
         <div class="divine-why-title">Pan-India Delivery</div>
-        <p class="divine-why-desc">Order on WhatsApp &mdash; we personalise it and deliver it to your doorstep.</p>
+        <p class="divine-why-desc">Customize &amp; Order &mdash; we personalise it and deliver it to your doorstep.</p>
       </div>
     </div>
   </section>
@@ -1032,9 +1032,9 @@ const divineSchema = {
     <p class="divine-cta-banner-sub">Starting at just &#x20B9;75. Personalised, meaningful and magical &mdash; every
       child deserves a story where the divine calls them by name.</p>
     <div class="divine-cta-price-badge">Starting from &#x20B9;75 per book</div><br>
-    <a href="https://wa.me/918883624873?text=Hi%2C%20I%27d%20like%20to%20order%20a%20Divine%20Story%20Book!"
+    <a href="/#themes"
       target="_blank" rel="noopener" class="btn-divine-primary" style="font-size:1.1rem;padding:16px 36px;">&#x1F4AC;
-      Order on WhatsApp</a>
+      Customize &amp; Order</a>
     <p style="color:rgba(255,255,255,0.5);font-size:0.8rem;margin-top:16px;">We&apos;ll personalise it with your
       child&apos;s name and deliver across India</p>
   </section>
@@ -1056,7 +1056,7 @@ const divineSchema = {
         <div class="divine-modal-price-row">
           <div class="divine-modal-price" id="divineModalPrice"></div>
           <a class="btn-divine-order" id="divineModalOrderBtn" href="#" target="_blank" rel="noopener">&#x1F4AC; Order
-            on WhatsApp</a>
+            via our order form</a>
         </div>
       </div>
     </div>
@@ -1368,7 +1368,7 @@ const divineSchema = {
       var btn = document.getElementById('storyOrderBtn');
       if (btn) {
         var msg = 'Hi! I want to order the Divine Story Book featuring ' + story.godName + ' for my child ' + name + '! \uD83D\uDE4F';
-        btn.href = 'https://wa.me/918883624873?text=' + encodeURIComponent(msg);
+        btn.href = '/#divine-stories';
       }
     }
 
@@ -1412,7 +1412,7 @@ const divineSchema = {
     var GOD_COLORS = { 'Krishna': '#1a6b3c', 'Ganesha': '#e67e22', 'Hanuman': '#c0392b', 'Kali': '#6a0dad', 'Saraswati': '#8e44ad', 'Siva': '#1a3a5c', 'Lakshmi': '#d4a017', 'Murugan': '#FF9933', 'Vishnu': '#1a3a7c', 'Karuppa': '#7f1d1d', 'Santa': '#b91c1c', 'Allah': '#14532d', 'Jesus': '#8b2635' };
 
     function buildWALink(b) {
-      return 'https://wa.me/918883624873?text=' + encodeURIComponent('Hi! I would like to order the Divine Story Book:\n\uD83D\uDCDA ' + b.title + '\n\uD83D\uDCB0 \u20B9' + b.price + '\n\nPlease personalise it with my child\'s name. \uD83D\uDE4F');
+      return '/products/' + encodeURIComponent(b.id);
     }
 
     function renderCards(books) {
@@ -1436,7 +1436,7 @@ const divineSchema = {
           + '<div class="divine-card-lesson">' + (b.lessonEmoji || '\u2728') + ' Teaches: ' + b.lesson + '</div>'
           + '<div class="divine-card-footer">'
           + '<span class="btn-divine-order">\uD83D\uDCD6 View Details</span>'
-          + '<a class="btn-divine-wa" href="' + wa + '" target="_blank" rel="noopener" onclick="event.stopPropagation();event.preventDefault();window.open(this.href,\'_blank\')">\uD83D\uDCAC WhatsApp</a>'
+          + '<a class="btn-divine-wa" href="' + wa + '" target="_blank" rel="noopener" onclick="event.stopPropagation();event.preventDefault();window.open(this.href,\'_blank\')">\uD83D\uDCAC Email</a>'
           + '</div></div></div></a>';
       }).join('');
     }
@@ -1464,7 +1464,7 @@ const divineSchema = {
       } catch (e) {
         console.error('Divine stories load error:', e);
         var g = document.getElementById('divineGrid');
-        if (g) g.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:60px 0;"><p style="color:rgba(255,255,255,.6);">Could not load books. <a href="https://wa.me/918883624873" target="_blank" style="color:#FFD700;">WhatsApp us</a> to order!</p></div>';
+        if (g) g.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:60px 0;"><p style="color:rgba(255,255,255,.6);">Could not load books. <a href="/#themes" target="_blank" style="color:#FFD700;">email us</a> to order!</p></div>';
       }
     }
 

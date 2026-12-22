@@ -19,13 +19,13 @@
     var d = res.data || {};
     var kpis = [
       { label: 'Total Orders', val: A.fmtNum(d.total_orders), sub: days + ' day window' },
-      { label: 'Pending Orders', val: A.fmtNum(d.pending_orders), sub: 'Awaiting confirmation', cls: d.pending_orders > 0 ? 'is-warn' : '' },
-      { label: 'Confirmed Orders', val: A.fmtNum(d.confirmed_orders), sub: A.fmtNum(d.delivered_orders) + ' delivered', cls: 'is-good' },
-      { label: 'Revenue', val: A.fmtINR(d.revenue_inr), sub: 'Excl. cancelled', cls: 'is-good' },
-      { label: 'Total Customers', val: A.fmtNum(d.total_customers), sub: A.fmtNum(d.total_bee_points) + ' Bee Points' },
-      { label: 'New Enquiries', val: A.fmtNum(d.new_enquiries), sub: A.fmtNum(d.followups_due) + ' follow-ups due', cls: d.followups_due > 0 ? 'is-warn' : '' },
-      { label: 'Website Sessions', val: A.fmtNum(d.sessions), sub: A.fmtNum(d.unique_visitors) + ' unique visitors' },
-      { label: 'WhatsApp Clicks', val: A.fmtNum(d.whatsapp_clicks), sub: A.fmtNum(d.page_views) + ' page views' }
+      { label: 'Pending Orders', val: A.fmtNum(d.pending_orders), sub: 'Awaiting review', cls: d.pending_orders > 0 ? 'is-warn' : '' },
+      { label: 'Confirmed Orders', val: A.fmtNum(d.confirmed_orders), sub: 'Confirmed / Active', cls: 'is-good' },
+      { label: 'Completed Orders', val: A.fmtNum(d.completed_orders), sub: 'Fulfilled', cls: 'is-good' },
+      { label: 'Revenue (Paid)', val: A.fmtINR(d.revenue_paid), sub: 'Pipeline: ' + A.fmtINR(d.revenue_pipeline), cls: 'is-good' },
+      { label: 'Failed Notifications', val: A.fmtNum(d.failed_notifications), sub: 'Email / Slack retries', cls: d.failed_notifications > 0 ? 'is-warn' : '' },
+      { label: 'Sessions', val: A.fmtNum(d.sessions), sub: A.fmtNum(d.unique_visitors) + ' unique visitors' },
+      { label: 'Form Submissions', val: A.fmtNum(d.form_submissions), sub: A.fmtNum(d.page_views) + ' page views' }
     ];
 
     document.getElementById('dashKpis').innerHTML = kpis.map(function (k) {
@@ -36,57 +36,43 @@
       '</div>';
     }).join('');
 
-    // Recent orders
     var orders = Array.isArray(d.recent_orders) ? d.recent_orders : [];
     document.getElementById('dashRecentOrders').innerHTML = orders.length
-      ? '<table class="hba-table"><thead><tr><th>Order</th><th>Customer</th><th>Status</th><th>Total</th><th>Date</th></tr></thead><tbody>' +
+      ? '<table class="hba-table"><thead><tr><th>Order</th><th>Customer</th><th>Status</th><th>Payment</th><th>Amount</th></tr></thead><tbody>' +
         orders.map(function (o) {
           return '<tr>' +
-            '<td><a class="hba-cell-main" href="' + A.url('/admin/orders') + '" style="text-decoration:none;">' + A.esc(o.order_ref) + '</a><div class="hba-cell-sub">' + A.esc(o.traffic_source || 'Direct') + '</div></td>' +
-            '<td><div>' + A.esc(o.customer_name) + '</div><div class="hba-cell-sub">' + A.esc(o.customer_mobile) + '</div></td>' +
-            '<td>' + A.statusBadge(o.status) + '</td>' +
-            '<td><strong>' + A.fmtINR(o.total_inr) + '</strong></td>' +
-            '<td class="hba-cell-sub">' + A.fmtDate(o.created_at) + '</td>' +
+            '<td><a class="hba-cell-main" href="' + A.url('/admin/orders?order=' + encodeURIComponent(o.order_number)) + '" style="text-decoration:none;">' + A.esc(o.order_number) + '</a><div class="hba-cell-sub">' + A.fmtDate(o.created_at) + '</div></td>' +
+            '<td><div>' + A.esc(o.customer_name) + '</div><div class="hba-cell-sub">' + A.esc(o.customer_phone) + '</div></td>' +
+            '<td>' + A.statusBadge(o.order_status) + '</td>' +
+            '<td>' + A.statusBadge(o.payment_status) + '</td>' +
+            '<td><strong>' + A.fmtINR(o.total_amount) + '</strong></td>' +
           '</tr>';
         }).join('') + '</tbody></table>'
-      : '<div class="hba-empty"><strong>No orders yet</strong>Orders placed on the storefront will appear here automatically.</div>';
+      : '<div class="hba-empty"><strong>No orders yet</strong>Orders submitted through product pages will appear here immediately.</div>';
 
-    // Recent enquiries
-    var enquiries = Array.isArray(d.recent_enquiries) ? d.recent_enquiries : [];
-    document.getElementById('dashRecentEnquiries').innerHTML = enquiries.length
-      ? '<table class="hba-table"><thead><tr><th>Enquiry</th><th>Source</th><th>Status</th><th>Follow-up</th></tr></thead><tbody>' +
-        enquiries.map(function (e) {
-          return '<tr>' +
-            '<td><div class="hba-cell-main">' + A.esc(e.name) + '</div><div class="hba-cell-sub">' + A.esc(e.enquiry_ref) + (e.product_interest ? ' · ' + A.esc(e.product_interest) : '') + '</div></td>' +
-            '<td>' + A.statusBadge(e.source) + '</td>' +
-            '<td>' + A.statusBadge(e.status) + '</td>' +
-            '<td class="hba-cell-sub">' + A.fmtDate(e.follow_up_date) + '</td>' +
-          '</tr>';
-        }).join('') + '</tbody></table>'
-      : '<div class="hba-empty"><strong>No enquiries logged yet</strong>WhatsApp &amp; website form leads will appear here without mixing into confirmed orders.</div>';
+    var themes = Array.isArray(d.popular_themes) ? d.popular_themes : [];
+    document.getElementById('dashPopularThemes').innerHTML = themes.length
+      ? themes.map(function (t) {
+          return '<div class="hba-list-row"><div><strong>' + A.esc(t.name) + '</strong><div class="hba-cell-sub">' + A.fmtNum(t.orders) + ' order(s) · ' + A.fmtNum(t.units) + ' unit(s)</div></div><strong>' + A.fmtINR(t.revenue) + '</strong></div>';
+        }).join('')
+      : '<div class="hba-empty"><strong>No theme orders yet</strong>Popular themes will rank here as orders arrive.</div>';
 
-    // Traffic summary
     var sources = Array.isArray(d.top_sources) ? d.top_sources : [];
     var maxVisits = sources.reduce(function (m, s) { return Math.max(m, Number(s.visits || 0)); }, 1);
     document.getElementById('dashTraffic').innerHTML = sources.length
       ? sources.map(function (s) {
           var pct = Math.max(4, Math.round((Number(s.visits || 0) / maxVisits) * 100));
-          return '<div class="hba-bar-row">' +
-            '<span style="font-weight:500;">' + A.esc(s.source) + '</span>' +
-            '<div class="hba-bar-track"><div class="hba-bar-fill blue" style="width:' + pct + '%;"></div></div>' +
-            '<span style="text-align:right;font-weight:600;">' + A.fmtNum(s.visits) + '</span>' +
-          '</div>';
+          return '<div class="hba-bar-row"><span style="font-weight:500;">' + A.esc(s.source) + '</span><div class="hba-bar-track"><div class="hba-bar-fill blue" style="width:' + pct + '%;"></div></div><span style="text-align:right;font-weight:600;">' + A.fmtNum(s.visits) + '</span></div>';
         }).join('')
-      : '<div class="hba-empty"><strong>No traffic recorded</strong>Sessions in this date range will appear automatically.</div>';
+      : '<div class="hba-empty"><strong>No traffic recorded</strong></div>';
 
-    // Inventory summary
     document.getElementById('dashInventory').innerHTML =
       '<div class="hba-list-row"><span>Active Themes</span><strong>' + A.fmtNum(d.active_themes) + ' / ' + A.fmtNum(d.total_themes) + '</strong></div>' +
       '<div class="hba-list-row"><span>Active Variants</span><strong>' + A.fmtNum(d.active_variants) + '</strong></div>' +
       '<div class="hba-list-row"><span>Low Stock Variants</span><span class="hba-badge ' + (d.low_stock_variants > 0 ? 'amber' : 'green') + '">' + A.fmtNum(d.low_stock_variants) + '</span></div>' +
       '<div class="hba-list-row"><span>Out of Stock Variants</span><span class="hba-badge ' + (d.out_of_stock_variants > 0 ? 'red' : 'green') + '">' + A.fmtNum(d.out_of_stock_variants) + '</span></div>' +
-      '<div class="hba-list-row"><span>Sample Prices Pending</span><span class="hba-badge ' + (d.sample_price_variants > 0 ? 'amber' : 'green') + '">' + A.fmtNum(d.sample_price_variants) + '</span></div>' +
-      '<div class="hba-list-row"><span>Pending Reviews</span><span class="hba-badge ' + (d.pending_reviews > 0 ? 'purple' : '') + '">' + A.fmtNum(d.pending_reviews) + '</span></div>';
+      '<div class="hba-list-row"><span>Pending Reviews</span><span class="hba-badge ' + (d.pending_reviews > 0 ? 'amber' : '') + '">' + A.fmtNum(d.pending_reviews) + '</span></div>' +
+      '<div class="hba-list-row"><span>Bee Points Customers</span><strong>' + A.fmtNum(d.total_customers) + '</strong></div>';
   }
 
   A.onReady(function () {

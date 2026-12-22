@@ -44,10 +44,8 @@ const navItems: NavItem[] = [
     href: withBase("/admin/crm"),
     icon: "users",
     children: [
-      { label: "Enquiries & Leads", href: withBase("/admin/crm#enquiries") },
-      { label: "WhatsApp Enquiries", href: withBase("/admin/crm#whatsapp") },
-      { label: "Follow-ups", href: withBase("/admin/crm#followups") },
       { label: "Customers", href: withBase("/admin/crm#customers") },
+      { label: "Order Contacts", href: withBase("/admin/crm#contacts") },
     ],
   },
   {
@@ -70,9 +68,9 @@ const navItems: NavItem[] = [
     icon: "receipt",
     children: [
       { label: "All Orders", href: withBase("/admin/orders#all") },
-      { label: "Pending", href: withBase("/admin/orders#placed") },
+      { label: "Pending", href: withBase("/admin/orders#pending") },
       { label: "Confirmed & Active", href: withBase("/admin/orders#active") },
-      { label: "Delivered", href: withBase("/admin/orders#delivered") },
+      { label: "Completed", href: withBase("/admin/orders#completed") },
       { label: "Cancelled", href: withBase("/admin/orders#cancelled") },
     ],
   },

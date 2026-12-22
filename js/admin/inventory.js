@@ -220,7 +220,7 @@
           '</select></div>' +
           '<div class="hba-field"><label>Display Order</label><input type="number" id="tdSort" class="hba-input" value="' + Number(t.sort_order || 100) + '" /></div>' +
           '<div class="hba-field"><label>Badge</label><input id="tdBadge" class="hba-input" value="' + A.esc(t.badge || '') + '" placeholder="Popular, New, STEM" /></div>' +
-          '<div class="hba-field"><label>Storefront Visibility</label><label class="hba-check" style="margin-top:8px;"><input type="checkbox" id="tdActive" ' + (t.is_active ? 'checked' : '') + ' /> Visible on storefront</label></div>' +
+          '<div class="hba-field"><label>Storefront Visibility</label><label class="hba-check" style="margin-top:8px;"><input type="checkbox" id="tdActive" ' + (t.is_active ? 'checked' : '') + ' /> Visible on storefront</label><label class="hba-check" style="margin-top:6px;"><input type="checkbox" id="tdFeatured" ' + (t.is_featured ? 'checked' : '') + ' /> Featured on homepage</label></div>' +
           '<div class="hba-field hba-form-full"><label>Image URL / Repo Path *</label><input id="tdImg" class="hba-input" value="' + A.esc(t.image_url || '') + '" required /></div>' +
           '<div class="hba-field hba-form-full"><label>Short Description</label><textarea id="tdDesc" class="hba-textarea">' + A.esc(t.short_desc || '') + '</textarea></div>' +
           '<div class="hba-form-full"><button type="submit" class="hba-btn hba-btn-honey">' + (isEdit ? 'Save Theme' : 'Create Theme') + '</button></div>' +
@@ -235,7 +235,8 @@
         badge: document.getElementById('tdBadge').value.trim() || null,
         image_url: document.getElementById('tdImg').value.trim() || 'images/logo/logo.png',
         short_desc: document.getElementById('tdDesc').value.trim() || null,
-        is_active: document.getElementById('tdActive').checked
+        is_active: document.getElementById('tdActive').checked,
+        is_featured: document.getElementById('tdFeatured').checked
       };
       var res;
       if (isEdit) {

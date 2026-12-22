@@ -1,0 +1,104 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+
+const title = "Order Confirmed — HoneyBee Learning";
+const description = "Thank you for your HoneyBee Learning order. Our team will review and confirm shortly.";
+const canonicalUrl = "https://honeybeelearning.co.in/order-confirmation";
+---
+<BaseLayout
+  title={title}
+  description={description}
+  canonicalUrl={canonicalUrl}
+  disableTracking={false}
+>
+  <Fragment slot="head">
+    <meta name="robots" content="noindex, nofollow" />
+  </Fragment>
+
+  <main class="oc-wrap">
+    <div id="ocContent" class="oc-card">
+      <div class="oc-head">
+        <div style="font-size:3rem;">🎉</div>
+        <h1 style="font-family:'Fredoka One',cursive;color:var(--sf-green);margin:6px 0;">Order Received!</h1>
+        <p style="margin:0;color:var(--sf-muted);font-weight:600;">Thank you for ordering with HoneyBee Learning.</p>
+        <div id="ocOrderNum" class="oc-ref">—</div>
+        <div>
+          <span style="display:inline-block;background:#fff6e0;color:#b45309;border:1px solid #f5d691;padding:4px 12px;border-radius:999px;font-size:0.78rem;font-weight:800;">
+            Status: Pending Confirmation
+          </span>
+        </div>
+      </div>
+
+      <p style="font-size:0.92rem;color:#3d403e;line-height:1.6;text-align:center;margin:0 0 20px;">
+        Our HoneyBee team will review your order and confirm the details shortly. A confirmation email has been queued for your inbox. <strong>No online payment has been taken.</strong>
+      </p>
+
+      <div id="ocDetails"></div>
+
+      <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:24px;">
+        <a href="/" class="sf-btn sf-btn-primary">Return to Homepage</a>
+        <a href="/#themes" class="sf-btn sf-btn-outline">Explore More Themes</a>
+      </div>
+    </div>
+  </main>
+
+  <script is:inline slot="scripts">
+    (function () {
+      function esc(s) {
+        return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+      function fmtINR(v) {
+        return '₹' + Number(v || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 });
+      }
+      var params = new URLSearchParams(window.location.search);
+      var queryRef = params.get('order') || '';
+      var stored = null;
+      try {
+        var raw = sessionStorage.getItem('hbl_last_order');
+        if (raw) stored = JSON.parse(raw);
+      } catch (_) {}
+
+      var numEl = document.getElementById('ocOrderNum');
+      var detEl = document.getElementById('ocDetails');
+
+      if (stored && (!queryRef || stored.order_number === queryRef)) {
+        numEl.textContent = stored.order_number;
+        var itemsHtml = (stored.items || []).map(function (it) {
+          var custom = it.customization_details || {};
+          var extra = Object.keys(custom).map(function (k) {
+            return '<div class="oc-row"><span>' + esc(k.replace(/_/g, ' ')) + '</span><strong>' + esc(custom[k]) + '</strong></div>';
+          }).join('');
+          return '<div class="oc-box">' +
+            '<div class="oc-row"><span>Product</span><strong>' + esc(it.product_name) + '</strong></div>' +
+            (it.material ? '<div class="oc-row"><span>Format</span><strong>' + (it.material === 'reusable' ? 'Reusable (Wipe &amp; Clean)' : 'Paper (Activity Book)') + '</strong></div>' : '') +
+            '<div class="oc-row"><span>Edition</span><strong>' + (it.product_type === 'customized' ? 'Customized' : 'Standard') + '</strong></div>' +
+            (it.age_band ? '<div class="oc-row"><span>Age Band</span><strong>' + esc(String(it.age_band).replace('-', '–')) + ' years</strong></div>' : (it.child_age ? '<div class="oc-row"><span>Age</span><strong>' + esc(it.child_age) + ' years</strong></div>' : '')) +
+            (it.child_name ? '<div class="oc-row"><span>Child\'s Name</span><strong>' + esc(it.child_name) + '</strong></div>' : '') +
+            (it.has_photo_attachment ? '<div class="oc-row"><span>Child Photo</span><strong>Sent via email attachment</strong></div>' : '') +
+            extra +
+            '<div class="oc-row"><span>Quantity</span><strong>' + esc(it.quantity) + '</strong></div>' +
+            '<div class="oc-row"><span>Line Total</span><strong>' + fmtINR(it.total_price) + '</strong></div>' +
+          '</div>';
+        }).join('');
+
+        detEl.innerHTML =
+          '<div class="oc-box">' +
+            '<div class="oc-row"><span>Customer</span><strong>' + esc(stored.customer_name) + '</strong></div>' +
+            '<div class="oc-row"><span>Email</span><strong>' + esc(stored.customer_email) + '</strong></div>' +
+            '<div class="oc-row"><span>Mobile</span><strong>' + esc(stored.customer_phone) + '</strong></div>' +
+            (stored.customer_notes ? '<div class="oc-row"><span>Notes</span><strong>' + esc(stored.customer_notes) + '</strong></div>' : '') +
+            '<div class="oc-row"><span>Subtotal</span><strong>' + fmtINR(stored.subtotal_amount || stored.total_amount) + '</strong></div>' +
+            (Number(stored.coupon_discount || 0) > 0 ? '<div class="oc-row" style="color:var(--sf-green);"><span>Coupon (' + esc(stored.coupon_code || '') + ')</span><strong>−' + fmtINR(stored.coupon_discount) + '</strong></div>' : '') +
+            (Number(stored.points_discount || 0) > 0 ? '<div class="oc-row" style="color:var(--sf-green);"><span>Bee Points (' + esc(stored.points_redeemed || 0) + ' pts)</span><strong>−' + fmtINR(stored.points_discount) + '</strong></div>' : '') +
+            '<div class="oc-row"><span>Order Total</span><strong style="color:var(--sf-green);font-size:1.05rem;">' + fmtINR(stored.total_amount) + '</strong></div>' +
+          '</div>' + itemsHtml;
+      } else if (queryRef) {
+        numEl.textContent = queryRef;
+        detEl.innerHTML = '<div class="oc-box" style="text-align:center;color:var(--sf-muted);">Your order reference is <strong>' + esc(queryRef) + '</strong>. Please check your email for your full order summary.</div>';
+      } else {
+        numEl.textContent = 'No recent order';
+        detEl.innerHTML = '<div class="oc-box" style="text-align:center;color:var(--sf-muted);">Browse our themes to place a new order.</div>';
+      }
+    })();
+  </script>
+</BaseLayout>

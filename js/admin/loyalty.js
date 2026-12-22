@@ -102,12 +102,12 @@
   }
 
   function renderRules() {
-    var r = state.rules || { points_per_100_inr: 10, expiry_enabled: false, redemption_channel: 'WhatsApp' };
+    var r = state.rules || { points_per_100_inr: 10, expiry_enabled: false, redemption_channel: 'Order Form Notes' };
     document.getElementById('bpRulesBox').innerHTML =
       '<dl class="hba-kv-grid">' +
         '<div><dt>Earn Rate</dt><dd><strong>' + A.esc(r.points_per_100_inr) + ' Bee Points per ₹100</strong></dd></div>' +
         '<div><dt>Expiry Enabled</dt><dd>' + (r.expiry_enabled ? 'Yes' : 'No (points never expire)') + '</dd></div>' +
-        '<div><dt>Redemption Channel</dt><dd>' + A.esc(r.redemption_channel || 'WhatsApp') + '</dd></div>' +
+        '<div><dt>Redemption Channel</dt><dd>' + A.esc(r.redemption_channel || 'Order Form Notes') + '</dd></div>' +
         '<div><dt>Edit Rules</dt><dd><a href="' + A.url('/admin/settings') + '">Update in Settings →</a></dd></div>' +
       '</dl>';
   }

@@ -85,15 +85,15 @@ function matchesBookType(product) {
     return (product.productType || 'activity') === currentBookTypeFilter;
 }
 
-// Build WhatsApp link for divine products
-function buildDivineWhatsAppLink(p) {
+// Build Email link for divine products
+function buildDivineEmailLink(p) {
     const msg = encodeURIComponent(
         'Hi! I would like to order the Divine Story Book:\n' +
         '\uD83D\uDCDA ' + p.title + '\n' +
         '\uD83D\uDCB0 Price: \u20B9' + p.price + '\n\n' +
         'Please share more details and tell me how to personalise it with my child\u2019s name. \uD83D\uDE4F'
     );
-    return 'https://wa.me/918883624873?text=' + msg;
+    return '/products/' + encodeURIComponent(p.id);
 }
 
 function matchesAgeGroup(product) {
@@ -386,7 +386,7 @@ function renderLearningProducts(typeFilter, resetPage) {
         const isDivine = p.productType === 'divine';
         if (isDivine) {
             const _gc = {'Krishna':'#1a6b3c','Ganesha':'#e67e22','Hanuman':'#c0392b','Saraswathi':'#8e44ad','Durga':'#c0392b','Shiva':'#1a3a5c','Lakshmi':'#d4a017','Murugan':'#FF9933','Rama':'#1a6b3c','Karuppa':'#7f1d1d','Santa':'#b91c1c','Allah':'#14532d','Jesus':'#8b2635'}[p.godCharacter] || '#4A0E8F';
-            const _wa = buildDivineWhatsAppLink(p);
+            const _wa = buildDivineEmailLink(p);
             return '<div class="learning-card reveal" style="border:2px solid rgba(212,160,23,0.35);position:relative;overflow:hidden;">'
                 + '<div style="position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#FF9933,#D4A017,#FF9933);"></div>'
                 + '<div class="lcard-img-wrap">'
@@ -446,14 +446,14 @@ function loadMoreProducts() {
     renderLearningProducts(currentLearningType, false);
 }
 
-// ─── SEARCH NOT FOUND — WhatsApp Enquiry Form ───
+// ─── SEARCH NOT FOUND — Submit Order Form ───
 function renderSearchNotFound(query) {
     return `
     <div class="search-notfound-wrap" style="grid-column: 1/-1;">
         <div class="snf-card">
             <div class="snf-icon">🔍</div>
             <h3 class="snf-title">We couldn't find "${query}"</h3>
-            <p class="snf-sub">But don't worry! We can create <strong>custom personalised books & products</strong> for any theme. Tell us what you're looking for and we'll get back to you on WhatsApp! 💬</p>
+            <p class="snf-sub">But don't worry! We can create <strong>custom personalised books & products</strong> for any theme. Tell us what you're looking for and we'll get back to you via our order form! 💬</p>
 
             <div class="snf-form" id="snfForm">
                 <div class="snf-form-row">
@@ -485,7 +485,7 @@ function renderSearchNotFound(query) {
                         </select>
                     </div>
                     <div class="snf-form-group">
-                        <label class="snf-label">Your WhatsApp number *</label>
+                        <label class="snf-label">Your Email number *</label>
                         <input type="tel" id="snfPhone" class="snf-input" placeholder="10-digit number">
                     </div>
                 </div>
@@ -495,7 +495,7 @@ function renderSearchNotFound(query) {
                 </div>
                 <p id="snfError" style="color:#c0392b;font-size:0.85rem;font-weight:700;display:none;margin-bottom:8px;"></p>
                 <button class="snf-submit-btn" onclick="submitSnfForm()">
-                    <span>Send Enquiry via WhatsApp 💬</span>
+                    <span>Send Enquiry via our order form 💬</span>
                 </button>
                 <p class="snf-note">We'll reply within a few hours to help you find exactly what you need!</p>
             </div>
@@ -516,7 +516,7 @@ function submitSnfForm() {
     const errEl = document.getElementById('snfError');
 
     if (!theme) { errEl.textContent = '⚠️ Please enter the theme you are looking for.'; errEl.style.display = 'block'; return; }
-    if (!phone || !/^\d{10}$/.test(phone.replace(/\s/g, ''))) { errEl.textContent = '⚠️ Please enter a valid 10-digit WhatsApp number.'; errEl.style.display = 'block'; return; }
+    if (!phone || !/^\d{10}$/.test(phone.replace(/\s/g, ''))) { errEl.textContent = '⚠️ Please enter a valid 10-digit Email number.'; errEl.style.display = 'block'; return; }
     errEl.style.display = 'none';
 
     const payload = {
@@ -957,7 +957,7 @@ function submitOrder() {
 *Address:* ${addr}
 ${notes ? '\n*Notes:* ' + notes : ''}`;
 
-    const waUrl = `https://wa.me/918883624873?text=${encodeURIComponent(waText)}`;
+    const waUrl = `/#themes`;
     const waBtn = document.getElementById('waProceedBtn');
     if (waBtn) {
         waBtn.href = waUrl;
@@ -995,33 +995,7 @@ ${notes ? '\n*Notes:* ' + notes : ''}`;
     
     const cfg = window.HBL_CONFIG || {};
     const attr = (window.HBLTracker && window.HBLTracker.getAttribution) ? window.HBLTracker.getAttribution() : {};
-    const sbEnquiry = (cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY)
-        ? fetch(`${cfg.SUPABASE_URL}/rest/v1/rpc/submit_public_enquiry`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'apikey': cfg.SUPABASE_ANON_KEY,
-                'Authorization': `Bearer ${cfg.SUPABASE_ANON_KEY}`
-            },
-            body: JSON.stringify({
-                p_name: name,
-                p_mobile: phone,
-                p_source: 'website_form',
-                p_product_interest: currentCombo,
-                p_age_band: ['2-5', '5-8', '8-12', 'mixed'].includes(age) ? age : null,
-                p_quantity: parseInt(qty, 10) || null,
-                p_preferred_date: ddate || null,
-                p_notes: [child ? `Child: ${child}` : '', addr ? `Addr: ${addr}` : '', notes].filter(Boolean).join(' | '),
-                p_attribution: {
-                    traffic_source: attr.traffic_source || '',
-                    utm_source: attr.utm_source || '',
-                    utm_medium: attr.utm_medium || '',
-                    utm_campaign: attr.utm_campaign || '',
-                    landing_page: attr.landing_page || ''
-                }
-            })
-        }).catch(() => null)
-        : Promise.resolve(null);
+    const sbEnquiry = Promise.resolve(null);
 
     Promise.allSettled([
         sbEnquiry,

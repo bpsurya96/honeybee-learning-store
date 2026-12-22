@@ -1,20 +1,82 @@
 /* ═══════════════════════════════════════════════════════════
-   HoneyBee Learning Store (v2) — Cart Drawer & Order Email
-   • No online payment — saves order in Supabase (server-side
-     pricing & atomic stock) + sends FormSubmit email notice.
-   • Google Sign-In required only when clicking Place Order.
-   • Child photos uploaded ONLY to private Supabase bucket
-     (<uid>/...). Never sent in email/analytics/localStorage.
+   HoneyBee Learning — Unified Cart Drawer & Full Cart Page
+   • Works across ALL products: Themes (Paper / Reusable),
+     Divine Stories, Ocean Kits & Birthday Return Gifts.
+   • Dedicated /cart.html page with Apply Coupon & Bee Points
+     lookup/redemption (server-side verified via Supabase RPCs).
+   • Stores cart metadata in localStorage; keeps raw child photo
+     Files strictly in-memory (Option A: attached directly as
+     multipart/form-data to FormSubmit right AFTER Supabase saves
+     the order — email failure never loses a saved order!).
+   • No login barrier & no online payment required.
    ═══════════════════════════════════════════════════════════ */
 (function (global) {
   'use strict';
 
-  var CART_KEY = 'hbl_v2_cart';
-  var _pendingFiles = {}; // in-memory Map<cartItemKey, File> (never persisted to localStorage)
-  var _uploadingKeys = {};
-  var _drawerReady = false;
-  var _showCheckout = false;
-  var _lastOrderSuccess = null;
+  var CART_KEY = 'hbl_v3_cart';
+  var MOB_KEY = 'hbl_saved_mobile';
+  var FORMSUBMIT_URL = 'https://formsubmit.co/ajax/honeybeelearning.co@gmail.com';
+  var MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+  var ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+  var PT_VALUE_INR = 0.45; // Matches 100 Bee Points = ₹45
+
+  var _pendingFiles = {}; // cart_key -> File (in-memory only)
+  var _ready = false;
+  var _submitting = false;
+  var _idempotencyKey = makeIdemKey();
+
+  // Coupon & Bee Points state (shared across full cart page)
+  var _coupon = null;      // { code, description, discount_type, discount_value, discount_amount }
+  var _couponMsg = '';
+  var _couponErr = false;
+  var _couponInput = '';
+
+  var _bpMobile = '';
+  var _bpLoading = false;
+  var _bpCustomer = null;  // { name, points, total_orders, total_spent }
+  var _bpMsg = '';
+  var _bpErr = false;
+  var _redeemPts = 0;
+
+  // Preserve customer form fields across re-renders
+  var _formDraft = { name: '', phone: '', email: '', notes: '' };
+
+  function makeIdemKey() {
+    if (global.crypto && typeof global.crypto.randomUUID === 'function') {
+      return 'cart-' + global.crypto.randomUUID();
+    }
+    return 'cart-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10);
+  }
+
+  function basePath() {
+    return (typeof global.HBL_BASE_PATH === 'string' ? global.HBL_BASE_PATH : '').replace(/\/+$/, '');
+  }
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+  }
+
+  function fmtINR(v) {
+    return '₹' + Number(v || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 });
+  }
+
+  function cleanMobile(raw) {
+    var d = String(raw || '').replace(/[^0-9]/g, '');
+    if (d.length === 12 && d.indexOf('91') === 0) d = d.slice(2);
+    return d.slice(0, 10);
+  }
+
+  function loadSavedMobile() {
+    try { return cleanMobile(global.localStorage.getItem(MOB_KEY) || ''); } catch (_) { return ''; }
+  }
+
+  function saveMobile(m) {
+    var cm = cleanMobile(m);
+    if (cm.length === 10) {
+      try { global.localStorage.setItem(MOB_KEY, cm); } catch (_) {}
+    }
+  }
 
   function loadCart() {
     try {
@@ -30,454 +92,707 @@
     try {
       global.localStorage.setItem(CART_KEY, JSON.stringify(items));
     } catch (_) {}
-    updateCartBadge(items);
+    updateBadge(items);
   }
 
   function totalCount(items) {
-    return items.reduce(function (sum, it) { return sum + (Number(it.quantity) || 1); }, 0);
+    return items.reduce(function (s, it) { return s + (Number(it.quantity) || 1); }, 0);
   }
 
-  function totalAmount(items) {
-    return items.reduce(function (sum, it) { return sum + (Number(it.unit_price_inr) || 0) * (Number(it.quantity) || 1); }, 0);
+  function subtotalAmount(items) {
+    return items.reduce(function (s, it) { return s + (Number(it.unit_price) || 0) * (Number(it.quantity) || 1); }, 0);
   }
 
-  function updateCartBadge(items) {
-    items = items || loadCart();
-    var btn = global.document.getElementById('hbCartBtn');
-    var countEl = global.document.getElementById('hbCartCount');
-    var count = totalCount(items);
-    if (btn) btn.style.display = 'inline-flex';
-    if (countEl) countEl.textContent = String(count);
-  }
-
-  function trackSafe(eventName, meta) {
-    try {
-      if (global.HBLTracker && typeof global.HBLTracker.track === 'function') {
-        global.HBLTracker.track(eventName, { metadata: meta || {} });
-      }
-    } catch (_) {}
-  }
-
-  function esc(str) {
-    return String(str || '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#039;');
-  }
-
-  function makeItemKey(item) {
-    if (item.item_kind === 'book_variant') {
-      return 'bv:' + item.variant_id + ':' + (item.child_name || '') + ':' + (item.photo_token || '');
+  function computeTotals(items) {
+    var sub = subtotalAmount(items);
+    var couponDisc = 0;
+    if (_coupon && _coupon.code) {
+      couponDisc = Math.min(sub, Number(_coupon.discount_amount || 0));
     }
-    return (item.item_kind || 'legacy') + ':' + (item.legacy_item_id || item.title);
+    var afterCoupon = Math.max(0, sub - couponDisc);
+    var maxPtsByBalance = _bpCustomer ? Math.max(0, parseInt(_bpCustomer.points, 10) || 0) : 0;
+    var maxPtsByOrder = Math.floor(afterCoupon / PT_VALUE_INR);
+    var maxUsablePts = Math.min(maxPtsByBalance, maxPtsByOrder);
+    var usedPts = Math.max(0, Math.min(parseInt(_redeemPts, 10) || 0, maxUsablePts));
+    var ptsDisc = Math.min(afterCoupon, Math.round(usedPts * PT_VALUE_INR * 100) / 100);
+    var grandTotal = Math.max(0, Math.round((sub - couponDisc - ptsDisc) * 100) / 100);
+    return {
+      subtotal: sub,
+      couponDisc: couponDisc,
+      maxUsablePts: maxUsablePts,
+      usedPts: usedPts,
+      ptsDisc: ptsDisc,
+      total: grandTotal
+    };
   }
 
-  function addItem(item, pendingFile) {
+  function updateBadge(items) {
+    items = items || loadCart();
+    var cnt = totalCount(items);
+    var el = document.getElementById('hbCartCount');
+    if (el) el.textContent = String(cnt);
+    var mEl = document.getElementById('hbMobileCartCount');
+    if (mEl) mEl.textContent = String(cnt);
+  }
+
+  function makeCartKey(item) {
+    if (item.item_kind === 'theme') {
+      return ['theme', item.theme_slug, item.material || 'paper', item.age_band, item.product_type, item.child_name || '', item.photo_token || ''].join(':');
+    }
+    return [item.item_kind, item.legacy_item_id, item.child_name || ''].join(':');
+  }
+
+  function addItem(item, photoFile) {
     var items = loadCart();
     var minQty = item.item_kind === 'return_gift' ? 10 : 1;
-    item.quantity = Math.max(minQty, Number(item.quantity) || minQty);
-    item.cart_key = item.cart_key || makeItemKey(item);
+    item.quantity = Math.max(minQty, parseInt(item.quantity, 10) || minQty);
+    item.min_qty = minQty;
+    item.cart_key = item.cart_key || makeCartKey(item);
+    item.needs_photo = Boolean(item.needs_photo || (item.item_kind === 'theme' && item.product_type === 'customized'));
 
-    // Avoid duplicating exact same non-photo item; customized items with distinct photo keep own row
     var existingIdx = items.findIndex(function (x) { return x.cart_key === item.cart_key; });
-    if (existingIdx !== -1 && !pendingFile && item.book_type !== 'customized') {
-      items[existingIdx].quantity += item.quantity;
+    if (existingIdx !== -1 && !photoFile && !item.needs_photo) {
+      items[existingIdx].quantity = Math.min(500, items[existingIdx].quantity + item.quantity);
     } else {
       items.push(item);
     }
 
-    if (pendingFile) {
-      _pendingFiles[item.cart_key] = pendingFile;
+    if (photoFile) {
+      _pendingFiles[item.cart_key] = photoFile;
     }
 
-    _lastOrderSuccess = null;
+    _idempotencyKey = makeIdemKey();
     saveCart(items);
-    trackSafe('cart_updated', {
-      action: 'add',
-      item_kind: item.item_kind,
-      age_band: item.age_band || undefined,
-      book_type: item.book_type || undefined,
-      cart_count: totalCount(items)
-    });
+    if (_coupon && _coupon.code) revalidateCoupon(true);
+    if (global.HBLTracker) {
+      global.HBLTracker.track('cart_updated', {
+        productId: item.theme_slug || item.legacy_item_id,
+        productName: item.title,
+        metadata: { action: 'add', item_kind: item.item_kind, material: item.material || undefined, product_type: item.product_type || undefined }
+      });
+    }
+    renderPage();
     openDrawer();
   }
 
-  function removeItem(cartKey) {
-    var items = loadCart().filter(function (x) { return x.cart_key !== cartKey; });
-    delete _pendingFiles[cartKey];
-    saveCart(items);
-    renderDrawer();
+  function removeItem(key) {
+    delete _pendingFiles[key];
+    saveCart(loadCart().filter(function (x) { return x.cart_key !== key; }));
+    _idempotencyKey = makeIdemKey();
+    if (_coupon && _coupon.code) revalidateCoupon(true);
+    renderAll();
   }
 
-  function updateQty(cartKey, delta) {
+  function changeQty(key, delta) {
     var items = loadCart();
-    var it = items.find(function (x) { return x.cart_key === cartKey; });
+    var it = items.find(function (x) { return x.cart_key === key; });
     if (!it) return;
-    var minQty = it.item_kind === 'return_gift' ? 10 : 1;
-    var next = (Number(it.quantity) || minQty) + delta;
-    if (next < minQty) return;
-    it.quantity = Math.min(500, next);
+    var minQ = it.min_qty || (it.item_kind === 'return_gift' ? 10 : 1);
+    var next = (parseInt(it.quantity, 10) || minQ) + delta;
+    if (next < minQ || next > 500) return;
+    it.quantity = next;
+    _idempotencyKey = makeIdemKey();
     saveCart(items);
+    if (_coupon && _coupon.code) revalidateCoupon(true);
+    renderAll();
+  }
+
+  function renderAll() {
     renderDrawer();
+    renderPage();
+  }
+
+  function itemRowHtml(it) {
+    var tags = [];
+    if (it.material) tags.push(it.material === 'reusable' ? 'Reusable' : 'Paper');
+    if (it.age_band) tags.push(it.age_band.replace('-', '–') + ' yrs');
+    if (it.product_type) tags.push(it.product_type === 'customized' ? 'Customized' : 'Standard');
+    if (it.item_kind === 'return_gift') tags.push('MOQ 10');
+
+    var customHtml = '';
+    if (it.child_name) {
+      customHtml += '<div class="hbc-meta-cust">Child Name: <strong>' + esc(it.child_name) + '</strong></div>';
+    }
+    if (it.needs_photo) {
+      var f = _pendingFiles[it.cart_key];
+      customHtml += f
+        ? '<div class="hbc-photo-ok">📎 Photo attached: ' + esc(f.name) + '</div>'
+        : '<div class="hbc-photo-miss">⚠ Photo missing (re-select before placing order): <label class="hbc-reselect">Choose Photo<input type="file" accept="image/jpeg,image/png,image/webp" data-rephoto="' + esc(it.cart_key) + '" hidden /></label></div>';
+    }
+    if (it.customization_details && it.customization_details.party_date) {
+      customHtml += '<div class="hbc-item-meta">Party Date: ' + esc(it.customization_details.party_date) + '</div>';
+    }
+
+    var thumb = it.image_url
+      ? '<img class="hbc-thumb" src="' + esc(it.image_url.startsWith('http') || it.image_url.startsWith('/') ? it.image_url : basePath() + '/' + it.image_url) + '" alt="" onerror="this.src=\'' + basePath() + '/images/logo/logo.png\'" />'
+      : '<div class="hbc-thumb hbc-thumb-emoji">' + esc(it.emoji || '🎁') + '</div>';
+
+    return '<div class="hbc-item">' +
+      thumb +
+      '<div class="hbc-item-info">' +
+        '<div class="hbc-item-top">' +
+          '<div class="hbc-item-title">' + esc(it.title) + '</div>' +
+          '<button type="button" class="hbc-rem" data-rem="' + esc(it.cart_key) + '" aria-label="Remove item">✕</button>' +
+        '</div>' +
+        '<div class="hbc-item-meta">' + esc(tags.join(' · ') || 'HoneyBee Learning') + '</div>' +
+        customHtml +
+        '<div class="hbc-item-bottom">' +
+          '<div class="hbc-qty">' +
+            '<button type="button" data-dec="' + esc(it.cart_key) + '" aria-label="Decrease">−</button>' +
+            '<span>' + it.quantity + '</span>' +
+            '<button type="button" data-inc="' + esc(it.cart_key) + '" aria-label="Increase">+</button>' +
+          '</div>' +
+          '<strong>' + fmtINR(Number(it.unit_price) * Number(it.quantity)) + '</strong>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function bindItemControls(root) {
+    if (!root) return;
+    root.querySelectorAll('[data-rem]').forEach(function (b) { b.onclick = function () { removeItem(b.getAttribute('data-rem')); }; });
+    root.querySelectorAll('[data-dec]').forEach(function (b) { b.onclick = function () { changeQty(b.getAttribute('data-dec'), -1); }; });
+    root.querySelectorAll('[data-inc]').forEach(function (b) { b.onclick = function () { changeQty(b.getAttribute('data-inc'), 1); }; });
+    root.querySelectorAll('[data-rephoto]').forEach(function (inp) {
+      inp.addEventListener('change', function () {
+        var file = inp.files && inp.files[0];
+        if (!file) return;
+        if (ALLOWED_TYPES.indexOf(file.type) === -1 || file.size > MAX_PHOTO_BYTES) {
+          alert('Please select a JPEG, PNG, or WebP image under 5 MB.');
+          return;
+        }
+        _pendingFiles[inp.getAttribute('data-rephoto')] = file;
+        renderAll();
+      });
+    });
+  }
+
+  function captureDraftFromPage() {
+    var n = document.getElementById('hbcPageName');
+    var p = document.getElementById('hbcPagePhone');
+    var e = document.getElementById('hbcPageEmail');
+    var nt = document.getElementById('hbcPageNotes');
+    var cp = document.getElementById('hbcCouponInput');
+    if (n) _formDraft.name = n.value;
+    if (p) _formDraft.phone = p.value;
+    if (e) _formDraft.email = e.value;
+    if (nt) _formDraft.notes = nt.value;
+    if (cp) _couponInput = cp.value;
+  }
+
+  async function applyCoupon(codeRaw) {
+    var code = String(codeRaw || '').trim().toUpperCase();
+    _couponInput = code;
+    if (!code) {
+      _coupon = null; _couponMsg = 'Please enter a coupon code.'; _couponErr = true;
+      renderPage(); return;
+    }
+    var client = global.HBLAuth ? global.HBLAuth.getClient() : null;
+    if (!client) {
+      _couponMsg = 'Coupon service temporarily unavailable.'; _couponErr = true;
+      renderPage(); return;
+    }
+    var sub = subtotalAmount(loadCart());
+    var res = await client.rpc('validate_coupon', { p_code: code, p_subtotal: sub });
+    if (res.error || !res.data || !res.data.valid) {
+      _coupon = null;
+      _couponMsg = (res.data && res.data.message) || (res.error && res.error.message) || 'Invalid coupon code.';
+      _couponErr = true;
+    } else {
+      _coupon = res.data;
+      _couponMsg = 'Coupon ' + res.data.code + ' applied — saving ' + fmtINR(res.data.discount_amount) + '!';
+      _couponErr = false;
+      _idempotencyKey = makeIdemKey();
+    }
+    renderPage();
+  }
+
+  async function revalidateCoupon(silent) {
+    if (!_coupon || !_coupon.code) return;
+    var client = global.HBLAuth ? global.HBLAuth.getClient() : null;
+    if (!client) return;
+    var sub = subtotalAmount(loadCart());
+    var res = await client.rpc('validate_coupon', { p_code: _coupon.code, p_subtotal: sub });
+    if (res.error || !res.data || !res.data.valid) {
+      _coupon = null;
+      _couponMsg = silent ? ((res.data && res.data.message) || 'Coupon removed — cart subtotal changed.') : '';
+      _couponErr = true;
+    } else {
+      _coupon = res.data;
+      _couponMsg = 'Coupon ' + res.data.code + ' applied — saving ' + fmtINR(res.data.discount_amount) + '!';
+      _couponErr = false;
+    }
+    renderPage();
+  }
+
+  async function lookupBeePoints(mobileRaw, silent) {
+    var m = cleanMobile(mobileRaw);
+    _bpMobile = m;
+    if (m.length !== 10) {
+      if (!silent) {
+        _bpCustomer = null; _redeemPts = 0;
+        _bpMsg = 'Please enter a valid 10-digit mobile number.'; _bpErr = true;
+        renderPage();
+      }
+      return;
+    }
+    var client = global.HBLAuth ? global.HBLAuth.getClient() : null;
+    if (!client) return;
+
+    _bpLoading = true;
+    if (!silent) renderPage();
+    saveMobile(m);
+    if (!_formDraft.phone) _formDraft.phone = m;
+
+    try {
+      var res = await client.rpc('lookup_bee_points', { p_mobile: m });
+      var row = (!res.error && Array.isArray(res.data) && res.data[0]) ? res.data[0] : null;
+      _bpLoading = false;
+      if (row) {
+        _bpCustomer = row;
+        _bpErr = false;
+        var val = Math.floor(Number(row.points || 0) * PT_VALUE_INR);
+        _bpMsg = 'Hi ' + row.name + '! You have ' + Number(row.points).toLocaleString('en-IN') + ' Bee Points (worth up to ₹' + val + ' off).';
+        var totals = computeTotals(loadCart());
+        if (_redeemPts > totals.maxUsablePts) _redeemPts = totals.maxUsablePts;
+      } else {
+        _bpCustomer = null;
+        _redeemPts = 0;
+        _bpErr = false;
+        _bpMsg = 'No Bee Points account found yet for ' + m + '. You will earn points after your first completed order!';
+      }
+    } catch (_) {
+      _bpLoading = false;
+      _bpCustomer = null;
+      _bpMsg = 'Unable to check Bee Points right now.';
+      _bpErr = true;
+    }
+    renderPage();
   }
 
   function ensureDrawerDom() {
-    if (_drawerReady) return;
-    _drawerReady = true;
+    if (_ready) return;
+    _ready = true;
 
-    var backdrop = global.document.createElement('div');
-    backdrop.className = 'hbl-cart-backdrop';
-    backdrop.id = 'hblCartBackdrop';
-    backdrop.addEventListener('click', closeDrawer);
+    var bd = document.createElement('div');
+    bd.id = 'hbCartBackdrop';
+    bd.className = 'hbc-backdrop';
+    bd.addEventListener('click', closeDrawer);
 
-    var drawer = global.document.createElement('aside');
-    drawer.className = 'hbl-cart-drawer';
-    drawer.id = 'hblCartDrawer';
-    drawer.setAttribute('role', 'dialog');
-    drawer.setAttribute('aria-modal', 'true');
-    drawer.setAttribute('aria-label', 'Shopping Cart');
-    drawer.innerHTML =
-      '<div class="hbl-cart-head">' +
-        '<h3>Your Cart 🛒</h3>' +
-        '<button type="button" class="hbl-cart-close" id="hblCartCloseBtn" aria-label="Close cart">✕</button>' +
+    var dr = document.createElement('aside');
+    dr.id = 'hbCartDrawer';
+    dr.className = 'hbc-drawer';
+    dr.setAttribute('role', 'dialog');
+    dr.setAttribute('aria-modal', 'true');
+    dr.setAttribute('aria-label', 'Shopping Cart');
+    dr.innerHTML =
+      '<div class="hbc-head">' +
+        '<div><h3>Your Cart</h3><small id="hbcHeadCount">0 items</small></div>' +
+        '<button type="button" class="hbc-close" id="hbCartCloseBtn" aria-label="Close cart">✕</button>' +
       '</div>' +
-      '<div class="hbl-cart-body" id="hblCartBody"></div>' +
-      '<div class="hbl-cart-foot" id="hblCartFoot"></div>';
+      '<div class="hbc-body" id="hbCartBody"></div>' +
+      '<div class="hbc-foot" id="hbCartFoot"></div>';
 
-    global.document.body.appendChild(backdrop);
-    global.document.body.appendChild(drawer);
-    global.document.getElementById('hblCartCloseBtn').addEventListener('click', closeDrawer);
+    document.body.appendChild(bd);
+    document.body.appendChild(dr);
+    document.getElementById('hbCartCloseBtn').addEventListener('click', closeDrawer);
 
-    var headerBtn = global.document.getElementById('hbCartBtn');
-    if (headerBtn && !headerBtn.dataset.cartBound) {
-      headerBtn.dataset.cartBound = '1';
-      headerBtn.addEventListener('click', openDrawer);
+    var btn = document.getElementById('hbCartBtn');
+    if (btn && !btn.dataset.cartBound) {
+      btn.dataset.cartBound = '1';
+      btn.addEventListener('click', openDrawer);
     }
   }
 
   function openDrawer() {
     ensureDrawerDom();
     renderDrawer();
-    global.document.getElementById('hblCartBackdrop').classList.add('open');
-    global.document.getElementById('hblCartDrawer').classList.add('open');
-    global.document.body.style.overflow = 'hidden';
+    document.getElementById('hbCartBackdrop').classList.add('open');
+    document.getElementById('hbCartDrawer').classList.add('open');
+    document.body.style.overflow = 'hidden';
   }
 
   function closeDrawer() {
-    var bd = global.document.getElementById('hblCartBackdrop');
-    var dr = global.document.getElementById('hblCartDrawer');
+    var bd = document.getElementById('hbCartBackdrop');
+    var dr = document.getElementById('hbCartDrawer');
     if (bd) bd.classList.remove('open');
     if (dr) dr.classList.remove('open');
-    global.document.body.style.overflow = '';
+    document.body.style.overflow = '';
   }
 
-  async function renderDrawer() {
-    var bodyEl = global.document.getElementById('hblCartBody');
-    var footEl = global.document.getElementById('hblCartFoot');
-    if (!bodyEl || !footEl) return;
-
-    if (_lastOrderSuccess) {
-      bodyEl.innerHTML =
-        '<div style="text-align:center;padding:24px 10px;">' +
-          '<div style="font-size:3rem;margin-bottom:8px;">🎉</div>' +
-          '<h4 style="font-family:Fredoka One,cursive;font-size:1.5rem;color:#1a6b3c;margin:0 0 8px;">Order Placed!</h4>' +
-          '<p style="color:#4b5563;font-size:0.9rem;margin:0 0 12px;">Thank you! We received your order and sent a notification email to HoneyBee Learning. <strong>No payment was taken online.</strong></p>' +
-          '<div style="display:inline-block;background:#e8f5e9;color:#1a6b3c;font-weight:900;padding:8px 18px;border-radius:999px;margin-bottom:14px;">' + esc(_lastOrderSuccess.order_ref) + '</div>' +
-          '<div style="font-size:0.95rem;font-weight:800;color:#4a2511;margin-bottom:14px;">Total: ₹' + Number(_lastOrderSuccess.total_inr).toLocaleString('en-IN') + '</div>' +
-          '<p style="font-size:0.8rem;color:#64748b;margin:0 0 16px;">Email status: <strong>' + esc(_lastOrderSuccess.email_status) + '</strong></p>' +
-          '<div style="display:flex;flex-direction:column;gap:8px;">' +
-            '<a href="my-orders.html" class="v2-btn-primary" style="width:100%;">View My Orders</a>' +
-            '<a href="https://wa.me/' + esc((global.HBL_CONFIG && global.HBL_CONFIG.WHATSAPP_NUMBER) || '918883624873') + '?text=' + encodeURIComponent('Hi HoneyBee Learning! I just placed order ' + _lastOrderSuccess.order_ref + ' (Total ₹' + _lastOrderSuccess.total_inr + ').') + '" target="_blank" rel="noopener" class="v2-btn-secondary" style="width:100%;">Message Us on WhatsApp 💬</a>' +
-          '</div>' +
-        '</div>';
-      footEl.innerHTML = '<button type="button" class="v2-btn-secondary" style="width:100%;" id="hblCartContinueBtn">Continue Browsing</button>';
-      global.document.getElementById('hblCartContinueBtn').onclick = function () { _lastOrderSuccess = null; closeDrawer(); };
-      return;
-    }
+  function renderDrawer() {
+    var body = document.getElementById('hbCartBody');
+    var foot = document.getElementById('hbCartFoot');
+    var headCnt = document.getElementById('hbcHeadCount');
+    if (!body || !foot) return;
 
     var items = loadCart();
+    var cnt = totalCount(items);
+    if (headCnt) headCnt.textContent = cnt + ' item' + (cnt === 1 ? '' : 's');
+
     if (!items.length) {
-      bodyEl.innerHTML =
-        '<div style="text-align:center;padding:40px 16px;color:#64748b;">' +
-          '<div style="font-size:2.6rem;margin-bottom:10px;">🛒</div>' +
-          '<p style="font-weight:800;color:#4a2511;margin:0 0 6px;">Your cart is empty</p>' +
-          '<p style="font-size:0.88rem;margin:0 0 16px;">Pick a theme, age group, and book type to get started!</p>' +
-          '<a href="index.html#book-builder" class="v2-btn-primary" id="hblCartEmptyGo">Build a Book</a>' +
+      body.innerHTML =
+        '<div class="hbc-empty">' +
+          '<div style="font-size:2.4rem;margin-bottom:8px;">🛒</div>' +
+          '<strong>Your cart is empty</strong>' +
+          '<p>Add themed books, Divine Stories, Ocean Kits, or Return Gifts to place an order.</p>' +
+          '<a href="' + basePath() + '/#themes" class="sf-btn sf-btn-primary sf-btn-sm" id="hbcEmptyExplore">Explore Themes</a>' +
         '</div>';
-      footEl.innerHTML = '';
-      var go = global.document.getElementById('hblCartEmptyGo');
+      foot.innerHTML = '';
+      var go = document.getElementById('hbcEmptyExplore');
       if (go) go.addEventListener('click', closeDrawer);
       return;
     }
 
-    bodyEl.innerHTML = items.map(function (it) {
-      var metaParts = [];
-      if (it.age_band) metaParts.push(it.age_band + ' years');
-      if (it.book_type) metaParts.push(it.book_type === 'customized' ? 'Customized' : 'Standard');
-      if (it.item_kind === 'return_gift') metaParts.push('Min 10 sets');
-      var persNote = '';
-      if (it.child_name) {
-        var photoState = it.child_photo_path
-          ? '🔒 Uploaded'
-          : (_pendingFiles[it.cart_key] ? '⏳ Ready to upload on order' : '⚠️ Re-select photo');
-        persNote = '<div style="font-size:0.76rem;color:#be185d;font-weight:700;margin-top:3px;">Name: ' + esc(it.child_name) + (it.book_type === 'customized' ? ' · ' + photoState : '') + '</div>';
-      }
-      var img = it.image_url ? '<img class="hbl-cart-item-img" src="' + esc(it.image_url) + '" alt="" onerror="this.src=\'images/logo/logo.png\'" />' : '<div class="hbl-cart-item-img" style="display:flex;align-items:center;justify-content:center;font-size:1.5rem;">' + esc(it.emoji || '📚') + '</div>';
-      return '<div class="hbl-cart-item">' +
-        img +
-        '<div class="hbl-cart-item-info">' +
-          '<div style="display:flex;justify-content:space-between;gap:8px;">' +
-            '<div class="hbl-cart-item-title">' + esc(it.title) + '</div>' +
-            '<button type="button" data-remove="' + esc(it.cart_key) + '" aria-label="Remove item" style="border:none;background:none;color:#b91c1c;font-weight:900;cursor:pointer;padding:0;">✕</button>' +
-          '</div>' +
-          '<div class="hbl-cart-item-meta">' + esc(metaParts.join(' · ') || 'HoneyBee Learning') + '</div>' +
-          persNote +
-          '<div class="hbl-cart-qty-row">' +
-            '<div class="hbl-qty-ctrl">' +
-              '<button type="button" data-dec="' + esc(it.cart_key) + '" aria-label="Decrease quantity">−</button>' +
-              '<span>' + Number(it.quantity) + '</span>' +
-              '<button type="button" data-inc="' + esc(it.cart_key) + '" aria-label="Increase quantity">+</button>' +
-            '</div>' +
-            '<div style="font-weight:900;color:#1a6b3c;">₹' + (Number(it.unit_price_inr) * Number(it.quantity)).toLocaleString('en-IN') + '</div>' +
-          '</div>' +
+    body.innerHTML = items.map(itemRowHtml).join('');
+    bindItemControls(body);
+
+    var totals = computeTotals(items);
+    foot.innerHTML =
+      '<div class="hbc-total"><span>Subtotal</span><strong>' + fmtINR(totals.subtotal) + '</strong></div>' +
+      '<p class="hbc-note">Apply coupon codes &amp; redeem Bee Points on the full Cart page.</p>' +
+      '<a href="' + basePath() + '/cart.html" class="sf-btn sf-btn-primary sf-btn-block">View Cart, Coupons &amp; Checkout →</a>' +
+      '<button type="button" class="sf-btn sf-btn-outline sf-btn-sm sf-btn-block" id="hbcKeepShopping" style="margin-top:8px;">Continue Shopping</button>';
+    document.getElementById('hbcKeepShopping').onclick = closeDrawer;
+  }
+
+  function renderPage() {
+    var root = document.getElementById('hbcPageRoot');
+    if (!root) return;
+
+    captureDraftFromPage();
+    var items = loadCart();
+    if (!items.length) {
+      root.innerHTML =
+        '<div class="hbc-page-empty">' +
+          '<div style="font-size:3rem;margin-bottom:8px;">🛒</div>' +
+          '<h2 style="font-family:\'Fredoka One\',cursive;color:var(--sf-cocoa);margin:0 0 8px;">Your cart is empty</h2>' +
+          '<p style="color:var(--sf-muted);font-weight:600;margin:0 0 20px;">Explore our Theme Based Books, Divine Stories, Ocean Kits, and Return Gifts.</p>' +
+          '<a href="' + basePath() + '/#themes" class="sf-btn sf-btn-primary">Explore Collections</a>' +
+        '</div>';
+      return;
+    }
+
+    var totals = computeTotals(items);
+    var couponBoxHtml = _coupon
+      ? '<div class="hbc-applied-row">' +
+          '<div><strong>🎟 ' + esc(_coupon.code) + '</strong> <small>−' + fmtINR(totals.couponDisc) + '</small></div>' +
+          '<button type="button" class="hbc-link-btn" id="hbcRemoveCoupon">Remove</button>' +
+        '</div>'
+      : '<div class="hbc-inline-row">' +
+          '<input type="text" id="hbcCouponInput" class="pd-input" placeholder="Enter coupon (e.g. WELCOME10)" value="' + esc(_couponInput) + '" style="text-transform:uppercase;" />' +
+          '<button type="button" id="hbcApplyCouponBtn" class="sf-btn sf-btn-outline sf-btn-sm">Apply</button>' +
         '</div>' +
+        '<div class="hbc-hint">Try <code>WELCOME10</code> (10% off ₹300+) or <code>BEE50</code> (₹50 off ₹499+)</div>';
+
+    var bpRedeemHtml = '';
+    if (_bpCustomer && totals.maxUsablePts > 0) {
+      bpRedeemHtml =
+        '<div class="hbc-bp-redeem">' +
+          '<div class="hbc-inline-row" style="align-items:center;">' +
+            '<label for="hbcRedeemInput" style="font-size:0.8rem;font-weight:800;color:var(--sf-cocoa);white-space:nowrap;">Redeem pts</label>' +
+            '<input type="number" id="hbcRedeemInput" class="pd-input" min="0" max="' + totals.maxUsablePts + '" step="1" value="' + totals.usedPts + '" style="max-width:110px;" />' +
+            '<button type="button" id="hbcUseMaxPts" class="sf-btn sf-btn-honey sf-btn-sm">Use Max (' + totals.maxUsablePts + ')</button>' +
+            (totals.usedPts > 0 ? '<button type="button" id="hbcClearPts" class="hbc-link-btn">Clear</button>' : '') +
+          '</div>' +
+          '<div class="hbc-hint">Saving <strong>' + fmtINR(totals.ptsDisc) + '</strong> (₹0.45 per point · max ' + totals.maxUsablePts + ' pts on this order)</div>' +
+        '</div>';
+    }
+
+    root.innerHTML =
+      '<div class="hbc-page-grid">' +
+        '<section class="hbc-card">' +
+          '<div class="hbc-card-head"><h2>Cart Items (' + totalCount(items) + ')</h2></div>' +
+          '<div>' + items.map(itemRowHtml).join('') + '</div>' +
+        '</section>' +
+        '<aside class="hbc-side">' +
+          // Coupon Card
+          '<div class="hbc-card">' +
+            '<h3 class="hbc-side-title">Apply Coupon</h3>' +
+            couponBoxHtml +
+            (_couponMsg ? '<div class="hbc-feedback ' + (_couponErr ? 'err' : 'ok') + '">' + esc(_couponMsg) + '</div>' : '') +
+          '</div>' +
+          // Bee Points Card
+          '<div class="hbc-card">' +
+            '<h3 class="hbc-side-title">🐝 Bee Points</h3>' +
+            '<p class="hbc-hint" style="margin:0 0 8px;">Enter your 10-digit mobile number to fetch your Bee Points balance from the database.</p>' +
+            '<div class="hbc-inline-row">' +
+              '<input type="tel" id="hbcBpMobile" class="pd-input" maxlength="10" inputmode="numeric" placeholder="10-digit mobile number" value="' + esc(_bpMobile) + '" />' +
+              '<button type="button" id="hbcBpFetchBtn" class="sf-btn sf-btn-outline sf-btn-sm"' + (_bpLoading ? ' disabled' : '') + '>' + (_bpLoading ? 'Checking…' : 'Fetch') + '</button>' +
+            '</div>' +
+            (_bpMsg ? '<div class="hbc-feedback ' + (_bpErr ? 'err' : 'ok') + '">' + esc(_bpMsg) + '</div>' : '') +
+            bpRedeemHtml +
+          '</div>' +
+          // Order Summary & Checkout Form
+          '<div class="hbc-card">' +
+            '<h3 class="hbc-side-title">Order Summary</h3>' +
+            '<div class="pd-price-box" style="margin:0 0 14px;">' +
+              '<div class="pd-price-row"><span>Subtotal</span><strong>' + fmtINR(totals.subtotal) + '</strong></div>' +
+              (totals.couponDisc > 0 ? '<div class="pd-price-row" style="color:var(--sf-green);"><span>Coupon (' + esc(_coupon.code) + ')</span><strong>−' + fmtINR(totals.couponDisc) + '</strong></div>' : '') +
+              (totals.ptsDisc > 0 ? '<div class="pd-price-row" style="color:var(--sf-green);"><span>Bee Points (' + totals.usedPts + ' pts)</span><strong>−' + fmtINR(totals.ptsDisc) + '</strong></div>' : '') +
+              '<div class="pd-price-row pd-price-total"><span>Total Payable</span><strong>' + fmtINR(totals.total) + '</strong></div>' +
+            '</div>' +
+            '<form id="hbcPageOrderForm" class="hbc-form" novalidate>' +
+              '<input type="text" id="hbcPageName" class="pd-input" placeholder="Parent / Customer Name *" value="' + esc(_formDraft.name) + '" required />' +
+              '<input type="tel" id="hbcPagePhone" class="pd-input" placeholder="10-digit Mobile Number *" maxlength="12" inputmode="numeric" value="' + esc(_formDraft.phone || _bpMobile) + '" required />' +
+              '<input type="email" id="hbcPageEmail" class="pd-input" placeholder="Email Address *" value="' + esc(_formDraft.email) + '" required />' +
+              '<textarea id="hbcPageNotes" class="pd-textarea" placeholder="Delivery address or special notes (optional)" style="min-height:66px;">' + esc(_formDraft.notes) + '</textarea>' +
+              '<div id="hbcPageErr" class="pd-alert-err" style="display:none;margin:0;"></div>' +
+              '<button type="submit" id="hbcPageSubmitBtn" class="sf-btn sf-btn-primary sf-btn-block">Place Order · ' + fmtINR(totals.total) + '</button>' +
+              '<p class="hbc-hint" style="text-align:center;margin:4px 0 0;">No online payment now. Our team confirms before dispatch.</p>' +
+            '</form>' +
+          '</div>' +
+        '</aside>' +
       '</div>';
-    }).join('');
 
-    bodyEl.querySelectorAll('[data-remove]').forEach(function (b) {
-      b.onclick = function () { removeItem(b.getAttribute('data-remove')); };
-    });
-    bodyEl.querySelectorAll('[data-dec]').forEach(function (b) {
-      b.onclick = function () { updateQty(b.getAttribute('data-dec'), -1); };
-    });
-    bodyEl.querySelectorAll('[data-inc]').forEach(function (b) {
-      b.onclick = function () { updateQty(b.getAttribute('data-inc'), 1); };
-    });
+    bindItemControls(root);
 
-    var user = (global.HBLAuth && global.HBLAuth.isConfigured()) ? await global.HBLAuth.getUser() : null;
-    var subtotal = totalAmount(items);
-
-    var footerHtml =
-      '<div class="hbl-cart-total-row">' +
-        '<span>Estimated Total</span>' +
-        '<span>₹' + subtotal.toLocaleString('en-IN') + '</span>' +
-      '</div>' +
-      '<div style="font-size:0.76rem;color:#64748b;margin-bottom:10px;">No online payment. We confirm delivery &amp; payment by email/WhatsApp.</div>';
-
-    if (!_showCheckout) {
-      footerHtml += '<button type="button" class="v2-btn-primary" style="width:100%;" id="hblProceedOrderBtn">Proceed to Place Order →</button>';
-      footEl.innerHTML = footerHtml;
-      global.document.getElementById('hblProceedOrderBtn').onclick = function () {
-        _showCheckout = true;
-        renderDrawer();
-      };
-      return;
+    var applyBtn = document.getElementById('hbcApplyCouponBtn');
+    if (applyBtn) {
+      applyBtn.addEventListener('click', function () {
+        applyCoupon(document.getElementById('hbcCouponInput').value);
+      });
     }
-
-    if (!global.HBLAuth || !global.HBLAuth.isConfigured()) {
-      footerHtml +=
-        '<div class="hbl-cart-checkout-form">' +
-          '<div style="background:#eff6ff;border:1.5px solid #bfdbfe;color:#1e40af;border-radius:12px;padding:10px 12px;font-size:0.82rem;font-weight:700;">' +
-            '⚙️ Preview mode: Connect your new Supabase project in <code>js/supabase-config.js</code> to enable Google Sign-In, private photo uploads &amp; order submission.' +
-          '</div>' +
-          '<button type="button" class="v2-btn-secondary" style="width:100%;" id="hblBackCartBtn">← Back to Cart</button>' +
-        '</div>';
-      footEl.innerHTML = footerHtml;
-      global.document.getElementById('hblBackCartBtn').onclick = function () { _showCheckout = false; renderDrawer(); };
-      return;
+    var remCoupon = document.getElementById('hbcRemoveCoupon');
+    if (remCoupon) {
+      remCoupon.addEventListener('click', function () {
+        _coupon = null; _couponMsg = ''; _couponInput = ''; _idempotencyKey = makeIdemKey();
+        renderPage();
+      });
     }
-
-    if (!user) {
-      footerHtml +=
-        '<div class="hbl-cart-checkout-form">' +
-          '<div style="background:#fffaf0;border:1.5px solid #fde68a;color:#78350f;border-radius:12px;padding:12px;font-size:0.84rem;font-weight:700;">' +
-            '🔑 Sign in with Google to place your order &amp; securely upload any child personalization photo.' +
-          '</div>' +
-          '<button type="button" class="v2-btn-primary" style="width:100%;" id="hblCartGoogleBtn">Continue with Google →</button>' +
-          '<button type="button" class="v2-btn-secondary" style="width:100%;" id="hblBackCartBtn">← Back to Cart</button>' +
-        '</div>';
-      footEl.innerHTML = footerHtml;
-      global.document.getElementById('hblCartGoogleBtn').onclick = function () {
-        global.HBLAuth.signInWithGoogle('index.html#open-cart');
-      };
-      global.document.getElementById('hblBackCartBtn').onclick = function () { _showCheckout = false; renderDrawer(); };
-      return;
+    var bpBtn = document.getElementById('hbcBpFetchBtn');
+    if (bpBtn) {
+      bpBtn.addEventListener('click', function () {
+        lookupBeePoints(document.getElementById('hbcBpMobile').value, false);
+      });
     }
-
-    var meta = user.user_metadata || {};
-    var preName = meta.full_name || meta.name || '';
-    footerHtml +=
-      '<form class="hbl-cart-checkout-form" id="hblPlaceOrderForm">' +
-        '<div style="font-size:0.8rem;color:#1a6b3c;font-weight:800;">Signed in as ' + esc(user.email) + '</div>' +
-        '<input type="text" id="coName" class="v2-input" placeholder="Full Name *" value="' + esc(preName) + '" required />' +
-        '<input type="tel" id="coMobile" class="v2-input" placeholder="10-digit WhatsApp / Mobile *" maxlength="10" required />' +
-        '<textarea id="coAddress" class="v2-input" rows="2" placeholder="Delivery Address & Pincode *" required></textarea>' +
-        '<input type="text" id="coNotes" class="v2-input" placeholder="Notes (optional — party date, special request)" />' +
-        '<p id="coError" class="v2-error" style="display:none;"></p>' +
-        '<button type="submit" class="v2-btn-primary" style="width:100%;" id="coSubmitBtn">Place Order (No Payment) ✅</button>' +
-        '<button type="button" class="v2-btn-secondary" style="width:100%;" id="hblBackCartBtn">← Back to Cart</button>' +
-      '</form>';
-    footEl.innerHTML = footerHtml;
-    global.document.getElementById('hblBackCartBtn').onclick = function () { _showCheckout = false; renderDrawer(); };
-    global.document.getElementById('hblPlaceOrderForm').addEventListener('submit', handlePlaceOrder);
+    var bpInput = document.getElementById('hbcBpMobile');
+    if (bpInput) {
+      bpInput.addEventListener('input', function () {
+        bpInput.value = bpInput.value.replace(/[^0-9]/g, '').slice(0, 10);
+        _bpMobile = bpInput.value;
+      });
+    }
+    var redeemInp = document.getElementById('hbcRedeemInput');
+    if (redeemInp) {
+      redeemInp.addEventListener('change', function () {
+        var v = Math.max(0, parseInt(redeemInp.value, 10) || 0);
+        _redeemPts = Math.min(v, totals.maxUsablePts);
+        _idempotencyKey = makeIdemKey();
+        renderPage();
+      });
+    }
+    var useMaxBtn = document.getElementById('hbcUseMaxPts');
+    if (useMaxBtn) {
+      useMaxBtn.addEventListener('click', function () {
+        _redeemPts = totals.maxUsablePts;
+        _idempotencyKey = makeIdemKey();
+        renderPage();
+      });
+    }
+    var clearPtsBtn = document.getElementById('hbcClearPts');
+    if (clearPtsBtn) {
+      clearPtsBtn.addEventListener('click', function () {
+        _redeemPts = 0;
+        _idempotencyKey = makeIdemKey();
+        renderPage();
+      });
+    }
+    var pagePhone = document.getElementById('hbcPagePhone');
+    if (pagePhone) {
+      pagePhone.addEventListener('blur', function () {
+        var cm = cleanMobile(pagePhone.value);
+        if (cm.length === 10 && cm !== _bpMobile) {
+          lookupBeePoints(cm, true);
+        }
+      });
+    }
+    var form = document.getElementById('hbcPageOrderForm');
+    if (form) form.addEventListener('submit', handlePlaceOrder);
   }
 
-  async function uploadPrivatePhoto(client, uid, file) {
-    var allowed = ['image/jpeg', 'image/png', 'image/webp'];
-    if (allowed.indexOf(file.type) === -1) {
-      throw new Error('Only JPEG, PNG, or WebP photos are supported.');
-    }
-    if (file.size > 5 * 1024 * 1024) {
-      throw new Error('Child photo must be under 5 MB.');
-    }
-    var ext = file.type === 'image/png' ? 'png' : (file.type === 'image/webp' ? 'webp' : 'jpg');
-    var path = uid + '/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.' + ext;
-    var up = await client.storage.from('child-photos').upload(path, file, {
-      contentType: file.type,
-      upsert: false
-    });
-    if (up.error) throw up.error;
-    return path;
+  async function sendFormSubmitWithPhotos(confirmation, items, customer) {
+    try {
+      var fd = new FormData();
+      fd.append('_subject', 'New HoneyBee Order – ' + confirmation.order_number + ' (' + fmtINR(confirmation.total_amount) + ')');
+      fd.append('_template', 'table');
+      fd.append('OrderNumber', confirmation.order_number);
+      fd.append('CustomerName', customer.name);
+      fd.append('Mobile', customer.phone);
+      fd.append('Email', customer.email);
+      fd.append('Subtotal', fmtINR(confirmation.subtotal_amount || confirmation.total_amount));
+      if (Number(confirmation.coupon_discount || 0) > 0) {
+        fd.append('Coupon', (confirmation.coupon_code || '') + ' (-' + fmtINR(confirmation.coupon_discount) + ')');
+      }
+      if (Number(confirmation.points_discount || 0) > 0) {
+        fd.append('BeePointsRedeemed', confirmation.points_redeemed + ' pts (-' + fmtINR(confirmation.points_discount) + ')');
+      }
+      fd.append('TotalAmount', fmtINR(confirmation.total_amount));
+      fd.append('Status', 'Pending Confirmation');
+      if (customer.notes) fd.append('Notes', customer.notes);
+
+      var summaryLines = (confirmation.items || []).map(function (it, idx) {
+        var bits = [it.product_name, 'Qty: ' + it.quantity, fmtINR(it.total_price)];
+        if (it.material) bits.push('Format: ' + it.material);
+        if (it.age_band) bits.push('Age: ' + it.age_band + ' yrs');
+        if (it.product_type) bits.push('Edition: ' + it.product_type);
+        if (it.child_name) bits.push('Child Name: ' + it.child_name);
+        if (it.has_photo_attachment) bits.push('[Photo Attached]');
+        return (idx + 1) + '. ' + bits.join(' | ');
+      }).join('\n');
+      fd.append('OrderItems', summaryLines);
+
+      var attachCount = 0;
+      items.forEach(function (it) {
+        var file = _pendingFiles[it.cart_key];
+        if (file) {
+          attachCount += 1;
+          var fieldName = attachCount === 1 ? 'attachment' : ('attachment' + attachCount);
+          var safeLabel = (it.child_name || it.theme_slug || 'child').replace(/[^a-z0-9_-]/gi, '_');
+          fd.append(fieldName, file, safeLabel + '_' + file.name);
+        }
+      });
+
+      await fetch(FORMSUBMIT_URL, {
+        method: 'POST',
+        headers: { Accept: 'application/json' },
+        body: fd
+      });
+    } catch (_) {}
   }
 
-  async function handlePlaceOrder(e) {
-    e.preventDefault();
-    var errEl = global.document.getElementById('coError');
-    var btn = global.document.getElementById('coSubmitBtn');
-    errEl.style.display = 'none';
+  async function triggerEdgeNotifications(orderNumber) {
+    var cfg = global.HBL_CONFIG || {};
+    if (!cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY) return;
+    try {
+      await fetch(cfg.SUPABASE_URL + '/functions/v1/order-notifications', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          apikey: cfg.SUPABASE_ANON_KEY,
+          Authorization: 'Bearer ' + cfg.SUPABASE_ANON_KEY
+        },
+        body: JSON.stringify({ order_number: orderNumber }),
+        keepalive: true
+      });
+    } catch (_) {}
+  }
 
-    var name = (global.document.getElementById('coName').value || '').trim();
-    var mobile = (global.document.getElementById('coMobile').value || '').replace(/[^0-9]/g, '');
-    var address = (global.document.getElementById('coAddress').value || '').trim();
-    var notes = (global.document.getElementById('coNotes').value || '').trim();
+  async function handlePlaceOrder(ev) {
+    ev.preventDefault();
+    if (_submitting) return;
+    var errEl = document.getElementById('hbcPageErr');
+    var btn = document.getElementById('hbcPageSubmitBtn');
+    if (errEl) errEl.style.display = 'none';
 
-    if (!name || mobile.length !== 10 || !address) {
-      errEl.textContent = 'Please enter your name, a valid 10-digit mobile number, and delivery address.';
-      errEl.style.display = 'block';
-      return;
+    var name = (document.getElementById('hbcPageName').value || '').trim();
+    var phone = cleanMobile(document.getElementById('hbcPagePhone').value);
+    var email = (document.getElementById('hbcPageEmail').value || '').trim();
+    var notes = (document.getElementById('hbcPageNotes').value || '').trim();
+
+    if (!name) { errEl.textContent = 'Please enter your name.'; errEl.style.display = 'block'; return; }
+    if (!/^[0-9]{10}$/.test(phone)) { errEl.textContent = 'Please enter a valid 10-digit mobile number.'; errEl.style.display = 'block'; return; }
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { errEl.textContent = 'Please enter a valid email address.'; errEl.style.display = 'block'; return; }
+
+    var items = loadCart();
+    if (!items.length) { errEl.textContent = 'Your cart is empty.'; errEl.style.display = 'block'; return; }
+
+    for (var i = 0; i < items.length; i++) {
+      if (items[i].needs_photo && !_pendingFiles[items[i].cart_key]) {
+        errEl.textContent = 'Please re-select the child photo for "' + items[i].title + '" in your cart before placing the order.';
+        errEl.style.display = 'block';
+        return;
+      }
     }
 
-    var client = global.HBLAuth.getClient();
-    var user = await global.HBLAuth.getUser();
-    if (!client || !user) {
-      errEl.textContent = 'Please sign in with Google first.';
-      errEl.style.display = 'block';
-      return;
-    }
+    var client = global.HBLAuth ? global.HBLAuth.getClient() : null;
+    if (!client) { errEl.textContent = 'Order service temporarily unavailable. Please refresh.'; errEl.style.display = 'block'; return; }
 
+    saveMobile(phone);
+    var totals = computeTotals(items);
+    _submitting = true;
     btn.disabled = true;
-    btn.textContent = 'Placing order...';
+    btn.textContent = 'Placing order…';
 
     try {
-      var items = loadCart();
-
-      // Upload any pending private child photos ONCE (avoid re-uploading on retry!)
-      for (var i = 0; i < items.length; i++) {
-        var it = items[i];
-        if (it.book_type === 'customized' && !it.child_photo_path) {
-          var pending = _pendingFiles[it.cart_key];
-          if (!pending) {
-            throw new Error('Please re-select the child photo for "' + it.title + '" before placing your order.');
-          }
-          if (_uploadingKeys[it.cart_key]) continue;
-          _uploadingKeys[it.cart_key] = true;
-          try {
-            it.child_photo_path = await uploadPrivatePhoto(client, user.id, pending);
-            delete _pendingFiles[it.cart_key];
-            saveCart(items);
-          } finally {
-            delete _uploadingKeys[it.cart_key];
-          }
-        }
-      }
-
       var rpcItems = items.map(function (it) {
+        if (it.item_kind === 'theme') {
+          return {
+            item_kind: 'theme',
+            theme_slug: it.theme_slug,
+            material: it.material || null,
+            age_band: it.age_band,
+            product_type: it.product_type,
+            child_name: it.product_type === 'customized' ? (it.child_name || null) : null,
+            has_photo_attachment: Boolean(it.needs_photo && _pendingFiles[it.cart_key]),
+            quantity: Number(it.quantity) || 1
+          };
+        }
         return {
           item_kind: it.item_kind,
-          variant_id: it.variant_id || null,
-          legacy_item_id: it.legacy_item_id || null,
-          quantity: Number(it.quantity) || 1,
+          legacy_item_id: it.legacy_item_id,
           child_name: it.child_name || null,
-          child_photo_path: it.child_photo_path || null,
-          personalization_notes: it.personalization_notes || null
+          quantity: Number(it.quantity) || 1,
+          customization_details: it.customization_details || {}
         };
       });
 
       var attr = (global.HBLTracker && global.HBLTracker.getAttribution) ? global.HBLTracker.getAttribution() : {};
-
-      var res = await client.rpc('place_order', {
+      var res = await client.rpc('create_store_order', {
+        p_idempotency_key: _idempotencyKey,
         p_customer: {
           name: name,
-          mobile: mobile,
-          address: address,
-          notes: notes
+          email: email,
+          phone: phone,
+          notes: notes,
+          coupon_code: _coupon ? _coupon.code : '',
+          redeem_points: totals.usedPts
         },
         p_items: rpcItems,
         p_attribution: {
           traffic_source: attr.traffic_source || 'Direct',
-          utm_campaign: attr.utm_campaign || ''
+          utm_source: attr.utm_source || '',
+          utm_medium: attr.utm_medium || '',
+          utm_campaign: attr.utm_campaign || '',
+          landing_page: attr.landing_page || ''
         }
       });
 
-      if (res.error) throw res.error;
-      var order = res.data;
-
-      // Send email notification via FormSubmit AJAX (NEVER send photo binary or signed URLs!)
-      var emailStatus = 'failed';
-      try {
-        var endpoint = (global.HBL_CONFIG && global.HBL_CONFIG.ORDER_EMAIL_ENDPOINT) || 'https://formsubmit.co/ajax/honeybeelearning.co@gmail.com';
-        var itemLines = (order.items || []).map(function (li) {
-          return li.title + ' x' + li.quantity + ' = ₹' + li.line_total_inr + (li.has_photo ? ' [Private photo in Admin Orders]' : '');
-        }).join('\n');
-        var emailRes = await global.fetch(endpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-          body: JSON.stringify({
-            _subject: 'New Order ' + order.order_ref + ' — HoneyBee Learning (₹' + order.total_inr + ')',
-            OrderRef: order.order_ref,
-            CustomerName: name,
-            CustomerEmail: order.customer_email,
-            Mobile: mobile,
-            Address: address,
-            TotalINR: '₹' + order.total_inr,
-            Items: itemLines,
-            Notes: notes || 'None',
-            AdminNote: 'Open Admin Dashboard → Orders (after Google Sign-In) to view any private child cover photos.'
-          })
-        });
-        emailStatus = emailRes.ok ? 'sent' : 'failed';
-      } catch (_) {
-        emailStatus = 'failed';
+      if (res.error || !res.data || !res.data.order_number) {
+        throw new Error((res.error && res.error.message) || 'Could not place order.');
       }
 
-      try {
-        await client.rpc('mark_order_email_status', {
-          p_order_id: order.order_id,
-          p_status: emailStatus
+      var confirmation = res.data;
+      try { global.sessionStorage.setItem('hbl_last_order', JSON.stringify(confirmation)); } catch (_) {}
+
+      if (!confirmation.duplicate) {
+        await Promise.allSettled([
+          sendFormSubmitWithPhotos(confirmation, items, { name: name, email: email, phone: phone, notes: notes }),
+          triggerEdgeNotifications(confirmation.order_number)
+        ]);
+      }
+
+      if (global.HBLTracker) {
+        global.HBLTracker.track('order_created', {
+          metadata: { order_number: confirmation.order_number, total_amount: confirmation.total_amount, item_count: totalCount(items) },
+          keepalive: true
         });
-      } catch (_) {}
+      }
 
-      trackSafe('order_placed', {
-        order_ref: order.order_ref,
-        item_count: totalCount(items),
-        total_inr: order.total_inr
-      });
-
-      _lastOrderSuccess = {
-        order_ref: order.order_ref,
-        total_inr: order.total_inr,
-        email_status: emailStatus
-      };
-      _showCheckout = false;
+      _pendingFiles = {};
+      _coupon = null; _couponMsg = ''; _couponInput = '';
+      _redeemPts = 0;
+      _submitting = false;
+      _idempotencyKey = makeIdemKey();
       saveCart([]);
-      renderDrawer();
+
+      global.location.href = basePath() + '/order-confirmation?order=' + encodeURIComponent(confirmation.order_number);
     } catch (err) {
-      errEl.textContent = (err && err.message) ? err.message : 'Could not place order. Please try again.';
+      errEl.textContent = (err && err.message) || 'Something went wrong. Please try again.';
       errEl.style.display = 'block';
       btn.disabled = false;
-      btn.textContent = 'Place Order (No Payment) ✅';
+      btn.textContent = 'Place Order · ' + fmtINR(totals.total);
+      _submitting = false;
     }
   }
 
@@ -486,20 +801,39 @@
     openDrawer: openDrawer,
     closeDrawer: closeDrawer,
     getItems: loadCart,
-    uploadPrivatePhoto: uploadPrivatePhoto
+    getCount: function () { return totalCount(loadCart()); }
   };
 
-  function boot() {
+  async function boot() {
     ensureDrawerDom();
-    updateCartBadge();
-    if (global.location.hash === '#open-cart') {
-      _showCheckout = true;
-      openDrawer();
+    updateBadge();
+
+    if (document.getElementById('hbcPageRoot')) {
+      var savedMob = loadSavedMobile();
+      if (savedMob) {
+        _bpMobile = savedMob;
+        _formDraft.phone = savedMob;
+      }
+      // Pre-fill signed-in user name & email if available
+      if (global.HBLAuth && global.HBLAuth.getUser) {
+        try {
+          var user = await global.HBLAuth.getUser();
+          if (user) {
+            var meta = user.user_metadata || {};
+            if (!_formDraft.name) _formDraft.name = meta.full_name || meta.name || '';
+            if (!_formDraft.email) _formDraft.email = user.email || '';
+          }
+        } catch (_) {}
+      }
+      renderPage();
+      if (savedMob && savedMob.length === 10) {
+        lookupBeePoints(savedMob, true);
+      }
     }
   }
 
-  if (global.document.readyState === 'loading') {
-    global.document.addEventListener('DOMContentLoaded', boot);
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
   } else {
     boot();
   }

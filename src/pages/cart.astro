@@ -1,0 +1,28 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+
+const title = "Your Cart — HoneyBee Learning";
+const description = "Review your HoneyBee Learning cart, apply a coupon code, redeem Bee Points, and place your order online.";
+const canonicalUrl = "https://honeybeelearning.co.in/cart.html";
+---
+<BaseLayout title={title} description={description} canonicalUrl={canonicalUrl}>
+  <Fragment slot="head">
+    <meta name="robots" content="noindex, nofollow" />
+  </Fragment>
+
+  <main class="hbc-page-wrap">
+    <div class="sf-container">
+      <div class="hbc-page-head">
+        <div>
+          <span class="sf-eyebrow">Checkout · No Online Payment Required</span>
+          <h1 class="hbc-page-title">Your Cart</h1>
+        </div>
+        <a href="/#themes" class="sf-btn sf-btn-outline sf-btn-sm">← Continue Shopping</a>
+      </div>
+
+      <div id="hbcPageRoot">
+        <p style="color:var(--sf-muted);font-weight:700;padding:32px 0;">Loading your cart…</p>
+      </div>
+    </div>
+  </main>
+</BaseLayout>

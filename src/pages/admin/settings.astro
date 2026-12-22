@@ -4,13 +4,13 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
 <AdminLayout
   title="Settings"
   pageTitle="Settings & Permissions"
-  pageSubtitle="Manage store profile, WhatsApp configuration, product defaults, loyalty rules, analytics IDs, and authorized admin accounts."
+  pageSubtitle="Manage store profile, email/Slack notification routing, product defaults, loyalty rules, analytics IDs, and authorized admin accounts."
   activeModule="settings"
   breadcrumb={[{ label: "Settings" }]}
   moduleScript="/js/admin/settings.js"
 >
   <div class="hba-alert warn">
-    <strong>Security notice:</strong> Never store Supabase <code>service_role</code> keys, OAuth secrets, or private API tokens in settings or frontend code. Only public identifiers belong here.
+    <strong>Security notice:</strong> Never store Resend API keys, Slack webhook URLs, or Supabase <code>service_role</code> keys here. Configure those securely in <strong>Supabase Edge Function secrets</strong>.
   </div>
 
   <div class="hba-grid-2">
@@ -32,17 +32,20 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
     </div>
 
     <div class="hba-card">
-      <div class="hba-card-head"><h2 class="hba-card-title">WhatsApp &amp; Loyalty Rules</h2></div>
-      <form id="setWaForm" class="hba-card-body">
-        <div class="hba-field"><label>WhatsApp Number (with country code)</label><input id="waNum" class="hba-input" placeholder="918883624873" /></div>
-        <div class="hba-field"><label>Default Greeting</label><input id="waGreet" class="hba-input" /></div>
-        <div class="hba-field"><label>Business Hours</label><input id="waHours" class="hba-input" /></div>
+      <div class="hba-card-head"><h2 class="hba-card-title">Order Notifications &amp; Loyalty Rules</h2></div>
+      <form id="setNotifForm" class="hba-card-body">
+        <div class="hba-field"><label>Admin Order Email Recipient</label><input type="email" id="ntAdminEmail" class="hba-input" /></div>
+        <div class="hba-field"><label>Slack Channel Label</label><input id="ntSlackChan" class="hba-input" placeholder="#honeybee-orders" /></div>
+        <div class="hba-form-grid">
+          <label class="hba-check"><input type="checkbox" id="ntEmailOn" /> Email notifications enabled</label>
+          <label class="hba-check"><input type="checkbox" id="ntSlackOn" /> Slack notifications enabled</label>
+        </div>
         <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;" />
         <div class="hba-form-grid">
           <div class="hba-field"><label>Bee Points per ₹100</label><input type="number" min="1" id="bpRate" class="hba-input" /></div>
-          <div class="hba-field"><label>Redemption Channel</label><input id="bpChan" class="hba-input" /></div>
+          <div class="hba-field"><label>Redemption Channel</label><input id="bpChan" class="hba-input" value="Order Form Notes" /></div>
         </div>
-        <button type="submit" class="hba-btn hba-btn-honey">Save WhatsApp &amp; Loyalty</button>
+        <button type="submit" class="hba-btn hba-btn-honey">Save Notifications &amp; Loyalty</button>
       </form>
     </div>
 
@@ -52,14 +55,11 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
         <div class="hba-form-grid">
           <div class="hba-field"><label>Min Return Gift Qty</label><input type="number" min="1" id="pcMinGift" class="hba-input" /></div>
           <div class="hba-field"><label>Default Low-Stock Threshold</label><input type="number" min="0" id="pcLowStock" class="hba-input" /></div>
-          <div class="hba-field"><label>Max Child Photo (MB)</label><input type="number" min="1" max="10" id="pcMaxMb" class="hba-input" /></div>
-          <div class="hba-field"><label>First-Party Tracking</label><label class="hba-check" style="margin-top:8px;"><input type="checkbox" id="anEnabled" /> Enabled</label></div>
-        </div>
-        <div class="hba-form-grid">
           <div class="hba-field"><label>GA4 Measurement ID</label><input id="anGa4" class="hba-input" placeholder="G-XXXXXXXXXX" /></div>
           <div class="hba-field"><label>Meta Pixel ID</label><input id="anPixel" class="hba-input" /></div>
         </div>
-        <button type="submit" class="hba-btn hba-btn-honey">Save Product &amp; Analytics</button>
+        <label class="hba-check" style="margin-bottom:12px;"><input type="checkbox" id="anEnabled" /> First-party tracking enabled</label>
+        <div><button type="submit" class="hba-btn hba-btn-honey">Save Product &amp; Analytics</button></div>
       </form>
     </div>
 
@@ -67,13 +67,11 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
       <div class="hba-card-head">
         <div>
           <h2 class="hba-card-title">Admin Accounts &amp; Permissions</h2>
-          <p class="hba-card-sub">Enforced server-side via <code>public.admin_allowlist</code> &amp; RLS</p>
+          <p class="hba-card-sub">Enforced server-side via <code>public.admin_allowlist</code></p>
         </div>
         <button type="button" id="admAddBtn" class="hba-btn hba-btn-sm hba-btn-honey" style="display:none;">+ Add Admin</button>
       </div>
-      <div id="setAdminsTable" class="hba-table-wrap">
-        <div class="hba-loading">Loading admin accounts…</div>
-      </div>
+      <div id="setAdminsTable" class="hba-table-wrap"><div class="hba-loading">Loading admin accounts…</div></div>
     </div>
   </div>
 </AdminLayout>

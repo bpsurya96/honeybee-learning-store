@@ -111,13 +111,13 @@ const extraStylesheets = ['css/product.css', 'css/custom-order.css'];
                                 <option value="Princess & Frozen">👑 Princess / Frozen</option>
                                 <option value="Cars & Vehicles">🚗 Cars &amp; Transport</option>
                                 <option value="Under the Sea">🌊 Ocean / Under Sea</option>
-                                <option value="Custom Theme">🎨 Custom (Discuss on WhatsApp)</option>
+                                <option value="Custom Theme">🎨 Custom (Discuss via our order form)</option>
                             </select>
                         </div>
                     </div>
 
                     <div class="pc-photo-hint">
-                        📸 <strong>Photo on Cover:</strong> You can send your child's clear photo on WhatsApp right after clicking Order!
+                        📸 <strong>Photo on Cover:</strong> You can send your child's clear photo via our order form right after clicking Order!
                     </div>
 
                     <!-- 50rs per customization policy -->
@@ -135,9 +135,9 @@ const extraStylesheets = ['css/product.css', 'css/custom-order.css'];
 
                 <!-- Primary Order CTA Button -->
                 <button class="order-btn order-btn--wa" id="orderBtn" onclick="handleMainOrderClick()">
-                    💬 Order on WhatsApp
+                    Customize &amp; Order
                 </button>
-                <p class="order-note">1-on-1 personal confirmation on WhatsApp before we print your book.</p>
+                <p class="order-note">1-on-1 personal confirmation via our order form before we print your book.</p>
 
                 <!-- Share & Custom Request Row -->
                 <div class="product-action-row" style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;">
@@ -323,10 +323,10 @@ const extraStylesheets = ['css/product.css', 'css/custom-order.css'];
 
             <!-- Step 5: Contact -->
             <div class="custom-step">
-                <div class="custom-step-label"><span class="step-num">5</span> Your WhatsApp number</div>
+                <div class="custom-step-label"><span class="step-num">5</span> Your Email number</div>
                 <div class="custom-form-row">
                     <div class="custom-form-group" style="flex:2">
-                        <label class="custom-label">WhatsApp Number *</label>
+                        <label class="custom-label">Mobile Number *</label>
                         <input type="tel" id="custPhone" class="custom-input" placeholder="10-digit number"
                             maxlength="10" />
                     </div>
@@ -345,9 +345,9 @@ const extraStylesheets = ['css/product.css', 'css/custom-order.css'];
             <!-- Error & Submit -->
             <p id="custError" class="cust-error" style="display:none;"></p>
             <button class="cust-submit-btn" onclick="submitCustomOrder()">
-                <span>💬 Send WhatsApp Enquiry</span>
+                <span>💬 Send Submit Order</span>
             </button>
-            <p class="cust-note">We will reach out to you directly on WhatsApp to design and customize your order. · 🚚 Fast Delivery · ✨ 100% Personalised</p>
+            <p class="cust-note">We will reach out to you directly via our order form to design and customize your order. · 🚚 Fast Delivery · ✨ 100% Personalised</p>
 
         </div>
     </div>
@@ -370,7 +370,7 @@ const extraStylesheets = ['css/product.css', 'css/custom-order.css'];
                 <span class="msb-mrp" id="msbMrp"></span>
             </div>
         </div>
-        <button class="msb-btn" id="msbBtn" onclick="handleMainOrderClick()">💬 Order on WhatsApp</button>
+        <button class="msb-btn" id="msbBtn" onclick="handleMainOrderClick()">Customize &amp; Order</button>
     </div>
 
 </BaseLayout>

@@ -1,0 +1,112 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+
+const title = "My Profile — HoneyBee Learning";
+const description = "Manage your saved mobile number, check your HoneyBee Bee Points balance, and view your orders.";
+const canonicalUrl = "https://honeybeelearning.co.in/profile.html";
+---
+<BaseLayout title={title} description={description} canonicalUrl={canonicalUrl}>
+  <Fragment slot="head">
+    <meta name="robots" content="noindex, nofollow" />
+  </Fragment>
+
+  <main class="oc-wrap" style="max-width:640px;">
+    <div id="profGate" class="oc-card" style="text-align:center;display:none;">
+      <div style="font-size:2.4rem;">🔑</div>
+      <h1 style="font-family:'Fredoka One',cursive;color:var(--sf-cocoa);margin:8px 0;">Sign in to view your Profile</h1>
+      <p style="color:var(--sf-muted);font-weight:600;margin:0 0 18px;">Save your mobile number to auto-fetch Bee Points in the Cart.</p>
+      <a href="/login.html?next=profile.html" class="sf-btn sf-btn-primary">Continue with Google</a>
+    </div>
+
+    <div id="profCard" class="oc-card" style="display:none;">
+      <div style="display:flex;align-items:center;gap:14px;margin-bottom:20px;">
+        <div id="profAvatar" style="width:54px;height:54px;border-radius:50%;background:var(--sf-honey-soft);border:2px solid var(--sf-honey);display:flex;align-items:center;justify-content:center;font-family:'Fredoka One',cursive;font-size:1.5rem;color:var(--sf-cocoa);">U</div>
+        <div>
+          <h1 id="profName" style="font-family:'Fredoka One',cursive;font-size:1.5rem;color:var(--sf-cocoa);margin:0;">—</h1>
+          <div id="profEmail" style="font-size:0.86rem;color:var(--sf-muted);font-weight:600;">—</div>
+        </div>
+      </div>
+
+      <div class="oc-box" style="background:var(--sf-honey-soft);border-color:#f5d691;">
+        <div style="font-size:0.76rem;font-weight:800;text-transform:uppercase;color:#78350f;">Bee Points Balance</div>
+        <div id="profPts" style="font-family:'Fredoka One',cursive;font-size:2rem;color:var(--sf-cocoa);margin:4px 0;">—</div>
+        <div id="profPtsMeta" style="font-size:0.82rem;color:#78350f;font-weight:600;">Enter your 10-digit mobile number below to fetch your Bee Points.</div>
+      </div>
+
+      <form id="profForm" class="oc-box" style="margin-top:14px;">
+        <div class="pd-field" style="margin-bottom:10px;">
+          <label for="profMobile">Mobile Number (for Bee Points lookup in Cart)</label>
+          <input id="profMobile" type="tel" maxlength="10" inputmode="numeric" class="pd-input" placeholder="10-digit mobile number" required />
+        </div>
+        <button type="submit" class="sf-btn sf-btn-primary sf-btn-sm">Save &amp; Check Bee Points</button>
+        <span id="profMsg" style="margin-left:10px;font-size:0.82rem;font-weight:700;color:var(--sf-green);"></span>
+      </form>
+
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;">
+        <a href="/my-orders.html" class="sf-btn sf-btn-outline sf-btn-sm">My Orders</a>
+        <a href="/cart.html" class="sf-btn sf-btn-honey sf-btn-sm">Open Cart</a>
+        <button type="button" id="profLogout" class="sf-btn sf-btn-outline sf-btn-sm" style="color:var(--sf-danger);border-color:#fecaca;">Logout</button>
+      </div>
+    </div>
+  </main>
+
+  <script is:inline slot="scripts">
+    (function () {
+      var MOB_KEY = 'hbl_saved_mobile';
+      async function fetchPoints(mobile) {
+        var ptsEl = document.getElementById('profPts');
+        var metaEl = document.getElementById('profPtsMeta');
+        if (!/^[0-9]{10}$/.test(mobile)) {
+          ptsEl.textContent = '0 pts';
+          metaEl.textContent = 'Enter a valid 10-digit mobile number to check points.';
+          return;
+        }
+        var c = window.HBLAuth.getClient();
+        var r = await c.rpc('lookup_bee_points', { p_mobile: mobile });
+        var row = (!r.error && Array.isArray(r.data) && r.data[0]) ? r.data[0] : null;
+        if (row) {
+          ptsEl.textContent = Number(row.points).toLocaleString('en-IN') + ' pts';
+          metaEl.textContent = row.total_orders + ' orders · ₹' + Number(row.total_spent).toLocaleString('en-IN') + ' spent (worth ₹' + Math.round(row.points * 0.45) + ' off in Cart)';
+        } else {
+          ptsEl.textContent = '0 pts';
+          metaEl.textContent = 'No Bee Points account found yet for ' + mobile + '.';
+        }
+      }
+
+      async function boot() {
+        var user = window.HBLAuth ? await window.HBLAuth.getUser() : null;
+        if (!user) {
+          document.getElementById('profGate').style.display = 'block';
+          return;
+        }
+        document.getElementById('profCard').style.display = 'block';
+        var meta = user.user_metadata || {};
+        var name = meta.full_name || meta.name || user.email.split('@')[0];
+        document.getElementById('profName').textContent = name;
+        document.getElementById('profEmail').textContent = user.email;
+        document.getElementById('profAvatar').textContent = String(name).charAt(0).toUpperCase();
+
+        var saved = '';
+        try { saved = localStorage.getItem(MOB_KEY) || ''; } catch (_) {}
+        if (saved) {
+          document.getElementById('profMobile').value = saved;
+          fetchPoints(saved);
+        }
+
+        document.getElementById('profForm').addEventListener('submit', function (ev) {
+          ev.preventDefault();
+          var m = document.getElementById('profMobile').value.replace(/[^0-9]/g, '').slice(0, 10);
+          document.getElementById('profMobile').value = m;
+          try { localStorage.setItem(MOB_KEY, m); } catch (_) {}
+          document.getElementById('profMsg').textContent = 'Saved!';
+          fetchPoints(m);
+        });
+        document.getElementById('profLogout').addEventListener('click', function () {
+          window.HBLAuth.signOut('index.html');
+        });
+      }
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+      else boot();
+    })();
+  </script>
+</BaseLayout>

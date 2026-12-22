@@ -536,7 +536,7 @@ const extraStylesheets = ['css/pages.css'];
       </div>
 
       <div class="form-group">
-        <label for="revPhone" class="form-label">WhatsApp Number (Optional)</label>
+        <label for="revPhone" class="form-label">Mobile Number (Optional)</label>
         <input type="tel" id="revPhone" class="rev-input" placeholder="10-digit number for verification &amp; order points" />
       </div>
 
@@ -1015,7 +1015,7 @@ const extraStylesheets = ['css/pages.css'];
       <!-- Optional Media Link -->
       <div class="form-group">
         <label for="revMediaLink" class="form-label">Link to Unboxing Photo/Video (Optional)</label>
-        <input type="text" id="revMediaLink" class="rev-input" placeholder="Google Drive / Instagram / YouTube link (or send via WhatsApp)" />
+        <input type="text" id="revMediaLink" class="rev-input" placeholder="Google Drive / Instagram / YouTube link (or send via our order form)" />
       </div>
 
       <div class="err-msg" id="err4">⚠️ Please share your message for other parents in the text box above.</div>
@@ -1032,8 +1032,8 @@ const extraStylesheets = ['css/pages.css'];
       <h2>Thank You So Much!</h2>
       <p>We've received your detailed feedback. Your review will help other parents discover screen-free personalized learning for their little ones! 🍯</p>
 
-      <a id="waForwardBtn" href="#" target="_blank" rel="noopener" class="wa-share-btn">
-        💬 Share on WhatsApp (+91 88836 24873)
+      <a id="waForwardBtn" href="/#themes" target="_blank" rel="noopener" class="wa-share-btn">
+        Browse Learning Themes
       </a>
       <br>
       <div style="margin-top: 14px;">
@@ -1219,7 +1219,7 @@ const extraStylesheets = ['css/pages.css'];
         _subject: `⭐ HoneyBee Review from ${name} (${loc}) — [${categoryTitles[selectedCategory] || selectedCategory}]`,
         Parent_Name: name,
         Location: loc,
-        WhatsApp_Phone: phone || 'Not provided',
+        Email_Phone: phone || 'Not provided',
         Child_Info: child || 'Not provided',
         Category_Reviewed: categoryTitles[selectedCategory] || selectedCategory,
 
@@ -1234,7 +1234,7 @@ const extraStylesheets = ['css/pages.css'];
         Media_Or_Photo_Link: mediaLink || 'None'
       };
 
-      // Construct a clean WhatsApp forward message
+      // Construct a clean Email forward message
       let waMsg = `*🐝 HONEYBEE LEARNING REVIEW*\n`;
       waMsg += `*Parent:* ${name} (${loc})\n`;
       if (child) waMsg += `*Child:* ${child}\n`;
@@ -1243,7 +1243,7 @@ const extraStylesheets = ['css/pages.css'];
       if (catOpenAnswer) waMsg += `*What we liked most:* ${catOpenAnswer}\n`;
       if (mediaLink) waMsg += `*Photos/Media:* ${mediaLink}\n`;
 
-      const waUrl = `https://wa.me/918883624873?text=${encodeURIComponent(waMsg)}`;
+      const waUrl = `/#themes`;
       const waBtn = document.getElementById('waForwardBtn');
       if (waBtn) waBtn.href = waUrl;
 
@@ -1308,7 +1308,7 @@ const extraStylesheets = ['css/pages.css'];
 
       } catch (err) {
         console.error('Submission error:', err);
-        // Even if network or FormSubmit fails, allow parent to send via WhatsApp directly!
+        // Even if network or FormSubmit fails, allow parent to send via our order form directly!
         document.getElementById('step4').classList.remove('active');
         document.querySelector('.progress-wrap').style.display = 'none';
         const suc = document.getElementById('successBox');

@@ -4,7 +4,7 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
 <AdminLayout
   title="Dashboard"
   pageTitle="Dashboard"
-  pageSubtitle="Real-time overview of orders, enquiries, customers, inventory health, and website traffic."
+  pageSubtitle="Real-time overview of orders, paid revenue, popular themes, inventory health, and traffic."
   activeModule="dashboard"
   breadcrumb={[{ label: "Dashboard" }]}
   moduleScript="/js/admin/dashboard.js"
@@ -20,7 +20,7 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
       <button type="button" id="dashRefresh" class="hba-btn">Refresh</button>
     </div>
     <div class="hba-toolbar-group">
-      <a href="/admin/crm#enquiries" class="hba-btn">+ New Enquiry</a>
+      <a href="/admin/inventory#themes" class="hba-btn">Manage Themes</a>
       <a href="/admin/orders" class="hba-btn hba-btn-honey">Manage Orders</a>
     </div>
   </div>
@@ -36,7 +36,7 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
       <div class="hba-card-head">
         <div>
           <h2 class="hba-card-title">Recent Orders</h2>
-          <p class="hba-card-sub">Latest confirmed and pending storefront orders</p>
+          <p class="hba-card-sub">Latest website form orders</p>
         </div>
         <a href="/admin/orders" class="hba-btn hba-btn-sm">View all</a>
       </div>
@@ -48,13 +48,13 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
     <div class="hba-card">
       <div class="hba-card-head">
         <div>
-          <h2 class="hba-card-title">Traffic Summary</h2>
-          <p class="hba-card-sub">Top acquisition sources for the selected period</p>
+          <h2 class="hba-card-title">Popular Themes</h2>
+          <p class="hba-card-sub">Top ordered themes in selected period</p>
         </div>
-        <a href="/admin/analytics" class="hba-btn hba-btn-sm">Full analytics</a>
+        <a href="/admin/analytics" class="hba-btn hba-btn-sm">Analytics</a>
       </div>
-      <div id="dashTraffic" class="hba-card-body">
-        <div class="hba-loading">Loading traffic…</div>
+      <div id="dashPopularThemes" class="hba-card-body">
+        <div class="hba-loading">Loading…</div>
       </div>
     </div>
   </div>
@@ -63,21 +63,21 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
     <div class="hba-card">
       <div class="hba-card-head">
         <div>
-          <h2 class="hba-card-title">Recent Enquiries</h2>
-          <p class="hba-card-sub">CRM leads &amp; WhatsApp enquiries (separate from confirmed orders)</p>
+          <h2 class="hba-card-title">Traffic Summary</h2>
+          <p class="hba-card-sub">Top acquisition sources</p>
         </div>
-        <a href="/admin/crm" class="hba-btn hba-btn-sm">Open CRM</a>
+        <a href="/admin/analytics#acquisition" class="hba-btn hba-btn-sm">Full breakdown</a>
       </div>
-      <div id="dashRecentEnquiries" class="hba-table-wrap">
-        <div class="hba-loading">Loading enquiries…</div>
+      <div id="dashTraffic" class="hba-card-body">
+        <div class="hba-loading">Loading traffic…</div>
       </div>
     </div>
 
     <div class="hba-card">
       <div class="hba-card-head">
         <div>
-          <h2 class="hba-card-title">Inventory Summary</h2>
-          <p class="hba-card-sub">Catalog health &amp; stock alerts</p>
+          <h2 class="hba-card-title">Inventory &amp; Alerts</h2>
+          <p class="hba-card-sub">Catalog health &amp; pending items</p>
         </div>
         <a href="/admin/inventory" class="hba-btn hba-btn-sm">Open Inventory</a>
       </div>

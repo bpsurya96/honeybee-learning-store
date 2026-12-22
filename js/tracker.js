@@ -197,7 +197,7 @@
       else if (srcLower.indexOf('copilot') !== -1) source = 'Copilot AI';
       else if (srcLower.indexOf('insta') !== -1 || srcLower === 'ig') source = 'Instagram';
       else if (srcLower.indexOf('face') !== -1 || srcLower === 'fb') source = 'Facebook';
-      else if (srcLower.indexOf('whats') !== -1 || srcLower === 'wa') source = 'WhatsApp';
+      else if (srcLower.indexOf('whats') !== -1 || srcLower === 'wa') source = 'Referral';
       else if (srcLower.indexOf('google') !== -1) source = (medLower === 'cpc' || medLower === 'paid') ? 'Google Ads' : 'Google Search';
       else if (medLower === 'social') source = 'Social Media';
       else source = 'Campaign';
@@ -211,7 +211,7 @@
       else if (refDomain.indexOf('bing.com') !== -1) source = 'Bing Search';
       else if (refDomain.indexOf('instagram.com') !== -1) source = 'Instagram';
       else if (refDomain.indexOf('facebook.com') !== -1 || refDomain === 'fb.me') source = 'Facebook';
-      else if (refDomain.indexOf('whatsapp.com') !== -1 || refDomain === 'wa.me') source = 'WhatsApp';
+      
       else if (
         refDomain.indexOf('youtube.com') !== -1 ||
         refDomain === 'youtu.be' ||
@@ -256,7 +256,7 @@
     var browser = 'Other';
     if (/Instagram/i.test(ua)) browser = 'Instagram In-App';
     else if (/FBAN|FBAV/i.test(ua)) browser = 'Facebook In-App';
-    else if (/WhatsApp/i.test(ua)) browser = 'WhatsApp In-App';
+    
     else if (/Edg\//i.test(ua)) browser = 'Edge';
     else if (/SamsungBrowser/i.test(ua)) browser = 'Samsung Internet';
     else if (/OPR\/|Opera/i.test(ua)) browser = 'Opera';
@@ -387,9 +387,9 @@
             content_name: opts.productName || '',
             content_category: opts.productCategory || ''
           });
-        } else if (eventName === 'whatsapp_order_clicked') {
+        } else if (eventName === 'order_form_submitted') {
           global.fbq('track', 'Contact', {
-            content_name: opts.productName || 'WhatsApp Enquiry',
+            content_name: opts.productName || 'Submit Order',
             content_category: opts.productCategory || 'enquiry'
           });
         } else if (eventName !== 'page_view' && eventName !== 'website_opened') {
@@ -525,37 +525,7 @@
   }
 
   function bindGlobalListeners() {
-    // 1. Track WhatsApp clicks globally without interfering with links
-    global.document.addEventListener('click', function (e) {
-      var link = e.target && e.target.closest ? e.target.closest('a[href*="wa.me"], a[href*="api.whatsapp.com"]') : null;
-      if (!link) return;
-
-      var pid = link.getAttribute('data-track-product-id') || '';
-      var pname = link.getAttribute('data-track-product-name') || '';
-      var pcat = link.getAttribute('data-track-product-category') || '';
-      var ctx = link.getAttribute('data-track-context') || 'whatsapp_link';
-
-      if (!pname && link.href) {
-        var inferred = inferProductFromWaHref(link.href);
-        pname = inferred.productName || '';
-        pcat = pcat || inferred.productCategory || '';
-      }
-
-      var bucket = Math.floor(Date.now() / 3000);
-      track('whatsapp_order_clicked', {
-        productId: pid || undefined,
-        productName: pname || undefined,
-        productCategory: pcat || undefined,
-        dedupeKey: 'wa_' + (pid || pname || ctx) + '_' + bucket,
-        keepalive: true,
-        metadata: {
-          context: ctx,
-          source_page: normalizePath(global.location.pathname)
-        }
-      });
-    }, { capture: true, passive: true });
-
-    // 2. Duration heartbeats on page hide / visibility change
+    // Duration heartbeats on page hide / visibility change
     global.document.addEventListener('visibilitychange', function () {
       if (global.document.visibilityState === 'hidden') {
         sendHeartbeat();

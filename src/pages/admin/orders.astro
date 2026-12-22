@@ -4,19 +4,19 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
 <AdminLayout
   title="Orders"
   pageTitle="Orders"
-  pageSubtitle="Manage confirmed and pending orders, fulfilment tracking, private child photos, and complete status audit history."
+  pageSubtitle="Review submitted orders, update status & payment, add internal notes, inspect email/Slack notification delivery, and retry failed alerts."
   activeModule="orders"
   breadcrumb={[{ label: "Orders" }]}
-  searchPlaceholder="Search order ref, name, mobile…"
+  searchPlaceholder="Search order #, name, phone, email…"
   moduleScript="/js/admin/orders.js"
 >
   <div id="ordStats" class="hba-kpi-grid"></div>
 
   <div class="hba-tabs" role="tablist">
     <button type="button" class="hba-tab active" data-ord-tab="all">All Orders</button>
-    <button type="button" class="hba-tab" data-ord-tab="placed">Pending</button>
+    <button type="button" class="hba-tab" data-ord-tab="pending">Pending</button>
     <button type="button" class="hba-tab" data-ord-tab="active">Confirmed &amp; Active</button>
-    <button type="button" class="hba-tab" data-ord-tab="delivered">Completed</button>
+    <button type="button" class="hba-tab" data-ord-tab="completed">Completed</button>
     <button type="button" class="hba-tab" data-ord-tab="cancelled">Cancelled</button>
   </div>
 
@@ -25,9 +25,13 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
       <div class="hba-toolbar-group">
         <select id="ordPayFilter" class="hba-select">
           <option value="all">All Payments</option>
-          <option value="pending_manual">Pending Manual</option>
+          <option value="unpaid">Unpaid</option>
+          <option value="pending">Pending</option>
           <option value="paid">Paid</option>
           <option value="refunded">Refunded</option>
+        </select>
+        <select id="ordProductFilter" class="hba-select">
+          <option value="all">All Products</option>
         </select>
         <input type="date" id="ordDateFrom" class="hba-input" aria-label="From date" />
         <input type="date" id="ordDateTo" class="hba-input" aria-label="To date" />

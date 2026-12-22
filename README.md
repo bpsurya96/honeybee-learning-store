@@ -1,37 +1,51 @@
 # HoneyBee Learning Store
 
-Personalised kids activity books, reusable wipe-and-learn workbooks, divine bedtime stories, ocean learning kits, and birthday return gifts — built with **Astro 5**, **Supabase PostgreSQL**, **Google OAuth**, and first-party analytics.
+Modern, form-driven e-commerce storefront and modular admin portal for personalised children's activity books and reusable wipe-and-learn workbooks.
 
-## Modular Admin Dashboard
+**Customer Journey:** `Homepage (/) → Browse Themes → Product Page (/products/[slug]) → Customize & Submit Order → Order Confirmation (/order-confirmation)`
 
-The admin panel lives under independent URLs sharing one layout, design system, and Supabase database:
+## Architecture
 
-| Module | URL | Description |
-|---|---|---|
-| Dashboard | `/admin` | Live KPIs, recent orders/enquiries, traffic & inventory summary |
-| CRM | `/admin/crm` | Enquiries, WhatsApp leads, follow-ups, customer directory & history |
-| Inventory | `/admin/inventory` | Themes, per-age variants & pricing, categories, legacy collections, stock audit log |
-| Orders | `/admin/orders` | Order status lifecycle, fulfilment/tracking, private child photos, audit trail |
-| Analytics | `/admin/analytics` | Traffic, acquisition & AI discovery attribution, conversion funnel, top content |
-| Reviews | `/admin/reviews` | Moderation, featured testimonials, visibility controls |
-| Bee Points | `/admin/loyalty` | Loyalty customer balances, transaction ledger, rules |
-| Settings | `/admin/settings` | Store info, WhatsApp config, product defaults, analytics IDs, admin permissions |
+- **Frontend:** Astro 5 (static output) + vanilla JS + CSS design system (`css/storefront-redesign.css`, `css/admin-portal.css`)
+- **Database:** Single Supabase PostgreSQL project (`ahoxenaspjpnddpnctss`) with RLS on all 17 tables
+- **Order Processing:** Atomic, idempotent, server-priced `public.create_store_order(...)` RPC (no online payment in v1; generates sequential `HB-YYYYMMDD-0001`)
+- **Notifications:** Deployed Supabase Edge Function `order-notifications` (Resend HTML emails + Slack `#honeybee-orders` webhook) backed by `public.notification_logs` outbox & retry handling
 
-## Local Development
+## Key Routes
+
+### Storefront
+- `/` — Redesigned homepage (Hero, Popular Themes, Explore Themes, How It Works, Reviews, FAQ)
+- `/products/<slug>` — Dynamic product detail & conditional customization/order form (all 20 themes)
+- `/order-confirmation` — Dedicated confirmation page showing order reference & summary
+- `/reviews`, `/write-review`, `/bee-points`, `/faq`, `/about`
+
+### Modular Admin Dashboard (`/admin/*`)
+| Route | Module |
+|---|---|
+| `/admin` | Dashboard (orders, paid revenue, popular themes, traffic, inventory) |
+| `/admin/orders` | Orders, status/payment updates, internal notes, notification status & retry |
+| `/admin/inventory` | Themes (incl. Featured toggle), variants & pricing, categories, legacy catalog, stock audit |
+| `/admin/analytics` | Form-based order funnel, acquisition & AI discovery referrals, top content |
+| `/admin/reviews` | Review moderation, featured testimonials, visibility |
+| `/admin/crm` | Customer directory & order contacts |
+| `/admin/loyalty` | Bee Points balances & transaction ledger |
+| `/admin/settings` | Store profile, notification routing, product/analytics config, admin allowlist |
+
+## Local Commands
 
 ```bash
 npm install
-npm run dev      # Astro dev server (http://localhost:4321)
+npm run dev      # Dev server (http://localhost:4321)
 npm run build    # Static build + asset copy + clean-URL mirrors in dist/
-npm run preview  # Preview built dist/
-npm run check    # Type/Astro check
+npm run preview  # Preview dist/
+npm run check    # Astro/TS check
 ```
 
 ## Documentation
 
-- [Database & Application Audit](docs/admin-database-audit.md)
-- [Modular Admin Architecture](docs/admin-architecture.md)
-- [Supabase Schema Reference](docs/supabase-schema.md)
-- [Database Migrations & Rollback](docs/database-migrations.md)
-- [Admin Testing Checklist](docs/admin-testing.md)
-- [Bee Points v1 → v2 Migration Guide](docs/BEE_POINTS_MIGRATION.md)
+- [Email & Slack Notification Setup](docs/order-system-setup.md)
+- [Database Audit](docs/admin-database-audit.md)
+- [Admin Architecture](docs/admin-architecture.md)
+- [Supabase Schema](docs/supabase-schema.md)
+- [Migrations & Rollback](docs/database-migrations.md)
+- [Testing Checklist](docs/admin-testing.md)

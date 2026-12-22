@@ -148,40 +148,35 @@
   }
 
   function updateHeaderAuthUI(user) {
-    var desktopBtn = global.document.getElementById('hbAuthLink');
-    var drawerBtn = global.document.getElementById('hbDrawerAuthLink');
-    var drawerSub = global.document.getElementById('hbDrawerAuthDesc');
-    var adminLink = global.document.getElementById('hbDrawerAdminItem');
-
-    var displayName = 'Sign In';
-    var href = 'login.html';
-    var subText = 'Google Sign-In for orders & photo uploads';
+    var base = getSiteBase();
+    var signInLink = global.document.getElementById('hbAuthLink');
+    var profileDd = global.document.getElementById('hbProfileDd');
+    var profileName = global.document.getElementById('hbProfileName');
+    var profileEmail = global.document.getElementById('hbProfileEmail');
+    var headerAdmin = global.document.getElementById('hbHeaderAdminLink');
+    var drawerAuth = global.document.getElementById('hbDrawerAuthLink');
+    var drawerProfile = global.document.getElementById('hbDrawerProfileLinks');
+    var drawerAdmin = global.document.getElementById('hbDrawerAdminLink');
 
     if (user && user.email) {
       var meta = user.user_metadata || {};
       var full = meta.full_name || meta.name || user.email.split('@')[0];
-      displayName = String(full).split(/\s+/)[0].slice(0, 14);
-      href = 'my-orders.html';
-      subText = 'Signed in as ' + user.email;
-    }
+      var shortName = String(full).split(/\s+/)[0].slice(0, 14);
+      var admin = isAdmin(user);
 
-    if (desktopBtn) {
-      desktopBtn.href = href;
-      desktopBtn.innerHTML = user
-        ? '<span aria-hidden="true">👤</span><span>' + escapeHtml(displayName) + '</span>'
-        : '<span aria-hidden="true">🔑</span><span>Sign In</span>';
-      desktopBtn.setAttribute('aria-label', user ? ('My account (' + displayName + ')') : 'Sign in with Google');
-    }
-    if (drawerBtn) {
-      drawerBtn.href = href;
-      var titleEl = drawerBtn.querySelector('.hb-tile-title');
-      if (titleEl) titleEl.textContent = user ? ('My Orders (' + displayName + ')') : 'Sign In with Google';
-    }
-    if (drawerSub) {
-      drawerSub.textContent = subText;
-    }
-    if (adminLink) {
-      adminLink.style.display = isAdmin(user) ? 'block' : 'none';
+      if (signInLink) signInLink.style.display = 'none';
+      if (profileDd) profileDd.style.display = 'block';
+      if (profileName) profileName.textContent = shortName;
+      if (profileEmail) profileEmail.textContent = user.email;
+      if (headerAdmin) headerAdmin.style.display = admin ? 'flex' : 'none';
+      if (drawerAuth) drawerAuth.style.display = 'none';
+      if (drawerProfile) drawerProfile.style.display = 'block';
+      if (drawerAdmin) drawerAdmin.style.display = admin ? 'block' : 'none';
+    } else {
+      if (signInLink) { signInLink.style.display = 'inline-flex'; signInLink.href = base + '/login.html'; }
+      if (profileDd) profileDd.style.display = 'none';
+      if (drawerAuth) { drawerAuth.style.display = 'block'; drawerAuth.href = base + '/login.html'; }
+      if (drawerProfile) drawerProfile.style.display = 'none';
     }
   }
 

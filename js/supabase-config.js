@@ -10,8 +10,6 @@
   global.HBL_CONFIG = global.HBL_CONFIG || {
     SUPABASE_URL: 'https://ahoxenaspjpnddpnctss.supabase.co',
     SUPABASE_ANON_KEY: 'sb_publishable_WJnLlx3ndKw4e3hwq-qwvA_LcZPqugC',
-    ORDER_EMAIL_ENDPOINT: 'https://formsubmit.co/ajax/honeybeelearning.co@gmail.com',
-    WHATSAPP_NUMBER: '918883624873',
     ADMIN_EMAILS: [
       'bpsurya96@gmail.com',
       'honeybeelearning@gmail.com',

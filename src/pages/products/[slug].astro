@@ -1,0 +1,335 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import sampleCatalog from "../../../data/v2_sample_catalog.json";
+import returnGiftsData from "../../../data/return-gifts.json";
+import storiesData from "../../../data/products_stories.json";
+
+export async function getStaticPaths() {
+  const supabaseUrl = "https://ahoxenaspjpnddpnctss.supabase.co";
+  const anonKey = "sb_publishable_WJnLlx3ndKw4e3hwq-qwvA_LcZPqugC";
+  let themes: any[] = [];
+  let variants: any[] = [];
+  let legacyItems: any[] = [];
+
+  try {
+    const headers = { apikey: anonKey, Authorization: `Bearer ${anonKey}` };
+    const [tRes, vRes, lRes] = await Promise.all([
+      fetch(`${supabaseUrl}/rest/v1/themes?is_active=eq.true&order=sort_order.asc`, { headers }),
+      fetch(`${supabaseUrl}/rest/v1/product_variants?is_active=eq.true`, { headers }),
+      fetch(`${supabaseUrl}/rest/v1/legacy_catalog_items?is_active=eq.true`, { headers }),
+    ]);
+    if (tRes.ok && vRes.ok) {
+      themes = await tRes.json();
+      variants = await vRes.json();
+    }
+    if (lRes.ok) legacyItems = await lRes.json();
+  } catch (_) {}
+
+  if (!themes.length) {
+    themes = (sampleCatalog as any).themes || [];
+    variants = (sampleCatalog as any).variants || [];
+  }
+
+  const themePaths = themes.map((theme) => ({
+    params: { slug: theme.slug },
+    props: {
+      mode: "theme" as const,
+      theme,
+      variants: variants.filter((v) => v.theme_id === theme.id),
+      legacyItem: null,
+      extraMeta: null,
+    },
+  }));
+
+  const legacyPaths = legacyItems.map((item) => {
+    let extraMeta: any = null;
+    if (item.item_kind === "return_gift") {
+      extraMeta = (returnGiftsData as any[]).find((g) => g.id === item.id) || null;
+    } else if (item.item_kind === "divine_story") {
+      extraMeta = (storiesData as any[]).find((s) => s.id === item.id) || null;
+    }
+    return {
+      params: { slug: item.id },
+      props: {
+        mode: "legacy" as const,
+        theme: null,
+        variants: [],
+        legacyItem: item,
+        extraMeta,
+      },
+    };
+  });
+
+  return [...themePaths, ...legacyPaths];
+}
+
+const { mode, theme, variants, legacyItem, extraMeta } = Astro.props;
+const base = (import.meta.env.BASE_URL || "/").replace(/\/$/, "");
+const withBase = (p: string) => {
+  if (!p) return `${base}/images/logo/logo.png`;
+  if (/^https?:\/\//i.test(p)) return p;
+  return `${base}/${String(p).replace(/^\/+/, "")}`;
+};
+
+const AI_THEME_COVERS: Record<string, string> = {
+  dino: "images/themes-ai/dino.jpg",
+  krishna: "images/themes-ai/krishna.jpg",
+  ocean: "images/themes-ai/ocean.jpg",
+  unicorn: "images/themes-ai/unicorn.jpg",
+  thomas: "images/themes-ai/thomas.jpg",
+};
+const isTheme = mode === "theme";
+const aiCover = isTheme ? AI_THEME_COVERS[theme.slug] : undefined;
+const pageTitle = isTheme
+  ? `${theme.name} — Personalised Kids Learning Book | HoneyBee Learning`
+  : `${legacyItem.title} — HoneyBee Learning`;
+const pageDesc = isTheme
+  ? (theme.short_desc || theme.description)
+  : (extraMeta?.shortDesc || `Order ${legacyItem.title} from HoneyBee Learning.`);
+const canonicalUrl = `https://honeybeelearning.co.in/products/${isTheme ? theme.slug : legacyItem.id}`;
+const mainImg = isTheme ? (aiCover || theme.image_url) : (legacyItem.image_url || "images/logo/logo.png");
+const baseGallery: string[] = isTheme
+  ? (Array.isArray(theme.gallery_urls) && theme.gallery_urls.length ? theme.gallery_urls : [theme.image_url])
+  : [mainImg];
+const gallery: string[] = aiCover ? [aiCover, ...baseGallery.filter((g) => g !== aiCover)] : baseGallery;
+const features: string[] = isTheme
+  ? (Array.isArray(theme.features) && theme.features.length ? theme.features : ["Age-appropriate screen-free activities", "Standard & Customized editions available", "Handcrafted in Chennai with pan-India delivery"])
+  : (legacyItem.item_kind === "return_gift" && Array.isArray(extraMeta?.items)
+      ? extraMeta.items
+      : ["Handcrafted in Chennai with pan-India delivery", "Add to Cart & place order without online payment"]);
+const minPrice = isTheme
+  ? (variants.length ? Math.min(...variants.map((v: any) => Number(v.price_inr))) : 299)
+  : Number(legacyItem.price_inr);
+const ageBands = isTheme ? [...new Set(variants.map((v: any) => v.age_band))].sort() : [];
+const colLabel = !isTheme
+  ? (legacyItem.item_kind === "divine_story" ? "Divine Story Book" : legacyItem.item_kind === "ocean_kit" ? "Ocean Learning Kit" : "Birthday Return Gift")
+  : (theme.category === "reusable" ? "Reusable Wipe & Learn" : "Activity Book");
+const colBackHref = !isTheme
+  ? (legacyItem.item_kind === "divine_story" ? "/divine-stories.html" : legacyItem.item_kind === "ocean_kit" ? "/ocean-kits.html" : "/return-gifts.html")
+  : "/#themes";
+const minQty = !isTheme && legacyItem.item_kind === "return_gift" ? 10 : 1;
+---
+<BaseLayout
+  title={pageTitle}
+  description={pageDesc}
+  canonicalUrl={canonicalUrl}
+  activeNav="products.html"
+  ogImage={`https://honeybeelearning.co.in/${String(mainImg).replace(/^\/+/, "")}`}
+>
+  <main class="pd-wrap">
+    <div class="sf-container">
+      <nav class="pd-breadcrumb" aria-label="Breadcrumb">
+        <a href={withBase("/")}>Home</a>
+        <span>/</span>
+        <a href={withBase(colBackHref)}>{colLabel}</a>
+        <span>/</span>
+        <span aria-current="page" style="color:var(--sf-cocoa);">{isTheme ? theme.name : legacyItem.title}</span>
+      </nav>
+
+      <div class="pd-grid">
+        <!-- Left: Gallery & Inclusions -->
+        <div>
+          <div class="pd-gallery-main">
+            {isTheme || legacyItem.image_url ? (
+              <img id="pdMainImg" src={withBase(gallery[0])} alt={isTheme ? theme.name : legacyItem.title} />
+            ) : (
+              <div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:6rem;background:linear-gradient(135deg,#fff6d6,#ffe08a);">
+                {extraMeta?.emoji || "🎁"}
+              </div>
+            )}
+          </div>
+          {gallery.length > 1 && (
+            <div class="pd-thumbs" role="group" aria-label="Product gallery images">
+              {gallery.map((img, i) => (
+                <button type="button" class={`pd-thumb ${i === 0 ? "active" : ""}`} data-pd-thumb={withBase(img)} aria-label={`View image ${i + 1}`}>
+                  <img src={withBase(img)} alt={`${isTheme ? theme.name : legacyItem.title} preview ${i + 1}`} loading="lazy" />
+                </button>
+              ))}
+            </div>
+          )}
+          <div style="margin-top:22px;background:#fff;border:1.5px solid var(--sf-border);border-radius:16px;padding:18px 20px;">
+            <h2 style="font-family:'Fredoka One',cursive;font-size:1.1rem;color:var(--sf-cocoa);margin:0 0 8px;">What's Included</h2>
+            <ul class="pd-features">
+              {features.map((f) => (
+                <li><span style="color:var(--sf-green);">✔</span><span>{f}</span></li>
+              ))}
+            </ul>
+            {isTheme && (
+              <div style="font-size:0.82rem;color:var(--sf-muted);font-weight:700;">
+                Age Bands: <strong style="color:var(--sf-cocoa);">{ageBands.length ? ageBands.map((a) => String(a).replace("-", "–") + " yrs").join(" · ") : "2–12 yrs"}</strong>
+              </div>
+            )}
+          </div>
+        </div>
+
+        <!-- Right: 3-Tap Configurator + Add to Cart -->
+        <div class="pd-info-card">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span class="sf-eyebrow" style="margin:0;">{colLabel}</span>
+            {isTheme ? (
+              <span id="pdAvailBadge" class="sf-stock-badge" style="position:static;border:1px solid #cce8d6;">Checking…</span>
+            ) : (
+              <span class="sf-stock-badge" style="position:static;border:1px solid #cce8d6;">{legacyItem.item_kind === "return_gift" ? "MOQ: 10 sets" : "Available"}</span>
+            )}
+          </div>
+          <h1 class="pd-title">{isTheme ? theme.name : legacyItem.title}</h1>
+          <p class="pd-desc">{isTheme ? (theme.description || theme.short_desc) : pageDesc}</p>
+          <div id="pdStartingPrice" style="font-size:1.35rem;font-weight:900;color:var(--sf-green);margin-bottom:4px;">
+            {isTheme ? `From ₹${minPrice.toLocaleString("en-IN")}` : `₹${minPrice.toLocaleString("en-IN")}${legacyItem.item_kind === "return_gift" ? " / set" : ""}`}
+          </div>
+
+          {isTheme ? (
+            <form
+              id="pdConfigForm"
+              class="pd-form-card"
+              novalidate
+              data-theme-slug={theme.slug}
+              data-theme-id={theme.id}
+              data-theme-name={theme.name}
+              data-theme-image={theme.image_url}
+              data-theme-category={theme.category}
+            >
+              <h2 class="pd-form-title">Choose Your Options</h2>
+              <p class="pd-form-sub">Pick format, age band, and edition — then add to cart.</p>
+              <div id="pdFormError" class="pd-alert-err" style="display:none;" role="alert"></div>
+
+              <!-- 1. Format: Paper vs Reusable -->
+              <div class="pd-field" style="margin-bottom:14px;">
+                <label>1. Format *</label>
+                <div class="pd-type-toggle">
+                  <button type="button" class="pd-type-opt" id="optMatPaper" data-mat="paper">
+                    <strong>Paper</strong>
+                    <span>Activity Book</span>
+                  </button>
+                  <button type="button" class="pd-type-opt" id="optMatReusable" data-mat="reusable">
+                    <strong>Reusable</strong>
+                    <span>Wipe &amp; Clean</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- 2. Age Band -->
+              <div class="pd-field" style="margin-bottom:14px;">
+                <label>2. Age Band *</label>
+                <div class="pd-opt-row">
+                  <button type="button" class="pd-type-opt" id="optAge25" data-age="2-5"><strong>2–5 yrs</strong></button>
+                  <button type="button" class="pd-type-opt" id="optAge58" data-age="5-8"><strong>5–8 yrs</strong></button>
+                  <button type="button" class="pd-type-opt" id="optAge812" data-age="8-12"><strong>8–12 yrs</strong></button>
+                </div>
+              </div>
+
+              <!-- 3. Edition: Standard vs Customized -->
+              <div class="pd-field" style="margin-bottom:14px;">
+                <label>3. Edition *</label>
+                <div class="pd-type-toggle">
+                  <button type="button" class="pd-type-opt" id="optStandard" data-prod-type="standard">
+                    <strong>Standard</strong>
+                    <span>No personalization</span>
+                    <small id="priceStandard">—</small>
+                  </button>
+                  <button type="button" class="pd-type-opt" id="optCustomized" data-prod-type="customized">
+                    <strong>Customized</strong>
+                    <span>Name + Photo</span>
+                    <small id="priceCustomized">—</small>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Conditional: ONLY Name + Photo when Customized -->
+              <div id="pdCustomSection" style="display:none;background:#fdf2f8;border:1.5px solid #fbcfe8;border-radius:14px;padding:14px;margin-bottom:14px;">
+                <div class="pd-field" style="margin-bottom:10px;">
+                  <label for="ordChildName">Child's Name *</label>
+                  <input id="ordChildName" class="pd-input" maxlength="60" placeholder="Enter child's name" />
+                  <span class="pd-field-err" id="errChildName"></span>
+                </div>
+                <div class="pd-field">
+                  <label for="ordChildPhoto">Child's Photo * (JPEG, PNG, or WebP · max 5 MB)</label>
+                  <input id="ordChildPhoto" type="file" class="pd-input" accept="image/jpeg,image/png,image/webp" />
+                  <div id="pdPhotoPreview" class="pd-photo-preview" style="display:none;">
+                    <img id="pdPhotoThumb" src="" alt="Child photo preview" />
+                    <div style="flex:1;min-width:0;">
+                      <strong id="pdPhotoName" style="font-size:0.8rem;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></strong>
+                      <small style="color:var(--sf-muted);font-size:0.72rem;">Attached to order email on Place Order.</small>
+                    </div>
+                  </div>
+                  <span class="pd-field-err" id="errChildPhoto"></span>
+                </div>
+              </div>
+
+              <!-- Quantity + Price Breakdown -->
+              <div class="pd-field" style="margin-bottom:10px;">
+                <label for="ordQty">Quantity</label>
+                <input id="ordQty" type="number" min="1" max="500" value="1" class="pd-input" style="max-width:120px;" />
+              </div>
+
+              <div class="pd-price-box" aria-live="polite">
+                <div class="pd-price-row"><span>Selection</span><strong id="pbSelection">—</strong></div>
+                <div class="pd-price-row"><span>Unit Price</span><strong id="pbUnit">—</strong></div>
+                <div class="pd-price-row pd-price-total"><span>Total</span><span id="pbTotal">—</span></div>
+              </div>
+
+              <button type="submit" id="pdAddCartBtn" class="sf-btn sf-btn-primary sf-btn-block">
+                Add to Cart 🛒
+              </button>
+              <p style="margin:8px 0 0;font-size:0.75rem;color:var(--sf-muted);text-align:center;font-weight:600;">
+                Add multiple books or gifts — place your order from the Cart.
+              </p>
+            </form>
+          ) : (
+            <form
+              id="colCartForm"
+              class="pd-form-card"
+              novalidate
+              data-item-id={legacyItem.id}
+              data-item-kind={legacyItem.item_kind}
+              data-item-title={legacyItem.title}
+              data-item-image={legacyItem.image_url || ""}
+              data-item-emoji={extraMeta?.emoji || "🎁"}
+              data-min-qty={String(minQty)}
+              data-unit-price={String(legacyItem.price_inr)}
+            >
+              <h2 class="pd-form-title">Add {colLabel} to Cart</h2>
+              <p class="pd-form-sub">Combine with themed books or other gifts and place one order from your Cart.</p>
+              <div id="colFormError" class="pd-alert-err" style="display:none;" role="alert"></div>
+              <div class="pd-form-grid">
+                <div class="pd-field">
+                  <label for="colQty">Quantity {legacyItem.item_kind === "return_gift" ? "(Min 10 sets) *" : "*"}</label>
+                  <input id="colQty" type="number" min={minQty} max="500" value={minQty} class="pd-input" required />
+                </div>
+                {legacyItem.item_kind !== "ocean_kit" && (
+                  <div class="pd-field">
+                    <label for="colChildName">{legacyItem.item_kind === "return_gift" ? "Birthday Child's Name" : "Child's Name (optional)"}</label>
+                    <input id="colChildName" class="pd-input" maxlength="60" placeholder="Personalization name" />
+                  </div>
+                )}
+                {legacyItem.item_kind === "return_gift" && (
+                  <div class="pd-field pd-full">
+                    <label for="colPartyDate">Party / Delivery Date (optional)</label>
+                    <input id="colPartyDate" type="date" class="pd-input" />
+                  </div>
+                )}
+              </div>
+              <div class="pd-price-box" aria-live="polite">
+                <div class="pd-price-row"><span>Unit Price</span><strong id="cpUnit">₹{minPrice.toLocaleString("en-IN")}</strong></div>
+                <div class="pd-price-row"><span>Quantity</span><strong id="cpQty">{minQty}</strong></div>
+                <div class="pd-price-row pd-price-total"><span>Total</span><span id="cpTotal">₹{(minPrice * minQty).toLocaleString("en-IN")}</span></div>
+              </div>
+              <button type="submit" class="sf-btn sf-btn-primary sf-btn-block">Add to Cart 🛒</button>
+            </form>
+          )}
+        </div>
+      </div>
+    </div>
+  </main>
+
+  {isTheme ? (
+    <Fragment slot="scripts">
+      <script is:inline define:vars={{ initialVariants: variants }}>
+        window.HBL_INITIAL_VARIANTS = initialVariants || [];
+      </script>
+      <script is:inline src="/js/product-order.js"></script>
+    </Fragment>
+  ) : (
+    <script is:inline src="/js/collection-order.js" slot="scripts"></script>
+  )}
+</BaseLayout>
