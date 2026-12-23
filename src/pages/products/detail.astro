@@ -1,0 +1,23 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const title = "Product Details — HoneyBee Learning";
+const description = "Explore personalised learning books, Ocean Kits, Divine Stories, and birthday return gifts handcrafted in Chennai.";
+const canonicalUrl = "https://honeybeelearning.co.in/products/detail.html";
+---
+<BaseLayout
+  title={title}
+  description={description}
+  canonicalUrl={canonicalUrl}
+  activeNav="products.html"
+>
+  <main class="pd-wrap">
+    <div class="sf-container" id="pdDynamicRoot">
+      <div style="text-align:center;padding:64px 20px;color:var(--sf-muted);font-weight:700;">
+        Loading product details…
+      </div>
+    </div>
+  </main>
+
+  <script is:inline src="/js/product-dynamic.js" slot="scripts"></script>
+</BaseLayout>

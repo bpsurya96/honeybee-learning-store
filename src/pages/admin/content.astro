@@ -1,0 +1,61 @@
+---
+import AdminLayout from "../../layouts/AdminLayout.astro";
+---
+<AdminLayout
+  title="Website Content"
+  pageTitle="Website Content & Banners"
+  pageSubtitle="Update homepage hero slides, promotional banner, section descriptions, and collection banners/thumbnails — all stored in Supabase Storage with no code changes."
+  activeModule="content"
+  breadcrumb={[{ label: "Website Content" }]}
+  moduleScript="/js/admin/content.js"
+>
+  <div id="cntWarn" class="hba-alert warn" style="display:none;"></div>
+
+  <div class="hba-tabs" role="tablist">
+    <button type="button" class="hba-tab active" data-cnt-tab="hero">Hero Carousel Slides</button>
+    <button type="button" class="hba-tab" data-cnt-tab="promo">Promo Banner</button>
+    <button type="button" class="hba-tab" data-cnt-tab="sections">Section Headers</button>
+    <button type="button" class="hba-tab" data-cnt-tab="categories">Collection Banners</button>
+  </div>
+
+  <section id="cntViewHero" class="hba-card">
+    <div class="hba-card-head">
+      <div>
+        <h2 class="hba-card-title">Homepage Hero Carousel Slides</h2>
+        <p class="hba-card-sub">Edit headlines, CTAs, order, and upload optimized fanned cover images to Supabase Storage.</p>
+      </div>
+      <button type="button" id="cntAddHeroBtn" class="hba-btn hba-btn-honey">+ Add Hero Slide</button>
+    </div>
+    <div id="cntHeroList" class="hba-card-body"><div class="hba-loading">Loading slides…</div></div>
+  </section>
+
+  <section id="cntViewPromo" class="hba-card" style="display:none;">
+    <div class="hba-card-head">
+      <div>
+        <h2 class="hba-card-title">Homepage Promotional Banner</h2>
+        <p class="hba-card-sub">Optional strip displayed above the homepage collections (e.g. festive offers or coupon codes).</p>
+      </div>
+    </div>
+    <div id="cntPromoBody" class="hba-card-body"></div>
+  </section>
+
+  <section id="cntViewSections" class="hba-card" style="display:none;">
+    <div class="hba-card-head">
+      <div>
+        <h2 class="hba-card-title">Homepage Section Headers</h2>
+        <p class="hba-card-sub">Control titles, subtitles, button text, and how many cards show on the homepage.</p>
+      </div>
+    </div>
+    <div id="cntSectionsBody" class="hba-card-body"></div>
+  </section>
+
+  <section id="cntViewCategories" class="hba-card" style="display:none;">
+    <div class="hba-card-head">
+      <div>
+        <h2 class="hba-card-title">Collection Banners &amp; Thumbnails</h2>
+        <p class="hba-card-sub">Upload category banners, thumbnails, and edit collection descriptions.</p>
+      </div>
+    </div>
+    <div id="cntCategoriesBody" class="hba-card-body"></div>
+  </section>
+</AdminLayout>

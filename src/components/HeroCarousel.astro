@@ -605,9 +605,10 @@ const slides: Slide[] = [
 </style>
 
 <script is:inline>
-  (function () {
+  window.HBLInitHeroCarousel = function () {
     var root = document.getElementById('heroCarousel');
     if (!root) return;
+    if (window._hcTimer) { clearInterval(window._hcTimer); window._hcTimer = null; }
     var slides = Array.prototype.slice.call(root.querySelectorAll('[data-hc-slide]'));
     var tabs = Array.prototype.slice.call(root.querySelectorAll('[data-hc-go]'));
     var prevBtn = document.getElementById('hcPrevBtn');
@@ -616,7 +617,6 @@ const slides: Slide[] = [
 
     var cur = 0;
     var INTERVAL = 5000;
-    var timer = null;
     var paused = false;
 
     function restartBar() {
@@ -625,7 +625,7 @@ const slides: Slide[] = [
         if (!bar) return;
         bar.style.animation = 'none';
         if (i === cur) {
-          void bar.offsetWidth; // trigger reflow so progress bar restarts cleanly
+          void bar.offsetWidth;
           bar.style.animation = '';
         }
       });
@@ -647,59 +647,49 @@ const slides: Slide[] = [
     }
 
     function stopAuto() {
-      if (timer) { clearInterval(timer); timer = null; }
+      if (window._hcTimer) { clearInterval(window._hcTimer); window._hcTimer = null; }
     }
     function startAuto() {
       stopAuto();
       if (paused) return;
-      timer = setInterval(function () { show(cur + 1); }, INTERVAL);
+      window._hcTimer = setInterval(function () { show(cur + 1); }, INTERVAL);
     }
 
-    if (prevBtn) prevBtn.addEventListener('click', function () { show(cur - 1); startAuto(); });
-    if (nextBtn) nextBtn.addEventListener('click', function () { show(cur + 1); startAuto(); });
+    if (prevBtn) prevBtn.onclick = function () { show(cur - 1); startAuto(); };
+    if (nextBtn) nextBtn.onclick = function () { show(cur + 1); startAuto(); };
     tabs.forEach(function (t) {
-      t.addEventListener('click', function () {
+      t.onclick = function () {
         show(parseInt(t.getAttribute('data-hc-go'), 10) || 0);
         startAuto();
+      };
+    });
+
+    if (!root.dataset.hcBound) {
+      root.dataset.hcBound = '1';
+      root.addEventListener('mouseenter', function () {
+        paused = true; root.classList.add('is-paused'); stopAuto();
       });
-    });
-
-    root.addEventListener('mouseenter', function () {
-      paused = true;
-      root.classList.add('is-paused');
-      stopAuto();
-    });
-    root.addEventListener('mouseleave', function () {
-      paused = false;
-      root.classList.remove('is-paused');
-      startAuto();
-    });
-
-    root.addEventListener('keydown', function (e) {
-      if (e.key === 'ArrowLeft') { show(cur - 1); startAuto(); }
-      if (e.key === 'ArrowRight') { show(cur + 1); startAuto(); }
-    });
-
-    // Touch swipe support on mobile (ignore vertical scroll gestures)
-    var startX = 0;
-    var startY = 0;
-    root.addEventListener('touchstart', function (e) {
-      if (e.touches && e.touches[0]) {
-        startX = e.touches[0].clientX;
-        startY = e.touches[0].clientY;
-      }
-    }, { passive: true });
-    root.addEventListener('touchend', function (e) {
-      if (!e.changedTouches || !e.changedTouches[0]) return;
-      var dx = e.changedTouches[0].clientX - startX;
-      var dy = e.changedTouches[0].clientY - startY;
-      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
-        show(dx < 0 ? cur + 1 : cur - 1);
-        startAuto();
-      }
-    }, { passive: true });
+      root.addEventListener('mouseleave', function () {
+        paused = false; root.classList.remove('is-paused'); startAuto();
+      });
+      root.addEventListener('keydown', function (e) {
+        if (e.key === 'ArrowLeft') { show(cur - 1); startAuto(); }
+        if (e.key === 'ArrowRight') { show(cur + 1); startAuto(); }
+      });
+      var startX = 0, startY = 0;
+      root.addEventListener('touchstart', function (e) {
+        if (e.touches && e.touches[0]) { startX = e.touches[0].clientX; startY = e.touches[0].clientY; }
+      }, { passive: true });
+      root.addEventListener('touchend', function (e) {
+        if (!e.changedTouches || !e.changedTouches[0]) return;
+        var dx = e.changedTouches[0].clientX - startX;
+        var dy = e.changedTouches[0].clientY - startY;
+        if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) { show(dx < 0 ? cur + 1 : cur - 1); startAuto(); }
+      }, { passive: true });
+    }
 
     show(0);
     startAuto();
-  })();
+  };
+  window.HBLInitHeroCarousel();
 </script>

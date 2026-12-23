@@ -206,6 +206,7 @@
         '<div><strong>' + A.esc(it.product_name_snapshot) + '</strong> × ' + it.quantity +
           '<div class="hba-cell-sub">' + (it.material ? ('Format: ' + A.esc(it.material) + ' · ') : '') + 'Type: ' + A.esc(it.product_type) + (it.age_band ? ' · Age: ' + A.esc(it.age_band.replace('-', '–') + ' yrs') : '') + '</div>' +
           (it.child_name ? '<div class="hba-cell-sub">Child Name: <strong>' + A.esc(it.child_name) + '</strong>' + (it.has_photo_attachment ? ' · <span class="hba-badge purple">Photo in Email</span>' : '') + '</div>' : '') +
+          (it.child_photo_path ? '<div class="hba-cell-sub" style="margin-top:4px;"><button type="button" class="hba-mini-btn" data-signed-photo="' + A.esc(it.child_photo_path) + '">🔒 View Private Photo</button></div>' : '') +
           extra +
         '</div>' +
         '<div style="text-align:right;"><strong>' + A.fmtINR(it.total_price) + '</strong><div class="hba-cell-sub">' + A.fmtINR(it.unit_price) + ' each</div></div>' +
@@ -295,6 +296,15 @@
     }
     document.getElementById('hbaDrawerBody').querySelectorAll('[data-retry-type]').forEach(function (btn) {
       btn.addEventListener('click', function () { retryNotifications(o.id, [btn.getAttribute('data-retry-type')]); });
+    });
+    document.getElementById('hbaDrawerBody').querySelectorAll('[data-signed-photo]').forEach(function (btn) {
+      btn.addEventListener('click', async function () {
+        var path = btn.getAttribute('data-signed-photo');
+        if (!global.HBLMedia) return;
+        var url = await global.HBLMedia.createSignedCustomerPhotoUrl(path, 180);
+        if (!url) { A.toast('Could not generate signed URL for private photo.', 'err'); return; }
+        global.open(url, '_blank', 'noopener');
+      });
     });
 
     var hRes = await A.client().from('order_status_history').select('*').eq('order_id', o.id).order('changed_at', { ascending: false });

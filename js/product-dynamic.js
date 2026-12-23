@@ -1,0 +1,482 @@
+/* ═══════════════════════════════════════════════════════════
+   HoneyBee Learning — Universal Dynamic Product Detail Page
+   Works for ALL 4 categories + ANY brand-new product added in
+   Admin without requiring a code rebuild or redeployment!
+   - Theme Based Books: dynamic Material, configurable Age Groups,
+     Standard / Customized edition selector with instant gallery
+     image switching & graceful fallback to default image.
+   - Ocean Kits: age group, worth price, skills, included items
+     with optional individual item images.
+   - Divine Stories: deity/series badge, learning value, previews,
+     optional personalisation name.
+   - Return Gifts: MOQ enforcement, included items w/ images,
+     personalisation & custom tag options.
+   ═══════════════════════════════════════════════════════════ */
+(function (global) {
+  'use strict';
+
+  var C = global.HBLCatalog;
+  var root = document.getElementById('pdDynamicRoot');
+  if (!root || !C) return;
+
+  var MAX_BYTES = 5 * 1024 * 1024;
+  var ALLOWED = ['image/jpeg', 'image/png', 'image/webp'];
+
+  var CAT_LABELS = {
+    theme_books: { label: 'Theme Based Books', href: '/products.html?category=theme_books' },
+    ocean_kits: { label: 'Ocean Kits', href: '/ocean-kits.html' },
+    divine_stories: { label: 'Divine Stories', href: '/divine-stories.html' },
+    return_gifts: { label: 'Return Gifts', href: '/return-gifts.html' }
+  };
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+  }
+
+  function fmtINR(v) {
+    return '₹' + Number(v || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 });
+  }
+
+  var state = {
+    product: null,
+    ageGroups: [],
+    variations: [],
+    images: [],
+    includedItems: [],
+    material: null,
+    ageGroupId: null,
+    editionType: null,
+    lastSelectionPriority: 'default', // 'default' | 'edition' | 'age'
+    photoFile: null,
+    previewUrl: '',
+    qty: 1
+  };
+
+  function currentGallery() {
+    if (state.lastSelectionPriority === 'default') {
+      return C.resolveGalleryForSelection(state.product, state.images, {});
+    }
+    return C.resolveGalleryForSelection(state.product, state.images, {
+      editionType: state.editionType,
+      ageGroupId: state.ageGroupId,
+      priority: state.lastSelectionPriority
+    });
+  }
+
+  function updateGalleryDom() {
+    var gal = currentGallery();
+    var mainEl = document.getElementById('pdMainImg');
+    var thumbsEl = document.getElementById('pdThumbsWrap');
+    if (mainEl && gal.length) {
+      mainEl.src = gal[0].url;
+      mainEl.alt = gal[0].alt || state.product.name;
+    }
+    if (thumbsEl) {
+      if (gal.length > 1) {
+        thumbsEl.style.display = 'grid';
+        thumbsEl.innerHTML = gal.map(function (g, i) {
+          return '<button type="button" class="pd-thumb' + (i === 0 ? ' active' : '') + '" data-pd-thumb="' + esc(g.url) + '" aria-label="View image ' + (i + 1) + '">' +
+            '<img src="' + esc(g.thumbUrl) + '" alt="' + esc(g.alt) + '" loading="lazy" />' +
+          '</button>';
+        }).join('');
+        thumbsEl.querySelectorAll('[data-pd-thumb]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            document.getElementById('pdMainImg').src = btn.getAttribute('data-pd-thumb');
+            thumbsEl.querySelectorAll('[data-pd-thumb]').forEach(function (b) { b.classList.toggle('active', b === btn); });
+          });
+        });
+      } else {
+        thumbsEl.style.display = 'none';
+        thumbsEl.innerHTML = '';
+      }
+    }
+  }
+
+  function availableMaterials() {
+    var s = {};
+    state.variations.filter(function (v) { return v.is_active !== false; }).forEach(function (v) {
+      s[v.material || 'paper'] = true;
+    });
+    return Object.keys(s);
+  }
+
+  function findVar(mat, agId, ed) {
+    return state.variations.find(function (v) {
+      if (v.is_active === false) return false;
+      var matOk = !mat || (v.material || 'paper') === mat;
+      var agOk = !agId || v.age_group_id === agId;
+      var edOk = !ed || v.edition_type === ed;
+      return matOk && agOk && edOk;
+    }) || null;
+  }
+
+  function renderThemeProduct() {
+    var p = state.product;
+    var attrs = p.attributes || {};
+    var mats = availableMaterials();
+    if (!state.material || mats.indexOf(state.material) === -1) state.material = mats[0] || 'paper';
+    if (!state.ageGroupId && state.ageGroups.length) state.ageGroupId = state.ageGroups[0].id;
+    if (!state.editionType) state.editionType = 'standard';
+
+    var gal = currentGallery();
+    var highlights = Array.isArray(attrs.highlights) && attrs.highlights.length
+      ? attrs.highlights
+      : ['Age-appropriate screen-free activities', 'Standard & Customized editions available', 'Handcrafted in Chennai with pan-India delivery'];
+    var minPrice = C.themeMinPrice(p);
+    var catInfo = CAT_LABELS[p.category_slug] || { label: 'Products', href: '/products.html' };
+
+    root.innerHTML =
+      '<nav class="pd-breadcrumb" aria-label="Breadcrumb">' +
+        '<a href="/">Home</a><span>/</span>' +
+        '<a href="' + esc(catInfo.href) + '">' + esc(catInfo.label) + '</a><span>/</span>' +
+        '<span aria-current="page" style="color:var(--sf-cocoa);">' + esc(p.name) + '</span>' +
+      '</nav>' +
+      '<div class="pd-grid">' +
+        '<div>' +
+          '<div class="pd-gallery-main">' +
+            (gal.length
+              ? '<img id="pdMainImg" src="' + esc(gal[0].url) + '" alt="' + esc(p.name) + '" />'
+              : '<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:6rem;">' + esc(p.fallback_emoji || '📚') + '</div>') +
+          '</div>' +
+          '<div class="pd-thumbs" id="pdThumbsWrap" role="group" aria-label="Product gallery images" style="' + (gal.length > 1 ? '' : 'display:none;') + '"></div>' +
+          '<div style="margin-top:22px;background:#fff;border:1.5px solid var(--sf-border);border-radius:16px;padding:18px 20px;">' +
+            '<h2 style="font-family:\'Fredoka One\',cursive;font-size:1.1rem;color:var(--sf-cocoa);margin:0 0 8px;">Highlights</h2>' +
+            '<ul class="pd-features">' + highlights.map(function (h) { return '<li><span style="color:var(--sf-green);">✔</span><span>' + esc(h) + '</span></li>'; }).join('') + '</ul>' +
+            (state.ageGroups.length ? '<div style="font-size:0.82rem;color:var(--sf-muted);font-weight:700;">Available Ages: <strong style="color:var(--sf-cocoa);">' + esc(state.ageGroups.map(function (a) { return a.label; }).join(' · ')) + '</strong></div>' : '') +
+          '</div>' +
+        '</div>' +
+        '<div class="pd-info-card">' +
+          '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
+            '<span class="sf-eyebrow" style="margin:0;">' + esc(attrs.theme_name || catInfo.label) + '</span>' +
+            (p.badge ? '<span class="sf-eyebrow" style="margin:0;background:#e6f5ec;border-color:#b7e0c8;color:#1f6e43;">' + esc(p.badge) + '</span>' : '') +
+            '<span id="pdAvailBadge" class="sf-stock-badge" style="position:static;border:1px solid #cce8d6;">In Stock</span>' +
+          '</div>' +
+          '<h1 class="pd-title">' + esc(p.name) + '</h1>' +
+          '<p class="pd-desc">' + esc(p.description || p.short_description || '') + '</p>' +
+          '<div id="pdStartingPrice" style="font-size:1.35rem;font-weight:900;color:var(--sf-green);margin-bottom:4px;">From ' + fmtINR(minPrice) + '</div>' +
+          '<form id="pdDynForm" class="pd-form-card" novalidate>' +
+            '<h2 class="pd-form-title">Choose Your Options</h2>' +
+            '<p class="pd-form-sub">Selecting an edition or age group updates the preview images instantly.</p>' +
+            '<div id="pdFormError" class="pd-alert-err" style="display:none;" role="alert"></div>' +
+
+            (mats.length > 1
+              ? '<div class="pd-field" style="margin-bottom:14px;"><label>1. Material / Format *</label><div class="pd-type-toggle">' +
+                mats.map(function (m) {
+                  return '<button type="button" class="pd-type-opt" data-sel-mat="' + esc(m) + '"><strong>' + (m === 'reusable' ? 'Reusable' : 'Standard Paper') + '</strong><span>' + (m === 'reusable' ? 'Wipe &amp; Clean' : 'Activity Book') + '</span></button>';
+                }).join('') + '</div></div>'
+              : '') +
+
+            '<div class="pd-field" style="margin-bottom:14px;"><label>Edition *</label><div class="pd-type-toggle">' +
+              '<button type="button" class="pd-type-opt" id="optStd" data-sel-ed="standard"><strong>Standard</strong><span>No personalization</span><small id="prStd">—</small></button>' +
+              '<button type="button" class="pd-type-opt" id="optCust" data-sel-ed="customized"><strong>Customized</strong><span>Name + Photo</span><small id="prCust">—</small></button>' +
+            '</div></div>' +
+
+            (state.ageGroups.length
+              ? '<div class="pd-field" style="margin-bottom:14px;"><label>Age Group *</label><div class="pd-opt-row">' +
+                state.ageGroups.map(function (ag) {
+                  return '<button type="button" class="pd-type-opt" data-sel-ag="' + esc(ag.id) + '"><strong>' + esc(ag.label) + '</strong></button>';
+                }).join('') + '</div></div>'
+              : '') +
+
+            '<div id="pdCustomSection" style="display:none;background:#fdf2f8;border:1.5px solid #fbcfe8;border-radius:14px;padding:14px;margin-bottom:14px;">' +
+              '<div class="pd-field" style="margin-bottom:10px;"><label for="ordChildName">Child\'s Name *</label><input id="ordChildName" class="pd-input" maxlength="60" placeholder="Enter child\'s name" /><span class="pd-field-err" id="errChildName"></span></div>' +
+              '<div class="pd-field"><label for="ordChildPhoto">Child\'s Photo * (JPEG, PNG, or WebP · max 5 MB)</label><input id="ordChildPhoto" type="file" class="pd-input" accept="image/jpeg,image/png,image/webp" />' +
+                '<div id="pdPhotoPreview" class="pd-photo-preview" style="display:none;"><img id="pdPhotoThumb" src="" alt="Preview" /><div style="flex:1;min-width:0;"><strong id="pdPhotoName" style="font-size:0.8rem;"></strong><small style="display:block;color:var(--sf-muted);font-size:0.72rem;">Attached to order email on Place Order.</small></div></div>' +
+                '<span class="pd-field-err" id="errChildPhoto"></span>' +
+              '</div>' +
+            '</div>' +
+
+            '<div class="pd-field" style="margin-bottom:10px;"><label for="ordQty">Quantity</label><input id="ordQty" type="number" min="1" max="500" value="1" class="pd-input" style="max-width:120px;" /></div>' +
+            '<div class="pd-price-box" aria-live="polite">' +
+              '<div class="pd-price-row"><span>Selection</span><strong id="pbSel">—</strong></div>' +
+              '<div class="pd-price-row"><span>Unit Price</span><strong id="pbUnit">—</strong></div>' +
+              '<div class="pd-price-row pd-price-total"><span>Total</span><span id="pbTotal">—</span></div>' +
+            '</div>' +
+            '<button type="submit" id="pdAddBtn" class="sf-btn sf-btn-primary sf-btn-block">Add to Cart 🛒</button>' +
+          '</form>' +
+        '</div>' +
+      '</div>';
+
+    updateGalleryDom();
+    syncThemeControls();
+
+    root.querySelectorAll('[data-sel-mat]').forEach(function (b) {
+      b.onclick = function () { state.material = b.getAttribute('data-sel-mat'); syncThemeControls(); };
+    });
+    root.querySelectorAll('[data-sel-ed]').forEach(function (b) {
+      b.onclick = function () {
+        state.editionType = b.getAttribute('data-sel-ed');
+        state.lastSelectionPriority = 'edition';
+        updateGalleryDom();
+        syncThemeControls();
+      };
+    });
+    root.querySelectorAll('[data-sel-ag]').forEach(function (b) {
+      b.onclick = function () {
+        state.ageGroupId = b.getAttribute('data-sel-ag');
+        state.lastSelectionPriority = 'age';
+        updateGalleryDom();
+        syncThemeControls();
+      };
+    });
+    document.getElementById('ordQty').addEventListener('input', syncThemeControls);
+    document.getElementById('ordChildPhoto').addEventListener('change', function (e) {
+      var errEl = document.getElementById('errChildPhoto');
+      errEl.textContent = '';
+      var file = e.target.files && e.target.files[0];
+      if (!file) { state.photoFile = null; document.getElementById('pdPhotoPreview').style.display = 'none'; return; }
+      if (ALLOWED.indexOf(file.type) === -1) { errEl.textContent = 'Only JPEG, PNG, or WebP images allowed.'; e.target.value = ''; return; }
+      if (file.size > MAX_BYTES) { errEl.textContent = 'Image must be under 5 MB.'; e.target.value = ''; return; }
+      if (state.previewUrl) { try { URL.revokeObjectURL(state.previewUrl); } catch (_) {} }
+      state.photoFile = file;
+      state.previewUrl = URL.createObjectURL(file);
+      document.getElementById('pdPhotoThumb').src = state.previewUrl;
+      document.getElementById('pdPhotoName').textContent = file.name;
+      document.getElementById('pdPhotoPreview').style.display = 'flex';
+    });
+    document.getElementById('pdDynForm').addEventListener('submit', handleThemeAddToCart);
+  }
+
+  function syncThemeControls() {
+    root.querySelectorAll('[data-sel-mat]').forEach(function (b) { b.classList.toggle('selected', b.getAttribute('data-sel-mat') === state.material); });
+    root.querySelectorAll('[data-sel-ed]').forEach(function (b) { b.classList.toggle('selected', b.getAttribute('data-sel-ed') === state.editionType); });
+    root.querySelectorAll('[data-sel-ag]').forEach(function (b) { b.classList.toggle('selected', b.getAttribute('data-sel-ag') === state.ageGroupId); });
+
+    var vStd = findVar(state.material, state.ageGroupId, 'standard');
+    var vCust = findVar(state.material, state.ageGroupId, 'customized');
+    var optStd = document.getElementById('optStd');
+    var optCust = document.getElementById('optCust');
+    if (optStd) {
+      optStd.disabled = !(vStd && Number(vStd.stock_qty) > 0);
+      document.getElementById('prStd').textContent = vStd ? (Number(vStd.stock_qty) > 0 ? fmtINR(C.effectivePrice(vStd.price_inr, vStd.discount_price_inr)) : 'Out of stock') : 'Unavailable';
+    }
+    if (optCust) {
+      optCust.disabled = !(vCust && Number(vCust.stock_qty) > 0);
+      document.getElementById('prCust').textContent = vCust ? (Number(vCust.stock_qty) > 0 ? fmtINR(C.effectivePrice(vCust.price_inr, vCust.discount_price_inr)) : 'Out of stock') : 'Unavailable';
+    }
+
+    document.getElementById('pdCustomSection').style.display = state.editionType === 'customized' ? 'block' : 'none';
+
+    var selVar = findVar(state.material, state.ageGroupId, state.editionType);
+    var qty = Math.max(1, parseInt(document.getElementById('ordQty').value, 10) || 1);
+    var agObj = state.ageGroups.find(function (a) { return a.id === state.ageGroupId; });
+    var avail = document.getElementById('pdAvailBadge');
+    var btn = document.getElementById('pdAddBtn');
+
+    if (selVar && Number(selVar.stock_qty) > 0) {
+      var unit = C.effectivePrice(selVar.price_inr, selVar.discount_price_inr);
+      var lbl = (state.material === 'reusable' ? 'Reusable' : 'Paper') + (agObj ? ' · ' + agObj.label : '') + ' · ' + (state.editionType === 'customized' ? 'Customized' : 'Standard');
+      document.getElementById('pbSel').textContent = lbl;
+      document.getElementById('pbUnit').textContent = fmtINR(unit);
+      document.getElementById('pbTotal').textContent = fmtINR(unit * qty);
+      btn.disabled = false;
+      if (avail) {
+        avail.textContent = selVar.stock_qty <= (selVar.low_stock_threshold || 5) ? ('Only ' + selVar.stock_qty + ' left') : 'In Stock';
+        avail.className = 'sf-stock-badge ' + (selVar.stock_qty <= (selVar.low_stock_threshold || 5) ? 'low' : '');
+        avail.style.position = 'static';
+      }
+    } else {
+      document.getElementById('pbSel').textContent = 'Unavailable';
+      document.getElementById('pbUnit').textContent = '—';
+      document.getElementById('pbTotal').textContent = '—';
+      btn.disabled = true;
+      if (avail) { avail.textContent = 'Out of Stock'; avail.className = 'sf-stock-badge out'; avail.style.position = 'static'; }
+    }
+  }
+
+  function handleThemeAddToCart(ev) {
+    ev.preventDefault();
+    var errBox = document.getElementById('pdFormError');
+    var errName = document.getElementById('errChildName');
+    var errPhoto = document.getElementById('errChildPhoto');
+    errBox.style.display = 'none'; errName.textContent = ''; errPhoto.textContent = '';
+
+    var selVar = findVar(state.material, state.ageGroupId, state.editionType);
+    if (!selVar || Number(selVar.stock_qty) <= 0) {
+      errBox.textContent = 'Selected option is currently unavailable.'; errBox.style.display = 'block'; return;
+    }
+    var qty = parseInt(document.getElementById('ordQty').value, 10) || 1;
+    if (qty < 1 || qty > Number(selVar.stock_qty)) {
+      errBox.textContent = 'Quantity must be between 1 and ' + selVar.stock_qty + '.'; errBox.style.display = 'block'; return;
+    }
+    var childName = '';
+    if (state.editionType === 'customized') {
+      childName = document.getElementById('ordChildName').value.trim();
+      var bad = false;
+      if (!childName) { errName.textContent = "Please enter your child's name."; bad = true; }
+      if (!state.photoFile) { errPhoto.textContent = "Please upload your child's photo."; bad = true; }
+      if (bad) return;
+    }
+
+    var agObj = state.ageGroups.find(function (a) { return a.id === state.ageGroupId; });
+    var gal = currentGallery();
+    var chosenImg = (gal[0] && gal[0].url) || state.product.default_image_url || '';
+
+    global.HBLCart.addItem({
+      item_kind: 'theme_books',
+      product_id: state.product.id,
+      product_slug: state.product.slug,
+      theme_slug: state.product.slug,
+      variation_id: selVar.id,
+      age_group_id: agObj ? agObj.id : null,
+      age_group_slug: agObj ? agObj.slug : null,
+      age_label: agObj ? agObj.label : null,
+      title: state.product.name,
+      material: state.material,
+      product_type: state.editionType,
+      unit_price: C.effectivePrice(selVar.price_inr, selVar.discount_price_inr),
+      quantity: qty,
+      image_url: chosenImg,
+      selected_image_url: chosenImg,
+      child_name: state.editionType === 'customized' ? childName : null,
+      needs_photo: state.editionType === 'customized',
+      photo_token: state.editionType === 'customized' ? String(Date.now()) : ''
+    }, state.editionType === 'customized' ? state.photoFile : null);
+  }
+
+  function renderSimpleProduct() {
+    var p = state.product;
+    var attrs = p.attributes || {};
+    var gal = currentGallery();
+    var effPrice = C.effectivePrice(p.base_price, p.discount_price);
+    var hasDisc = effPrice < Number(p.base_price || 0);
+    var minQty = Math.max(1, Number(p.min_order_qty || 1));
+    var catInfo = CAT_LABELS[p.category_slug] || { label: 'Products', href: '/products.html' };
+
+    var includedHtml = state.includedItems.length
+      ? '<div style="margin-top:22px;background:#fff;border:1.5px solid var(--sf-border);border-radius:16px;padding:18px 20px;">' +
+          '<h2 style="font-family:\'Fredoka One\',cursive;font-size:1.1rem;color:var(--sf-cocoa);margin:0 0 10px;">What\'s Included</h2>' +
+          '<div style="display:flex;flex-direction:column;gap:8px;">' +
+          state.includedItems.map(function (it) {
+            return '<div style="display:flex;align-items:center;gap:10px;font-size:0.9rem;font-weight:700;color:#363937;">' +
+              (it.thumbnail_url || it.image_url
+                ? '<img src="' + esc(C.resolveAssetUrl(it.thumbnail_url || it.image_url)) + '" alt="' + esc(it.name) + '" style="width:42px;height:42px;border-radius:8px;object-fit:cover;border:1px solid var(--sf-border);" loading="lazy" />'
+                : '<span style="color:var(--sf-green);">✔</span>') +
+              '<div><div>' + esc(it.name) + (it.quantity > 1 ? ' × ' + it.quantity : '') + '</div>' +
+              (it.description ? '<small style="color:var(--sf-muted);font-weight:600;">' + esc(it.description) + '</small>' : '') + '</div>' +
+            '</div>';
+          }).join('') +
+        '</div></div>'
+      : '';
+
+    var customOpts = Array.isArray(attrs.custom_name_options) ? attrs.custom_name_options : [];
+
+    root.innerHTML =
+      '<nav class="pd-breadcrumb" aria-label="Breadcrumb">' +
+        '<a href="/">Home</a><span>/</span>' +
+        '<a href="' + esc(catInfo.href) + '">' + esc(catInfo.label) + '</a><span>/</span>' +
+        '<span aria-current="page" style="color:var(--sf-cocoa);">' + esc(p.name) + '</span>' +
+      '</nav>' +
+      '<div class="pd-grid">' +
+        '<div>' +
+          '<div class="pd-gallery-main">' +
+            (gal.length
+              ? '<img id="pdMainImg" src="' + esc(gal[0].url) + '" alt="' + esc(p.name) + '" />'
+              : '<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:6rem;background:linear-gradient(135deg,#fff6d6,#ffe08a);">' + esc(p.fallback_emoji || '🎁') + '</div>') +
+          '</div>' +
+          '<div class="pd-thumbs" id="pdThumbsWrap" role="group" style="' + (gal.length > 1 ? '' : 'display:none;') + '"></div>' +
+          includedHtml +
+        '</div>' +
+        '<div class="pd-info-card">' +
+          '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
+            '<span class="sf-eyebrow" style="margin:0;">' + esc(attrs.series_name ? (attrs.series_name + ' Series') : catInfo.label) + '</span>' +
+            (attrs.age_group ? '<span class="sf-stock-badge" style="position:static;border:1px solid #cce8d6;">' + esc(attrs.age_group) + '</span>' : '') +
+            (minQty > 1 ? '<span class="sf-stock-badge" style="position:static;border:1px solid #f5d88d;color:#b45309;">MOQ: ' + minQty + ' sets</span>' : '') +
+          '</div>' +
+          '<h1 class="pd-title">' + esc(p.name) + '</h1>' +
+          (attrs.learning_value ? '<p style="font-weight:800;color:var(--sf-cocoa);margin:0 0 8px;">' + esc((attrs.lesson_emoji || '✨') + ' Learning Value: ' + attrs.learning_value) + '</p>' : '') +
+          '<p class="pd-desc">' + esc(p.description || p.short_description || '') + '</p>' +
+          '<div style="font-size:1.4rem;font-weight:900;color:var(--sf-green);margin-bottom:8px;">' + fmtINR(effPrice) +
+            (hasDisc ? ' <s style="font-size:0.95rem;color:var(--sf-muted);font-weight:700;">' + fmtINR(p.base_price) + '</s>' : '') +
+            (p.category_slug === 'return_gifts' ? ' <small style="font-size:0.8rem;color:var(--sf-muted);font-weight:700;">/ set</small>' : '') +
+          '</div>' +
+          '<form id="pdSimpleForm" class="pd-form-card" novalidate>' +
+            '<h2 class="pd-form-title">Add to Cart</h2>' +
+            '<div id="colErr" class="pd-alert-err" style="display:none;"></div>' +
+            '<div class="pd-form-grid">' +
+              '<div class="pd-field"><label for="colQty">Quantity' + (minQty > 1 ? ' (Min ' + minQty + ')' : '') + ' *</label><input id="colQty" type="number" min="' + minQty + '" max="500" value="' + minQty + '" class="pd-input" required /></div>' +
+              (p.is_customizable ? '<div class="pd-field"><label for="colChildName">' + (p.category_slug === 'return_gifts' ? 'Birthday Child\'s Name / Tag' : 'Child\'s Name (optional)') + '</label><input id="colChildName" class="pd-input" maxlength="60" placeholder="Personalisation name" /></div>' : '') +
+              (p.category_slug === 'return_gifts' && customOpts.length
+                ? '<div class="pd-field pd-full"><label for="colTagOpt">Tag / Personalisation Option</label><select id="colTagOpt" class="pd-select">' + customOpts.map(function (o) { return '<option value="' + esc(o) + '">' + esc(o) + '</option>'; }).join('') + '</select></div>'
+                : '') +
+            '</div>' +
+            '<div class="pd-price-box">' +
+              '<div class="pd-price-row"><span>Unit Price</span><strong>' + fmtINR(effPrice) + '</strong></div>' +
+              '<div class="pd-price-row"><span>Quantity</span><strong id="cpQty">' + minQty + '</strong></div>' +
+              '<div class="pd-price-row pd-price-total"><span>Total</span><span id="cpTotal">' + fmtINR(effPrice * minQty) + '</span></div>' +
+            '</div>' +
+            '<button type="submit" class="sf-btn sf-btn-primary sf-btn-block">Add to Cart 🛒</button>' +
+          '</form>' +
+        '</div>' +
+      '</div>';
+
+    updateGalleryDom();
+    document.getElementById('colQty').addEventListener('input', function () {
+      var q = Math.max(minQty, parseInt(this.value, 10) || minQty);
+      document.getElementById('cpQty').textContent = String(q);
+      document.getElementById('cpTotal').textContent = fmtINR(effPrice * q);
+    });
+    document.getElementById('pdSimpleForm').addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var err = document.getElementById('colErr');
+      err.style.display = 'none';
+      var q = parseInt(document.getElementById('colQty').value, 10);
+      if (!Number.isInteger(q) || q < minQty || q > 500) {
+        err.textContent = 'Minimum order quantity is ' + minQty + '.'; err.style.display = 'block'; return;
+      }
+      var cnEl = document.getElementById('colChildName');
+      var tagEl = document.getElementById('colTagOpt');
+      var custom = {};
+      if (tagEl && tagEl.value) custom.tag_option = tagEl.value;
+      var chosenImg = (gal[0] && gal[0].url) || p.default_image_url || '';
+
+      global.HBLCart.addItem({
+        item_kind: p.category_slug,
+        product_id: p.id,
+        product_slug: p.slug,
+        title: p.name,
+        unit_price: effPrice,
+        quantity: q,
+        min_qty: minQty,
+        image_url: chosenImg,
+        selected_image_url: chosenImg,
+        emoji: p.fallback_emoji || '🎁',
+        child_name: (cnEl && cnEl.value.trim()) || null,
+        product_type: (cnEl && cnEl.value.trim()) ? 'customized' : 'standard',
+        customization_details: custom,
+        needs_photo: false
+      });
+    });
+  }
+
+  async function init() {
+    var params = new URLSearchParams(global.location.search);
+    var slug = params.get('slug') || params.get('id') || '';
+    if (!slug) {
+      root.innerHTML = '<div style="text-align:center;padding:64px 20px;"><h2>Product not specified</h2><a href="/products.html" class="sf-btn sf-btn-primary">Browse All Products</a></div>';
+      return;
+    }
+
+    var res = await C.fetchProductBySlug(slug);
+    if (res.error || !res.data) {
+      root.innerHTML = '<div style="text-align:center;padding:64px 20px;"><h2>Product not found</h2><p style="color:var(--sf-muted);">This item may be unavailable or hidden.</p><a href="/products.html" class="sf-btn sf-btn-primary">Browse All Products</a></div>';
+      return;
+    }
+
+    var p = res.data;
+    state.product = p;
+    state.ageGroups = (p.product_age_groups || []).filter(function (a) { return a.is_active !== false; }).sort(function (a, b) { return (a.sort_order || 0) - (b.sort_order || 0); });
+    state.variations = (p.product_variations || []).filter(function (v) { return v.is_active !== false; }).sort(function (a, b) { return (a.sort_order || 0) - (b.sort_order || 0); });
+    state.images = (p.product_images || []).sort(function (a, b) { return (a.sort_order || 0) - (b.sort_order || 0); });
+    state.includedItems = (p.product_included_items || []).sort(function (a, b) { return (a.sort_order || 0) - (b.sort_order || 0); });
+
+    document.title = p.name + ' — HoneyBee Learning';
+    if (p.category_slug === 'theme_books') renderThemeProduct();
+    else renderSimpleProduct();
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})(window);

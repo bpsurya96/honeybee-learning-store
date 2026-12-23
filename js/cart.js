@@ -136,10 +136,10 @@
   }
 
   function makeCartKey(item) {
-    if (item.item_kind === 'theme') {
-      return ['theme', item.theme_slug, item.material || 'paper', item.age_band, item.product_type, item.child_name || '', item.photo_token || ''].join(':');
+    if (item.item_kind === 'theme' || item.item_kind === 'theme_books') {
+      return ['theme_books', item.product_slug || item.theme_slug, item.material || 'paper', item.age_group_slug || item.age_band || '', item.product_type || 'standard', item.child_name || '', item.photo_token || ''].join(':');
     }
-    return [item.item_kind, item.legacy_item_id, item.child_name || ''].join(':');
+    return [item.item_kind, item.product_slug || item.legacy_item_id || item.product_id, item.child_name || ''].join(':');
   }
 
   function addItem(item, photoFile) {
@@ -204,10 +204,11 @@
 
   function itemRowHtml(it) {
     var tags = [];
-    if (it.material) tags.push(it.material === 'reusable' ? 'Reusable' : 'Paper');
-    if (it.age_band) tags.push(it.age_band.replace('-', '–') + ' yrs');
+    if (it.material) tags.push(it.material === 'reusable' ? 'Reusable' : (it.material === 'paper' ? 'Paper' : it.material));
+    if (it.age_label) tags.push(it.age_label);
+    else if (it.age_band) tags.push(String(it.age_band).replace('-', '–') + ' yrs');
     if (it.product_type) tags.push(it.product_type === 'customized' ? 'Customized' : 'Standard');
-    if (it.item_kind === 'return_gift') tags.push('MOQ 10');
+    if (it.min_qty && it.min_qty > 1) tags.push('MOQ ' + it.min_qty);
 
     var customHtml = '';
     if (it.child_name) {
@@ -716,22 +717,31 @@
 
     try {
       var rpcItems = items.map(function (it) {
-        if (it.item_kind === 'theme') {
+        if (it.item_kind === 'theme' || it.item_kind === 'theme_books') {
           return {
-            item_kind: 'theme',
-            theme_slug: it.theme_slug,
+            item_kind: 'theme_books',
+            product_id: it.product_id || null,
+            product_slug: it.product_slug || it.theme_slug || null,
+            theme_slug: it.theme_slug || it.product_slug || null,
+            variation_id: it.variation_id || null,
+            age_group_id: it.age_group_id || null,
+            age_group_slug: it.age_group_slug || it.age_band || null,
+            age_band: it.age_band || it.age_group_slug || null,
             material: it.material || null,
-            age_band: it.age_band,
-            product_type: it.product_type,
+            product_type: it.product_type || 'standard',
             child_name: it.product_type === 'customized' ? (it.child_name || null) : null,
+            selected_image_url: it.selected_image_url || it.image_url || null,
             has_photo_attachment: Boolean(it.needs_photo && _pendingFiles[it.cart_key]),
             quantity: Number(it.quantity) || 1
           };
         }
         return {
           item_kind: it.item_kind,
-          legacy_item_id: it.legacy_item_id,
+          product_id: it.product_id || null,
+          product_slug: it.product_slug || it.legacy_item_id || null,
+          legacy_item_id: it.legacy_item_id || it.product_slug || null,
           child_name: it.child_name || null,
+          selected_image_url: it.selected_image_url || it.image_url || null,
           quantity: Number(it.quantity) || 1,
           customization_details: it.customization_details || {}
         };

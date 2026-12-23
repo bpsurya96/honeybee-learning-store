@@ -17,7 +17,7 @@ interface Props {
   title: string;
   pageTitle: string;
   pageSubtitle?: string;
-  activeModule: "dashboard" | "crm" | "inventory" | "orders" | "analytics" | "reviews" | "loyalty" | "settings";
+  activeModule: "dashboard" | "crm" | "inventory" | "content" | "orders" | "analytics" | "reviews" | "loyalty" | "settings";
   breadcrumb?: { label: string; href?: string }[];
   searchPlaceholder?: string;
   moduleScript: string;
@@ -54,11 +54,25 @@ const navItems: NavItem[] = [
     href: withBase("/admin/inventory"),
     icon: "box",
     children: [
-      { label: "Variants & Pricing", href: withBase("/admin/inventory#variants") },
-      { label: "Themes / Products", href: withBase("/admin/inventory#themes") },
+      { label: "Theme Based Books", href: withBase("/admin/inventory#theme_books") },
+      { label: "Ocean Kits", href: withBase("/admin/inventory#ocean_kits") },
+      { label: "Divine Stories", href: withBase("/admin/inventory#divine_stories") },
+      { label: "Return Gifts", href: withBase("/admin/inventory#return_gifts") },
+      { label: "Stock & Variations", href: withBase("/admin/inventory#stock") },
       { label: "Categories", href: withBase("/admin/inventory#categories") },
-      { label: "Collections & Gifts", href: withBase("/admin/inventory#legacy") },
       { label: "Stock Audit Log", href: withBase("/admin/inventory#audit") },
+    ],
+  },
+  {
+    id: "content",
+    label: "Website Content",
+    href: withBase("/admin/content"),
+    icon: "image",
+    children: [
+      { label: "Hero Slides", href: withBase("/admin/content#hero") },
+      { label: "Promo Banner", href: withBase("/admin/content#promo") },
+      { label: "Section Headers", href: withBase("/admin/content#sections") },
+      { label: "Collection Banners", href: withBase("/admin/content#categories") },
     ],
   },
   {
@@ -95,6 +109,7 @@ const iconSvg: Record<string, string> = {
   grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/>',
   users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
   box: '<path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>',
+  image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>',
   receipt: '<path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M14 8H8"/><path d="M16 12H8"/><path d="M13 16H8"/>',
   chart: '<path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/>',
   star: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
@@ -347,6 +362,8 @@ const iconSvg: Record<string, string> = {
   <script is:inline src={withBase("/js/supabase-config.js")}></script>
   <script is:inline src={withBase("/js/auth.js")}></script>
   <script is:inline src={withBase("/js/admin/core.js")}></script>
+  <script is:inline src={withBase("/js/admin/media.js")}></script>
+  <script is:inline src={withBase("/js/catalog-api.js")}></script>
   <script is:inline src={withBase(moduleScript)}></script>
 </body>
 </html>

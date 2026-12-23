@@ -2,111 +2,105 @@
 import AdminLayout from "../../layouts/AdminLayout.astro";
 ---
 <AdminLayout
-  title="Inventory"
-  pageTitle="Inventory & Catalog"
-  pageSubtitle="Manage themes, per-age variants & pricing, categories, legacy collections, and stock adjustments. Changes reflect immediately on the storefront."
+  title="Product Management"
+  pageTitle="Inventory & Product Management"
+  pageSubtitle="Manage Theme Based Books, Ocean Kits, Divine Stories, and Return Gifts — including variations, age-wise images, included items, and Supabase Storage uploads."
   activeModule="inventory"
   breadcrumb={[{ label: "Inventory" }]}
-  searchPlaceholder="Search theme, SKU, collection…"
+  searchPlaceholder="Search product name, SKU, series…"
   moduleScript="/js/admin/inventory.js"
 >
+  <div id="invMigrationWarn" class="hba-alert warn" style="display:none;"></div>
   <div id="invStats" class="hba-kpi-grid"></div>
 
   <div class="hba-tabs" role="tablist">
-    <button type="button" class="hba-tab active" data-inv-tab="variants">Variants &amp; Pricing</button>
-    <button type="button" class="hba-tab" data-inv-tab="themes">Themes / Products</button>
+    <button type="button" class="hba-tab active" data-inv-tab="theme_books">📚 Theme Based Books</button>
+    <button type="button" class="hba-tab" data-inv-tab="ocean_kits">🌊 Ocean Kits</button>
+    <button type="button" class="hba-tab" data-inv-tab="divine_stories">🪔 Divine Stories</button>
+    <button type="button" class="hba-tab" data-inv-tab="return_gifts">🎁 Return Gifts</button>
+    <button type="button" class="hba-tab" data-inv-tab="stock">Stock &amp; Variations</button>
     <button type="button" class="hba-tab" data-inv-tab="categories">Categories</button>
-    <button type="button" class="hba-tab" data-inv-tab="legacy">Collections &amp; Gifts</button>
     <button type="button" class="hba-tab" data-inv-tab="audit">Stock Audit Log</button>
   </div>
 
-  <!-- 1. Variants & Pricing -->
-  <section id="invViewVariants" class="hba-card">
+  <!-- Shared Dynamic Category Product Manager (Theme Books / Ocean Kits / Divine Stories / Return Gifts) -->
+  <section id="invViewCategory" class="hba-card">
+    <div class="hba-card-head">
+      <div>
+        <h2 id="invCatTitle" class="hba-card-title">Theme Based Books</h2>
+        <p id="invCatSub" class="hba-card-sub">Create, edit, reorder, upload images, preview, and publish products live.</p>
+      </div>
+      <div class="hba-toolbar-group">
+        <select id="invProdStatusFilter" class="hba-select">
+          <option value="all">All Status</option>
+          <option value="active">Active Only</option>
+          <option value="inactive">Inactive / Hidden</option>
+          <option value="featured">Featured Only</option>
+        </select>
+        <button type="button" id="invExportProdBtn" class="hba-btn">Export CSV</button>
+        <button type="button" id="invAddProductBtn" class="hba-btn hba-btn-honey">+ Add Product</button>
+      </div>
+    </div>
+    <div id="invProductsTable" class="hba-table-wrap">
+      <div class="hba-loading">Loading products…</div>
+    </div>
+  </section>
+
+  <!-- Stock & Variations Matrix -->
+  <section id="invViewStock" class="hba-card" style="display:none;">
     <div class="hba-card-head">
       <div class="hba-toolbar-group">
-        <select id="invCatFilter" class="hba-select">
+        <select id="invStockCatFilter" class="hba-select">
           <option value="all">All Categories</option>
-          <option value="activity">Activity Books</option>
-          <option value="reusable">Reusable Books</option>
-          <option value="learning">Learning Workbooks</option>
+          <option value="theme_books">Theme Based Books</option>
+          <option value="ocean_kits">Ocean Kits</option>
+          <option value="divine_stories">Divine Stories</option>
+          <option value="return_gifts">Return Gifts</option>
         </select>
-        <select id="invAgeFilter" class="hba-select">
-          <option value="all">All Age Groups</option>
-          <option value="2-5">2–5 years</option>
-          <option value="5-8">5–8 years</option>
-          <option value="8-12">8–12 years</option>
+        <select id="invStockMatFilter" class="hba-select">
+          <option value="all">All Materials</option>
+          <option value="paper">Paper</option>
+          <option value="reusable">Reusable</option>
+          <option value="standard">Standard</option>
         </select>
-        <select id="invTypeFilter" class="hba-select">
-          <option value="all">All Types</option>
+        <select id="invStockEdFilter" class="hba-select">
+          <option value="all">All Editions</option>
           <option value="standard">Standard</option>
           <option value="customized">Customized</option>
         </select>
-        <select id="invStockFilter" class="hba-select">
-          <option value="all">All Stock</option>
+        <select id="invStockLvlFilter" class="hba-select">
+          <option value="all">All Stock Levels</option>
           <option value="low">Low Stock</option>
           <option value="out">Out of Stock</option>
-          <option value="sample">Sample Prices</option>
-          <option value="inactive">Hidden / Inactive</option>
+          <option value="inactive">Inactive</option>
         </select>
       </div>
       <div class="hba-toolbar-group">
-        <button type="button" id="invExportBtn" class="hba-btn">Export CSV</button>
-        <button type="button" id="invAddVariantBtn" class="hba-btn hba-btn-honey">+ Add Variant</button>
+        <button type="button" id="invExportVarBtn" class="hba-btn">Export CSV</button>
       </div>
     </div>
-    <div id="invVariantsTable" class="hba-table-wrap">
-      <div class="hba-loading">Loading variants…</div>
-    </div>
-    <div id="invVariantsPager" class="hba-pagination" style="display:none;"></div>
+    <div id="invStockTable" class="hba-table-wrap"></div>
+    <div id="invStockPager" class="hba-pagination" style="display:none;"></div>
   </section>
 
-  <!-- 2. Themes / Products -->
-  <section id="invViewThemes" class="hba-card" style="display:none;">
-    <div class="hba-card-head">
-      <div>
-        <h2 class="hba-card-title">Themes / Products</h2>
-        <p class="hba-card-sub">Edit descriptions, images, display order, and storefront visibility</p>
-      </div>
-      <button type="button" id="invAddThemeBtn" class="hba-btn hba-btn-honey">+ Add Theme</button>
-    </div>
-    <div id="invThemesTable" class="hba-table-wrap"></div>
-  </section>
-
-  <!-- 3. Categories -->
+  <!-- Categories -->
   <section id="invViewCategories" class="hba-card" style="display:none;">
     <div class="hba-card-head">
       <div>
-        <h2 class="hba-card-title">Categories</h2>
-        <p class="hba-card-sub">Catalog category metadata used across storefront &amp; admin</p>
+        <h2 class="hba-card-title">Product Categories</h2>
+        <p class="hba-card-sub">Core storefront sections and extensible future categories.</p>
       </div>
       <button type="button" id="invAddCatBtn" class="hba-btn hba-btn-honey">+ Add Category</button>
     </div>
     <div id="invCategoriesTable" class="hba-table-wrap"></div>
   </section>
 
-  <!-- 4. Legacy Collections (Divine Stories, Ocean Kits, Return Gifts) -->
-  <section id="invViewLegacy" class="hba-card" style="display:none;">
-    <div class="hba-card-head">
-      <div>
-        <h2 class="hba-card-title">Divine Stories, Ocean Kits &amp; Return Gifts</h2>
-        <p class="hba-card-sub">Authoritative prices used by server-side checkout (<code>legacy_catalog_items</code>)</p>
-      </div>
-      <select id="invLegacyFilter" class="hba-select">
-        <option value="all">All Collections</option>
-        <option value="divine_story">Divine Stories</option>
-        <option value="ocean_kit">Ocean Learning Kits</option>
-        <option value="return_gift">Return Gifts</option>
-      </select>
-    </div>
-    <div id="invLegacyTable" class="hba-table-wrap"></div>
-  </section>
-
-  <!-- 5. Stock Audit Log -->
+  <!-- Stock Audit Log -->
   <section id="invViewAudit" class="hba-card" style="display:none;">
     <div class="hba-card-head">
       <div>
         <h2 class="hba-card-title">Stock Adjustments Audit Log</h2>
-        <p class="hba-card-sub">Every manual edit, order deduction, and cancellation restoration</p>
+        <p class="hba-card-sub">Every manual edit, order deduction, and cancellation restoration.</p>
       </div>
     </div>
     <div id="invAuditTable" class="hba-table-wrap"></div>

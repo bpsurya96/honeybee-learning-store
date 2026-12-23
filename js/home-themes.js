@@ -1,21 +1,13 @@
 /* ═══════════════════════════════════════════════════════════
-   HoneyBee Learning — Compact 4-Section Homepage Loader
-   1. Theme Based Books (uses cohesive AI-generated covers!)
-   2. Divine Stories (4 cards + View All)
-   3. Ocean Learning Kits (4 cards + Explore Kits)
-   4. Return Gifts (4 cards + View All)
+   HoneyBee Learning — Fully Dynamic Homepage Loader
+   Loads promo banner, hero carousel slides, section headers, and
+   all 4 product sections dynamically from Supabase (zero hardcoded
+   product info or image paths required).
    ═══════════════════════════════════════════════════════════ */
 (function (global) {
   'use strict';
 
-  var AI_THEME_COVERS = {
-    dino: 'images/themes-ai/dino.jpg',
-    krishna: 'images/themes-ai/krishna.jpg',
-    ocean: 'images/themes-ai/ocean.jpg',
-    unicorn: 'images/themes-ai/unicorn.jpg',
-    thomas: 'images/themes-ai/thomas.jpg'
-    // space will be added once its image finishes generating
-  };
+  var C = global.HBLCatalog;
 
   function esc(s) {
     return String(s == null ? '' : s)
@@ -28,64 +20,140 @@
   }
 
   function assetUrl(path) {
-    if (!path) return basePath() + '/images/logo/logo.png';
-    if (/^https?:\/\//i.test(path)) return path;
-    return basePath() + '/' + String(path).replace(/^\/+/, '');
+    return C ? C.resolveAssetUrl(path) : (path ? path : basePath() + '/images/logo/logo.png');
   }
 
   function productHref(slug) {
-    return basePath() + '/products/' + encodeURIComponent(slug);
+    return C ? C.productHref(slug) : (basePath() + '/products/detail.html?slug=' + encodeURIComponent(slug));
   }
 
-  function themeMinPrice(variants, themeId) {
-    var vars = variants.filter(function (v) { return v.theme_id === themeId && v.is_active !== false; });
-    if (!vars.length) return null;
-    return Math.min.apply(null, vars.map(function (v) { return Number(v.price_inr); }));
+  function fmtINR(v) {
+    return '₹' + Number(v || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 });
   }
 
-  function themeTileHtml(t, variants) {
-    var minPrice = themeMinPrice(variants, t.id);
-    var aiCover = AI_THEME_COVERS[t.slug];
-    var imgPath = aiCover ? aiCover : t.image_url;
-    var fallback = assetUrl(t.image_url || 'images/logo/logo.png');
-    var shortTitle = String(t.name || '').replace(/\s*\(Reusable\)\s*/i, '').replace(/\s*Theme\s*$/i, '');
+  function applySectionHeader(row, titleId, subId, ctaId) {
+    if (!row) return;
+    var t = document.getElementById(titleId);
+    var s = document.getElementById(subId);
+    var c = document.getElementById(ctaId);
+    if (t && row.title) t.textContent = row.title;
+    if (s && row.subtitle) s.textContent = row.subtitle;
+    if (c && row.cta_label) c.textContent = row.cta_label;
+    if (c && row.cta_url) c.href = row.cta_url;
+  }
 
-    return '<a class="sf-tile" href="' + productHref(t.slug) + '" data-theme-slug="' + esc(t.slug) + '">' +
+  function renderHeroSlides(slides) {
+    if (!slides || !slides.length) return;
+    var viewport = document.querySelector('#heroCarousel .hc-viewport');
+    if (!viewport) return;
+
+    var dots = viewport.querySelector('.hc-dots');
+    var prev = document.getElementById('hcPrevBtn');
+
+    var slidesHtml = slides.map(function (s, idx) {
+      var meta = s.metadata || {};
+      var gal = Array.isArray(s.gallery) ? s.gallery : [];
+      var cardAt = function (i) { return gal[i] || gal[0] || { url: '', alt: s.title || '' }; };
+      var decor = Array.isArray(meta.decor) ? meta.decor : ['⭐', '✨', '🎉'];
+      var c0 = cardAt(0), c1 = cardAt(1), c2 = cardAt(2);
+      var headingTag = idx === 0 ? 'h1' : 'h2';
+      return '<article class="hc-slide ' + esc(meta.themeClass || 'hc-slide-honey') + (idx === 0 ? ' is-active' : '') + '" data-hc-slide="' + idx + '" aria-hidden="' + (idx === 0 ? 'false' : 'true') + '">' +
+        '<div class="hc-bg-glow" aria-hidden="true"></div>' +
+        '<div class="hc-decor" aria-hidden="true">' +
+          '<span class="hc-float hc-f1">' + esc(decor[0] || '⭐') + '</span>' +
+          '<span class="hc-float hc-f2">' + esc(decor[1] || '✨') + '</span>' +
+          '<span class="hc-float hc-f3">' + esc(decor[2] || '🎉') + '</span>' +
+        '</div>' +
+        '<div class="sf-container hc-grid">' +
+          '<div class="hc-copy">' +
+            (s.eyebrow ? '<span class="hc-eyebrow">' + esc(s.eyebrow) + '</span>' : '') +
+            '<' + headingTag + ' class="hc-title">' + esc(s.title || '') + '</' + headingTag + '>' +
+            (s.subtitle ? '<p class="hc-desc">' + esc(s.subtitle) + '</p>' : '') +
+            '<div class="hc-actions">' +
+              (s.cta_label ? '<a href="' + esc(s.cta_url || '#themes') + '" class="hc-btn-primary">' + esc(s.cta_label) + '</a>' : '') +
+              (s.secondary_cta_label ? '<a href="' + esc(s.secondary_cta_url || '#themes') + '" class="hc-btn-ghost">' + esc(s.secondary_cta_label) + '</a>' : '') +
+            '</div>' +
+          '</div>' +
+          '<div class="hc-stage">' +
+            '<div class="hc-card hc-card-left"><img src="' + esc(assetUrl(c0.url)) + '" alt="' + esc(c0.alt || s.title) + '" loading="' + (idx === 0 ? 'eager' : 'lazy') + '" /></div>' +
+            '<div class="hc-card hc-card-center"><img src="' + esc(assetUrl(c1.url)) + '" alt="' + esc(c1.alt || s.title) + '" loading="' + (idx === 0 ? 'eager' : 'lazy') + '" /></div>' +
+            '<div class="hc-card hc-card-right"><img src="' + esc(assetUrl(c2.url)) + '" alt="' + esc(c2.alt || s.title) + '" loading="' + (idx === 0 ? 'eager' : 'lazy') + '" /></div>' +
+            (s.badge_text ? '<div class="hc-badge">' + esc(s.badge_text) + '</div>' : '') +
+          '</div>' +
+        '</div>' +
+      '</article>';
+    }).join('');
+
+    // Replace existing slide articles while keeping arrows/dots
+    viewport.querySelectorAll('.hc-slide').forEach(function (el) { el.remove(); });
+    if (prev) prev.insertAdjacentHTML('beforebegin', slidesHtml);
+    else viewport.insertAdjacentHTML('afterbegin', slidesHtml);
+
+    if (dots) {
+      dots.innerHTML = slides.map(function (s, idx) {
+        var meta = s.metadata || {};
+        return '<button type="button" class="hc-tab' + (idx === 0 ? ' is-active' : '') + '" role="tab" aria-selected="' + (idx === 0 ? 'true' : 'false') + '" data-hc-go="' + idx + '">' +
+          '<span class="hc-tab-label">' + esc(meta.tabLabel || s.title || ('Slide ' + (idx + 1))) + '</span>' +
+          '<span class="hc-tab-bar"><i></i></span>' +
+        '</button>';
+      }).join('');
+    }
+    if (typeof global.HBLInitHeroCarousel === 'function') global.HBLInitHeroCarousel();
+  }
+
+  function themeTileHtml(p) {
+    var minPrice = C.themeMinPrice(p);
+    var thumb = p.default_thumbnail_url || p.default_image_url;
+    var shortTitle = String(p.name || '').replace(/\s*\(Reusable\)\s*/i, '').replace(/\s*Theme\s*$/i, '');
+
+    return '<a class="sf-tile" href="' + productHref(p.slug) + '" data-product-slug="' + esc(p.slug) + '">' +
       '<div class="sf-tile-img">' +
-        '<img src="' + esc(assetUrl(imgPath)) + '" alt="' + esc(t.name) + '" loading="eager" onerror="this.src=\'' + esc(fallback) + '\'" />' +
+        (thumb
+          ? '<img src="' + esc(assetUrl(thumb)) + '" alt="' + esc(p.name) + '" loading="eager" onerror="this.src=\'' + esc(assetUrl('')) + '\'" />'
+          : '<div class="sf-ccard-emoji">' + esc(p.fallback_emoji || '📚') + '</div>') +
       '</div>' +
       '<div class="sf-tile-body">' +
         '<div class="sf-tile-name">' + esc(shortTitle) + '</div>' +
-        '<div class="sf-tile-meta">' + (minPrice !== null ? 'From ₹' + Number(minPrice).toLocaleString('en-IN') : 'Customize →') + '</div>' +
+        '<div class="sf-tile-meta">From ' + fmtINR(minPrice) + '</div>' +
       '</div>' +
     '</a>';
   }
 
-  function legacyCardHtml(item) {
-    var img = item.image_url
-      ? '<img src="' + esc(assetUrl(item.image_url)) + '" alt="' + esc(item.title) + '" loading="lazy" onerror="this.src=\'' + assetUrl('images/logo/logo.png') + '\'" />'
-      : '<div class="sf-ccard-emoji">🎁</div>';
-    var sub = item.item_kind === 'return_gift'
-      ? 'Per set · MOQ 10'
-      : (item.item_kind === 'ocean_kit' ? 'Screen-free combo' : 'Personalised tale');
-    var addLabel = item.item_kind === 'return_gift' ? 'Add 10 Sets' : 'Add to Cart';
+  function productCardHtml(p) {
+    var attrs = p.attributes || {};
+    var thumb = p.default_thumbnail_url || p.default_image_url;
+    var effPrice = C.effectivePrice(p.base_price, p.discount_price);
+    var hasDisc = effPrice < Number(p.base_price || 0);
+    var moq = Math.max(1, Number(p.min_order_qty || 1));
+    var sub = p.category_slug === 'return_gifts'
+      ? ('Per set · MOQ ' + moq)
+      : (attrs.age_group || attrs.learning_value || p.badge || 'HoneyBee Learning');
+
+    var addLabel = p.category_slug === 'return_gifts' ? ('Add ' + moq + ' Sets') : 'Add to Cart';
     var payload = esc(JSON.stringify({
-      item_kind: item.item_kind,
-      legacy_item_id: item.id,
-      title: item.title,
-      unit_price: Number(item.price_inr),
-      quantity: item.item_kind === 'return_gift' ? 10 : 1,
-      image_url: item.image_url || '',
-      emoji: item.item_kind === 'return_gift' ? '🎁' : '📚'
+      item_kind: p.category_slug,
+      product_id: p.id,
+      product_slug: p.slug,
+      title: p.name,
+      unit_price: effPrice,
+      quantity: moq,
+      min_qty: moq,
+      image_url: thumb || '',
+      emoji: p.fallback_emoji || '🎁',
+      selected_image_url: p.default_image_url || thumb || ''
     }));
 
     return '<article class="sf-ccard">' +
-      '<a href="' + productHref(item.id) + '" class="sf-ccard-img">' + img + '</a>' +
+      '<a href="' + productHref(p.slug) + '" class="sf-ccard-img">' +
+        (thumb
+          ? '<img src="' + esc(assetUrl(thumb)) + '" alt="' + esc(p.name) + '" loading="lazy" onerror="this.src=\'' + esc(assetUrl('')) + '\'" />'
+          : '<div class="sf-ccard-emoji">' + esc(p.fallback_emoji || '🎁') + '</div>') +
+      '</a>' +
       '<div class="sf-ccard-body">' +
-        '<a href="' + productHref(item.id) + '" class="sf-ccard-title">' + esc(item.title) + '</a>' +
+        '<a href="' + productHref(p.slug) + '" class="sf-ccard-title">' + esc(p.name) + '</a>' +
         '<div class="sf-ccard-sub">' + esc(sub) + '</div>' +
         '<div class="sf-ccard-foot">' +
-          '<strong class="sf-ccard-price">₹' + Number(item.price_inr).toLocaleString('en-IN') + '</strong>' +
+          '<strong class="sf-ccard-price">' + fmtINR(effPrice) + (hasDisc ? ' <s style="font-size:0.72rem;color:var(--sf-muted);font-weight:700;">' + fmtINR(p.base_price) + '</s>' : '') + '</strong>' +
           '<button type="button" class="sf-btn sf-btn-primary sf-btn-xs" data-quick-add="' + payload + '">' + addLabel + '</button>' +
         '</div>' +
       '</div>' +
@@ -105,65 +173,64 @@
     });
   }
 
-  async function loadThemes() {
-    var grid = document.getElementById('sfHomeThemesGrid');
-    if (!grid || !global.HBLAuth || !global.HBLAuth.getClient()) return;
+  async function init() {
+    if (!C || !global.HBLAuth || !global.HBLAuth.getClient()) return;
+
+    var limits = { theme_books: 6, divine_stories: 4, ocean_kits: 4, return_gifts: 4 };
+
+    // 1. Load dynamic site content (promo banner, hero slides, section headers)
     try {
-      var client = global.HBLAuth.getClient();
-      var [tRes, vRes] = await Promise.all([
-        client.from('themes').select('id, slug, name, category, is_featured, sort_order, image_url').eq('is_active', true).order('sort_order', { ascending: true }),
-        client.from('product_variants').select('theme_id, price_inr, is_active').eq('is_active', true)
-      ]);
-      if (tRes.error || !Array.isArray(tRes.data)) throw new Error('Load failed');
-      var featured = tRes.data.filter(function (t) { return t.is_featured; });
-      if (featured.length < 6) featured = tRes.data.slice(0, 6);
-      var show = featured.slice(0, 6);
-      grid.innerHTML = show.map(function (t) { return themeTileHtml(t, vRes.data || []); }).join('');
-      grid.querySelectorAll('[data-theme-slug]').forEach(function (el) {
-        el.addEventListener('click', function () {
-          if (global.HBLTracker) {
-            global.HBLTracker.track('theme_view', {
-              productId: el.getAttribute('data-theme-slug'),
-              metadata: { theme_slug: el.getAttribute('data-theme-slug') },
-              keepalive: true
-            });
+      var scRes = await C.fetchSiteContent();
+      if (!scRes.error && Array.isArray(scRes.data) && scRes.data.length) {
+        var promo = scRes.data.find(function (x) { return x.content_key === 'promo_banner' && x.is_active; });
+        var promoEl = document.getElementById('sfPromoBanner');
+        if (promo && promoEl && promo.subtitle) {
+          promoEl.innerHTML = esc(promo.subtitle) + (promo.cta_label ? ' <a href="' + esc(promo.cta_url || '/products.html') + '" style="color:#fde68a;text-decoration:underline;margin-left:8px;">' + esc(promo.cta_label) + '</a>' : '');
+          promoEl.style.display = 'block';
+        }
+        var slides = scRes.data.filter(function (x) { return x.content_type === 'hero_slide' && x.is_active; });
+        if (slides.length) renderHeroSlides(slides);
+
+        var secMap = {
+          home_section_theme_books: ['theme_books', 'sfSecThemesTitle', 'sfSecThemesSub', 'sfSecThemesCta'],
+          home_section_divine_stories: ['divine_stories', 'sfSecDivineTitle', 'sfSecDivineSub', 'sfSecDivineCta'],
+          home_section_ocean_kits: ['ocean_kits', 'sfSecOceanTitle', 'sfSecOceanSub', 'sfSecOceanCta'],
+          home_section_return_gifts: ['return_gifts', 'sfSecGiftsTitle', 'sfSecGiftsSub', 'sfSecGiftsCta']
+        };
+        Object.keys(secMap).forEach(function (k) {
+          var row = scRes.data.find(function (x) { return x.content_key === k; });
+          if (row) {
+            var info = secMap[k];
+            applySectionHeader(row, info[1], info[2], info[3]);
+            if (row.metadata && row.metadata.limit) limits[info[0]] = Number(row.metadata.limit) || limits[info[0]];
           }
         });
-      });
-    } catch (_) {
-      grid.innerHTML = '<p class="sf-cload" style="color:var(--sf-danger);">Unable to load themes right now.</p>';
-    }
-  }
-
-  async function loadCollections() {
-    var dEl = document.getElementById('sfDivineGrid');
-    var oEl = document.getElementById('sfOceanGrid');
-    var gEl = document.getElementById('sfGiftsGrid');
-    if (!dEl && !oEl && !gEl) return;
-    if (!global.HBLAuth || !global.HBLAuth.getClient()) return;
-
-    try {
-      var res = await global.HBLAuth.getClient()
-        .from('legacy_catalog_items')
-        .select('*')
-        .eq('is_active', true)
-        .order('price_inr', { ascending: true });
-      if (res.error || !Array.isArray(res.data)) return;
-
-      var divine = res.data.filter(function (i) { return i.item_kind === 'divine_story'; }).slice(0, 4);
-      var ocean = res.data.filter(function (i) { return i.item_kind === 'ocean_kit'; }).slice(0, 4);
-      var gifts = res.data.filter(function (i) { return i.item_kind === 'return_gift'; }).slice(0, 4);
-
-      if (dEl) dEl.innerHTML = divine.map(legacyCardHtml).join('');
-      if (oEl) oEl.innerHTML = ocean.map(legacyCardHtml).join('');
-      if (gEl) gEl.innerHTML = gifts.map(legacyCardHtml).join('');
-      bindQuickAdd();
+      }
     } catch (_) {}
-  }
 
-  function init() {
-    loadThemes();
-    loadCollections();
+    // 2. Load unified products from Supabase
+    var tGrid = document.getElementById('sfHomeThemesGrid');
+    var dGrid = document.getElementById('sfDivineGrid');
+    var oGrid = document.getElementById('sfOceanGrid');
+    var gGrid = document.getElementById('sfGiftsGrid');
+
+    var pRes = await C.fetchProducts();
+    if (!pRes.error && Array.isArray(pRes.data) && pRes.data.length) {
+      var pick = function (cat) {
+        var all = pRes.data.filter(function (p) { return p.category_slug === cat; });
+        var feat = all.filter(function (p) { return p.is_featured; });
+        var list = feat.length >= limits[cat] ? feat : feat.concat(all.filter(function (p) { return !p.is_featured; }));
+        return list.slice(0, limits[cat]);
+      };
+      if (tGrid) tGrid.innerHTML = pick('theme_books').map(themeTileHtml).join('') || '<p class="sf-cload">No themes yet.</p>';
+      if (dGrid) dGrid.innerHTML = pick('divine_stories').map(productCardHtml).join('') || '<p class="sf-cload">No stories yet.</p>';
+      if (oGrid) oGrid.innerHTML = pick('ocean_kits').map(productCardHtml).join('') || '<p class="sf-cload">No kits yet.</p>';
+      if (gGrid) gGrid.innerHTML = pick('return_gifts').map(productCardHtml).join('') || '<p class="sf-cload">No gift packs yet.</p>';
+      bindQuickAdd();
+    } else {
+      // Graceful fallback if new migration hasn't been executed on live DB yet
+      if (tGrid) tGrid.innerHTML = '<p class="sf-cload">Catalog setup pending. Apply the Supabase migration to view live products.</p>';
+    }
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

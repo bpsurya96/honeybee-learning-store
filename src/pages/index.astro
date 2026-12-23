@@ -41,18 +41,21 @@ const activeNav = "index.html";
   </Fragment>
 
   <main class="sf-compact-home">
-    <!-- Animated 4-Collection Hero Carousel -->
+    <!-- Optional Dynamic Promo Banner (managed in Admin → Website Content) -->
+    <div id="sfPromoBanner" style="display:none;background:linear-gradient(90deg,#1f6e43,#155231);color:#fff;text-align:center;padding:9px 16px;font-size:0.86rem;font-weight:700;"></div>
+
+    <!-- Animated Collection Hero Carousel (hydrated dynamically from Supabase site_content) -->
     <HeroCarousel />
 
-    <!-- 1. THEME BASED BOOKS (AI-generated covers, single compact row) -->
+    <!-- 1. THEME BASED BOOKS -->
     <section class="sf-csec" id="themes">
       <div class="sf-container">
         <div class="sf-csec-head">
           <div>
-            <h2 class="sf-csec-title">Theme Based Books</h2>
-            <p class="sf-csec-sub">Paper or Reusable · Standard or Customized (Name &amp; Photo) · Ages 2–12</p>
+            <h2 class="sf-csec-title" id="sfSecThemesTitle">Theme Based Books</h2>
+            <p class="sf-csec-sub" id="sfSecThemesSub">Paper or Reusable · Standard or Customized (Name &amp; Photo) · Ages 2–12</p>
           </div>
-          <a href="/products.html" class="sf-btn sf-btn-outline sf-btn-sm">View All 20 Themes →</a>
+          <a href="/products.html?category=theme_books" id="sfSecThemesCta" class="sf-btn sf-btn-outline sf-btn-sm">View All Themes →</a>
         </div>
         <div id="sfHomeThemesGrid" class="sf-crow sf-crow-6">
           <p class="sf-cload">Loading themes…</p>
@@ -65,10 +68,10 @@ const activeNav = "index.html";
       <div class="sf-container">
         <div class="sf-csec-head">
           <div>
-            <h2 class="sf-csec-title">Divine Stories</h2>
-            <p class="sf-csec-sub">Personalised moral bedtime tales · ₹86 each</p>
+            <h2 class="sf-csec-title" id="sfSecDivineTitle">Divine Stories</h2>
+            <p class="sf-csec-sub" id="sfSecDivineSub">Personalised moral bedtime tales</p>
           </div>
-          <a href="/divine-stories.html" class="sf-btn sf-btn-outline sf-btn-sm">View All (13) →</a>
+          <a href="/divine-stories.html" id="sfSecDivineCta" class="sf-btn sf-btn-outline sf-btn-sm">View All →</a>
         </div>
         <div id="sfDivineGrid" class="sf-crow sf-crow-4">
           <p class="sf-cload">Loading Divine Stories…</p>
@@ -81,10 +84,10 @@ const activeNav = "index.html";
       <div class="sf-container">
         <div class="sf-csec-head">
           <div>
-            <h2 class="sf-csec-title">Ocean Learning Kits</h2>
-            <p class="sf-csec-sub">Screen-free marine activity combos · Ages 3–12</p>
+            <h2 class="sf-csec-title" id="sfSecOceanTitle">Ocean Learning Kits</h2>
+            <p class="sf-csec-sub" id="sfSecOceanSub">Screen-free marine activity combos</p>
           </div>
-          <a href="/ocean-kits.html" class="sf-btn sf-btn-outline sf-btn-sm">Explore Kits →</a>
+          <a href="/ocean-kits.html" id="sfSecOceanCta" class="sf-btn sf-btn-outline sf-btn-sm">Explore Kits →</a>
         </div>
         <div id="sfOceanGrid" class="sf-crow sf-crow-4">
           <p class="sf-cload">Loading Ocean Learning Kits…</p>
@@ -97,10 +100,10 @@ const activeNav = "index.html";
       <div class="sf-container">
         <div class="sf-csec-head">
           <div>
-            <h2 class="sf-csec-title">Return Gifts</h2>
-            <p class="sf-csec-sub">Educational birthday return gift packs · From ₹39 (MOQ 10)</p>
+            <h2 class="sf-csec-title" id="sfSecGiftsTitle">Return Gifts</h2>
+            <p class="sf-csec-sub" id="sfSecGiftsSub">Educational birthday return gift packs</p>
           </div>
-          <a href="/return-gifts.html" class="sf-btn sf-btn-outline sf-btn-sm">View All (12) →</a>
+          <a href="/return-gifts.html" id="sfSecGiftsCta" class="sf-btn sf-btn-outline sf-btn-sm">View All →</a>
         </div>
         <div id="sfGiftsGrid" class="sf-crow sf-crow-4">
           <p class="sf-cload">Loading Return Gifts…</p>

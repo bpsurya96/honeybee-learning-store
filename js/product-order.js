@@ -23,9 +23,13 @@
 
   var state = {
     variants: Array.isArray(global.HBL_INITIAL_VARIANTS) ? global.HBL_INITIAL_VARIANTS : [],
+    product: null,
+    ageGroups: [],
+    images: [],
     material: null,
     ageBand: null,
     bookType: null,
+    lastPriority: 'default',
     photoFile: null,
     previewUrl: ''
   };
@@ -184,23 +188,98 @@
       return;
     }
 
+    var agObj = state.ageGroups.find(function (a) { return a.slug === state.ageBand; });
+    var mainImgEl = document.getElementById('pdMainImg');
+    var chosenImg = (mainImgEl && mainImgEl.src) || themeImage;
+
     global.HBLCart.addItem({
-      item_kind: 'theme',
+      item_kind: 'theme_books',
+      product_id: state.product ? state.product.id : null,
+      product_slug: themeSlug,
       theme_slug: themeSlug,
+      variation_id: selVar.id || null,
+      age_group_id: agObj ? agObj.id : null,
+      age_group_slug: state.ageBand,
+      age_label: agObj ? agObj.label : (state.ageBand ? state.ageBand.replace('-', '–') + ' yrs' : null),
       title: themeName,
       material: state.material,
       age_band: state.ageBand,
       product_type: state.bookType,
       unit_price: Number(selVar.price_inr),
       quantity: qty,
-      image_url: themeImage,
+      image_url: chosenImg,
+      selected_image_url: chosenImg,
       child_name: state.bookType === 'customized' ? childName : null,
       needs_photo: state.bookType === 'customized',
       photo_token: state.bookType === 'customized' ? String(Date.now()) : ''
     }, state.bookType === 'customized' ? state.photoFile : null);
   }
 
+  function syncDynamicGallery() {
+    if (!state.product || !global.HBLCatalog) return;
+    var ag = state.ageGroups.find(function (a) { return a.slug === state.ageBand; });
+    var gal = global.HBLCatalog.resolveGalleryForSelection(state.product, state.images, {
+      editionType: state.lastPriority === 'default' ? null : state.bookType,
+      ageGroupId: (state.lastPriority === 'age' && ag) ? ag.id : null,
+      priority: state.lastPriority
+    });
+    if (!gal.length) return;
+    var mainEl = document.getElementById('pdMainImg');
+    if (mainEl) {
+      mainEl.src = gal[0].url;
+      mainEl.alt = gal[0].alt || themeName;
+    }
+    var thumbsWrap = document.querySelector('.pd-thumbs');
+    if (thumbsWrap) {
+      thumbsWrap.innerHTML = gal.map(function (g, i) {
+        return '<button type="button" class="pd-thumb' + (i === 0 ? ' active' : '') + '" data-pd-thumb="' + g.url + '" aria-label="View image ' + (i + 1) + '">' +
+          '<img src="' + g.thumbUrl + '" alt="' + (g.alt || themeName) + '" loading="lazy" />' +
+        '</button>';
+      }).join('');
+      thumbsWrap.querySelectorAll('[data-pd-thumb]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          document.getElementById('pdMainImg').src = btn.getAttribute('data-pd-thumb');
+          thumbsWrap.querySelectorAll('[data-pd-thumb]').forEach(function (b) { b.classList.toggle('active', b === btn); });
+        });
+      });
+    }
+  }
+
   async function syncLiveVariants() {
+    if (global.HBLCatalog && themeSlug) {
+      try {
+        var pRes = await global.HBLCatalog.fetchProductBySlug(themeSlug);
+        if (!pRes.error && pRes.data) {
+          var p = pRes.data;
+          state.product = p;
+          state.ageGroups = (p.product_age_groups || []).filter(function (a) { return a.is_active !== false; });
+          state.images = p.product_images || [];
+          var mappedVars = (p.product_variations || []).filter(function (v) { return v.is_active !== false; }).map(function (v) {
+            var ag = state.ageGroups.find(function (a) { return a.id === v.age_group_id; });
+            return {
+              id: v.id,
+              product_id: p.id,
+              age_group_id: v.age_group_id,
+              age_band: ag ? ag.slug : (v.age_label || '2-5'),
+              material: v.material || 'paper',
+              book_type: v.edition_type || 'standard',
+              price_inr: global.HBLCatalog.effectivePrice(v.price_inr, v.discount_price_inr),
+              stock_qty: v.stock_qty,
+              low_stock_threshold: v.low_stock_threshold || 5,
+              is_active: v.is_active
+            };
+          });
+          if (mappedVars.length) {
+            state.variants = mappedVars;
+            var minP = Math.min.apply(null, mappedVars.map(function (v) { return Number(v.price_inr); }));
+            document.getElementById('pdStartingPrice').textContent = 'From ' + fmtINR(minP);
+            renderUI();
+          }
+          syncDynamicGallery();
+          return;
+        }
+      } catch (_) {}
+    }
     if (!global.HBLAuth || !global.HBLAuth.getClient()) return;
     try {
       var res = await global.HBLAuth.getClient()
@@ -235,13 +314,17 @@
     document.querySelectorAll('[data-age]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         state.ageBand = btn.getAttribute('data-age');
+        state.lastPriority = 'age';
         renderUI();
+        syncDynamicGallery();
       });
     });
     document.querySelectorAll('[data-prod-type]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         state.bookType = btn.getAttribute('data-prod-type');
+        state.lastPriority = 'edition';
         renderUI();
+        syncDynamicGallery();
       });
     });
     document.getElementById('ordQty').addEventListener('input', renderUI);

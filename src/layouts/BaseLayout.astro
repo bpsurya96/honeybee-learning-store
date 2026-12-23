@@ -110,6 +110,7 @@ const withBase = (p: string) => `${base}${p.startsWith("/") ? p : "/" + p}`;
   <script is:inline src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script is:inline src={withBase("/js/supabase-config.js")}></script>
   <script is:inline src={withBase("/js/auth.js")}></script>
+  <script is:inline src={withBase("/js/catalog-api.js")}></script>
   {!skipCoreStyles && <script is:inline src={withBase("/js/cart.js")} defer></script>}
   {!disableTracking && <script is:inline src={withBase("/js/tracker.js")} defer></script>}
   <slot name="scripts" />

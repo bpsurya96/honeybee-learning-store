@@ -131,6 +131,8 @@
     document.getElementById('hbaDrawerTitle').textContent = opts.title || 'Details';
     document.getElementById('hbaDrawerSubtitle').textContent = opts.subtitle || '';
     document.getElementById('hbaDrawerBody').innerHTML = opts.bodyHtml || '';
+    var dr = document.getElementById('hbaDrawer');
+    if (dr) dr.classList.toggle('is-wide', Boolean(opts.wide));
     var foot = document.getElementById('hbaDrawerFoot');
     if (opts.footerHtml) {
       foot.innerHTML = opts.footerHtml;
@@ -140,7 +142,7 @@
       foot.style.display = 'none';
     }
     document.getElementById('hbaDrawerBackdrop').style.display = 'block';
-    document.getElementById('hbaDrawer').style.display = 'flex';
+    dr.style.display = 'flex';
     document.body.style.overflow = 'hidden';
   }
 
@@ -148,7 +150,10 @@
     var bd = document.getElementById('hbaDrawerBackdrop');
     var dr = document.getElementById('hbaDrawer');
     if (bd) bd.style.display = 'none';
-    if (dr) dr.style.display = 'none';
+    if (dr) {
+      dr.style.display = 'none';
+      dr.classList.remove('is-wide');
+    }
     document.body.style.overflow = '';
   }
 
