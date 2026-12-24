@@ -1,43 +1,82 @@
-# HoneyBee Learning — Email & Slack Order Notifications Setup
+# HoneyBee Learning — Telegram Monitoring & Order Notifications Setup
 
-The Edge Function `order-notifications` is deployed at:
-`https://ahoxenaspjpnddpnctss.supabase.co/functions/v1/order-notifications`
+Slack has been completely replaced by a centralized, single-bot, multi-channel **Telegram** monitoring platform backed by Supabase Edge Functions.
 
-Source: `supabase/functions/order-notifications/index.ts`
+## Edge Functions
+
+| Function | Path | Purpose |
+|---|---|---|
+| `order-notifications` | `/functions/v1/order-notifications` | Resend admin/customer HTML emails, `telegram_orders` alerts, high-value flags, CRM first-time/repeat alerts, email-failure alerts to System channel |
+| `telegram-notify` | `/functions/v1/telegram-notify` | Unified allowlisted event router (login, logout, registration, checkout started, order status/payment updates, errors), periodic activity digest, admin test, retry & secret status |
+| `daily-summary` | `/functions/v1/daily-summary` | Idempotent daily business report in `Asia/Kolkata` timezone computed from real database records |
+
+Shared helper: `supabase/functions/_shared/telegram.ts`
 
 ## 1. Required Supabase Edge Function Secrets
 
-Set these in **Supabase Dashboard → Edge Functions → Secrets** (or via CLI):
+Set these in **Supabase Dashboard → Edge Functions → Secrets** (or via CLI). **Never** place these in frontend JS, `.env.local` public vars, or `store_settings`:
 
 ```bash
 supabase secrets set \
   RESEND_API_KEY="re_xxxxxxxxxxxxxxxxx" \
   RESEND_FROM_EMAIL="HoneyBee Learning <orders@honeybeelearning.co.in>" \
   ADMIN_ORDER_EMAIL="honeybeelearning.co@gmail.com" \
-  SLACK_WEBHOOK_URL="https://hooks.slack.com/services/TXXXX/BXXXX/XXXX" \
-  ADMIN_DASHBOARD_URL="https://honeybeelearning.co.in/admin/orders"
+  ADMIN_DASHBOARD_URL="https://honeybeelearning.co.in/admin/orders" \
+  TELEGRAM_BOT_TOKEN="123456789:ABCDEFxxxxxxxxxxxxxxxx" \
+  TELEGRAM_ORDERS_CHAT_ID="-100xxxxxxxxxx" \
+  TELEGRAM_ACTIVITY_CHAT_ID="-100xxxxxxxxxx" \
+  TELEGRAM_CRM_CHAT_ID="-100xxxxxxxxxx" \
+  TELEGRAM_SYSTEM_CHAT_ID="-100xxxxxxxxxx" \
+  TELEGRAM_DAILY_SUMMARY_CHAT_ID="-100xxxxxxxxxx" \
+  CRON_SECRET="your-random-long-cron-secret"
 ```
 
-### Getting the keys
-1. **Resend (`RESEND_API_KEY`):** Create a Resend account, verify your sending domain (`honeybeelearning.co.in`), and generate a sending API key.
-2. **Slack (`SLACK_WEBHOOK_URL`):** Create a Slack App at `https://api.slack.com/apps` → **Incoming Webhooks** → activate → **Add New Webhook to Workspace** → choose channel `#honeybee-orders` → copy the Webhook URL.
+### Optional Toggle / Schedule Secrets
+```bash
+supabase secrets set \
+  TELEGRAM_NOTIFICATIONS_ENABLED="true" \
+  TELEGRAM_ACTIVITY_NOTIFICATIONS_ENABLED="true" \
+  TELEGRAM_DAILY_SUMMARY_ENABLED="true" \
+  TELEGRAM_DAILY_SUMMARY_TIME="21:00"
+```
 
-> **Security:** Never place `RESEND_API_KEY`, `SLACK_WEBHOOK_URL`, or `SUPABASE_SERVICE_ROLE_KEY` in frontend code or `store_settings`.
+## 2. Setting Up Your Telegram Bot & Channels
 
-## 2. How Delivery & Retries Work
+1. Open `@BotFather` in Telegram → `/newbot` → copy the Bot Token into `TELEGRAM_BOT_TOKEN`.
+2. Create 5 private Telegram channels (or groups):
+   - **Orders & Sales** → `TELEGRAM_ORDERS_CHAT_ID`
+   - **Website Activity & Live Visitors** → `TELEGRAM_ACTIVITY_CHAT_ID`
+   - **Customer & CRM Events** → `TELEGRAM_CRM_CHAT_ID`
+   - **System Health & Errors** → `TELEGRAM_SYSTEM_CHAT_ID`
+   - **Daily Business Summary** → `TELEGRAM_DAILY_SUMMARY_CHAT_ID`
+3. Add your bot as an **Administrator** (with Post Messages permission) in each channel.
+4. Send a message in each channel, then open `https://api.telegram.org/bot<TOKEN>/getUpdates` (or use `@userinfobot`) to find each numeric chat ID (channels start with `-100`).
+5. Set the secrets in Supabase, deploy functions, and test each channel directly inside **`/admin/settings#telegram`**.
 
-1. When a customer submits an order form on `/products/<slug>`, `public.create_store_order(...)` atomically inserts:
-   - `orders` (unique `HB-YYYYMMDD-0001`)
-   - `order_items` (price & product snapshot)
-   - `order_status_history` (`pending`)
-   - **3 outbox rows** in `notification_logs`: `email_admin`, `email_customer`, `slack` (`delivery_status = 'pending'`).
-2. The browser calls `/functions/v1/order-notifications` with `{ order_number }`.
-3. The Edge Function atomically claims only `pending` rows (`UNIQUE (order_id, notification_type)` prevents duplicate Slack/email messages).
-4. If Resend or Slack fails or a secret is missing, the order remains safely saved in `orders` and the row is marked `failed` with the exact `error_message`.
-5. Admins can inspect delivery status and click **Retry** (or **Retry All Failed/Pending**) inside `/admin/orders`. Retries require a valid admin JWT and never resend notifications that are already `sent`.
+> Adding future channels later requires only adding the new channel entry in `store_settings.notification_config.telegram_channels` and setting `TELEGRAM_<CHANNEL>_CHAT_ID` in Edge Function secrets — no core logic change required.
 
-## 3. Redeploying the Edge Function
+## 3. Deploying Database Migration & Edge Functions
 
 ```bash
+# 1. Apply forward-only migration
+supabase db push
+
+# 2. Deploy Edge Functions
 supabase functions deploy order-notifications --no-verify-jwt
+supabase functions deploy telegram-notify --no-verify-jwt
+supabase functions deploy daily-summary --no-verify-jwt
 ```
+
+## 4. Automated Scheduling (`pg_cron` + `pg_net`)
+
+See `supabase/sql/telegram_cron_setup.sql` to enable:
+- **Daily Business Summary** — idempotent per IST date, checks `telegram_daily_summary_time` in `store_settings`.
+- **Periodic Activity Digest** — every 30 minutes (skips empty windows, groups journeys & counts abandoned carts).
+- **Retention Cleanup** — weekly `public.cleanup_old_analytics(90)` (never deletes orders, customers, or payments).
+
+## 5. Reliability, Security & Deduplication
+
+- **Order Safety:** Order creation succeeds in Postgres even if Telegram or Resend is unreachable.
+- **Deduplication:** `notification_logs` enforces `UNIQUE (order_id, notification_type)`, `telegram_notifications` enforces `dedupe_key UNIQUE`, and `daily_summary_runs` enforces one automatic send per IST date.
+- **Retry:** Temporary Telegram errors (`429`, `5xx`, network timeouts) retry up to 3 times with backoff. Admins can retry failed messages in `/admin/orders` and `/admin/settings#telegram`.
+- **Privacy:** Sensitive fields (passwords, tokens, API keys, card details) are stripped defensively; emails are masked in Telegram order alerts; customer activity tables remain strictly admin-only via RLS.

@@ -349,8 +349,8 @@
     syncLiveVariants();
 
     if (global.HBLTracker) {
-      global.HBLTracker.track('product_page_view', {
-        productId: themeSlug, productName: themeName, productCategory: themeCat, dedupeKey: 'ppv_' + themeSlug
+      global.HBLTracker.track('product_view', {
+        productId: themeSlug, productName: themeName, productCategory: themeCat, dedupeKey: 'pv_prod_' + themeSlug
       });
     }
   }

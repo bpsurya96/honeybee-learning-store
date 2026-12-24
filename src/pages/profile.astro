@@ -99,6 +99,12 @@ const canonicalUrl = "https://honeybeelearning.co.in/profile.html";
           document.getElementById('profMobile').value = m;
           try { localStorage.setItem(MOB_KEY, m); } catch (_) {}
           document.getElementById('profMsg').textContent = 'Saved!';
+          if (window.HBLTracker) {
+            window.HBLTracker.track('profile_updated', { dedupeKey: 'profile_updated_mobile' });
+            if (window.HBLTracker.notifyTelegram) {
+              window.HBLTracker.notifyTelegram('profile_updated', {});
+            }
+          }
           fetchPoints(m);
         });
         document.getElementById('profLogout').addEventListener('click', function () {

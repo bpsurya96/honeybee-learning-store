@@ -2807,26 +2807,6 @@ section {
   letter-spacing: 2px;
 }
 
-.whatsapp-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  background: #25D366;
-  color: white;
-  padding: 11px 24px;
-  border-radius: 50px;
-  font-family: 'Nunito', sans-serif;
-  font-weight: 800;
-  font-size: 0.9rem;
-  text-decoration: none;
-  margin-top: 7px;
-  transition: transform 0.2s;
-}
-
-.whatsapp-btn:hover {
-  transform: scale(1.04);
-}
-
 /* ─── TESTIMONIALS ─── */
 .testimonials-section {
   background: white;

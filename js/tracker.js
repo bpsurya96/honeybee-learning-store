@@ -20,14 +20,17 @@
   var KEY_SESSION_DEDUPE = 'hbl_ev_dedupe';
   var KEY_OPT_OUT = 'hbl_tracking_optout';
   var KEY_QUEUE = 'hbl_event_queue';
+  var KEY_ERR_COUNT = 'hbl_err_alert_cnt';
 
   var SESSION_TIMEOUT_MS = 30 * 60 * 1000;
   var HEARTBEAT_MIN_MS = 5000;
   var MAX_QUEUE_LEN = 25;
+  var MAX_ERR_ALERTS_PER_SESSION = 3;
 
   var pageLoadId = Math.random().toString(36).slice(2, 10);
   var lastHeartbeatAt = 0;
   var memoryDedupe = new Set();
+  var _cachedAuthToken = '';
 
   function safeStorage(storage, fn, fallback) {
     try {
@@ -331,13 +334,32 @@
     });
   }
 
+  function getAuthToken() {
+    if (_cachedAuthToken) return _cachedAuthToken;
+    try {
+      var auth = global.HBLAuth;
+      if (auth && auth.getClient) {
+        // Best effort synchronous read from Supabase localStorage key pattern
+        var rawKeys = Object.keys(global.localStorage || {});
+        for (var i = 0; i < rawKeys.length; i++) {
+          if (/-auth-token$/.test(rawKeys[i])) {
+            var parsed = JSON.parse(global.localStorage.getItem(rawKeys[i]) || '{}');
+            if (parsed && parsed.access_token) return parsed.access_token;
+          }
+        }
+      }
+    } catch (_) {}
+    return '';
+  }
+
   function postRpc(rpcName, payload, useKeepAlive) {
     if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return Promise.resolve({ ok: false, retryable: false });
     var url = SUPABASE_URL + '/rest/v1/rpc/' + rpcName;
+    var token = getAuthToken() || SUPABASE_ANON_KEY;
     var headers = {
       'Content-Type': 'application/json',
       'apikey': SUPABASE_ANON_KEY,
-      'Authorization': 'Bearer ' + SUPABASE_ANON_KEY
+      'Authorization': 'Bearer ' + token
     };
     return global.fetch(url, {
       method: 'POST',
@@ -349,6 +371,58 @@
     }).catch(function () {
       return { ok: false, retryable: true };
     });
+  }
+
+  function getSessionId() {
+    return safeStorage(global.sessionStorage, function (s) {
+      return s.getItem(KEY_SESSION_ID) || '';
+    }, '');
+  }
+
+  /**
+   * Non-blocking helper to send allowlisted real-time monitoring events
+   * to the trusted `telegram-notify` Edge Function. Never throws or blocks UX.
+   */
+  function notifyTelegram(eventType, metadata, opts) {
+    try {
+      if (!eventType || !SUPABASE_URL || !SUPABASE_ANON_KEY) return;
+      opts = opts || {};
+      var token = opts.accessToken || getAuthToken() || SUPABASE_ANON_KEY;
+      var payload = {
+        action: 'event',
+        event_type: eventType,
+        session_id: getSessionId() || undefined,
+        page: opts.page || normalizePath(global.location ? global.location.pathname : '/'),
+        metadata: metadata || {}
+      };
+      global.fetch(SUPABASE_URL + '/functions/v1/telegram-notify', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'apikey': SUPABASE_ANON_KEY,
+          'Authorization': 'Bearer ' + token
+        },
+        body: JSON.stringify(payload),
+        keepalive: opts.keepalive !== false
+      }).catch(function () {});
+    } catch (_) {}
+  }
+
+  function reportClientError(errMessage) {
+    try {
+      var msg = String(errMessage || '').trim();
+      if (!msg || /ResizeObserver|Script error\.?$/i.test(msg)) return;
+      var cnt = safeStorage(global.sessionStorage, function (s) {
+        return parseInt(s.getItem(KEY_ERR_COUNT) || '0', 10) || 0;
+      }, 0);
+      if (cnt >= MAX_ERR_ALERTS_PER_SESSION) return;
+      safeStorage(global.sessionStorage, function (s) {
+        s.setItem(KEY_ERR_COUNT, String(cnt + 1));
+      });
+      var safeMsg = msg.replace(/Bearer\s+[A-Za-z0-9\-._~+/]+=*/gi, 'Bearer [REDACTED]').slice(0, 260);
+      track('client_error', { metadata: { message: safeMsg }, keepalive: true });
+      notifyTelegram('client_error', { error: safeMsg }, { keepalive: true });
+    } catch (_) {}
   }
 
   function flushQueue() {
@@ -499,31 +573,6 @@
     } catch (_) {}
   }
 
-  function inferProductFromWaHref(href) {
-    try {
-      var u = new URL(href);
-      var txt = decodeURIComponent(u.searchParams.get('text') || '');
-      if (!txt) return {};
-      var cat = '';
-      if (/ocean/i.test(txt)) cat = 'Ocean Learning Kits';
-      else if (/divine/i.test(txt)) cat = 'Story Books';
-      else if (/return gift/i.test(txt)) cat = 'Return Gifts';
-      else if (/reusable|wipe/i.test(txt)) cat = 'Reusable Books';
-      else if (/bee points/i.test(txt)) cat = 'Bee Points';
-      else if (/personalised|activity/i.test(txt)) cat = 'Activity Books';
-
-      var nameMatch = txt.match(/(?:Book|Product|Pack|Kit|Story):\s*([^\n(]+)/i) ||
-                      txt.match(/interested in the\s+([^\n(]+)/i) ||
-                      txt.match(/order:\s*\*?([^\n*(]+)/i);
-      return {
-        productName: nameMatch ? nameMatch[1].trim() : '',
-        productCategory: cat
-      };
-    } catch (_) {
-      return {};
-    }
-  }
-
   function bindGlobalListeners() {
     // Duration heartbeats on page hide / visibility change
     global.document.addEventListener('visibilitychange', function () {
@@ -532,6 +581,22 @@
       }
     });
     global.addEventListener('pagehide', sendHeartbeat, { passive: true });
+
+    // Throttled critical JS error monitoring (max 3 per session, zero secrets)
+    global.addEventListener('error', function (ev) {
+      if (ev && ev.message) reportClientError(ev.message);
+    });
+    global.addEventListener('unhandledrejection', function (ev) {
+      var reason = ev && ev.reason;
+      if (reason) reportClientError(reason.message || String(reason));
+    });
+
+    // Keep cached auth token fresh for session-to-user attribution
+    if (global.HBLAuth && global.HBLAuth.onAuthChange) {
+      global.HBLAuth.onAuthChange(function (_user, session) {
+        _cachedAuthToken = (session && session.access_token) || '';
+      });
+    }
   }
 
   function initPageTracking() {
@@ -605,6 +670,8 @@
 
   global.HBLTracker = {
     track: track,
+    notifyTelegram: notifyTelegram,
+    getSessionId: getSessionId,
     isOptedOut: isOptedOut,
     setOptOut: setOptOut,
     getAttribution: getAttribution,

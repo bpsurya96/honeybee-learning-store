@@ -34,10 +34,28 @@
           detectSessionInUrl: true
         }
       });
-      _client.auth.onAuthStateChange(function (_event, session) {
-        updateHeaderAuthUI(session ? session.user : null);
+      _client.auth.onAuthStateChange(function (event, session) {
+        var user = session ? session.user : null;
+        updateHeaderAuthUI(user);
+        // Track real login / registration transitions once per session (non-spammy)
+        if (event === 'SIGNED_IN' && user && global.HBLTracker) {
+          try {
+            var flagKey = 'hbl_tg_signin_' + user.id;
+            if (!global.sessionStorage.getItem(flagKey)) {
+              global.sessionStorage.setItem(flagKey, '1');
+              var createdMs = user.created_at ? new Date(user.created_at).getTime() : 0;
+              var isNewUser = createdMs > 0 && (Date.now() - createdMs) < 120000;
+              var evName = isNewUser ? 'registration' : 'login';
+              var attr = global.HBLTracker.getAttribution ? global.HBLTracker.getAttribution() : {};
+              global.HBLTracker.track(evName, { dedupeKey: evName + '_' + user.id, keepalive: true });
+              global.HBLTracker.notifyTelegram(evName, {
+                traffic_source: attr.traffic_source || 'Direct'
+              }, { accessToken: session.access_token, keepalive: true });
+            }
+          } catch (_) {}
+        }
         _listeners.forEach(function (fn) {
-          try { fn(session ? session.user : null, session); } catch (_) {}
+          try { fn(user, session); } catch (_) {}
         });
       });
     } catch (e) {
@@ -124,7 +142,12 @@
         }
       }
     });
-    if (res.error) throw res.error;
+    if (res.error) {
+      if (global.HBLTracker && global.HBLTracker.notifyTelegram) {
+        global.HBLTracker.notifyTelegram('auth_error', { error: res.error.message || 'OAuth sign-in failed' });
+      }
+      throw res.error;
+    }
     return res.data;
   }
 
@@ -132,6 +155,12 @@
     var client = getClient();
     if (client) {
       try {
+        var sess = await getSession();
+        if (sess && sess.user && global.HBLTracker) {
+          try { global.sessionStorage.removeItem('hbl_tg_signin_' + sess.user.id); } catch (_) {}
+          global.HBLTracker.track('logout', { keepalive: true });
+          global.HBLTracker.notifyTelegram('logout', {}, { accessToken: sess.access_token, keepalive: true });
+        }
         await client.auth.signOut();
       } catch (_) {}
     }

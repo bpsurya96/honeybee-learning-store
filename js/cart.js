@@ -165,10 +165,11 @@
     saveCart(items);
     if (_coupon && _coupon.code) revalidateCoupon(true);
     if (global.HBLTracker) {
-      global.HBLTracker.track('cart_updated', {
-        productId: item.theme_slug || item.legacy_item_id,
+      global.HBLTracker.track('add_to_cart', {
+        productId: item.theme_slug || item.product_slug || item.legacy_item_id,
         productName: item.title,
-        metadata: { action: 'add', item_kind: item.item_kind, material: item.material || undefined, product_type: item.product_type || undefined }
+        productCategory: item.item_kind,
+        metadata: { action: 'add', item_kind: item.item_kind, material: item.material || undefined, product_type: item.product_type || undefined, quantity: item.quantity }
       });
     }
     renderPage();
@@ -176,9 +177,17 @@
   }
 
   function removeItem(key) {
+    var removed = loadCart().find(function (x) { return x.cart_key === key; });
     delete _pendingFiles[key];
     saveCart(loadCart().filter(function (x) { return x.cart_key !== key; }));
     _idempotencyKey = makeIdemKey();
+    if (removed && global.HBLTracker) {
+      global.HBLTracker.track('remove_from_cart', {
+        productId: removed.theme_slug || removed.product_slug || removed.legacy_item_id,
+        productName: removed.title,
+        productCategory: removed.item_kind
+      });
+    }
     if (_coupon && _coupon.code) revalidateCoupon(true);
     renderAll();
   }
@@ -783,7 +792,7 @@
       }
 
       if (global.HBLTracker) {
-        global.HBLTracker.track('order_created', {
+        global.HBLTracker.track('order_placed', {
           metadata: { order_number: confirmation.order_number, total_amount: confirmation.total_amount, item_count: totalCount(items) },
           keepalive: true
         });
@@ -798,6 +807,12 @@
 
       global.location.href = basePath() + '/order-confirmation?order=' + encodeURIComponent(confirmation.order_number);
     } catch (err) {
+      if (global.HBLTracker && global.HBLTracker.notifyTelegram) {
+        global.HBLTracker.notifyTelegram('order_failed', {
+          error: (err && err.message) || 'Unknown checkout failure',
+          item_count: totalCount(items)
+        }, { keepalive: true });
+      }
       errEl.textContent = (err && err.message) || 'Something went wrong. Please try again.';
       errEl.style.display = 'block';
       btn.disabled = false;
@@ -836,6 +851,20 @@
         } catch (_) {}
       }
       renderPage();
+      var cartItemsNow = loadCart();
+      if (cartItemsNow.length && global.HBLTracker) {
+        var subNow = subtotalAmount(cartItemsNow);
+        global.HBLTracker.track('checkout_started', {
+          dedupeKey: 'checkout_started_page',
+          metadata: { item_count: totalCount(cartItemsNow), subtotal: subNow }
+        });
+        if (global.HBLTracker.notifyTelegram) {
+          global.HBLTracker.notifyTelegram('checkout_started', {
+            item_count: totalCount(cartItemsNow),
+            subtotal: subNow
+          });
+        }
+      }
       if (savedMob && savedMob.length === 10) {
         lookupBeePoints(savedMob, true);
       }

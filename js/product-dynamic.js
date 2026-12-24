@@ -473,6 +473,14 @@
     state.includedItems = (p.product_included_items || []).sort(function (a, b) { return (a.sort_order || 0) - (b.sort_order || 0); });
 
     document.title = p.name + ' — HoneyBee Learning';
+    if (global.HBLTracker) {
+      global.HBLTracker.track('product_view', {
+        productId: p.slug,
+        productName: p.name,
+        productCategory: p.category_slug,
+        dedupeKey: 'pv_prod_' + p.slug
+      });
+    }
     if (p.category_slug === 'theme_books') renderThemeProduct();
     else renderSimpleProduct();
   }

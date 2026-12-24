@@ -208,7 +208,7 @@
       var d = res.data;
       var items = [];
       if (d.pending_orders > 0) items.push({ label: 'Pending orders to review', count: d.pending_orders, href: url('/admin/orders#pending'), cls: 'amber' });
-      if (d.failed_notifications > 0) items.push({ label: 'Failed email / Slack notifications', count: d.failed_notifications, href: url('/admin/orders'), cls: 'red' });
+      if (d.failed_notifications > 0) items.push({ label: 'Failed email / Telegram notifications', count: d.failed_notifications, href: url('/admin/settings#telegram'), cls: 'red' });
       if (d.pending_reviews > 0) items.push({ label: 'Reviews awaiting moderation', count: d.pending_reviews, href: url('/admin/reviews'), cls: 'purple' });
       if ((d.low_stock_variants || 0) + (d.out_of_stock_variants || 0) > 0) {
         items.push({ label: 'Low / out-of-stock variants', count: (d.low_stock_variants || 0) + (d.out_of_stock_variants || 0), href: url('/admin/inventory#variants'), cls: 'red' });

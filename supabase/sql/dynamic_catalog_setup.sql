@@ -1020,7 +1020,7 @@ BEGIN
   VALUES
     (v_order_id, 'email_admin', coalesce(v_admin_email, 'honeybeelearning.co@gmail.com'), 'pending'),
     (v_order_id, 'email_customer', v_email, 'pending'),
-    (v_order_id, 'slack', '#honeybee-orders', 'pending')
+    (v_order_id, 'telegram_orders', 'telegram:orders', 'pending')
   ON CONFLICT (order_id, notification_type) DO NOTHING;
 
   RETURN jsonb_build_object(

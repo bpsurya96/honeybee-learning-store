@@ -1,9 +1,219 @@
-/* HoneyBee Learning Admin — Settings (/admin/settings) */
+/* HoneyBee Learning Admin — Settings & Telegram Monitoring (/admin/settings) */
 (function (global) {
   'use strict';
   var A = global.HBLAdmin;
 
-  var state = { settings: {}, admins: [] };
+  var DEFAULT_CHANNELS = {
+    orders: { label: 'Orders & Sales', enabled: true },
+    activity: { label: 'Website Activity & Visitors', enabled: true },
+    crm: { label: 'Customer & CRM Events', enabled: true },
+    system: { label: 'System Health & Errors', enabled: true },
+    daily_summary: { label: 'Daily Business Summary', enabled: true }
+  };
+
+  var EVENT_LABELS = [
+    ['order_created', 'New order placed'],
+    ['order_status_changed', 'Order status update'],
+    ['payment_status_changed', 'Payment status change'],
+    ['order_cancelled', 'Order cancelled'],
+    ['high_value_order', 'High-value order'],
+    ['order_failed', 'Failed order creation'],
+    ['email_failed', 'Failed email delivery'],
+    ['login', 'Customer login'],
+    ['logout', 'Customer logout'],
+    ['checkout_started', 'Checkout initiated'],
+    ['activity_digest', 'Periodic activity digest'],
+    ['registration', 'New registration'],
+    ['first_time_customer', 'First-time customer'],
+    ['repeat_customer', 'Repeat customer'],
+    ['profile_updated', 'Profile update'],
+    ['image_upload_failed', 'Image upload failure'],
+    ['auth_error', 'Authentication error'],
+    ['client_error', 'Frontend JS error'],
+    ['daily_summary', 'Daily business summary']
+  ];
+
+  var DEFAULT_ROUTING = {
+    order_created: 'orders',
+    order_status_changed: 'orders',
+    payment_status_changed: 'orders',
+    order_cancelled: 'orders',
+    high_value_order: 'orders',
+    order_failed: 'orders',
+    email_failed: 'system',
+    login: 'activity',
+    logout: 'activity',
+    checkout_started: 'activity',
+    activity_digest: 'activity',
+    registration: 'crm',
+    first_time_customer: 'crm',
+    repeat_customer: 'crm',
+    profile_updated: 'crm',
+    image_upload_failed: 'system',
+    auth_error: 'system',
+    client_error: 'system',
+    daily_summary: 'daily_summary'
+  };
+
+  var state = { settings: {}, admins: [], tgStatus: null, tgLogs: [] };
+
+  async function callEdge(fnName, payload) {
+    var cfg = global.HBL_CONFIG || {};
+    var session = await global.HBLAuth.getSession();
+    if (!session || !session.access_token) throw new Error('Session expired. Please sign in again.');
+    var res = await fetch(cfg.SUPABASE_URL + '/functions/v1/' + fnName, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        apikey: cfg.SUPABASE_ANON_KEY,
+        Authorization: 'Bearer ' + session.access_token
+      },
+      body: JSON.stringify(payload || {})
+    });
+    var data = await res.json().catch(function () { return {}; });
+    if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
+    return data;
+  }
+
+  function renderTelegramConfig() {
+    var nt = state.settings.notification_config || {};
+    document.getElementById('tgEnabled').checked = nt.telegram_enabled !== false;
+    document.getElementById('tgActivityEnabled').checked = nt.telegram_activity_enabled !== false;
+    document.getElementById('tgDailyEnabled').checked = nt.telegram_daily_summary_enabled !== false;
+    document.getElementById('tgDailyTime').value = nt.telegram_daily_summary_time || '21:00';
+    document.getElementById('tgHighValue').value = nt.telegram_high_value_threshold_inr != null ? nt.telegram_high_value_threshold_inr : 1500;
+
+    var channels = Object.assign({}, DEFAULT_CHANNELS, nt.telegram_channels || {});
+    var secMap = (state.tgStatus && state.tgStatus.channel_secrets) || {};
+    document.getElementById('tgChannelsWrap').innerHTML =
+      '<table class="hba-table"><thead><tr><th>Channel</th><th>Enabled</th><th>Chat ID Secret</th><th>Test</th></tr></thead><tbody>' +
+      Object.keys(channels).map(function (key) {
+        var ch = channels[key] || { label: key, enabled: true };
+        var hasSecret = Boolean(secMap[key]);
+        var secretBadge = state.tgStatus
+          ? (hasSecret ? '<span class="hba-badge green">Configured</span>' : '<span class="hba-badge amber">Not set</span>')
+          : '<span class="hba-badge">Unknown</span>';
+        return '<tr>' +
+          '<td><div class="hba-cell-main">' + A.esc(ch.label || key) + '</div><div class="hba-cell-sub"><code>' + A.esc(key) + '</code></div></td>' +
+          '<td><label class="hba-check"><input type="checkbox" data-tg-ch-on="' + A.esc(key) + '" ' + (ch.enabled !== false ? 'checked' : '') + ' /> Active</label></td>' +
+          '<td>' + secretBadge + '</td>' +
+          '<td><button type="button" class="hba-btn hba-btn-sm" data-tg-test="' + A.esc(key) + '">Send Test</button></td>' +
+        '</tr>';
+      }).join('') + '</tbody></table>';
+
+    document.getElementById('tgChannelsWrap').querySelectorAll('[data-tg-test]').forEach(function (btn) {
+      btn.addEventListener('click', async function () {
+        var ch = btn.getAttribute('data-tg-test');
+        btn.disabled = true;
+        try {
+          await callEdge('telegram-notify', { action: 'test', channel: ch });
+          A.toast('Test message sent to ' + ch + '!', 'ok');
+          loadTelegramLogs();
+        } catch (err) {
+          A.toast('Test failed: ' + err.message, 'err');
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    });
+
+    var routing = Object.assign({}, DEFAULT_ROUTING, nt.telegram_event_routing || {});
+    var chKeys = Object.keys(channels);
+    document.getElementById('tgRoutingWrap').innerHTML = EVENT_LABELS.map(function (pair) {
+      var ev = pair[0];
+      var lbl = pair[1];
+      var sel = routing[ev] || DEFAULT_ROUTING[ev] || 'disabled';
+      var opts = chKeys.map(function (k) {
+        return '<option value="' + A.esc(k) + '"' + (sel === k ? ' selected' : '') + '>' + A.esc(channels[k].label || k) + '</option>';
+      }).join('') + '<option value="disabled"' + (sel === 'disabled' ? ' selected' : '') + '>Disabled</option>';
+      return '<div class="hba-field"><label>' + A.esc(lbl) + '</label><select class="hba-select" data-tg-route="' + A.esc(ev) + '">' + opts + '</select></div>';
+    }).join('');
+  }
+
+  async function loadTelegramStatus() {
+    var box = document.getElementById('tgSecretStatus');
+    try {
+      var st = await callEdge('telegram-notify', { action: 'status' });
+      state.tgStatus = st;
+      var chStatus = st.channel_secrets || {};
+      var configuredCount = Object.keys(chStatus).filter(function (k) { return chStatus[k]; }).length;
+      box.innerHTML =
+        '<div class="hba-kpi ' + (st.has_bot_token ? 'is-good' : 'is-warn') + '">' +
+          '<div class="hba-kpi-label">Bot Token Secret</div>' +
+          '<div class="hba-kpi-val" style="font-size:1.1rem;">' + (st.has_bot_token ? 'Configured' : 'Missing') + '</div>' +
+          '<div class="hba-kpi-sub"><code>TELEGRAM_BOT_TOKEN</code></div>' +
+        '</div>' +
+        '<div class="hba-kpi ' + (configuredCount >= 5 ? 'is-good' : 'is-warn') + '">' +
+          '<div class="hba-kpi-label">Channel Chat IDs</div>' +
+          '<div class="hba-kpi-val" style="font-size:1.1rem;">' + configuredCount + ' / ' + Object.keys(chStatus).length + '</div>' +
+          '<div class="hba-kpi-sub">Configured in Edge Secrets</div>' +
+        '</div>' +
+        '<div class="hba-kpi ' + (st.cron_secret_configured ? 'is-good' : '') + '">' +
+          '<div class="hba-kpi-label">Scheduler Auth</div>' +
+          '<div class="hba-kpi-val" style="font-size:1.1rem;">' + (st.cron_secret_configured ? 'Ready' : 'Not set') + '</div>' +
+          '<div class="hba-kpi-sub"><code>CRON_SECRET</code></div>' +
+        '</div>' +
+        '<div class="hba-kpi">' +
+          '<div class="hba-kpi-label">Daily Summary</div>' +
+          '<div class="hba-kpi-val" style="font-size:1.1rem;">' + A.esc(st.daily_summary_time || '21:00') + ' IST</div>' +
+          '<div class="hba-kpi-sub">' + A.esc(st.timezone || 'Asia/Kolkata') + '</div>' +
+        '</div>';
+    } catch (err) {
+      state.tgStatus = null;
+      box.innerHTML = '<div class="hba-alert warn" style="grid-column:1/-1;">Deploy the <code>telegram-notify</code> Edge Function and apply the latest migration to inspect live secret status. (' + A.esc(err.message) + ')</div>';
+    }
+    renderTelegramConfig();
+  }
+
+  async function loadTelegramLogs() {
+    var wrap = document.getElementById('tgLogsTable');
+    var res = await A.client()
+      .from('telegram_notifications')
+      .select('id, channel, event_type, status, attempts, error_message, sent_at, created_at')
+      .order('created_at', { ascending: false })
+      .limit(25);
+
+    if (res.error) {
+      wrap.innerHTML = '<div class="hba-alert warn" style="margin:14px;">Delivery log table not available yet. Run migration <code>20261224000001_telegram_monitoring_and_activity.sql</code>.</div>';
+      return;
+    }
+
+    state.tgLogs = res.data || [];
+    if (!state.tgLogs.length) {
+      wrap.innerHTML = '<div class="hba-empty"><strong>No Telegram notifications logged yet</strong>Use "Send Test" above or place a test order to verify delivery.</div>';
+      return;
+    }
+
+    wrap.innerHTML = '<table class="hba-table"><thead><tr><th>Time</th><th>Channel</th><th>Event</th><th>Status</th><th>Attempts</th><th>Details</th><th>Action</th></tr></thead><tbody>' +
+      state.tgLogs.map(function (l) {
+        var canRetry = l.status === 'failed' || l.status === 'pending';
+        return '<tr>' +
+          '<td class="hba-cell-sub">' + A.fmtDateTime(l.sent_at || l.created_at) + '</td>' +
+          '<td><code>' + A.esc(l.channel) + '</code></td>' +
+          '<td>' + A.esc(l.event_type) + '</td>' +
+          '<td>' + A.statusBadge(l.status) + '</td>' +
+          '<td>' + A.fmtNum(l.attempts || 0) + '</td>' +
+          '<td class="hba-cell-sub" style="' + (l.error_message ? 'color:var(--danger);' : '') + '">' + A.esc(l.error_message || '—') + '</td>' +
+          '<td>' + (canRetry ? '<button type="button" class="hba-btn hba-btn-sm" data-tg-retry="' + A.esc(l.id) + '">Retry</button>' : '—') + '</td>' +
+        '</tr>';
+      }).join('') + '</tbody></table>';
+
+    wrap.querySelectorAll('[data-tg-retry]').forEach(function (btn) {
+      btn.addEventListener('click', async function () {
+        btn.disabled = true;
+        try {
+          await callEdge('telegram-notify', { action: 'retry', id: btn.getAttribute('data-tg-retry') });
+          A.toast('Retry completed', 'ok');
+          loadTelegramLogs();
+          A.refreshNotifications();
+        } catch (err) {
+          A.toast('Retry failed: ' + err.message, 'err');
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    });
+  }
 
   async function loadAll() {
     var c = A.client();
@@ -27,9 +237,7 @@
 
     var nt = state.settings.notification_config || {};
     document.getElementById('ntAdminEmail').value = nt.admin_order_email || '';
-    document.getElementById('ntSlackChan').value = nt.slack_channel || '#honeybee-orders';
     document.getElementById('ntEmailOn').checked = nt.email_enabled !== false;
-    document.getElementById('ntSlackOn').checked = nt.slack_enabled !== false;
 
     var bp = state.settings.loyalty_rules || {};
     document.getElementById('bpRate').value = bp.points_per_100_inr || 10;
@@ -45,6 +253,9 @@
     document.getElementById('anEnabled').checked = an.first_party_tracking_enabled !== false;
 
     renderAdmins();
+    renderTelegramConfig();
+    loadTelegramStatus();
+    loadTelegramLogs();
   }
 
   async function saveSetting(key, category, value, isPublic) {
@@ -52,6 +263,7 @@
       key: key, category: category, value_json: value, is_public: isPublic, updated_by: A.getState().user.email
     });
     if (res.error) throw res.error;
+    state.settings[key] = value;
   }
 
   function renderAdmins() {
@@ -122,25 +334,54 @@
         A.toast('Store info saved', 'ok');
       } catch (err) { A.toast(err.message, 'err'); }
     });
+
     document.getElementById('setNotifForm').addEventListener('submit', async function (ev) {
       ev.preventDefault();
       try {
+        var existing = Object.assign({}, state.settings.notification_config || {});
+        existing.admin_order_email = document.getElementById('ntAdminEmail').value.trim();
+        existing.email_enabled = document.getElementById('ntEmailOn').checked;
         await Promise.all([
-          saveSetting('notification_config', 'store', {
-            admin_order_email: document.getElementById('ntAdminEmail').value.trim(),
-            slack_channel: document.getElementById('ntSlackChan').value.trim() || '#honeybee-orders',
-            email_enabled: document.getElementById('ntEmailOn').checked,
-            slack_enabled: document.getElementById('ntSlackOn').checked
-          }, false),
+          saveSetting('notification_config', 'store', existing, false),
           saveSetting('loyalty_rules', 'loyalty', {
             points_per_100_inr: Math.max(1, parseInt(document.getElementById('bpRate').value, 10) || 10),
             expiry_enabled: false,
             redemption_channel: document.getElementById('bpChan').value.trim() || 'Order Form Notes'
           }, true)
         ]);
-        A.toast('Notification & Loyalty settings saved', 'ok');
+        A.toast('Email & Loyalty settings saved', 'ok');
       } catch (err) { A.toast(err.message, 'err'); }
     });
+
+    document.getElementById('setTelegramForm').addEventListener('submit', async function (ev) {
+      ev.preventDefault();
+      try {
+        var existing = Object.assign({}, state.settings.notification_config || {});
+        var channels = Object.assign({}, DEFAULT_CHANNELS, existing.telegram_channels || {});
+        document.querySelectorAll('[data-tg-ch-on]').forEach(function (inp) {
+          var k = inp.getAttribute('data-tg-ch-on');
+          if (channels[k]) channels[k] = Object.assign({}, channels[k], { enabled: inp.checked });
+        });
+        var routing = {};
+        document.querySelectorAll('[data-tg-route]').forEach(function (sel) {
+          routing[sel.getAttribute('data-tg-route')] = sel.value;
+        });
+        var nextCfg = Object.assign({}, existing, {
+          telegram_enabled: document.getElementById('tgEnabled').checked,
+          telegram_activity_enabled: document.getElementById('tgActivityEnabled').checked,
+          telegram_daily_summary_enabled: document.getElementById('tgDailyEnabled').checked,
+          telegram_daily_summary_time: document.getElementById('tgDailyTime').value || '21:00',
+          telegram_timezone: 'Asia/Kolkata',
+          telegram_high_value_threshold_inr: Math.max(0, parseInt(document.getElementById('tgHighValue').value, 10) || 0),
+          telegram_channels: channels,
+          telegram_event_routing: routing
+        });
+        await saveSetting('notification_config', 'store', nextCfg, false);
+        A.toast('Telegram settings saved', 'ok');
+        loadTelegramStatus();
+      } catch (err) { A.toast(err.message, 'err'); }
+    });
+
     document.getElementById('setProdForm').addEventListener('submit', async function (ev) {
       ev.preventDefault();
       try {
@@ -158,6 +399,44 @@
         A.toast('Product & Analytics settings saved', 'ok');
       } catch (err) { A.toast(err.message, 'err'); }
     });
+
+    document.getElementById('tgRefreshStatusBtn').addEventListener('click', loadTelegramStatus);
+    document.getElementById('tgReloadLogsBtn').addEventListener('click', loadTelegramLogs);
+    document.getElementById('tgClosePreview').addEventListener('click', function () {
+      document.getElementById('tgSummaryPreviewBox').style.display = 'none';
+    });
+    document.getElementById('tgPreviewSummaryBtn').addEventListener('click', async function () {
+      try {
+        var res = await callEdge('daily-summary', { preview: true });
+        document.getElementById('tgSummaryPreviewText').textContent = String(res.message_text || '').replace(/<[^>]+>/g, '');
+        document.getElementById('tgSummaryPreviewBox').style.display = 'block';
+      } catch (err) { A.toast('Preview failed: ' + err.message, 'err'); }
+    });
+    document.getElementById('tgSendSummaryBtn').addEventListener('click', async function () {
+      var ok = await A.confirm({ title: 'Send daily report?', message: 'Send today\'s Asia/Kolkata business summary to the Telegram Daily Summary channel now?', confirmText: 'Send Now', danger: false });
+      if (!ok) return;
+      try {
+        await callEdge('daily-summary', { force: true });
+        A.toast('Daily summary sent!', 'ok');
+        loadTelegramLogs();
+      } catch (err) { A.toast('Send failed: ' + err.message, 'err'); }
+    });
+    document.getElementById('tgDigestNowBtn').addEventListener('click', async function () {
+      try {
+        var res = await callEdge('telegram-notify', { action: 'activity_digest', window_minutes: 60, force: true });
+        A.toast(res.status === 'skipped' ? res.reason : 'Activity digest sent!', 'ok');
+        loadTelegramLogs();
+      } catch (err) { A.toast('Digest failed: ' + err.message, 'err'); }
+    });
+    document.getElementById('tgRetryAllBtn').addEventListener('click', async function () {
+      try {
+        var res = await callEdge('telegram-notify', { action: 'retry' });
+        A.toast('Retried ' + (res.retried || 0) + ' notification(s).', 'ok');
+        loadTelegramLogs();
+        A.refreshNotifications();
+      } catch (err) { A.toast('Retry failed: ' + err.message, 'err'); }
+    });
+
     document.getElementById('admAddBtn').addEventListener('click', function () { openAdminDrawer(null); });
     loadAll();
   });

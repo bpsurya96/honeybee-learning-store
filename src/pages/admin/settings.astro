@@ -4,13 +4,13 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
 <AdminLayout
   title="Settings"
   pageTitle="Settings & Permissions"
-  pageSubtitle="Manage store profile, email/Slack notification routing, product defaults, loyalty rules, analytics IDs, and authorized admin accounts."
+  pageSubtitle="Manage store profile, email & Telegram monitoring, channel routing, daily summaries, product defaults, loyalty rules, analytics IDs, and authorized admin accounts."
   activeModule="settings"
   breadcrumb={[{ label: "Settings" }]}
   moduleScript="/js/admin/settings.js"
 >
   <div class="hba-alert warn">
-    <strong>Security notice:</strong> Never store Resend API keys, Slack webhook URLs, or Supabase <code>service_role</code> keys here. Configure those securely in <strong>Supabase Edge Function secrets</strong>.
+    <strong>Security notice:</strong> Never store Resend API keys, Telegram bot tokens, chat IDs, or Supabase <code>service_role</code> keys here. Configure those strictly in <strong>Supabase Edge Function secrets</strong>.
   </div>
 
   <div class="hba-grid-2">
@@ -32,20 +32,18 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
     </div>
 
     <div class="hba-card">
-      <div class="hba-card-head"><h2 class="hba-card-title">Order Notifications &amp; Loyalty Rules</h2></div>
+      <div class="hba-card-head"><h2 class="hba-card-title">Email Notifications &amp; Loyalty Rules</h2></div>
       <form id="setNotifForm" class="hba-card-body">
         <div class="hba-field"><label>Admin Order Email Recipient</label><input type="email" id="ntAdminEmail" class="hba-input" /></div>
-        <div class="hba-field"><label>Slack Channel Label</label><input id="ntSlackChan" class="hba-input" placeholder="#honeybee-orders" /></div>
-        <div class="hba-form-grid">
-          <label class="hba-check"><input type="checkbox" id="ntEmailOn" /> Email notifications enabled</label>
-          <label class="hba-check"><input type="checkbox" id="ntSlackOn" /> Slack notifications enabled</label>
+        <div style="margin-bottom:12px;">
+          <label class="hba-check"><input type="checkbox" id="ntEmailOn" /> Order email notifications enabled (Resend)</label>
         </div>
         <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;" />
         <div class="hba-form-grid">
           <div class="hba-field"><label>Bee Points per ₹100</label><input type="number" min="1" id="bpRate" class="hba-input" /></div>
           <div class="hba-field"><label>Redemption Channel</label><input id="bpChan" class="hba-input" value="Order Form Notes" /></div>
         </div>
-        <button type="submit" class="hba-btn hba-btn-honey">Save Notifications &amp; Loyalty</button>
+        <button type="submit" class="hba-btn hba-btn-honey">Save Email &amp; Loyalty</button>
       </form>
     </div>
 
@@ -74,4 +72,75 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
       <div id="setAdminsTable" class="hba-table-wrap"><div class="hba-loading">Loading admin accounts…</div></div>
     </div>
   </div>
+
+  <!-- Telegram Monitoring & Notifications -->
+  <section id="telegram" class="hba-card" style="margin-top:20px;">
+    <div class="hba-card-head">
+      <div>
+        <h2 class="hba-card-title">Telegram Monitoring &amp; Channel Routing</h2>
+        <p class="hba-card-sub">Single bot routing alerts to dedicated Telegram channels. Secrets remain strictly in Supabase Edge Function secrets.</p>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" id="tgRefreshStatusBtn" class="hba-btn hba-btn-sm">Refresh Status</button>
+        <button type="button" id="tgPreviewSummaryBtn" class="hba-btn hba-btn-sm">Preview Daily Report</button>
+        <button type="button" id="tgSendSummaryBtn" class="hba-btn hba-btn-sm hba-btn-honey">Send Daily Report Now</button>
+      </div>
+    </div>
+
+    <div class="hba-card-body">
+      <div id="tgSecretStatus" class="hba-kpi-grid" style="margin-bottom:16px;">
+        <div class="hba-loading">Checking backend secret status…</div>
+      </div>
+
+      <form id="setTelegramForm">
+        <div class="hba-form-grid" style="margin-bottom:14px;">
+          <label class="hba-check"><input type="checkbox" id="tgEnabled" /> Enable Telegram notifications (master switch)</label>
+          <label class="hba-check"><input type="checkbox" id="tgActivityEnabled" /> Enable Website Activity alerts &amp; digests</label>
+          <label class="hba-check"><input type="checkbox" id="tgDailyEnabled" /> Enable automated Daily Business Summary</label>
+          <div class="hba-field">
+            <label>Daily Summary Time (Asia/Kolkata IST)</label>
+            <input type="time" id="tgDailyTime" class="hba-input" value="21:00" />
+          </div>
+          <div class="hba-field">
+            <label>High-Value Order Alert Threshold (₹)</label>
+            <input type="number" min="0" step="100" id="tgHighValue" class="hba-input" value="1500" />
+          </div>
+        </div>
+
+        <h3 style="margin:14px 0 8px;font-size:0.95rem;">Channels &amp; Connectivity Tests</h3>
+        <div id="tgChannelsWrap" class="hba-table-wrap" style="margin-bottom:16px;"></div>
+
+        <h3 style="margin:14px 0 8px;font-size:0.95rem;">Event Routing</h3>
+        <div id="tgRoutingWrap" class="hba-form-grid" style="margin-bottom:16px;"></div>
+
+        <button type="submit" class="hba-btn hba-btn-honey">Save Telegram Settings</button>
+      </form>
+
+      <div id="tgSummaryPreviewBox" style="display:none;margin-top:18px;padding:14px;background:#fcfaf5;border:1px solid var(--border);border-radius:10px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <strong>Daily Business Summary Preview (Actual DB Records)</strong>
+          <button type="button" id="tgClosePreview" class="hba-btn hba-btn-sm">Close</button>
+        </div>
+        <pre id="tgSummaryPreviewText" style="white-space:pre-wrap;font-family:Inter,sans-serif;font-size:0.84rem;margin:0;line-height:1.55;"></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- Recent Telegram Delivery Log -->
+  <section class="hba-card" style="margin-top:20px;">
+    <div class="hba-card-head">
+      <div>
+        <h2 class="hba-card-title">Recent Telegram Delivery Log</h2>
+        <p class="hba-card-sub">Latest 25 notifications across all channels. Failed messages can be retried safely without duplicating sent alerts.</p>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" id="tgRetryAllBtn" class="hba-btn hba-btn-sm">Retry All Failed</button>
+        <button type="button" id="tgDigestNowBtn" class="hba-btn hba-btn-sm">Send Activity Digest Now</button>
+        <button type="button" id="tgReloadLogsBtn" class="hba-btn hba-btn-sm">Reload Logs</button>
+      </div>
+    </div>
+    <div id="tgLogsTable" class="hba-table-wrap">
+      <div class="hba-loading">Loading delivery logs…</div>
+    </div>
+  </section>
 </AdminLayout>

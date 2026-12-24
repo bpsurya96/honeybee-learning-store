@@ -23,7 +23,7 @@
       { label: 'Confirmed Orders', val: A.fmtNum(d.confirmed_orders), sub: 'Confirmed / Active', cls: 'is-good' },
       { label: 'Completed Orders', val: A.fmtNum(d.completed_orders), sub: 'Fulfilled', cls: 'is-good' },
       { label: 'Revenue (Paid)', val: A.fmtINR(d.revenue_paid), sub: 'Pipeline: ' + A.fmtINR(d.revenue_pipeline), cls: 'is-good' },
-      { label: 'Failed Notifications', val: A.fmtNum(d.failed_notifications), sub: 'Email / Slack retries', cls: d.failed_notifications > 0 ? 'is-warn' : '' },
+      { label: 'Failed Notifications', val: A.fmtNum(d.failed_notifications), sub: 'Email / Telegram retries', cls: d.failed_notifications > 0 ? 'is-warn' : '' },
       { label: 'Sessions', val: A.fmtNum(d.sessions), sub: A.fmtNum(d.unique_visitors) + ' unique visitors' },
       { label: 'Form Submissions', val: A.fmtNum(d.form_submissions), sub: A.fmtNum(d.page_views) + ' page views' }
     ];

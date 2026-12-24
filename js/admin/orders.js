@@ -1,6 +1,6 @@
 /* HoneyBee Learning Admin — Orders (/admin/orders)
-   Supports new order schema, payment/status updates, internal notes,
-   notification_logs status display, and safe retry of failed email/Slack. */
+   Supports dynamic order schema, payment/status updates, internal notes,
+   notification_logs status display, and safe retry of failed email/Telegram. */
 (function (global) {
   'use strict';
   var A = global.HBLAdmin;
@@ -217,7 +217,9 @@
     var hasRetryable = logs.some(function (l) { return l.delivery_status === 'failed' || l.delivery_status === 'pending'; });
     var logsHtml = logs.length
       ? logs.map(function (l) {
-          var label = l.notification_type === 'email_admin' ? 'Admin Email' : (l.notification_type === 'email_customer' ? 'Customer Email' : 'Slack (#honeybee-orders)');
+          var label = l.notification_type === 'email_admin'
+            ? 'Admin Email'
+            : (l.notification_type === 'email_customer' ? 'Customer Email' : 'Telegram (Orders)');
           return '<div class="hba-list-row">' +
             '<div><strong>' + A.esc(label) + '</strong><div class="hba-cell-sub">' + A.esc(l.recipient || '') + ' · Attempts: ' + (l.attempts || 0) + (l.sent_at ? ' · Sent ' + A.fmtDateTime(l.sent_at) : '') + '</div>' +
             (l.error_message ? '<div class="hba-cell-sub" style="color:var(--danger);">' + A.esc(l.error_message) + '</div>' : '') + '</div>' +
@@ -258,7 +260,7 @@
           '<div class="hba-form-full"><button type="submit" class="hba-btn hba-btn-honey">Save Changes</button></div>' +
         '</form>' +
         '<div style="display:flex;justify-content:space-between;align-items:center;margin:16px 0 8px;">' +
-          '<h3 style="margin:0;font-size:0.9rem;">Notifications (Email &amp; Slack)</h3>' +
+          '<h3 style="margin:0;font-size:0.9rem;">Notifications (Email &amp; Telegram)</h3>' +
           (hasRetryable ? '<button type="button" id="odRetryAll" class="hba-btn hba-btn-sm">Retry All Failed/Pending</button>' : '') +
         '</div>' +
         '<div style="margin-bottom:16px;">' + logsHtml + '</div>' +
@@ -269,6 +271,8 @@
     document.getElementById('ordUpdateForm').addEventListener('submit', async function (ev) {
       ev.preventDefault();
       var nextSt = document.getElementById('odStatus').value;
+      var nextPay = document.getElementById('odPay').value;
+      var statusNote = document.getElementById('odStatusNote').value.trim() || null;
       if (nextSt === 'cancelled' && o.order_status !== 'cancelled') {
         var ok = await A.confirm({ title: 'Cancel ' + o.order_number + '?', message: 'Cancelling restores deducted variant stock automatically.', confirmText: 'Cancel Order' });
         if (!ok) return;
@@ -276,11 +280,39 @@
       var res = await A.client().rpc('admin_update_order', {
         p_order_id: o.id,
         p_order_status: nextSt,
-        p_payment_status: document.getElementById('odPay').value,
+        p_payment_status: nextPay,
         p_admin_notes: document.getElementById('odAdminNotes').value,
-        p_status_note: document.getElementById('odStatusNote').value.trim() || null
+        p_status_note: statusNote
       });
       if (res.error) { A.toast(res.error.message, 'err'); return; }
+      // Non-blocking Telegram alert for status / payment / cancellation updates
+      if (nextSt !== o.order_status || nextPay !== o.payment_status) {
+        var evType = nextSt === 'cancelled'
+          ? 'order_cancelled'
+          : (nextPay !== o.payment_status ? 'payment_status_changed' : 'order_status_changed');
+        global.HBLAuth.getSession().then(function (sess) {
+          var cfg = global.HBL_CONFIG || {};
+          if (!sess || !sess.access_token || !cfg.SUPABASE_URL) return;
+          fetch(cfg.SUPABASE_URL + '/functions/v1/telegram-notify', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              apikey: cfg.SUPABASE_ANON_KEY,
+              Authorization: 'Bearer ' + sess.access_token
+            },
+            body: JSON.stringify({
+              action: 'event',
+              event_type: evType,
+              metadata: {
+                order_number: o.order_number,
+                old_order_status: o.order_status,
+                old_payment_status: o.payment_status,
+                note: statusNote || ''
+              }
+            })
+          }).catch(function () {});
+        }).catch(function () {});
+      }
       A.toast('Order updated', 'ok');
       A.refreshNotifications();
       await loadOrders();

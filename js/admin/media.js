@@ -228,6 +228,25 @@
       upsert: false
     });
     if (upMain.error) {
+      if (global.HBLAuth && global.HBLAuth.getSession && global.HBL_CONFIG && global.HBL_CONFIG.SUPABASE_URL) {
+        global.HBLAuth.getSession().then(function (sess) {
+          if (!sess || !sess.access_token) return;
+          fetch(global.HBL_CONFIG.SUPABASE_URL + '/functions/v1/telegram-notify', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              apikey: global.HBL_CONFIG.SUPABASE_ANON_KEY,
+              Authorization: 'Bearer ' + sess.access_token
+            },
+            body: JSON.stringify({
+              action: 'event',
+              event_type: 'image_upload_failed',
+              page: global.location.pathname,
+              metadata: { error: upMain.error.message || 'Storage upload failed' }
+            })
+          }).catch(function () {});
+        }).catch(function () {});
+      }
       throw new Error('Upload failed: ' + upMain.error.message);
     }
 
