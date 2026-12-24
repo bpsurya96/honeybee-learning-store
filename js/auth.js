@@ -75,13 +75,30 @@
     return '';
   }
 
+  function currentPagePath() {
+    var p = (global.location && global.location.pathname) || '/';
+    var base = getSiteBase();
+    if (base && p.indexOf(base) === 0) p = p.slice(base.length) || '/';
+    var rel = p.replace(/^\/+/, '');
+    if (/^login(\.html|\/)?$/i.test(rel)) return '';
+    return rel + ((global.location && global.location.search) || '') + ((global.location && global.location.hash) || '');
+  }
+
+  function buildLoginUrl() {
+    var base = getSiteBase();
+    var next = currentPagePath();
+    return base + '/login.html' + (next ? ('?next=' + encodeURIComponent(next)) : '');
+  }
+
   function sanitizeReturnPath(raw) {
     var fallback = 'index.html';
     if (!raw || typeof raw !== 'string') return fallback;
     var trimmed = raw.trim();
     // Allow only relative same-site paths (block protocol-relative or external URLs)
     if (/^(https?:)?\/\//i.test(trimmed) || /^javascript:/i.test(trimmed)) return fallback;
-    return trimmed.replace(/^\/+/, '') || fallback;
+    var cleaned = trimmed.replace(/^\/+/, '');
+    if (!cleaned || /^login(\.html|\/)?(\?|#|$)/i.test(cleaned)) return fallback;
+    return cleaned;
   }
 
   function consumeReturnPath() {
@@ -202,10 +219,17 @@
       if (drawerProfile) drawerProfile.style.display = 'block';
       if (drawerAdmin) drawerAdmin.style.display = admin ? 'block' : 'none';
     } else {
-      if (signInLink) { signInLink.style.display = 'inline-flex'; signInLink.href = base + '/login.html'; }
+      var loginHref = buildLoginUrl();
+      if (signInLink) { signInLink.style.display = 'inline-flex'; signInLink.href = loginHref; }
       if (profileDd) profileDd.style.display = 'none';
-      if (drawerAuth) { drawerAuth.style.display = 'block'; drawerAuth.href = base + '/login.html'; }
+      if (drawerAuth) { drawerAuth.style.display = 'block'; drawerAuth.href = loginHref; }
       if (drawerProfile) drawerProfile.style.display = 'none';
+      // Ensure footer / inline login links without an explicit ?next= preserve the current page
+      if (currentPagePath()) {
+        global.document.querySelectorAll('a[href$="/login.html"], a[href="login.html"]').forEach(function (a) {
+          if (a.getAttribute('href').indexOf('next=') === -1) a.href = loginHref;
+        });
+      }
     }
   }
 
@@ -229,6 +253,7 @@
     onAuthChange: onAuthChange,
     sanitizeReturnPath: sanitizeReturnPath,
     consumeReturnPath: consumeReturnPath,
+    buildLoginUrl: buildLoginUrl,
     updateHeaderAuthUI: updateHeaderAuthUI
   };
 

@@ -1,4 +1,4 @@
-/* HoneyBee Learning — Dynamic Return Gifts Loader */
+/* HoneyBee Learning — Dynamic Return Gifts Loader + Interactive Budget Calculator */
 (function (global) {
   'use strict';
 
@@ -14,103 +14,234 @@
     return '₹' + Number(v || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 });
   }
 
-  var state = { gifts: [], filter: 'all' };
+  var state = { gifts: [], tier: 'all' };
+
+  function buildPayload(g, qty) {
+    var eff = C.effectivePrice(g.base_price, g.discount_price);
+    var moq = Math.max(10, Number(g.min_order_qty || 10));
+    var thumb = g.default_thumbnail_url || g.default_image_url;
+    return esc(JSON.stringify({
+      item_kind: 'return_gifts',
+      product_id: g.id,
+      product_slug: g.slug,
+      title: g.name,
+      unit_price: eff,
+      quantity: Math.max(moq, qty || moq),
+      min_qty: moq,
+      image_url: thumb || '',
+      emoji: g.fallback_emoji || '🎁',
+      selected_image_url: g.default_image_url || thumb || ''
+    }));
+  }
+
+  function bindAddButtons(root) {
+    if (!root) return;
+    root.querySelectorAll('[data-rg-add]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        try {
+          var item = JSON.parse(btn.getAttribute('data-rg-add'));
+          if (global.HBLCart) global.HBLCart.addItem(item);
+        } catch (_) {}
+      });
+    });
+  }
+
+  function bindFilters() {
+    var wrap = document.getElementById('rgFilters');
+    if (!wrap) return;
+    wrap.querySelectorAll('[data-tier]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        state.tier = btn.getAttribute('data-tier');
+        wrap.querySelectorAll('[data-tier]').forEach(function (b) {
+          b.classList.toggle('is-active', b === btn);
+        });
+        renderGrid();
+      });
+    });
+  }
 
   function renderGrid() {
     var grid = document.getElementById('rgGrid');
-    if (!grid || !state.gifts.length) return;
-    var filtered = state.filter === 'all'
+    if (!grid) return;
+    var filtered = state.tier === 'all'
       ? state.gifts
-      : state.gifts.filter(function (g) { return (g.attributes || {}).price_tier === state.filter; });
+      : state.gifts.filter(function (g) {
+          var attrs = g.attributes || {};
+          var eff = C.effectivePrice(g.base_price, g.discount_price);
+          if (attrs.price_tier) return attrs.price_tier === state.tier;
+          if (state.tier === 'under50') return eff <= 50;
+          if (state.tier === 'under100') return eff > 50 && eff <= 100;
+          if (state.tier === 'under200') return eff > 100 && eff < 200;
+          if (state.tier === 'premium') return eff >= 200;
+          return true;
+        });
 
     if (!filtered.length) {
-      grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:40px;"><p style="font-weight:700;color:var(--text-soft);">No packs in this tier.</p></div>';
+      grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:36px 16px;background:#fff;border:1.5px dashed var(--sf-border-strong);border-radius:16px;"><p style="font-weight:700;color:var(--sf-muted);margin:0;">No packs in this price range.</p></div>';
       return;
     }
 
     grid.innerHTML = filtered.map(function (g) {
       var attrs = g.attributes || {};
       var eff = C.effectivePrice(g.base_price, g.discount_price);
-      var isPremium = Boolean(attrs.is_premium);
-      var items = (g.product_included_items || []).sort(function (a, b) { return (a.sort_order || 0) - (b.sort_order || 0); });
+      var moq = Math.max(10, Number(g.min_order_qty || 10));
+      var isPremium = Boolean(attrs.is_premium || eff >= 200);
+      var printType = attrs.print_type || 'Colour';
+      var items = (g.product_included_items || []).slice().sort(function (a, b) { return (a.sort_order || 0) - (b.sort_order || 0); });
       var thumb = g.default_thumbnail_url || g.default_image_url;
       var href = C.productHref(g.slug);
 
-      var headerStyle = isPremium ? ' style="background:linear-gradient(135deg,#fff8e1,#ffe082); border-bottom-color: rgba(255,160,0,0.3);"' : '';
-      return '<div class="product-card reveal visible" data-category="' + esc(attrs.price_tier || 'all') + '">' +
-        '<div class="card-header"' + headerStyle + '>' +
+      return '<article class="rg-card' + (isPremium ? ' is-premium' : '') + '" data-tier="' + esc(attrs.price_tier || 'all') + '">' +
+        '<a href="' + esc(href) + '" class="rg-card-media' + (isPremium ? ' is-gold' : '') + '" style="text-decoration:none;">' +
+          (g.badge ? '<span class="rg-tier-badge">' + esc(g.badge) + '</span>' : '') +
+          '<span class="rg-print-badge' + (printType === 'Colour' ? ' is-col' : '') + '">' + esc(printType) + '</span>' +
           (thumb
-            ? '<img src="' + esc(C.resolveAssetUrl(thumb)) + '" alt="' + esc(g.name) + '" style="width:100%;height:140px;object-fit:cover;border-radius:12px;margin-bottom:8px;" loading="lazy" />'
-            : '<span class="card-emoji">' + esc(g.fallback_emoji || '🎁') + '</span>') +
-          '<div class="card-name">' + esc(g.name) + '</div>' +
-          '<div class="price-badge">' +
-            (g.badge ? '<span class="price-mrp">' + esc(g.badge) + '</span>' : '') +
-            '<span class="price-actual">' + fmtINR(eff) + '</span>' +
+            ? '<img src="' + esc(C.resolveAssetUrl(thumb)) + '" alt="' + esc(g.name) + '" loading="lazy" />'
+            : '<span class="rg-emoji">' + esc(g.fallback_emoji || '🎁') + '</span>') +
+        '</a>' +
+        '<div class="rg-card-body">' +
+          '<h3 class="rg-card-title">' + esc(g.name) + '</h3>' +
+          '<div class="rg-price-row"><strong>' + fmtINR(eff) + '</strong><span class="rg-moq">MOQ ' + moq + '</span></div>' +
+          (items.length
+            ? '<ul class="rg-items">' + items.slice(0, 3).map(function (it) { return '<li><span>✓</span> ' + esc(it.name) + '</li>'; }).join('') + '</ul>'
+            : '') +
+          '<div class="rg-actions">' +
+            '<a href="' + esc(href) + '" class="sf-btn sf-btn-outline sf-btn-xs">Details</a>' +
+            '<button type="button" class="sf-btn sf-btn-primary sf-btn-xs" data-rg-add="' + buildPayload(g, moq) + '">Add ' + moq + '</button>' +
           '</div>' +
         '</div>' +
-        '<div class="card-body">' +
-          '<ul class="card-items">' +
-            items.map(function (it) { return '<li><span class="check">✓</span>' + esc(it.name) + (it.quantity > 1 ? ' × ' + it.quantity : '') + '</li>'; }).join('') +
-          '</ul>' +
-          '<a class="card-btn" href="' + esc(href) + '" style="display:block;text-align:center;text-decoration:none;">Customise &amp; Order ' + (isPremium ? '👑' : '🎁') + '</a>' +
-        '</div>' +
-      '</div>';
+      '</article>';
+    }).join('');
+
+    bindAddButtons(grid);
+  }
+
+  function renderTable() {
+    var tbody = document.getElementById('rgTableBody');
+    if (!tbody) return;
+    tbody.innerHTML = state.gifts.map(function (g) {
+      var attrs = g.attributes || {};
+      var eff = C.effectivePrice(g.base_price, g.discount_price);
+      var moq = Math.max(10, Number(g.min_order_qty || 10));
+      var printType = attrs.print_type || 'Colour';
+      var isPremium = Boolean(attrs.is_premium || eff >= 200);
+      var items = (g.product_included_items || []).slice().sort(function (a, b) { return (a.sort_order || 0) - (b.sort_order || 0); });
+      var first = items[0] ? items[0].name : '—';
+      var hasCrayon = items.some(function (i) { return /crayon/i.test(i.name); });
+      var hasCard = items.some(function (i) { return /thank/i.test(i.name); });
+      return '<tr' + (isPremium ? ' class="is-premium"' : '') + '>' +
+        '<td><a href="' + esc(C.productHref(g.slug)) + '" class="rg-t-link"><strong>' + esc((g.fallback_emoji || '🎁') + ' ' + g.name) + '</strong></a></td>' +
+        '<td>' + esc(first) + '</td>' +
+        '<td><span class="rg-pill-sm' + (printType === 'Colour' ? ' is-col' : '') + '">' + esc(printType) + '</span></td>' +
+        '<td>' + moq + ' sets</td>' +
+        '<td class="' + (hasCrayon ? 'rg-yes' : 'rg-no') + '">' + (hasCrayon ? '✓' : '—') + '</td>' +
+        '<td class="' + (hasCard ? 'rg-yes' : 'rg-no') + '">' + (hasCard ? '✓' : '—') + '</td>' +
+        '<td><strong class="rg-t-price">' + fmtINR(eff) + '</strong></td>' +
+      '</tr>';
     }).join('');
   }
 
-  function renderTables() {
-    var tbody = document.getElementById('rgTableBody');
-    if (tbody) {
-      tbody.innerHTML = state.gifts.map(function (g) {
-        var attrs = g.attributes || {};
-        var eff = C.effectivePrice(g.base_price, g.discount_price);
-        var items = g.product_included_items || [];
-        var first = items[0] ? items[0].name : '—';
-        var hasCrayon = items.some(function (i) { return /crayon/i.test(i.name); });
-        var hasCard = items.some(function (i) { return /thank/i.test(i.name); });
-        return '<tr class="' + (attrs.print_type === 'Colour' ? 'rg-table-col' : 'rg-table-bw') + '">' +
-          '<td><a href="' + esc(C.productHref(g.slug)) + '" style="color:inherit;text-decoration:none;"><strong>' + esc((g.fallback_emoji || '🎁') + ' ' + g.name) + '</strong></a></td>' +
-          '<td>' + esc(first) + '</td>' +
-          '<td>' + esc(attrs.print_type || 'Colour') + '</td>' +
-          '<td>MOQ ' + Number(g.min_order_qty || 10) + '</td>' +
-          '<td class="' + (hasCrayon ? 'rg-table-check' : 'rg-table-cross') + '">' + (hasCrayon ? '✓' : '✗') + '</td>' +
-          '<td class="' + (hasCard ? 'rg-table-check' : 'rg-table-cross') + '">' + (hasCard ? '✓' : '✗') + '</td>' +
-          '<td class="rg-price-cell">' + fmtINR(eff) + '</td>' +
-        '</tr>';
-      }).join('');
+  /* Interactive Party Budget Calculator */
+  function updateCalculator() {
+    var bInp = document.getElementById('rgCalcBudget');
+    var rInp = document.getElementById('rgCalcRange');
+    var qInp = document.getElementById('rgCalcQty');
+    var lbl = document.getElementById('rgCalcBudgetLabel');
+    var out = document.getElementById('rgCalcResult');
+    if (!bInp || !qInp || !out) return;
+
+    var budget = Math.max(1, Number(bInp.value) || 100);
+    var qty = Math.max(10, Math.min(500, parseInt(qInp.value, 10) || 10));
+    if (lbl) lbl.textContent = fmtINR(budget);
+    if (rInp) rInp.value = String(Math.max(39, Math.min(250, budget)));
+
+    document.querySelectorAll('[data-rg-preset]').forEach(function (c) {
+      c.classList.toggle('is-active', Number(c.getAttribute('data-rg-preset')) === budget);
+    });
+
+    if (!state.gifts.length) return;
+    var sorted = state.gifts.slice().sort(function (a, b) {
+      return C.effectivePrice(a.base_price, a.discount_price) - C.effectivePrice(b.base_price, b.discount_price);
+    });
+    var affordable = sorted.filter(function (g) { return C.effectivePrice(g.base_price, g.discount_price) <= budget; });
+    var nextPack = sorted.find(function (g) { return C.effectivePrice(g.base_price, g.discount_price) > budget; });
+
+    var statusHtml = '';
+    var picks = [];
+    if (!affordable.length) {
+      var minG = sorted[0];
+      statusHtml = '<div class="rgc-status warn">Packs start at ' + fmtINR(C.effectivePrice(minG.base_price, minG.discount_price)) + '/child — closest match:</div>';
+      picks = [minG];
+    } else {
+      picks = affordable.slice(-2).reverse();
+      var bestP = C.effectivePrice(picks[0].base_price, picks[0].discount_price);
+      var save = Math.round(budget - bestP);
+      statusHtml = '<div class="rgc-status">✅ Best match' + (picks.length > 1 ? 'es' : '') + ' within ' + fmtINR(budget) + '/child' + (save > 0 ? ' (save ' + fmtINR(save * qty) + ' total!)' : '') + '</div>';
     }
-    var mBody = document.getElementById('rgMobileMatrixBody');
-    if (mBody) {
-      mBody.innerHTML = state.gifts.map(function (g) {
-        var attrs = g.attributes || {};
-        var eff = C.effectivePrice(g.base_price, g.discount_price);
-        return '<tr class="rg-m-row-col">' +
-          '<td><span class="rg-m-pack-name">' + esc((g.fallback_emoji || '🎁') + ' ' + g.name) + '</span><span class="rg-m-type-pill col">' + esc(attrs.print_type || 'Colour') + '</span></td>' +
-          '<td><div class="rg-m-format">MOQ ' + Number(g.min_order_qty || 10) + '</div></td>' +
-          '<td><div class="rg-m-goodies">' + (g.product_included_items || []).length + ' items</div></td>' +
-          '<td style="text-align:center;"><a href="' + esc(C.productHref(g.slug)) + '" class="rg-m-price-btn">' + fmtINR(eff) + '</a></td>' +
-        '</tr>';
-      }).join('');
+
+    var picksHtml = picks.map(function (g) {
+      var eff = C.effectivePrice(g.base_price, g.discount_price);
+      var isPrem = Boolean((g.attributes || {}).is_premium || eff >= 200);
+      var firstItem = ((g.product_included_items || [])[0] || {}).name || 'Personalised gift set';
+      return '<div class="rgc-pick' + (isPrem ? ' is-premium' : '') + '">' +
+        '<div class="rgc-pick-info">' +
+          '<div class="rgc-pick-name">' + esc((g.fallback_emoji || '🎁') + ' ' + g.name) + ' — ' + fmtINR(eff) + '</div>' +
+          '<div class="rgc-pick-meta">' + esc(firstItem) + '</div>' +
+          '<div class="rgc-pick-total">Total for ' + qty + ' kids: ' + fmtINR(eff * qty) + '</div>' +
+        '</div>' +
+        '<button type="button" class="sf-btn sf-btn-primary sf-btn-xs" data-rg-add="' + buildPayload(g, qty) + '">Add ' + qty + ' Sets</button>' +
+      '</div>';
+    }).join('');
+
+    var noteHtml = nextPack
+      ? '<div class="rgc-note">💡 Upgrade tip: Add just <strong>' + fmtINR(C.effectivePrice(nextPack.base_price, nextPack.discount_price) - budget) + '/child</strong> to unlock <strong>' + esc(nextPack.name) + '</strong> (' + fmtINR(C.effectivePrice(nextPack.base_price, nextPack.discount_price)) + '/set).</div>'
+      : '<div class="rgc-note">🎉 Your budget unlocks our top premium celebration pack!</div>';
+
+    out.innerHTML = statusHtml + picksHtml + noteHtml;
+    bindAddButtons(out);
+  }
+
+  function bindCalculator() {
+    var bInp = document.getElementById('rgCalcBudget');
+    var rInp = document.getElementById('rgCalcRange');
+    var qInp = document.getElementById('rgCalcQty');
+    var dec = document.getElementById('rgQtyDec');
+    var inc = document.getElementById('rgQtyInc');
+
+    if (rInp && bInp) {
+      rInp.addEventListener('input', function () { bInp.value = rInp.value; updateCalculator(); });
+      bInp.addEventListener('input', updateCalculator);
     }
+    if (qInp) qInp.addEventListener('input', updateCalculator);
+    if (dec && qInp) dec.addEventListener('click', function () {
+      qInp.value = String(Math.max(10, (parseInt(qInp.value, 10) || 10) - 5));
+      updateCalculator();
+    });
+    if (inc && qInp) inc.addEventListener('click', function () {
+      qInp.value = String(Math.min(500, (parseInt(qInp.value, 10) || 10) + 5));
+      updateCalculator();
+    });
+    document.querySelectorAll('[data-rg-preset]').forEach(function (chip) {
+      chip.addEventListener('click', function () {
+        if (bInp) bInp.value = chip.getAttribute('data-rg-preset');
+        updateCalculator();
+      });
+    });
   }
 
   async function init() {
     if (!document.getElementById('rgGrid')) return;
+    bindFilters();
+    bindCalculator();
     try {
       var res = await C.fetchProducts({ categorySlug: 'return_gifts' });
       if (res.error || !Array.isArray(res.data) || !res.data.length) return;
       state.gifts = res.data;
+      var allBtn = document.querySelector('#rgFilters [data-tier="all"]');
+      if (allBtn) allBtn.textContent = 'All Packs (' + state.gifts.length + ')';
       renderGrid();
-      renderTables();
-
-      document.querySelectorAll('#rgFilterBar .filter-btn').forEach(function (b) {
-        b.addEventListener('click', function () {
-          document.querySelectorAll('#rgFilterBar .filter-btn').forEach(function (x) { x.classList.remove('active'); });
-          b.classList.add('active');
-          state.filter = b.getAttribute('data-filter') || 'all';
-          renderGrid();
-        });
-      });
+      renderTable();
+      updateCalculator();
     } catch (_) {}
   }
 

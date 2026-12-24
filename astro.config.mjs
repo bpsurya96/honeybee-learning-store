@@ -39,6 +39,8 @@ export default defineConfig({
               req.url = "/order-confirmation.html" + qs;
             } else if (pathname === "/cart" || pathname === "/cart/") {
               req.url = "/cart.html" + qs;
+            } else if (pathname === "/theme-books" || pathname === "/theme-books/") {
+              req.url = "/theme-books.html" + qs;
             } else if (pathname === "/profile" || pathname === "/profile/") {
               req.url = "/profile.html" + qs;
             } else if (adminRoutes.includes(pathname.replace(/\/$/, ""))) {

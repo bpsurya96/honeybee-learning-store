@@ -54,7 +54,7 @@ function renderRedeemGrid() {
       <div class="bp-redeem-pts-label">Bee Points</div>
       <hr class="bp-redeem-divider">
       <div class="bp-redeem-reward">${item.reward}</div>
-      <a href="index.html#streams" class="bp-redeem-order-btn">Shop to Earn 🛍️</a>
+      <a href="products.html" class="bp-redeem-order-btn">Shop to Earn →</a>
     </div>
   `).join('');
 }

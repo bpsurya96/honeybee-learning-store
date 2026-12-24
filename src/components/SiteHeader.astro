@@ -7,13 +7,13 @@ const base = (import.meta.env.BASE_URL || "/").replace(/\/$/, "");
 const withBase = (p: string) => `${base}${p.startsWith("/") ? p : "/" + p}`;
 
 const collectionLinks = [
-  { href: withBase("/#themes"), label: "Theme Based Books", desc: "Paper & reusable (ages 2–12)", icon: "📚" },
+  { href: withBase("/theme-books.html"), label: "Theme Based Books", desc: "Paper & reusable (ages 2–12)", icon: "📚" },
   { href: withBase("/divine-stories.html"), label: "Divine Stories", desc: "Personalised moral tales — ₹86", icon: "🪔" },
   { href: withBase("/ocean-kits.html"), label: "Ocean Learning Kits", desc: "Screen-free combo kits", icon: "🌊" },
   { href: withBase("/return-gifts.html"), label: "Return Gifts", desc: "12 party packs from ₹39 (MOQ 10)", icon: "🎁" },
   { href: withBase("/products.html"), label: "All Products", desc: "Full catalog", icon: "🛍️" },
 ];
-const isCollectionsActive = ["products.html", "divine-stories.html", "ocean-kits.html", "return-gifts.html"].includes(activeNav);
+const isCollectionsActive = ["products.html", "theme-books.html", "divine-stories.html", "ocean-kits.html", "return-gifts.html"].includes(activeNav);
 ---
 <header class="hb-top-header">
   <nav class="hb-top-nav" aria-label="Main navigation">
@@ -134,20 +134,22 @@ const isCollectionsActive = ["products.html", "divine-stories.html", "ocean-kits
 <style is:global>
   .hb-top-header {
     position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+    width: 100%; max-width: 100vw; box-sizing: border-box;
     background: rgba(255, 253, 247, 0.96);
     backdrop-filter: blur(14px);
     border-bottom: 1px solid #efe5cf;
   }
   header.hb-top-header nav.hb-top-nav {
     position: relative; top: auto; left: auto; right: auto; z-index: auto;
-    width: 100%; max-width: 1240px; margin: 0 auto;
+    width: 100%; max-width: 1240px; margin: 0 auto; box-sizing: border-box;
     padding: 9px 20px;
     background: transparent; backdrop-filter: none; border-bottom: none;
     display: flex; align-items: center; justify-content: space-between; gap: 14px;
   }
-  .hb-logo-link { display: flex; align-items: center; gap: 9px; text-decoration: none; flex-shrink: 0; }
-  .hb-logo-img { width: 38px; height: 38px; border-radius: 10px; object-fit: contain; background: #fff6df; border: 1px solid #f4d68c; padding: 2px; }
-  .hb-logo-name { font-family: 'Fredoka One', cursive; font-size: 1.15rem; color: #4a2c16; }
+  .hb-logo-link { display: flex; align-items: center; gap: 9px; text-decoration: none; flex: 0 1 auto; min-width: 0; }
+  .hb-logo-img { width: 38px; height: 38px; flex-shrink: 0; border-radius: 10px; object-fit: contain; background: #fff6df; border: 1px solid #f4d68c; padding: 2px; }
+  .hb-logo-copy { min-width: 0; overflow: hidden; }
+  .hb-logo-name { display: block; font-family: 'Fredoka One', cursive; font-size: 1.15rem; color: #4a2c16; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .hb-logo-name em { font-style: normal; color: #1f6e43; }
 
   .hb-nav-list { list-style: none; display: flex; align-items: center; gap: 4px; margin: 0; padding: 0; }
@@ -237,12 +239,29 @@ const isCollectionsActive = ["products.html", "divine-stories.html", "ocean-kits
   .hb-mobile-menu a:hover, .hb-mobile-logout:hover { background: #fff3d1; }
 
   @media (max-width: 860px) {
+    header.hb-top-header nav.hb-top-nav { padding: 8px 14px; gap: 10px; }
+    .hb-logo-link { gap: 7px; }
+    .hb-logo-img { width: 34px; height: 34px; }
+    .hb-logo-name { font-size: clamp(0.95rem, 3.8vw, 1.12rem); }
     .hb-nav-list { display: none; }
-    .hb-menu-btn { display: inline-flex; }
+    .hb-nav-right { gap: 6px; }
+    .hb-cart-btn { padding: 6px 10px; font-size: 0.8rem; gap: 4px; }
+    .hb-auth-btn { padding: 6px 10px; font-size: 0.8rem; gap: 4px; }
+    .hb-menu-btn { display: inline-flex; width: 36px; height: 36px; flex-shrink: 0; }
     .hb-cart-label { display: none; }
   }
   @media (max-width: 480px) {
-    .hb-auth-btn span:nth-child(2) { max-width: 72px; overflow: hidden; text-overflow: ellipsis; }
+    header.hb-top-header nav.hb-top-nav { padding: 8px 10px; gap: 6px; }
+    .hb-logo-img { width: 32px; height: 32px; }
+    .hb-logo-name { font-size: clamp(0.88rem, 4.1vw, 1rem); }
+    .hb-nav-right { gap: 5px; }
+    .hb-cart-btn { padding: 6px 8px; font-size: 0.78rem; }
+    .hb-cart-count { min-width: 18px; height: 18px; font-size: 0.68rem; }
+    #hbAuthLink { padding: 6px 8px; min-width: 34px; justify-content: center; }
+    #hbAuthLink > span:nth-child(2) { display: none; }
+    #hbProfileBtn { padding: 6px 8px; }
+    #hbProfileName { max-width: 58px; overflow: hidden; text-overflow: ellipsis; }
+    .hb-menu-btn { width: 34px; height: 34px; }
   }
 </style>
 

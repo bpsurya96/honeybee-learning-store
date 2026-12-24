@@ -2,20 +2,28 @@
 import BaseLayout from "../layouts/BaseLayout.astro";
 import reviewsData from "../../data/reviews.json";
 
-const title = "Customer Reviews & Video Ratings — HoneyBee Learning (4.9★)";
-const description = "Read 100% verified parent reviews, unboxing photos, and watch real customer video testimonials for HoneyBee Learning personalised activity books, return gifts, and divine stories.";
+const title = "Customer Reviews & Video Ratings — HoneyBee Learning";
+const description = "Read verified parent reviews, unboxing photos, and watch real customer video testimonials for HoneyBee Learning personalised activity books, Ocean Kits, return gifts, and divine stories.";
 const canonicalUrl = "https://honeybeelearning.co.in/reviews.html";
 const activeNav = "reviews.html";
-const extraStylesheets = ['css/pages.css'];
 
-const textReviews = reviewsData.text || [];
-const videoReviews = reviewsData.videos || [];
-const photoReviews = reviewsData.photos || [];
-const instaReels = reviewsData.instagram || [];
+const textReviews = (reviewsData as any).text || [];
+const videoReviews = (reviewsData as any).videos || [];
+const photoReviews = (reviewsData as any).photos || [];
+const instaReels = (reviewsData as any).instagram || [];
 
-const totalCount = textReviews.length + videoReviews.length + photoReviews.length;
 const allRatedEntries = [...textReviews, ...videoReviews, ...photoReviews];
-const avgRating = totalCount > 0 ? allRatedEntries.reduce((sum, r) => sum + (r.stars || 5), 0) / totalCount : 0;
+const totalCount = allRatedEntries.length;
+const avgRating = totalCount > 0
+  ? allRatedEntries.reduce((sum: number, r: any) => sum + (Number(r.stars) || 5), 0) / totalCount
+  : 5;
+
+const count5 = allRatedEntries.filter((r: any) => (Number(r.stars) || 5) === 5).length;
+const count4 = allRatedEntries.filter((r: any) => Number(r.stars) === 4).length;
+const count3 = allRatedEntries.filter((r: any) => Number(r.stars) <= 3).length;
+const pct5 = totalCount ? Math.round((count5 / totalCount) * 100) : 100;
+const pct4 = totalCount ? Math.round((count4 / totalCount) * 100) : 0;
+const pct3 = totalCount ? Math.round((count3 / totalCount) * 100) : 0;
 
 const reviewsSchema = {
   "@context": "https://schema.org",
@@ -29,1752 +37,790 @@ const reviewsSchema = {
     "addressLocality": "Chennai",
     "addressRegion": "Tamil Nadu",
     "postalCode": "600100",
-    "addressCountry": "IN"
+    "addressCountry": "IN",
   },
   "aggregateRating": {
     "@type": "AggregateRating",
-    "ratingValue": avgRating.toFixed(2),
+    "ratingValue": avgRating.toFixed(1),
     "bestRating": "5",
     "worstRating": "1",
     "ratingCount": String(totalCount),
-    "reviewCount": String(textReviews.length + videoReviews.length)
-  }
+    "reviewCount": String(textReviews.length + videoReviews.length),
+  },
 };
+
+function normCategory(cat: string) {
+  const c = String(cat || "activity").toLowerCase();
+  if (c.includes("divine")) return "divine";
+  if (c.includes("return")) return "return-gift";
+  return "activity";
+}
+function catMeta(cat: string) {
+  const norm = normCategory(cat);
+  if (norm === "divine") return { norm, cls: "is-divine", label: "🪔 Divine Stories" };
+  if (norm === "return-gift") return { norm, cls: "is-return", label: "🎁 Return Gifts" };
+  return { norm, cls: "is-activity", label: "📖 Activity Book" };
+}
 ---
 <BaseLayout
   title={title}
   description={description}
   canonicalUrl={canonicalUrl}
   activeNav={activeNav}
-  extraStylesheets={extraStylesheets}
-  hideHeader={false}
-  hideFooter={false}
-  hideFab={false}
 >
   <Fragment slot="head">
     <script type="application/ld+json" set:html={JSON.stringify(reviewsSchema)} />
-    <meta name="robots" content="index, follow">
-    <meta property="og:type" content="website">
-    <meta property="og:url" content={canonicalUrl}>
-    <meta property="og:title" content="Customer Reviews — HoneyBee Learning">
-    <meta property="og:description" content={description}>
-    <meta property="og:image" content="https://honeybeelearning.co.in/images/logo/logo.png">
-    <style is:global>
-    /* ═════════════════════════════════════════════════════════════
-       REVIEWS HUB — CLEAN, AIRY, FULLY RESPONSIVE ARCHITECTURE
-       ═════════════════════════════════════════════════════════════ */
-    :root {
-      --hb-gold: #f59e0b;
-      --hb-amber: #d97706;
-      --hb-brown: #78350f;
-      --hb-dark: #292019;
-      --hb-cream: #faf7f2;
-      --hb-green: #15803d;
-      --border-soft: #ede6da;
-      --shadow-sm: 0 4px 16px rgba(0,0,0,0.04);
-      --shadow-hover: 0 10px 28px rgba(217, 119, 6, 0.12);
-    }
-
-    *, *::before, *::after {
-      box-sizing: border-box;
-    }
-
-    body {
-      background: var(--hb-cream);
-      color: var(--hb-dark);
-      font-family: 'Nunito', sans-serif;
-      margin: 0;
-      padding: 0;
-      overflow-x: hidden;
-      -webkit-font-smoothing: antialiased;
-    }
-
-    /* ── BREADCRUMB ── */
-    .breadcrumb {
-      max-width: 1240px;
-      margin: 0 auto;
-      padding: 82px 24px 10px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 0.85rem;
-      color: #8c827a;
-    }
-    .breadcrumb a {
-      color: #8c827a;
-      text-decoration: none;
-      transition: color 0.2s;
-    }
-    .breadcrumb a:hover {
-      color: var(--hb-brown);
-    }
-
-    /* ── HERO BANNER ── */
-    .rev-hero-section {
-      background: linear-gradient(180deg, #fff9ee 0%, #fff4df 100%);
-      padding: 24px 24px 40px;
-      text-align: center;
-      border-bottom: 1.5px solid #fde68a;
-    }
-
-    .hero-top-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      background: #ffffff;
-      color: var(--hb-brown);
-      font-weight: 800;
-      font-size: 0.92rem;
-      padding: 8px 20px;
-      border-radius: 50px;
-      box-shadow: 0 4px 12px rgba(245, 158, 11, 0.14);
-      border: 1px solid #fde68a;
-      margin-bottom: 16px;
-      max-width: 95%;
-    }
-
-    .rev-hero-title {
-      font-family: 'Fredoka One', cursive;
-      font-size: clamp(1.85rem, 4.5vw, 2.9rem);
-      color: var(--hb-brown);
-      margin: 0 0 12px;
-      line-height: 1.25;
-    }
-
-    .rev-hero-subtitle {
-      max-width: 760px;
-      margin: 0 auto 32px;
-      font-size: clamp(0.95rem, 2vw, 1.15rem);
-      line-height: 1.6;
-      color: #57534e;
-    }
-
-    /* ── STATS BAR ── */
-    .stats-card-bar {
-      max-width: 980px;
-      margin: 0 auto;
-      background: #ffffff;
-      border-radius: 20px;
-      padding: 24px 32px;
-      box-shadow: 0 12px 36px rgba(120, 53, 15, 0.08);
-      border: 1.5px solid #fde68a;
-      display: grid;
-      grid-template-columns: 1fr 1.4fr 1.2fr;
-      gap: 24px;
-      align-items: center;
-    }
-
-    .score-number {
-      font-family: 'Fredoka One', cursive;
-      font-size: 3.4rem;
-      color: var(--hb-brown);
-      line-height: 1;
-    }
-
-    .score-stars-row {
-      color: var(--hb-gold);
-      font-size: 1.35rem;
-      letter-spacing: 2px;
-      margin: 6px 0;
-    }
-
-    .score-count-label {
-      font-size: 0.85rem;
-      color: #78716c;
-      font-weight: 700;
-    }
-
-    .progress-bar-group {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .pbar-line {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-size: 0.82rem;
-      font-weight: 700;
-      color: #57534e;
-    }
-
-    .pbar-line span:first-child {
-      width: 28px;
-      text-align: right;
-    }
-
-    .pbar-line span:last-child {
-      width: 34px;
-    }
-
-    .pbar-track {
-      flex: 1;
-      height: 9px;
-      background: #f5f5f4;
-      border-radius: 10px;
-      overflow: hidden;
-    }
-
-    .pbar-fill {
-      height: 100%;
-      background: linear-gradient(90deg, #f59e0b, #d97706);
-      border-radius: 10px;
-    }
-
-    .stats-cta-col {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .btn-action-primary {
-      background: var(--hb-brown);
-      color: #ffffff;
-      padding: 12px 20px;
-      border-radius: 50px;
-      font-weight: 800;
-      text-decoration: none;
-      font-size: 0.95rem;
-      box-shadow: 0 4px 14px rgba(120, 53, 15, 0.25);
-      transition: all 0.2s;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-    }
-
-    .btn-action-primary:hover {
-      background: #92400e;
-      transform: translateY(-2px);
-    }
-
-    .btn-action-wa {
-      background: #25D366;
-      color: #ffffff;
-      padding: 11px 20px;
-      border-radius: 50px;
-      font-weight: 800;
-      text-decoration: none;
-      font-size: 0.92rem;
-      box-shadow: 0 4px 14px rgba(37, 211, 102, 0.25);
-      transition: all 0.2s;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-    }
-
-    .btn-action-wa:hover {
-      background: #1eb956;
-      transform: translateY(-2px);
-    }
-
-    /* ── MAIN CONTENT ── */
-    .rev-content-wrapper {
-      max-width: 1240px;
-      margin: 0 auto;
-      padding: 30px 20px 80px;
-    }
-
-    /* ── UNIFIED FILTER TOOLBAR (LIKE PRODUCT PAGE) ── */
-    .review-filter-toolbar {
-      position: sticky;
-      top: 88px;
-      z-index: 95;
-      background: rgba(255, 253, 247, 0.96);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      padding: 12px 18px;
-      border-radius: 16px;
-      border: 1.5px solid rgba(244, 162, 39, 0.25);
-      box-shadow: 0 8px 24px -4px rgba(60, 40, 10, 0.08);
-      margin-bottom: 28px;
-    }
-
-    .toolbar-main-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .toolbar-search-wrap {
-      flex: 1 1 240px;
-      position: relative;
-    }
-
-    .toolbar-search-input {
-      width: 100%;
-      height: 42px;
-      padding: 0 14px 0 38px;
-      border-radius: 10px;
-      border: 1.5px solid #e7dfd5;
-      background: #ffffff;
-      font-size: 0.88rem;
-      font-family: inherit;
-      color: #2a2a2a;
-      transition: all 0.2s ease;
-    }
-
-    .toolbar-search-input:focus {
-      outline: none;
-      border-color: #f59e0b;
-      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.15);
-    }
-
-    .toolbar-search-icon {
-      position: absolute;
-      left: 12px;
-      top: 50%;
-      transform: translateY(-50%);
-      color: #8c827a;
-      font-size: 0.95rem;
-      pointer-events: none;
-    }
-
-    .toolbar-select-wrap {
-      position: relative;
-      flex: 0 1 auto;
-    }
-
-    .toolbar-select {
-      height: 42px;
-      padding: 0 32px 0 14px;
-      border-radius: 10px;
-      border: 1.5px solid #e7dfd5;
-      background: #ffffff;
-      font-size: 0.86rem;
-      font-weight: 700;
-      color: #44403c;
-      font-family: inherit;
-      cursor: pointer;
-      appearance: none;
-      -webkit-appearance: none;
-      transition: all 0.2s ease;
-    }
-
-    .toolbar-select:focus {
-      outline: none;
-      border-color: #f59e0b;
-      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.15);
-    }
-
-    .toolbar-select-icon {
-      position: absolute;
-      right: 10px;
-      top: 50%;
-      transform: translateY(-50%);
-      pointer-events: none;
-      font-size: 0.72rem;
-      color: #78716c;
-    }
-
-    .toolbar-reset-btn {
-      height: 42px;
-      padding: 0 16px;
-      border-radius: 10px;
-      border: 1.5px solid #e7dfd5;
-      background: #ffffff;
-      font-size: 0.86rem;
-      font-weight: 700;
-      color: #78350f;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      transition: all 0.2s ease;
-    }
-
-    .toolbar-reset-btn:hover {
-      background: #fef3c7;
-      border-color: #f59e0b;
-      color: #92400e;
-    }
-
-    /* Active filter chips */
-    .toolbar-chips-row {
-      display: none;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-      margin-top: 10px;
-      padding-top: 10px;
-      border-top: 1px solid rgba(0, 0, 0, 0.05);
-    }
-
-    .toolbar-chips-row.show {
-      display: flex;
-    }
-
-    .filter-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      background: #fef3c7;
-      color: #92400e;
-      border: 1px solid #fde68a;
-      padding: 4px 10px;
-      border-radius: 20px;
-      font-size: 0.78rem;
-      font-weight: 700;
-    }
-
-    .filter-chip-remove {
-      background: none;
-      border: none;
-      color: #92400e;
-      cursor: pointer;
-      font-size: 0.85rem;
-      font-weight: 900;
-      line-height: 1;
-      padding: 0;
-      display: flex;
-      align-items: center;
-    }
-
-    .filter-clear-all {
-      font-size: 0.78rem;
-      color: #b45309;
-      font-weight: 800;
-      background: none;
-      border: none;
-      cursor: pointer;
-      text-decoration: underline;
-      padding: 2px 4px;
-    }
-
-    .toolbar-meta-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-top: 8px;
-      font-size: 0.82rem;
-      color: #78716c;
-      font-weight: 600;
-    }
-
-    .toolbar-trust-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      background: rgba(34, 197, 94, 0.1);
-      color: #15803d;
-      font-weight: 700;
-      font-size: 0.76rem;
-      padding: 3px 10px;
-      border-radius: 20px;
-    }
-
-    /* ── NATIVE FEATURED VIDEO (NO EMBED BROKEN CONTENT) ── */
-    .reel-highlight-box {
-      background: linear-gradient(135deg, #18181b 0%, #27272a 100%);
-      border-radius: 24px;
-      padding: 36px 32px;
-      color: white;
-      margin-bottom: 50px;
-      box-shadow: 0 16px 40px rgba(0,0,0,0.18);
-      border: 1px solid rgba(255,255,255,0.12);
-    }
-
-    .reel-highlight-grid {
-      display: grid;
-      grid-template-columns: 320px 1fr;
-      gap: 36px;
-      align-items: center;
-    }
-
-    .smartphone-frame {
-      width: 100%;
-      max-width: 320px;
-      margin: 0 auto;
-      background: #000000;
-      border-radius: 28px;
-      overflow: hidden;
-      box-shadow: 0 18px 45px rgba(0,0,0,0.6);
-      border: 4px solid #3f3f46;
-      aspect-ratio: 9/16;
-      position: relative;
-    }
-
-    .smartphone-video {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-      background: #000;
-      cursor: pointer;
-    }
-
-    .phone-verified-tag {
-      position: absolute;
-      top: 14px;
-      left: 14px;
-      background: rgba(0,0,0,0.7);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      color: #ffffff;
-      font-size: 0.78rem;
-      font-weight: 800;
-      padding: 5px 12px;
-      border-radius: 50px;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      border: 1px solid rgba(255,255,255,0.2);
-      z-index: 5;
-      pointer-events: none;
-    }
-
-    .reel-play-overlay {
-      position: absolute;
-      inset: 0;
-      background: rgba(0,0,0,0.35);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 14px;
-      cursor: pointer;
-      z-index: 10;
-      transition: background 0.25s ease;
-    }
-
-    .reel-play-overlay:hover {
-      background: rgba(0,0,0,0.2);
-    }
-
-    .reel-big-play-btn {
-      width: 68px;
-      height: 68px;
-      background: #f59e0b;
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      box-shadow: 0 0 0 8px rgba(245, 158, 11, 0.35);
-      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
-    }
-
-    .reel-play-overlay:hover .reel-big-play-btn {
-      transform: scale(1.12);
-      box-shadow: 0 0 0 12px rgba(245, 158, 11, 0.45);
-    }
-
-    .reel-big-play-btn svg {
-      margin-left: 4px;
-    }
-
-    .reel-play-hint {
-      color: #ffffff;
-      font-weight: 800;
-      font-size: 0.95rem;
-      text-shadow: 0 2px 8px rgba(0,0,0,0.8);
-      background: rgba(0,0,0,0.6);
-      padding: 6px 14px;
-      border-radius: 50px;
-    }
-
-    .reel-content-side {
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-    }
-
-    .reel-header-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      background: rgba(245, 158, 11, 0.2);
-      color: #fbbf24;
-      font-weight: 800;
-      font-size: 0.85rem;
-      padding: 6px 14px;
-      border-radius: 50px;
-      width: fit-content;
-      border: 1px solid rgba(245, 158, 11, 0.4);
-    }
-
-    .reel-box-title {
-      font-family: 'Fredoka One', cursive;
-      font-size: clamp(1.5rem, 3.2vw, 2.3rem);
-      margin: 0;
-      line-height: 1.25;
-      color: #fff;
-    }
-
-    .reel-box-p {
-      color: #d4d4d8;
-      font-size: 0.96rem;
-      line-height: 1.6;
-      margin: 0;
-    }
-
-    .reel-points-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-      gap: 12px;
-      margin: 6px 0;
-    }
-
-    .point-card {
-      background: rgba(255,255,255,0.06);
-      border: 1px solid rgba(255,255,255,0.1);
-      border-radius: 12px;
-      padding: 10px 14px;
-      font-size: 0.88rem;
-      font-weight: 700;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      color: #f4f4f5;
-    }
-
-    /* Reels Milestones Strip */
-    .reels-milestones-box {
-      margin-top: 10px;
-      padding-top: 14px;
-      border-top: 1px solid rgba(255,255,255,0.12);
-    }
-
-    .reels-milestones-title {
-      font-size: 0.82rem;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      color: #fbbf24;
-      margin-bottom: 10px;
-    }
-
-    .reels-milestones-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
-      gap: 8px;
-    }
-
-    .reel-mini-link {
-      background: rgba(255,255,255,0.08);
-      border: 1px solid rgba(255,255,255,0.14);
-      color: #f4f4f5;
-      text-decoration: none;
-      padding: 8px 12px;
-      border-radius: 10px;
-      font-size: 0.82rem;
-      font-weight: 700;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      transition: all 0.2s ease;
-    }
-
-    .reel-mini-link:hover {
-      background: rgba(245, 158, 11, 0.25);
-      border-color: #f59e0b;
-      color: #fff;
-      transform: translateY(-2px);
-    }
-
-    .reel-mini-link span {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    /* ── SECTIONS ARCHITECTURE ── */
-    .section-block {
-      margin-bottom: 50px;
-    }
-
-    .block-header {
-      margin-bottom: 24px;
-    }
-
-    .block-header h2 {
-      font-family: 'Fredoka One', cursive;
-      font-size: 1.85rem;
-      color: var(--hb-brown);
-      margin: 0 0 6px;
-    }
-
-    .block-header p {
-      color: #78716c;
-      font-size: 0.95rem;
-      margin: 0;
-      font-weight: 600;
-    }
-
-    /* ── 1. WRITTEN REVIEWS GRID ── */
-    .text-reviews-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-      gap: 20px;
-    }
-
-    .rev-card {
-      background: #ffffff;
-      border-radius: 18px;
-      padding: 22px;
-      box-shadow: var(--shadow-sm);
-      border: 1px solid var(--border-soft);
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
-    }
-
-    .rev-card:hover {
-      transform: translateY(-3px);
-      box-shadow: var(--shadow-hover);
-      border-color: #fde68a;
-    }
-
-    .rev-card-header {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .rev-avatar {
-      width: 44px;
-      height: 44px;
-      border-radius: 50%;
-      background: linear-gradient(135deg, #fef3c7, #fde68a);
-      color: var(--hb-brown);
-      font-family: 'Fredoka One', cursive;
-      font-size: 1.25rem;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-      border: 1.5px solid #fcd34d;
-    }
-
-    .rev-author-details {
-      flex: 1;
-      min-width: 0;
-    }
-
-    .rev-name {
-      font-weight: 800;
-      font-size: 1.02rem;
-      color: #292524;
-      margin: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .rev-location {
-      font-size: 0.8rem;
-      color: #78716c;
-      font-weight: 600;
-      display: block;
-      margin-top: 2px;
-    }
-
-    .rev-verified-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      background: rgba(21, 128, 61, 0.08);
-      color: #15803d;
-      font-size: 0.72rem;
-      font-weight: 800;
-      padding: 3px 8px;
-      border-radius: 20px;
-      flex-shrink: 0;
-      border: 1px solid rgba(21, 128, 61, 0.2);
-    }
-
-    .rev-tag-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    .rev-stars {
-      color: var(--hb-gold);
-      font-size: 1rem;
-      letter-spacing: 2px;
-    }
-
-    .rev-cat-pill {
-      font-size: 0.76rem;
-      font-weight: 800;
-      padding: 4px 10px;
-      border-radius: 50px;
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-    }
-
-    /* Category colors */
-    .cat-pill-activity {
-      color: #15803d;
-      background: #e8f5e9;
-      border: 1px solid #c8e6c9;
-    }
-
-    .cat-pill-return {
-      color: #b45309;
-      background: #fef3c7;
-      border: 1px solid #fde68a;
-    }
-
-    .cat-pill-divine {
-      color: #6d28d9;
-      background: #f5f3ff;
-      border: 1px solid #ddd6fe;
-    }
-
-    .rev-text {
-      color: #44403c;
-      font-size: 0.94rem;
-      line-height: 1.6;
-      margin: 0;
-      flex: 1;
-    }
-
-    .rev-card-bottom {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding-top: 12px;
-      border-top: 1px solid #f5f5f4;
-      font-size: 0.78rem;
-      color: #a8a29e;
-      font-weight: 600;
-    }
-
-    .rev-recommend {
-      color: var(--hb-green);
-      font-weight: 700;
-    }
-
-    /* ── 2. VIDEO TESTIMONIALS GRID ── */
-    .yt-videos-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
-      gap: 24px;
-    }
-
-    .yt-video-card {
-      background: #ffffff;
-      border-radius: 18px;
-      overflow: hidden;
-      box-shadow: var(--shadow-sm);
-      border: 1px solid var(--border-soft);
-      display: flex;
-      flex-direction: column;
-      transition: transform 0.2s ease, box-shadow 0.2s ease;
-    }
-
-    .yt-video-card:hover {
-      transform: translateY(-3px);
-      box-shadow: var(--shadow-hover);
-      border-color: #fde68a;
-    }
-
-    .yt-frame-wrap {
-      width: 100%;
-      aspect-ratio: 16/9;
-      background: #000;
-    }
-
-    .yt-frame-wrap iframe {
-      width: 100%;
-      height: 100%;
-      border: none;
-      display: block;
-    }
-
-    .yt-card-body {
-      padding: 18px 20px 20px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      flex: 1;
-    }
-
-    .yt-badge-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    .yt-parent-title {
-      font-size: 1.05rem;
-      font-weight: 800;
-      color: #292524;
-      margin: 0;
-    }
-
-    .yt-loc-span {
-      font-weight: 600;
-      color: #78716c;
-      font-size: 0.85rem;
-    }
-
-    .yt-quote {
-      font-size: 0.9rem;
-      color: #57534e;
-      line-height: 1.55;
-      margin: 0;
-      font-style: italic;
-    }
-
-    /* ── 3. CUSTOMER PHOTO ALBUM GRID ── */
-    .photo-cards-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-      gap: 18px;
-    }
-
-    .photo-item-card {
-      background: #ffffff;
-      border-radius: 16px;
-      overflow: hidden;
-      box-shadow: var(--shadow-sm);
-      border: 1.5px solid var(--border-soft);
-      cursor: pointer;
-      transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease;
-    }
-
-    .photo-item-card:hover {
-      transform: translateY(-4px);
-      box-shadow: var(--shadow-hover);
-      border-color: var(--hb-gold);
-    }
-
-    .photo-img-container {
-      width: 100%;
-      aspect-ratio: 4/5;
-      background: #f5f5f4;
-      overflow: hidden;
-      position: relative;
-    }
-
-    .photo-img-container img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-      transition: transform 0.35s ease;
-    }
-
-    .photo-item-card:hover .photo-img-container img {
-      transform: scale(1.05);
-    }
-
-    .photo-hover-tag {
-      position: absolute;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.32);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      opacity: 0;
-      transition: opacity 0.2s ease;
-    }
-
-    .photo-item-card:hover .photo-hover-tag {
-      opacity: 1;
-    }
-
-    .photo-hover-tag span {
-      background: #ffffff;
-      color: #292524;
-      font-weight: 800;
-      font-size: 0.82rem;
-      padding: 6px 14px;
-      border-radius: 50px;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.25);
-    }
-
-    .photo-caption-bar {
-      padding: 12px 14px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      background: #ffffff;
-    }
-
-    .photo-date-badge {
-      font-size: 0.74rem;
-      font-weight: 700;
-      color: #a8a29e;
-    }
-
-    /* ── EMPTY STATE ── */
-    .review-empty-state {
-      background: #ffffff;
-      border-radius: 20px;
-      border: 2px dashed #e7dfd5;
-      padding: 48px 24px;
-      text-align: center;
-      margin: 20px 0;
-    }
-
-    .empty-graphic {
-      font-size: 3rem;
-      margin-bottom: 12px;
-    }
-
-    .empty-heading {
-      font-family: 'Fredoka One', cursive;
-      font-size: 1.5rem;
-      color: var(--hb-brown);
-      margin: 0 0 8px;
-    }
-
-    .empty-message {
-      color: #78716c;
-      font-size: 0.95rem;
-      max-width: 480px;
-      margin: 0 auto 18px;
-      line-height: 1.5;
-    }
-
-    .empty-reset-btn {
-      background: var(--hb-brown);
-      color: #ffffff;
-      border: none;
-      padding: 10px 22px;
-      border-radius: 50px;
-      font-weight: 800;
-      cursor: pointer;
-      font-size: 0.88rem;
-      transition: background 0.2s;
-    }
-
-    .empty-reset-btn:hover {
-      background: #92400e;
-    }
-
-    /* ── TRUST STRIP ── */
-    .trust-strip-box {
-      background: #ffffff;
-      border-radius: 20px;
-      padding: 32px 28px;
-      border: 1.5px solid #fde68a;
-      box-shadow: var(--shadow-sm);
-      margin-bottom: 50px;
-    }
-
-    .trust-strip-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 24px;
-      text-align: center;
-    }
-
-    .trust-item-icon {
-      font-size: 2.2rem;
-      margin-bottom: 10px;
-    }
-
-    .trust-item h3 {
-      font-size: 1.05rem;
-      font-weight: 800;
-      color: var(--hb-brown);
-      margin: 0 0 6px;
-    }
-
-    .trust-item p {
-      font-size: 0.86rem;
-      color: #78716c;
-      margin: 0;
-      line-height: 1.5;
-    }
-
-    /* ── FAQ ACCORDION ── */
-    .faq-accordion-box {
-      margin-bottom: 50px;
-    }
-
-    .faq-list {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    .faq-item {
-      background: #ffffff;
-      border-radius: 14px;
-      border: 1.5px solid var(--border-soft);
-      overflow: hidden;
-      transition: border-color 0.2s;
-    }
-
-    .faq-item.open {
-      border-color: var(--hb-gold);
-    }
-
-    .faq-question-btn {
-      width: 100%;
-      padding: 16px 20px;
-      background: none;
-      border: none;
-      text-align: left;
-      font-size: 1rem;
-      font-weight: 800;
-      color: var(--hb-brown);
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-      font-family: inherit;
-    }
-
-    .faq-arrow {
-      transition: transform 0.2s;
-      font-size: 0.85rem;
-      color: #a8a29e;
-    }
-
-    .faq-item.open .faq-arrow {
-      transform: rotate(180deg);
-      color: var(--hb-gold);
-    }
-
-    .faq-answer {
-      display: none;
-      padding: 0 20px 18px;
-      color: #57534e;
-      font-size: 0.92rem;
-      line-height: 1.6;
-    }
-
-    .faq-item.open .faq-answer {
-      display: block;
-    }
-
-    /* ── CTA BANNER ── */
-    .cta-banner-box {
-      background: linear-gradient(135deg, #78350f 0%, #92400e 100%);
-      border-radius: 24px;
-      padding: 40px 32px;
-      text-align: center;
-      color: #ffffff;
-      box-shadow: 0 16px 40px rgba(120, 53, 15, 0.22);
-    }
-
-    .cta-banner-box h2 {
-      font-family: 'Fredoka One', cursive;
-      font-size: clamp(1.6rem, 3.5vw, 2.3rem);
-      margin: 0 0 10px;
-    }
-
-    .cta-banner-box p {
-      max-width: 620px;
-      margin: 0 auto 24px;
-      font-size: 1rem;
-      color: #fef3c7;
-      line-height: 1.55;
-    }
-
-    .cta-buttons-row {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 12px;
-    }
-
-    .btn-cta-gold {
-      background: #f59e0b;
-      color: #78350f;
-      font-weight: 800;
-      padding: 13px 26px;
-      border-radius: 50px;
-      text-decoration: none;
-      font-size: 0.95rem;
-      box-shadow: 0 4px 16px rgba(245, 158, 11, 0.35);
-      transition: transform 0.2s, background 0.2s;
-    }
-
-    .btn-cta-gold:hover {
-      background: #fbbf24;
-      transform: translateY(-2px);
-    }
-
-    .btn-cta-outline {
-      background: rgba(255,255,255,0.12);
-      color: #ffffff;
-      border: 1.5px solid rgba(255,255,255,0.3);
-      font-weight: 800;
-      padding: 13px 24px;
-      border-radius: 50px;
-      text-decoration: none;
-      font-size: 0.95rem;
-      transition: all 0.2s;
-    }
-
-    .btn-cta-outline:hover {
-      background: rgba(255,255,255,0.22);
-      border-color: #ffffff;
-    }
-
-    /* ── LIGHTBOX MODAL ── */
-    .lightbox-overlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(0,0,0,0.88);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      z-index: 999999 !important;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 24px 16px;
-    }
-
-    .lightbox-overlay.active {
-      display: flex;
-    }
-
-    .lightbox-body {
-      max-width: 90vw;
-      max-height: 88vh;
-      border-radius: 20px;
-      overflow: hidden;
-      position: relative;
-      box-shadow: 0 25px 60px rgba(0,0,0,0.5);
-      background: #000000;
-    }
-
-    .lightbox-body img {
-      max-width: 90vw;
-      max-height: 85vh;
-      display: block;
-      object-fit: contain;
-    }
-
-    .lightbox-dismiss {
-      position: absolute;
-      top: 14px;
-      right: 14px;
-      width: 40px;
-      height: 40px;
-      border-radius: 50%;
-      background: rgba(255, 255, 255, 0.92);
-      border: 1.5px solid rgba(0, 0, 0, 0.15);
-      color: #1a1a1a;
-      font-size: 1.35rem;
-      font-weight: 800;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      z-index: 10;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
-      transition: all 0.2s ease;
-    }
-
-    .lightbox-dismiss:hover {
-      background: #ff4757;
-      color: #ffffff;
-      border-color: #ff4757;
-      transform: scale(1.08) rotate(90deg);
-    }
-
-    /* ── RESPONSIVE ADAPTATIONS ── */
-    @media (max-width: 900px) {
-      .stats-card-bar {
-        grid-template-columns: 1fr;
-        text-align: center;
-        gap: 20px;
-      }
-      .progress-bar-group {
-        max-width: 400px;
-        margin: 0 auto;
-        width: 100%;
-      }
-      .reel-highlight-grid {
-        grid-template-columns: 1fr;
-      }
-      .smartphone-frame {
-        max-width: 290px;
-      }
-    }
-
-    @media (max-width: 640px) {
-      .review-filter-toolbar {
-        top: 72px;
-        padding: 10px 12px;
-      }
-      .toolbar-main-row {
-        gap: 8px;
-      }
-      .toolbar-select-wrap {
-        flex: 1 1 calc(50% - 4px);
-      }
-      .toolbar-select {
-        width: 100%;
-        font-size: 0.8rem;
-        padding: 0 24px 0 10px;
-      }
-      .toolbar-reset-btn {
-        flex: 1 1 100%;
-        justify-content: center;
-      }
-      .text-reviews-grid {
-        grid-template-columns: 1fr;
-      }
-      .yt-videos-grid {
-        grid-template-columns: 1fr;
-      }
-      .photo-cards-grid {
-        grid-template-columns: repeat(2, 1fr);
-        gap: 12px;
-      }
-      .reel-highlight-box {
-        padding: 24px 18px;
-      }
-    }
-
-    /* Prevent global section padding (css/style.css & css/responsive.css) from adding huge gaps on laptop/extended screens */
-    @media (min-width: 641px) {
-      .rev-content-wrapper {
-        padding: 28px 24px 64px;
-      }
-      .rev-content-wrapper > section {
-        padding: 0;
-      }
-      .section-block,
-      .faq-accordion-box,
-      .trust-strip-box {
-        margin-bottom: 44px;
-      }
-    }
-
-    @media (min-width: 1440px) {
-      .breadcrumb,
-      .rev-content-wrapper {
-        max-width: 1380px;
-      }
-      .stats-card-bar {
-        max-width: 1120px;
-      }
-    }
-  </style>
+    <meta name="robots" content="index, follow" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:title" content="Customer Reviews — HoneyBee Learning" />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content="https://honeybeelearning.co.in/images/logo/logo.png" />
   </Fragment>
 
-  <!-- BREADCRUMB -->
-  <div class="breadcrumb">
-    <a href="index.html">Home</a>
-    <span>/</span>
-    <span>Customer Reviews</span>
-  </div>
+  <main class="rv-page">
+    <!-- 1. HERO + COMPACT RATING SUMMARY -->
+    <section class="rv-hero">
+      <div class="sf-container rv-hero-grid">
+        <div class="rv-hero-copy">
+          <span class="rv-eyebrow">⭐ Verified Parent Reviews</span>
+          <h1 class="rv-title">Loved by Parents &amp; Kids Across India</h1>
+          <p class="rv-sub">
+            Real stories, unboxing photos, and video testimonials from families using our screen-free personalised activity books, Ocean Kits, return gifts, and Divine Stories.
+          </p>
+          <div class="rv-hero-actions">
+            <a href="/write-review.html" class="sf-btn sf-btn-primary">⭐ Write a Review</a>
+            <a href="/products.html" class="sf-btn sf-btn-outline">Explore Books →</a>
+          </div>
+        </div>
 
-  <!-- HERO SECTION -->
-  <header class="rev-hero-section">
-    <div class="hero-top-badge">
-      <span>🍯 4.9 / 5 Stars from 1,000+ Happy Families</span>
-    </div>
-    <h1 class="rev-hero-title">Loved by Parents &amp; Kids Across India</h1>
-    <p class="rev-hero-subtitle">
-      Real stories, verified parent reviews, and authentic video unboxings of our screen-free personalised activity books, return gifts, and divine stories.
-    </p>
-
-    <!-- STATS OVERVIEW BAR -->
-    <div class="stats-card-bar">
-      <div>
-        <div class="score-number">4.9</div>
-        <div class="score-stars-row">★★★★★</div>
-        <div class="score-count-label">Verified parent experiences across India</div>
+        <div class="rv-summary-card">
+          <div class="rv-score-col">
+            <div class="rv-score-num">{avgRating.toFixed(1)}</div>
+            <div class="rv-score-stars" aria-label="Average rating">★★★★★</div>
+            <div class="rv-score-lbl">Verified parent reviews</div>
+          </div>
+          <div class="rv-bars">
+            <div class="rv-bar-row">
+              <span>5★</span>
+              <div class="rv-bar-track"><div class="rv-bar-fill" style={`width:${pct5}%`}></div></div>
+              <span>{pct5}%</span>
+            </div>
+            <div class="rv-bar-row">
+              <span>4★</span>
+              <div class="rv-bar-track"><div class="rv-bar-fill" style={`width:${pct4}%`}></div></div>
+              <span>{pct4}%</span>
+            </div>
+            <div class="rv-bar-row">
+              <span>≤3★</span>
+              <div class="rv-bar-track"><div class="rv-bar-fill" style={`width:${pct3}%`}></div></div>
+              <span>{pct3}%</span>
+            </div>
+          </div>
+        </div>
       </div>
+    </section>
 
-      <div class="progress-bar-group">
-        <div class="pbar-line">
-          <span>5 ★</span>
-          <div class="pbar-track"><div class="pbar-fill" style="width: 95%;"></div></div>
-          <span>95%</span>
-        </div>
-        <div class="pbar-line">
-          <span>4 ★</span>
-          <div class="pbar-track"><div class="pbar-fill" style="width: 5%;"></div></div>
-          <span>5%</span>
-        </div>
-        <div class="pbar-line">
-          <span>3 ★</span>
-          <div class="pbar-track"><div class="pbar-fill" style="width: 0%;"></div></div>
-          <span>0%</span>
-        </div>
+    <!-- 2. VALUE STRIP -->
+    <section class="rv-strip">
+      <div class="sf-container rv-strip-grid">
+        <div class="rv-strip-item"><span class="rv-strip-icon">📵</span><div><strong>100% Screen-Free</strong><small>Hands-on joyful learning</small></div></div>
+        <div class="rv-strip-item"><span class="rv-strip-icon">✨</span><div><strong>Custom Name &amp; Photo</strong><small>Made just for your child</small></div></div>
+        <div class="rv-strip-item"><span class="rv-strip-icon">♻️</span><div><strong>Paper &amp; Reusable</strong><small>Built for daily practice</small></div></div>
+        <div class="rv-strip-item"><span class="rv-strip-icon">🚚</span><div><strong>Pan-India Dispatch</strong><small>Handcrafted in Chennai</small></div></div>
       </div>
+    </section>
 
-      <div class="stats-cta-col">
-        <a href="write-review.html" class="btn-action-primary">⭐ Write a Review</a>
-        <a href="/#themes" target="_blank" rel="noopener" class="btn-action-wa">Customize &amp; Order</a>
-      </div>
-    </div>
-  </header>
-
-  <!-- MAIN REVIEWS CONTAINER -->
-  <main class="rev-content-wrapper">
-
-    <!-- ═══ 2. UNIFIED FILTER TOOLBAR (MATCHING PRODUCT PAGE DESIGN) ═══ -->
-    <div class="review-filter-toolbar" aria-label="Review Filter Toolbar">
-      <div class="toolbar-main-row">
-        <!-- Search -->
-        <div class="toolbar-search-wrap">
-          <span class="toolbar-search-icon">🔍</span>
-          <input 
-            type="search" 
-            id="reviewSearch" 
-            class="toolbar-search-input" 
-            placeholder="Search reviews by parent name, city (e.g. Madurai, Chennai), theme..." 
-            autocomplete="off"
-          />
+    <!-- 3. STICKY FILTER BAR -->
+    <div class="sf-container rv-main">
+      <div class="rv-toolbar" aria-label="Filter customer reviews">
+        <div class="rv-format-tabs" role="tablist" aria-label="Review format">
+          <button type="button" class="rv-tab is-active" data-rv-format="all">All</button>
+          <button type="button" class="rv-tab" data-rv-format="written">💬 Written</button>
+          <button type="button" class="rv-tab" data-rv-format="videos">🎥 Videos</button>
+          <button type="button" class="rv-tab" data-rv-format="photos">📸 Photos</button>
         </div>
 
-        <!-- Format Dropdown -->
-        <div class="toolbar-select-wrap">
-          <select id="formatFilter" class="toolbar-select" aria-label="Filter by format">
-            <option value="all">All Formats ({totalCount})</option>
-            <option value="written">💬 Written Reviews ({textReviews.length})</option>
-            <option value="videos">🎬 Video Testimonials ({videoReviews.length})</option>
-            <option value="photos">📸 Customer Photos ({photoReviews.length})</option>
-          </select>
-          <span class="toolbar-select-icon">▼</span>
-        </div>
+        <div class="rv-controls">
+          <div class="rv-search-wrap">
+            <span class="rv-search-icon">🔍</span>
+            <input
+              type="search"
+              id="reviewSearch"
+              class="rv-search"
+              placeholder="Search name, city (Chennai, Madurai…), or theme…"
+              autocomplete="off"
+            />
+          </div>
 
-        <!-- Category Dropdown -->
-        <div class="toolbar-select-wrap">
-          <select id="categoryFilter" class="toolbar-select" aria-label="Filter by category">
-            <option value="all">All Categories ({totalCount})</option>
+          <select id="categoryFilter" class="rv-select" aria-label="Filter by category">
+            <option value="all">All Categories</option>
             <option value="activity">📖 Activity Books</option>
             <option value="return-gift">🎁 Return Gifts</option>
-            <option value="divine">🪔 Divine Stories Series</option>
+            <option value="divine">🪔 Divine Stories</option>
           </select>
-          <span class="toolbar-select-icon">▼</span>
-        </div>
 
-        <!-- Rating Dropdown -->
-        <div class="toolbar-select-wrap">
-          <select id="ratingFilter" class="toolbar-select" aria-label="Filter by star rating">
+          <select id="ratingFilter" class="rv-select" aria-label="Filter by rating">
             <option value="all">All Ratings</option>
-            <option value="5">★★★★★ 5 Stars Only</option>
-            <option value="4">★★★★☆ 4 Stars &amp; Up</option>
+            <option value="5">5 Stars Only</option>
+            <option value="4">4 Stars &amp; Up</option>
           </select>
-          <span class="toolbar-select-icon">▼</span>
+
+          <button type="button" id="resetReviewFilters" class="rv-reset">↺ Reset</button>
         </div>
 
-        <!-- Reset Button -->
-        <button type="button" id="resetReviewFilters" class="toolbar-reset-btn" title="Reset all review filters">
-          &#8634; Reset
-        </button>
-      </div>
+        <div class="rv-chips" id="reviewFilterChips"></div>
 
-      <!-- Active Filter Chips -->
-      <div class="toolbar-chips-row" id="reviewFilterChips"></div>
-
-      <!-- Meta status bar -->
-      <div class="toolbar-meta-bar">
-        <div>
-          Showing <strong id="visibleCount" style="color:#78350f;">{totalCount}</strong> of {totalCount} verified parent reviews
-        </div>
-        <div class="toolbar-trust-pill">
-          <span>✓</span> 100% Genuine Parent Feedback
+        <div class="rv-meta">
+          <span>Verified parent reviews<span id="visibleCount" hidden>{totalCount}</span></span>
+          <span class="rv-trust-pill">✓ Genuine Parent Feedback</span>
         </div>
       </div>
-    </div>
 
-    <!-- ═══ 3. SECTION 1: VERIFIED WRITTEN REVIEWS ═══ -->
-    <section class="section-block" id="writtenBlock" data-section="written">
-      <div class="block-header">
-        <h2>💬 Verified Parent Reviews</h2>
-        <p>Honest feedback from parents on reading improvements, focus, and birthday party gifts.</p>
-      </div>
+      <!-- 4. WRITTEN REVIEWS -->
+      <section class="rv-section" id="writtenBlock" data-section="written">
+        <div class="rv-sec-head">
+          <h2>💬 Verified Parent Reviews</h2>
+          <p>Honest feedback on reading progress, focus, quality &amp; birthday party gifts.</p>
+        </div>
 
-      <div class="text-reviews-grid" id="textReviewsGrid">
-        {textReviews.map((r) => {
-          const starsStr = '★'.repeat(r.stars || 5) + '☆'.repeat(5 - (r.stars || 5));
-          const catClass = r.category === 'divine' || r.category === 'Divineseries' ? 'cat-pill-divine' : r.category === 'return-gift' ? 'cat-pill-return' : 'cat-pill-activity';
-          const catLabel = r.category === 'divine' || r.category === 'Divineseries' ? '🪔 Divine Stories' : r.category === 'return-gift' ? '🎁 Return Gifts' : '📖 Activity Book';
-          const normCat = r.category === 'divine' || r.category === 'Divineseries' ? 'divine' : r.category;
-          const initial = (r.name || 'P').trim().charAt(0).toUpperCase();
-
-          return (
-            <article 
-              class="rev-card review-item" 
-              data-type="written" 
-              data-category={normCat} 
-              data-stars={r.stars || 5} 
-              data-name={(r.name || '').toLowerCase()} 
-              data-loc={(r.loc || '').toLowerCase()} 
-              data-text={(r.text || '').toLowerCase()}
-            >
-              <div class="rev-card-header">
-                <div class="rev-avatar" aria-hidden="true">{initial}</div>
-                <div class="rev-author-details">
-                  <h3 class="rev-name">{r.name}</h3>
-                  <span class="rev-location">📍 {r.loc}</span>
+        <div class="rv-text-grid" id="textReviewsGrid">
+          {textReviews.map((r: any) => {
+            const stars = Math.max(1, Math.min(5, Number(r.stars || 5)));
+            const starsStr = "★".repeat(stars) + "☆".repeat(5 - stars);
+            const cm = catMeta(r.category);
+            const initial = String(r.name || "P").trim().charAt(0).toUpperCase();
+            return (
+              <article
+                class="rv-card review-item"
+                data-type="written"
+                data-category={cm.norm}
+                data-stars={stars}
+                data-name={String(r.name || "").toLowerCase()}
+                data-loc={String(r.loc || "").toLowerCase()}
+                data-text={String(r.text || "").toLowerCase()}
+              >
+                <div class="rv-card-head">
+                  <div class="rv-avatar" aria-hidden="true">{initial}</div>
+                  <div class="rv-author">
+                    <h3>{r.name}</h3>
+                    <span>📍 {r.loc || "India"}</span>
+                  </div>
+                  <span class="rv-verified">✓ Verified</span>
                 </div>
-                <div class="rev-verified-badge" title="Verified Customer">
-                  <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg> Verified
+                <div class="rv-tag-row">
+                  <span class="rv-stars" aria-label={`${stars} out of 5 stars`}>{starsStr}</span>
+                  <span class={`rv-pill ${cm.cls}`}>{cm.label}</span>
                 </div>
-              </div>
-
-              <div class="rev-tag-row">
-                <div class="rev-stars" aria-label={`${r.stars} out of 5 stars`}>{starsStr}</div>
-                <span class={`rev-cat-pill ${catClass}`}>{catLabel}</span>
-              </div>
-
-              <p class="rev-text">&ldquo;{r.text}&rdquo;</p>
-
-              <div class="rev-card-bottom">
-                <span class="rev-date">🗓️ {r.date}</span>
-                <span class="rev-recommend">🍯 100% Recommended</span>
-              </div>
-            </article>
-          );
-        })}
-      </div>
-    </section>
-
-    <!-- ═══ 4. SECTION 2: VIDEO TESTIMONIALS ═══ -->
-    <section class="section-block" id="videoBlock" data-section="videos">
-      <div class="block-header">
-        <h2>🎥 Video Testimonials from Parents</h2>
-        <p>Listen directly to parents across Trichy, Bangalore, Dindigul, and Madurai.</p>
-      </div>
-
-      <div class="yt-videos-grid" id="ytVideosGrid">
-        {videoReviews.map((v) => {
-          const starsStr = '★'.repeat(v.stars || 5) + '☆'.repeat(5 - (v.stars || 5));
-          const catClass = v.category === 'return-gift' ? 'cat-pill-return' : 'cat-pill-activity';
-          const catLabel = v.category === 'return-gift' ? '🎁 Return Gifts' : '📖 Activity Book';
-
-          return (
-            <div 
-              class="yt-video-card review-item" 
-              data-type="videos" 
-              data-category={v.category} 
-              data-stars={v.stars || 5} 
-              data-name={(v.name || '').toLowerCase()} 
-              data-loc={(v.loc || '').toLowerCase()} 
-              data-text={(v.text || '').toLowerCase()}
-            >
-              <div class="yt-frame-wrap">
-                <iframe 
-                  src={`https://www.youtube-nocookie.com/embed/${v.youtube}?rel=0`} 
-                  title={`HoneyBee Learning customer video by ${v.name}`} 
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
-                  allowfullscreen 
-                  loading="lazy">
-                </iframe>
-              </div>
-              <div class="yt-card-body">
-                <div class="yt-badge-row">
-                  <span class={`rev-cat-pill ${catClass}`}>{catLabel}</span>
-                  <span class="rev-stars">{starsStr}</span>
+                <p class="rv-quote">“{r.text}”</p>
+                <div class="rv-card-foot">
+                  <span>{r.date || ""}</span>
+                  <span class="rv-rec">Recommended</span>
                 </div>
-                <h3 class="yt-parent-title">{v.name} <span class="yt-loc-span">· {v.loc}</span></h3>
-                <p class="yt-quote">&ldquo;{v.text}&rdquo;</p>
-              </div>
+              </article>
+            );
+          })}
+        </div>
+      </section>
+
+      <!-- 5. VIDEO TESTIMONIALS -->
+      <section class="rv-section" id="videoBlock" data-section="videos">
+        <div class="rv-sec-head">
+          <h2>🎥 Video Testimonials</h2>
+          <p>Hear directly from happy parents sharing their kids’ favourite HoneyBee books.</p>
+        </div>
+
+        <div class="rv-video-grid" id="ytVideosGrid">
+          {videoReviews.map((v: any) => {
+            const stars = Math.max(1, Math.min(5, Number(v.stars || 5)));
+            const starsStr = "★".repeat(stars) + "☆".repeat(5 - stars);
+            const cm = catMeta(v.category);
+            return (
+              <article
+                class="rv-video-card review-item"
+                data-type="videos"
+                data-category={cm.norm}
+                data-stars={stars}
+                data-name={String(v.name || "").toLowerCase()}
+                data-loc={String(v.loc || "").toLowerCase()}
+                data-text={String(v.text || "").toLowerCase()}
+              >
+                <div class="rv-yt-wrap">
+                  <iframe
+                    src={`https://www.youtube-nocookie.com/embed/${v.youtube}?rel=0`}
+                    title={`Customer video testimonial by ${v.name}`}
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowfullscreen
+                    loading="lazy"
+                  ></iframe>
+                </div>
+                <div class="rv-video-body">
+                  <div class="rv-tag-row">
+                    <span class={`rv-pill ${cm.cls}`}>{cm.label}</span>
+                    <span class="rv-stars">{starsStr}</span>
+                  </div>
+                  <h3>{v.name} <small>· {v.loc}</small></h3>
+                  <p>“{v.text}”</p>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+
+        {instaReels.length > 0 && (
+          <div class="rv-reels-bar">
+            <span class="rv-reels-title">📱 More on Instagram Reels:</span>
+            <div class="rv-reels-links">
+              {instaReels.map((reel: any, idx: number) => (
+                <a href={reel.url} target="_blank" rel="noopener noreferrer" class="rv-reel-chip">
+                  ▶ {reel.caption ? String(reel.caption).slice(0, 34) : `Reel ${idx + 1}`} ↗
+                </a>
+              ))}
             </div>
-          );
-        })}
-      </div>
-    </section>
+          </div>
+        )}
+      </section>
 
-    <!-- ═══ 5. SECTION 3: CUSTOMER PHOTO ALBUM ═══ -->
-    <section class="section-block" id="photoBlock" data-section="photos">
-      <div class="block-header">
-        <h2>📸 Customer Unboxing Photos</h2>
-        <p>Real customer photos sent to us after receiving their custom activity &amp; divine story books.</p>
-      </div>
+      <!-- 6. CUSTOMER UNBOXING PHOTOS -->
+      <section class="rv-section" id="photoBlock" data-section="photos">
+        <div class="rv-sec-head">
+          <h2>📸 Customer Unboxing Photos</h2>
+          <p>Tap any photo to zoom in and see our print &amp; personalisation finish up close.</p>
+        </div>
 
-      <div class="photo-cards-grid" id="photoCardsGrid">
-        {photoReviews.map((p, idx) => {
-          const starsStr = '★'.repeat(p.stars || 5) + '☆'.repeat(5 - (p.stars || 5));
-          const catClass = p.category === 'divine' ? 'cat-pill-divine' : p.category === 'return-gift' ? 'cat-pill-return' : 'cat-pill-activity';
-          const catLabel = p.category === 'divine' ? '🪔 Divine Stories' : p.category === 'return-gift' ? '🎁 Return Gifts' : '📖 Activity Book';
-          const imgSrc = p.img.startsWith('/') ? p.img : '/' + p.img;
-
-          return (
-            <div 
-              class="photo-item-card review-item" 
-              data-type="photos" 
-              data-category={p.category} 
-              data-stars={p.stars || 5} 
-              data-name="" 
-              data-loc="" 
-              data-text="divine series photo customer unboxing child activity book"
-              onclick={`openPhotoLightbox('${imgSrc}')`}
-            >
-              <div class="photo-img-container">
-                <img src={imgSrc} alt={`Customer photo ${idx + 1} of child with HoneyBee Learning book`} loading="lazy" />
-                <div class="photo-hover-tag">
-                  <span>🔍 Zoom Photo</span>
+        <div class="rv-photo-grid" id="photoCardsGrid">
+          {photoReviews.map((p: any, idx: number) => {
+            const stars = Math.max(1, Math.min(5, Number(p.stars || 5)));
+            const starsStr = "★".repeat(stars) + "☆".repeat(5 - stars);
+            const cm = catMeta(p.category);
+            const imgSrc = String(p.img || "").startsWith("/") ? p.img : "/" + p.img;
+            return (
+              <button
+                type="button"
+                class="rv-photo-card review-item"
+                data-type="photos"
+                data-category={cm.norm}
+                data-stars={stars}
+                data-name=""
+                data-loc=""
+                data-text={`${cm.norm} customer unboxing photo book`}
+                data-lightbox-src={imgSrc}
+                aria-label={`View customer unboxing photo ${idx + 1}`}
+              >
+                <div class="rv-photo-media">
+                  <img src={imgSrc} alt={`Customer unboxing photo ${idx + 1}`} loading="lazy" />
+                  <span class="rv-zoom">🔍 Zoom</span>
                 </div>
-              </div>
-              <div class="photo-caption-bar">
-                <span class={`rev-cat-pill ${catClass}`}>{catLabel}</span>
-                <span class="rev-stars">{starsStr}</span>
-                <span class="photo-date-badge">{p.date}</span>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-    </section>
+                <div class="rv-photo-foot">
+                  <span class={`rv-pill ${cm.cls}`}>{cm.label}</span>
+                  <span class="rv-stars">{starsStr}</span>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </section>
 
-    <!-- ═══ 6. EMPTY STATE IF NO MATCHES ═══ -->
-    <div class="review-empty-state" id="reviewEmptyState" style="display: none;">
-      <div class="empty-graphic">&#128029;</div>
-      <h3 class="empty-heading">No reviews match your filters</h3>
-      <p class="empty-message">
-        We couldn't find any reviews matching your current search or category criteria. Try resetting filters or searching for another city/theme.
-      </p>
-      <button type="button" class="empty-reset-btn" id="emptyStateResetBtn">
-        &#8634; Reset All Filters
-      </button>
+      <!-- 7. EMPTY STATE -->
+      <div class="rv-empty" id="reviewEmptyState" style="display:none;">
+        <div class="rv-empty-emoji">🐝</div>
+        <h3>No reviews match your filters</h3>
+        <p>Try clearing your search or choosing a different category or rating.</p>
+        <button type="button" class="sf-btn sf-btn-primary sf-btn-sm" id="emptyStateResetBtn">↺ Reset All Filters</button>
+      </div>
+
+      <!-- 8. FAQ -->
+      <section class="rv-section">
+        <div class="rv-sec-head">
+          <h2>Frequently Asked Questions</h2>
+        </div>
+        <div class="sf-faq-list">
+          <details class="sf-faq-item">
+            <summary>Are these reviews from real, verified customers?</summary>
+            <div class="sf-faq-body">Yes! Every quote, photo, and video testimonial here comes directly from parents who ordered our personalised books, Ocean Kits, Divine Stories, or birthday return gift packs.</div>
+          </details>
+          <details class="sf-faq-item">
+            <summary>How can I share my own review or unboxing photo?</summary>
+            <div class="sf-faq-body">Use our quick <strong>Write a Review</strong> page — once approved by our team, your story automatically appears on our storefront for other parents.</div>
+          </details>
+          <details class="sf-faq-item">
+            <summary>Why do kids love personalised books so much?</summary>
+            <div class="sf-faq-body">Seeing their own name, favourite theme, and photo inside the pages builds instant excitement, confidence, and longer screen-free focus.</div>
+          </details>
+        </div>
+      </section>
+
+      <!-- 9. CTA BANNER -->
+      <section class="rv-cta-card">
+        <h2>Loved Your HoneyBee Learning Book?</h2>
+        <p>Share your honest experience and help other parents discover joyful screen-free learning.</p>
+        <div class="rv-cta-actions">
+          <a href="/write-review.html" class="sf-btn sf-btn-honey">⭐ Share Your Review</a>
+          <a href="/products.html" class="sf-btn rv-btn-ghost">Browse All Books →</a>
+        </div>
+      </section>
     </div>
-
-    <!-- ═══ 7. TRUST & SAFETY STRIP ═══ -->
-    <div class="trust-strip-box">
-      <div class="trust-strip-grid">
-        <div class="trust-item">
-          <div class="trust-item-icon">📵</div>
-          <h3>100% Screen-Free</h3>
-          <p>Carefully designed to replace smartphones with interactive sensory learning.</p>
-        </div>
-        <div class="trust-item">
-          <div class="trust-item-icon">✨</div>
-          <h3>Customised for Your Child</h3>
-          <p>Every book features your child's name, favorite theme, and tailored activities.</p>
-        </div>
-        <div class="trust-item">
-          <div class="trust-item-icon">🧼</div>
-          <h3>Wipe &amp; Clean Reusable</h3>
-          <p>Thick laminated pages made to last through countless hours of daily practice.</p>
-        </div>
-        <div class="trust-item">
-          <div class="trust-item-icon">🇮🇳</div>
-          <h3>Pan-India Express Dispatch</h3>
-          <p>Handcrafted in Medavakkam, Chennai and safely dispatched to 35+ Indian cities.</p>
-        </div>
-      </div>
-    </div>
-
-    <!-- ═══ 8. FAQ ACCORDION ═══ -->
-    <section class="faq-accordion-box">
-      <div class="block-header">
-        <h2>❓ Frequently Asked Questions About Reviews</h2>
-        <p>Transparency and authenticity are our top priorities at HoneyBee Learning.</p>
-      </div>
-
-      <div class="faq-list">
-        <div class="faq-item">
-          <button class="faq-question-btn" type="button">
-            <span>Are these reviews from real, verified customers?</span>
-            <span class="faq-arrow">▼</span>
-          </button>
-          <div class="faq-answer">
-            <p>Yes, 100%! All reviews, photos, and video testimonials on this page come directly from parents who ordered our personalised activity books or birthday return gifts. Many were sent voluntarily to us support after their order arrived.</p>
-          </div>
-        </div>
-
-        <div class="faq-item">
-          <button class="faq-question-btn" type="button">
-            <span>How can I submit my own review or photo?</span>
-            <span class="faq-arrow">▼</span>
-          </button>
-          <div class="faq-answer">
-            <p>You can click the <strong>Write a Review</strong> button above to use our quick 2-minute review form, or simply send your feedback and photos directly to us via our order form at <strong>+91 88836 24873</strong>.</p>
-          </div>
-        </div>
-
-        <div class="faq-item">
-          <button class="faq-question-btn" type="button">
-            <span>Why do children respond so well to HoneyBee books?</span>
-            <span class="faq-arrow">▼</span>
-          </button>
-          <div class="faq-answer">
-            <p>Psychology shows that children engage significantly deeper when they see their own name and likeness in learning material. It fosters emotional ownership, boosts attention span, and makes reading feel like an adventure rather than a chore.</p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ═══ 9. WRITE A REVIEW CTA BANNER ═══ -->
-    <div class="cta-banner-box">
-      <h2>Loved Your HoneyBee Learning Book?</h2>
-      <p>Your honest review helps other parents find joyful, screen-free learning for their little ones.</p>
-      <div class="cta-buttons-row">
-        <a href="write-review.html" class="btn-cta-gold">⭐ Share Your Review (Takes 2 Mins)</a>
-        <a href="/#themes" target="_blank" rel="noopener" class="btn-cta-outline">Submit Feedback</a>
-      </div>
-    </div>
-
   </main>
 
-  <!-- LIGHTBOX MODAL FOR PHOTOS -->
-  <div class="lightbox-overlay" id="photoLightbox" onclick="dismissLightbox(event)">
-    <div class="lightbox-body">
-      <button class="lightbox-dismiss" onclick="dismissLightbox(event)" aria-label="Close photo">✕</button>
-      <img id="lightboxImg" src="" alt="Enlarged customer photo">
+  <!-- LIGHTBOX -->
+  <div class="rv-lightbox" id="photoLightbox" role="dialog" aria-modal="true" aria-label="Enlarged customer photo">
+    <div class="rv-lightbox-inner">
+      <button type="button" class="rv-lightbox-close" id="lightboxCloseBtn" aria-label="Close photo">✕</button>
+      <img id="lightboxImg" src="" alt="Enlarged customer photo" />
     </div>
   </div>
 
-  <!-- CLIENT-SIDE SCRIPT FOR FILTERING, NATIVE VIDEO & LIGHTBOX -->
+  <style is:global>
+    .rv-page {
+      padding-top: 58px;
+      background: #fffdf7;
+      color: var(--sf-text);
+    }
+
+    /* Hero */
+    .rv-hero {
+      background: linear-gradient(145deg, #fff7df 0%, #fffbef 52%, #fef2d2 100%);
+      border-bottom: 1px solid #f4dfa6;
+      padding: 34px 0 38px;
+    }
+    .rv-hero-grid {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 28px;
+      align-items: center;
+    }
+    .rv-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #fff;
+      border: 1px solid #f2d586;
+      color: #8f4f05;
+      font-size: 0.76rem;
+      font-weight: 800;
+      padding: 5px 13px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 10px;
+    }
+    .rv-title {
+      font-family: 'Fredoka One', cursive;
+      font-size: clamp(1.9rem, 4vw, 2.85rem);
+      line-height: 1.12;
+      color: var(--sf-cocoa);
+      margin: 0 0 10px;
+    }
+    .rv-sub {
+      margin: 0 0 18px;
+      font-size: 0.96rem;
+      line-height: 1.58;
+      color: #5b4630;
+      font-weight: 600;
+      max-width: 540px;
+    }
+    .rv-hero-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+
+    .rv-summary-card {
+      background: #fff;
+      border: 1.5px solid #efd89a;
+      border-radius: 20px;
+      padding: 22px;
+      display: grid;
+      grid-template-columns: 0.9fr 1.1fr;
+      gap: 18px;
+      align-items: center;
+      box-shadow: 0 12px 30px rgba(59, 37, 17, 0.07);
+    }
+    .rv-score-col { text-align: center; padding-right: 14px; border-right: 1px solid #f2e4bc; }
+    .rv-score-num { font-family: 'Fredoka One', cursive; font-size: 2.9rem; color: var(--sf-cocoa); line-height: 1; }
+    .rv-score-stars { color: #f59e0b; font-size: 1.15rem; letter-spacing: 2px; margin: 4px 0; }
+    .rv-score-lbl { font-size: 0.76rem; color: #78716c; font-weight: 700; }
+    .rv-bars { display: flex; flex-direction: column; gap: 8px; }
+    .rv-bar-row { display: flex; align-items: center; gap: 8px; font-size: 0.78rem; font-weight: 800; color: #5b4630; }
+    .rv-bar-row span:first-child { width: 28px; text-align: right; }
+    .rv-bar-row span:last-child { width: 32px; }
+    .rv-bar-track { flex: 1; height: 8px; background: #f5efe0; border-radius: 999px; overflow: hidden; }
+    .rv-bar-fill { height: 100%; background: linear-gradient(90deg, #f59e0b, #d97706); border-radius: 999px; }
+
+    /* Strip */
+    .rv-strip { background: #3b2511; color: #fff; padding: 16px 0; }
+    .rv-strip-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+    .rv-strip-item { display: flex; align-items: center; gap: 10px; }
+    .rv-strip-icon {
+      font-size: 1.2rem;
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: rgba(244, 162, 39, 0.18);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .rv-strip-item strong { display: block; font-size: 0.85rem; }
+    .rv-strip-item small { display: block; font-size: 0.72rem; color: #f6e1ad; font-weight: 600; }
+
+    /* Main */
+    .rv-main { padding: 26px 16px 56px; }
+
+    /* Toolbar */
+    .rv-toolbar {
+      position: sticky;
+      top: 66px;
+      z-index: 60;
+      background: rgba(255, 253, 247, 0.96);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1.5px solid #edd9a6;
+      border-radius: 16px;
+      padding: 12px 14px;
+      box-shadow: 0 8px 24px rgba(59, 37, 17, 0.06);
+      margin-bottom: 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .rv-format-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+    .rv-tab {
+      border: 1.5px solid #e7d4a5;
+      background: #fff;
+      color: var(--sf-cocoa);
+      font-size: 0.8rem;
+      font-weight: 800;
+      padding: 6px 13px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .rv-tab:hover { border-color: var(--sf-honey); background: #fff7df; }
+    .rv-tab.is-active { background: var(--sf-cocoa); border-color: var(--sf-cocoa); color: #fff; }
+
+    .rv-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .rv-search-wrap { position: relative; flex: 1 1 220px; }
+    .rv-search-icon { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); font-size: 0.88rem; pointer-events: none; opacity: 0.7; }
+    .rv-search {
+      width: 100%;
+      height: 38px;
+      padding: 0 12px 0 34px;
+      border: 1.5px solid #e6d8b5;
+      border-radius: 10px;
+      background: #fff;
+      font-size: 0.84rem;
+      font-family: inherit;
+      font-weight: 600;
+      color: var(--sf-text);
+    }
+    .rv-search:focus, .rv-select:focus { outline: none; border-color: var(--sf-honey); box-shadow: 0 0 0 3px rgba(244, 162, 39, 0.16); }
+    .rv-select {
+      height: 38px;
+      padding: 0 12px;
+      border: 1.5px solid #e6d8b5;
+      border-radius: 10px;
+      background: #fff;
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: var(--sf-cocoa);
+      font-family: inherit;
+      cursor: pointer;
+    }
+    .rv-reset {
+      height: 38px;
+      padding: 0 13px;
+      border-radius: 10px;
+      border: 1.5px solid #e6d8b5;
+      background: #fff7df;
+      color: var(--sf-cocoa);
+      font-size: 0.8rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .rv-reset:hover { background: var(--sf-honey); border-color: var(--sf-honey); }
+
+    .rv-chips { display: none; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .rv-chips.show { display: flex; }
+    .rv-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #fef3c7;
+      border: 1px solid #f4d378;
+      color: #8f4f05;
+      font-size: 0.74rem;
+      font-weight: 800;
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+    .rv-chip button { background: none; border: none; color: #8f4f05; font-weight: 900; cursor: pointer; padding: 0; font-size: 0.8rem; }
+    .rv-clear-all { background: none; border: none; color: #9a5b08; font-size: 0.74rem; font-weight: 800; text-decoration: underline; cursor: pointer; }
+
+    .rv-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #78716c;
+    }
+    .rv-trust-pill {
+      background: #ecfdf3;
+      color: #15803d;
+      border: 1px solid #bbf7d0;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.72rem;
+    }
+
+    /* Sections */
+    .rv-section { margin-bottom: 40px; }
+    .rv-sec-head { margin-bottom: 18px; }
+    .rv-sec-head h2 { font-family: 'Fredoka One', cursive; font-size: 1.55rem; color: var(--sf-cocoa); margin: 0 0 4px; }
+    .rv-sec-head p { margin: 0; font-size: 0.88rem; color: #6b5a46; font-weight: 600; }
+
+    /* Written Reviews Grid */
+    .rv-text-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .rv-card {
+      background: #fff;
+      border: 1.5px solid #eee2c4;
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: 0 4px 16px rgba(59, 37, 17, 0.04);
+      transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+    }
+    .rv-card:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(59, 37, 17, 0.09); border-color: #f0ca68; }
+    .rv-card-head { display: flex; align-items: center; gap: 10px; }
+    .rv-avatar {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #fef3c7, #fde68a);
+      border: 1.5px solid #f4ca5e;
+      color: var(--sf-cocoa);
+      font-family: 'Fredoka One', cursive;
+      font-size: 1.08rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .rv-author { flex: 1; min-width: 0; }
+    .rv-author h3 { margin: 0; font-size: 0.94rem; font-weight: 800; color: var(--sf-cocoa); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .rv-author span { font-size: 0.74rem; color: #78716c; font-weight: 600; }
+    .rv-verified {
+      font-size: 0.67rem;
+      font-weight: 800;
+      color: #15803d;
+      background: #ecfdf3;
+      border: 1px solid #bbf7d0;
+      padding: 2px 7px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+    .rv-tag-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .rv-stars { color: #f59e0b; font-size: 0.9rem; letter-spacing: 1.5px; }
+    .rv-pill { font-size: 0.68rem; font-weight: 800; padding: 3px 8px; border-radius: 999px; }
+    .rv-pill.is-activity { background: #ecfdf3; color: #15803d; border: 1px solid #bbf7d0; }
+    .rv-pill.is-return { background: #fff7df; color: #9a5b08; border: 1px solid #f2d384; }
+    .rv-pill.is-divine { background: #f5f3ff; color: #6d28d9; border: 1px solid #ddd6fe; }
+    .rv-quote { margin: 0; font-size: 0.86rem; line-height: 1.55; color: #44403c; font-weight: 600; flex: 1; }
+    .rv-card-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 8px;
+      border-top: 1px solid #f4ecd7;
+      font-size: 0.72rem;
+      color: #9a8d7e;
+      font-weight: 700;
+    }
+    .rv-rec { color: var(--sf-green); }
+
+    /* Videos Grid */
+    .rv-video-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .rv-video-card {
+      background: #fff;
+      border: 1.5px solid #eee2c4;
+      border-radius: 16px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 4px 16px rgba(59, 37, 17, 0.04);
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+    }
+    .rv-video-card:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(59, 37, 17, 0.09); border-color: #f0ca68; }
+    .rv-yt-wrap { aspect-ratio: 16 / 9; background: #000; }
+    .rv-yt-wrap iframe { width: 100%; height: 100%; border: none; display: block; }
+    .rv-video-body { padding: 14px; display: flex; flex-direction: column; gap: 7px; flex: 1; }
+    .rv-video-body h3 { margin: 0; font-size: 0.94rem; font-weight: 800; color: var(--sf-cocoa); }
+    .rv-video-body small { color: #78716c; font-weight: 600; font-size: 0.78rem; }
+    .rv-video-body p { margin: 0; font-size: 0.82rem; color: #57534e; line-height: 1.5; font-style: italic; font-weight: 600; }
+
+    .rv-reels-bar {
+      margin-top: 16px;
+      background: #fff8e6;
+      border: 1px solid #f0dca6;
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    .rv-reels-title { font-size: 0.8rem; font-weight: 800; color: var(--sf-cocoa); }
+    .rv-reels-links { display: flex; flex-wrap: wrap; gap: 7px; }
+    .rv-reel-chip {
+      background: #fff;
+      border: 1px solid #e7d199;
+      color: var(--sf-cocoa);
+      text-decoration: none;
+      font-size: 0.75rem;
+      font-weight: 800;
+      padding: 5px 11px;
+      border-radius: 999px;
+      transition: all 0.15s ease;
+    }
+    .rv-reel-chip:hover { background: var(--sf-honey); border-color: var(--sf-honey); color: #2b1806; }
+
+    /* Photos Grid */
+    .rv-photo-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .rv-photo-card {
+      background: #fff;
+      border: 1.5px solid #eee2c4;
+      border-radius: 14px;
+      overflow: hidden;
+      padding: 0;
+      cursor: pointer;
+      text-align: left;
+      box-shadow: 0 4px 14px rgba(59, 37, 17, 0.04);
+      transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+    }
+    .rv-photo-card:hover { transform: translateY(-3px); border-color: var(--sf-honey); box-shadow: 0 12px 24px rgba(59, 37, 17, 0.1); }
+    .rv-photo-media { position: relative; aspect-ratio: 4 / 5; background: #f5efe0; overflow: hidden; }
+    .rv-photo-media img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.3s ease; }
+    .rv-photo-card:hover .rv-photo-media img { transform: scale(1.04); }
+    .rv-zoom {
+      position: absolute;
+      bottom: 8px;
+      right: 8px;
+      background: rgba(255, 255, 255, 0.92);
+      color: var(--sf-cocoa);
+      font-size: 0.7rem;
+      font-weight: 800;
+      padding: 4px 9px;
+      border-radius: 999px;
+      opacity: 0;
+      transition: opacity 0.18s ease;
+    }
+    .rv-photo-card:hover .rv-zoom { opacity: 1; }
+    .rv-photo-foot { padding: 9px 10px; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+
+    /* Empty */
+    .rv-empty {
+      background: #fff;
+      border: 2px dashed #e7d4a5;
+      border-radius: 18px;
+      padding: 40px 20px;
+      text-align: center;
+      margin-bottom: 36px;
+    }
+    .rv-empty-emoji { font-size: 2.5rem; margin-bottom: 8px; }
+    .rv-empty h3 { font-family: 'Fredoka One', cursive; font-size: 1.35rem; color: var(--sf-cocoa); margin: 0 0 6px; }
+    .rv-empty p { margin: 0 0 14px; font-size: 0.88rem; color: #78716c; font-weight: 600; }
+
+    /* CTA */
+    .rv-cta-card {
+      background: linear-gradient(135deg, #3b2511 0%, #5c3814 100%);
+      color: #fff;
+      border-radius: 22px;
+      padding: 34px 24px;
+      text-align: center;
+      box-shadow: 0 14px 36px rgba(59, 37, 17, 0.18);
+    }
+    .rv-cta-card h2 { font-family: 'Fredoka One', cursive; font-size: clamp(1.45rem, 3vw, 2rem); margin: 0 0 8px; }
+    .rv-cta-card p { max-width: 540px; margin: 0 auto 18px; color: #f6e1ad; font-size: 0.92rem; font-weight: 600; }
+    .rv-cta-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+    .rv-btn-ghost { background: rgba(255, 255, 255, 0.12); border: 1.5px solid rgba(255, 255, 255, 0.35); color: #fff; }
+    .rv-btn-ghost:hover { background: rgba(255, 255, 255, 0.22); }
+
+    /* Lightbox */
+    .rv-lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.86);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      z-index: 99999;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .rv-lightbox.active { display: flex; }
+    .rv-lightbox-inner { position: relative; max-width: 92vw; max-height: 88vh; border-radius: 16px; overflow: hidden; background: #000; }
+    .rv-lightbox-inner img { display: block; max-width: 92vw; max-height: 86vh; object-fit: contain; }
+    .rv-lightbox-close {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(255, 255, 255, 0.94);
+      color: #1f2937;
+      font-size: 1.15rem;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    @media (max-width: 1024px) {
+      .rv-text-grid, .rv-video-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .rv-photo-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 860px) {
+      .rv-hero-grid { grid-template-columns: 1fr; }
+      .rv-strip-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 620px) {
+      .rv-hero { padding: 26px 0 30px; }
+      .rv-summary-card { grid-template-columns: 1fr; gap: 14px; }
+      .rv-score-col { border-right: none; border-bottom: 1px solid #f2e4bc; padding-right: 0; padding-bottom: 12px; }
+      .rv-toolbar { position: static; }
+      .rv-text-grid, .rv-video-grid { grid-template-columns: 1fr; }
+      .rv-photo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+      .rv-select { flex: 1 1 calc(50% - 4px); }
+      .rv-reset { width: 100%; }
+      .rv-strip-grid { grid-template-columns: 1fr; gap: 10px; }
+    }
+  </style>
+
   <script is:inline>
-    document.addEventListener('DOMContentLoaded', function () {
-      // ── 1. NATIVE VIDEO CONTROLS (DIRECT HD PLAYBACK ONLY) ──
-      var videoPlayer = document.getElementById('instaReelPlayer');
-      var playOverlay = document.getElementById('reelPlayOverlay');
-
-      function startPlayback() {
-        if (!videoPlayer) return;
-        var promise = videoPlayer.play();
-        if (promise !== undefined) {
-          promise.then(function () {
-            if (playOverlay) playOverlay.style.display = 'none';
-          }).catch(function (err) {
-            console.log('Play blocked with sound, attempting muted:', err);
-            videoPlayer.muted = true;
-            videoPlayer.play().then(function () {
-              if (playOverlay) playOverlay.style.display = 'none';
-              videoPlayer.muted = false;
-            }).catch(function (e) {
-              console.warn('Playback error:', e);
-            });
-          });
-        }
+    (function () {
+      function esc(s) {
+        return String(s == null ? '' : s)
+          .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;').replace(/'/g, '&#039;');
       }
 
-      if (videoPlayer && playOverlay) {
-        playOverlay.addEventListener('click', function (e) {
-          e.stopPropagation();
-          startPlayback();
-        });
-
-        videoPlayer.addEventListener('play', function () {
-          if (playOverlay) playOverlay.style.display = 'none';
-        });
-
-        videoPlayer.addEventListener('pause', function () {
-          if (playOverlay && !videoPlayer.seeking && !videoPlayer.ended) {
-            playOverlay.style.display = 'flex';
-          }
-        });
-
-        videoPlayer.addEventListener('ended', function () {
-          if (playOverlay) playOverlay.style.display = 'flex';
-        });
-      }
-
-      // ── 2. UNIFIED FILTER SYSTEM (LIKE PRODUCT PAGE) ──
+      var currentFormat = 'all';
       var searchInput = document.getElementById('reviewSearch');
-      var formatSelect = document.getElementById('formatFilter');
       var categorySelect = document.getElementById('categoryFilter');
       var ratingSelect = document.getElementById('ratingFilter');
       var resetBtn = document.getElementById('resetReviewFilters');
@@ -1782,191 +828,167 @@ const reviewsSchema = {
       var chipsContainer = document.getElementById('reviewFilterChips');
       var visibleCountEl = document.getElementById('visibleCount');
       var emptyState = document.getElementById('reviewEmptyState');
-
-      var reelSection = document.getElementById('reelSection');
+      var tabs = document.querySelectorAll('[data-rv-format]');
       var writtenBlock = document.getElementById('writtenBlock');
       var videoBlock = document.getElementById('videoBlock');
       var photoBlock = document.getElementById('photoBlock');
 
-      var allItems = document.querySelectorAll('.review-item');
-
       function applyFilters() {
-        var query = (searchInput.value || '').trim().toLowerCase();
-        var format = formatSelect.value;
-        var category = categorySelect.value;
-        var rating = ratingSelect.value;
+        var q = (searchInput && searchInput.value || '').trim().toLowerCase();
+        var cat = categorySelect ? categorySelect.value : 'all';
+        var rating = ratingSelect ? ratingSelect.value : 'all';
+        var items = document.querySelectorAll('.review-item');
 
-        var visibleCount = 0;
-        var visibleWritten = 0;
-        var visibleVideos = 0;
-        var visiblePhotos = 0;
+        var visAll = 0, visW = 0, visV = 0, visP = 0;
+        items.forEach(function (el) {
+          var t = el.getAttribute('data-type');
+          var c = el.getAttribute('data-category') || '';
+          var s = parseInt(el.getAttribute('data-stars') || '5', 10);
+          var n = el.getAttribute('data-name') || '';
+          var l = el.getAttribute('data-loc') || '';
+          var tx = el.getAttribute('data-text') || '';
 
-        allItems.forEach(function (el) {
-          var elType = el.getAttribute('data-type');
-          var elCat = el.getAttribute('data-category') || '';
-          var elStars = parseInt(el.getAttribute('data-stars') || '5', 10);
-          var elName = el.getAttribute('data-name') || '';
-          var elLoc = el.getAttribute('data-loc') || '';
-          var elText = el.getAttribute('data-text') || '';
+          var okF = currentFormat === 'all' || t === currentFormat;
+          var okC = cat === 'all' || c.indexOf(cat) !== -1;
+          var okR = rating === 'all' || (rating === '5' ? s === 5 : s >= 4);
+          var okQ = !q || n.indexOf(q) !== -1 || l.indexOf(q) !== -1 || tx.indexOf(q) !== -1 || c.indexOf(q) !== -1;
 
-          // 1. Format Match
-          var matchFormat = (format === 'all' || elType === format);
-
-          // 2. Category Match
-          var matchCat = (category === 'all' || elCat.indexOf(category) !== -1);
-
-          // 3. Rating Match
-          var matchRating = true;
-          if (rating === '5') matchRating = (elStars === 5);
-          else if (rating === '4') matchRating = (elStars >= 4);
-
-          // 4. Search Query Match
-          var matchQuery = true;
-          if (query) {
-            matchQuery = (
-              elName.indexOf(query) !== -1 ||
-              elLoc.indexOf(query) !== -1 ||
-              elText.indexOf(query) !== -1 ||
-              elCat.indexOf(query) !== -1
-            );
-          }
-
-          var isVisible = matchFormat && matchCat && matchRating && matchQuery;
-          el.style.display = isVisible ? '' : 'none';
-
-          if (isVisible) {
-            visibleCount++;
-            if (elType === 'written') visibleWritten++;
-            else if (elType === 'videos') visibleVideos++;
-            else if (elType === 'photos') visiblePhotos++;
+          var show = okF && okC && okR && okQ;
+          el.style.display = show ? '' : 'none';
+          if (show) {
+            visAll++;
+            if (t === 'written') visW++;
+            else if (t === 'videos') visV++;
+            else if (t === 'photos') visP++;
           }
         });
 
-        // Hide/Show section blocks
-        if (writtenBlock) writtenBlock.style.display = (visibleWritten > 0) ? 'block' : 'none';
-        if (videoBlock) videoBlock.style.display = (visibleVideos > 0) ? 'block' : 'none';
-        if (photoBlock) photoBlock.style.display = (visiblePhotos > 0) ? 'block' : 'none';
+        if (writtenBlock) writtenBlock.style.display = visW > 0 ? '' : 'none';
+        if (videoBlock) videoBlock.style.display = visV > 0 ? '' : 'none';
+        if (photoBlock) photoBlock.style.display = visP > 0 ? '' : 'none';
+        if (visibleCountEl) visibleCountEl.textContent = String(visAll);
+        if (emptyState) emptyState.style.display = visAll === 0 ? '' : 'none';
 
-        // Featured reel section visibility:
-        if (reelSection) {
-          var matchReelFormat = (format === 'all' || format === 'videos');
-          var matchReelCat = (category === 'all' || category === 'activity' || category === 'divine');
-          var showReel = matchReelFormat && matchReelCat && (!query || query.indexOf('reel') !== -1 || query.indexOf('video') !== -1 || query.indexOf('divine') !== -1 || query.indexOf('activity') !== -1);
-          reelSection.style.display = showReel ? 'block' : 'none';
+        tabs.forEach(function (tb) {
+          tb.classList.toggle('is-active', tb.getAttribute('data-rv-format') === currentFormat);
+        });
 
-          // Auto-pause video if hidden so sound doesn't leak
-          if (!showReel && videoPlayer && !videoPlayer.paused) {
-            videoPlayer.pause();
-          }
-        }
-
-        // Update counter
-        if (visibleCountEl) visibleCountEl.textContent = visibleCount;
-
-        // Empty state
-        if (emptyState) emptyState.style.display = (visibleCount === 0) ? 'block' : 'none';
-
-        // Render Active Filter Chips
-        renderChips(query, format, category, rating);
+        renderChips(q, cat, rating);
       }
 
-      function renderChips(query, format, category, rating) {
+      function renderChips(q, cat, rating) {
         if (!chipsContainer) return;
         chipsContainer.innerHTML = '';
-        var chips = [];
-
-        if (query) {
-          chips.push({ label: 'Search: \"' + query + '\"', key: 'search' });
-        }
-        if (format !== 'all') {
-          var fText = formatSelect.options[formatSelect.selectedIndex].text.split('(')[0].trim();
-          chips.push({ label: fText, key: 'format' });
-        }
-        if (category !== 'all') {
-          var cText = categorySelect.options[categorySelect.selectedIndex].text.split('(')[0].trim();
-          chips.push({ label: cText, key: 'category' });
-        }
-        if (rating !== 'all') {
-          chips.push({ label: rating + '★ & Up', key: 'rating' });
-        }
-
-        if (chips.length > 0) {
-          chipsContainer.classList.add('show');
-          chips.forEach(function (c) {
-            var chip = document.createElement('span');
-            chip.className = 'filter-chip';
-            chip.innerHTML = c.label + ' <button type="button" class="filter-chip-remove" data-key="' + c.key + '" aria-label="Remove filter">&#10005;</button>';
-            chipsContainer.appendChild(chip);
-          });
-
-          var clearAll = document.createElement('button');
-          clearAll.type = 'button';
-          clearAll.className = 'filter-clear-all';
-          clearAll.textContent = 'Clear All';
-          clearAll.onclick = resetFilters;
-          chipsContainer.appendChild(clearAll);
-        } else {
-          chipsContainer.classList.remove('show');
-        }
+        var list = [];
+        if (q) list.push({ label: 'Search: "' + q + '"', key: 'q' });
+        if (currentFormat !== 'all') list.push({ label: 'Format: ' + currentFormat, key: 'format' });
+        if (cat !== 'all') list.push({ label: categorySelect.options[categorySelect.selectedIndex].text, key: 'cat' });
+        if (rating !== 'all') list.push({ label: rating + '★' + (rating === '4' ? ' & Up' : ' Only'), key: 'rating' });
+        if (!list.length) { chipsContainer.classList.remove('show'); return; }
+        chipsContainer.classList.add('show');
+        list.forEach(function (item) {
+          var span = document.createElement('span');
+          span.className = 'rv-chip';
+          span.innerHTML = esc(item.label) + ' <button type="button" data-rm="' + item.key + '" aria-label="Remove filter">✕</button>';
+          chipsContainer.appendChild(span);
+        });
+        var clr = document.createElement('button');
+        clr.type = 'button';
+        clr.className = 'rv-clear-all';
+        clr.textContent = 'Clear All';
+        clr.addEventListener('click', resetFilters);
+        chipsContainer.appendChild(clr);
       }
 
       function resetFilters() {
+        currentFormat = 'all';
         if (searchInput) searchInput.value = '';
-        if (formatSelect) formatSelect.value = 'all';
         if (categorySelect) categorySelect.value = 'all';
         if (ratingSelect) ratingSelect.value = 'all';
         applyFilters();
       }
 
-      // Event listeners
+      tabs.forEach(function (tb) {
+        tb.addEventListener('click', function () {
+          currentFormat = tb.getAttribute('data-rv-format') || 'all';
+          applyFilters();
+        });
+      });
       if (searchInput) searchInput.addEventListener('input', applyFilters);
-      if (formatSelect) formatSelect.addEventListener('change', applyFilters);
       if (categorySelect) categorySelect.addEventListener('change', applyFilters);
       if (ratingSelect) ratingSelect.addEventListener('change', applyFilters);
       if (resetBtn) resetBtn.addEventListener('click', resetFilters);
       if (emptyResetBtn) emptyResetBtn.addEventListener('click', resetFilters);
-
-      // Handle chip remove clicks
       if (chipsContainer) {
         chipsContainer.addEventListener('click', function (e) {
-          var btn = e.target.closest('.filter-chip-remove');
-          if (!btn) return;
-          var key = btn.getAttribute('data-key');
-          if (key === 'search' && searchInput) searchInput.value = '';
-          else if (key === 'format' && formatSelect) formatSelect.value = 'all';
-          else if (key === 'category' && categorySelect) categorySelect.value = 'all';
-          else if (key === 'rating' && ratingSelect) ratingSelect.value = 'all';
+          var b = e.target.closest('[data-rm]');
+          if (!b) return;
+          var k = b.getAttribute('data-rm');
+          if (k === 'q' && searchInput) searchInput.value = '';
+          if (k === 'format') currentFormat = 'all';
+          if (k === 'cat' && categorySelect) categorySelect.value = 'all';
+          if (k === 'rating' && ratingSelect) ratingSelect.value = 'all';
           applyFilters();
         });
       }
 
-      // FAQ Accordion
-      document.querySelectorAll('.faq-question-btn').forEach(function (btn) {
+      // Lightbox
+      var lb = document.getElementById('photoLightbox');
+      var lbImg = document.getElementById('lightboxImg');
+      var lbClose = document.getElementById('lightboxCloseBtn');
+      function closeLb() { if (lb) lb.classList.remove('active'); }
+      document.querySelectorAll('[data-lightbox-src]').forEach(function (btn) {
         btn.addEventListener('click', function () {
-          btn.parentElement.classList.toggle('open');
+          if (lbImg) lbImg.src = btn.getAttribute('data-lightbox-src') || '';
+          if (lb) lb.classList.add('active');
         });
       });
-    });
+      if (lbClose) lbClose.addEventListener('click', closeLb);
+      if (lb) lb.addEventListener('click', function (e) { if (e.target === lb) closeLb(); });
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeLb(); });
 
-    // ── 3. LIGHTBOX MODAL FUNCTIONS ──
-    function openPhotoLightbox(src) {
-      var modal = document.getElementById('photoLightbox');
-      var img = document.getElementById('lightboxImg');
-      if (img) img.src = src;
-      if (modal) modal.classList.add('active');
-      document.body.classList.add('modal-open');
-    }
+      // Hydrate live approved Supabase reviews into #textReviewsGrid
+      async function hydrateLiveReviews() {
+        try {
+          if (!window.HBLAuth || !window.HBLAuth.getClient) return;
+          var c = window.HBLAuth.getClient();
+          if (!c) return;
+          var res = await c.rpc('get_approved_reviews', { p_limit: 20 });
+          if (res.error || !Array.isArray(res.data) || !res.data.length) return;
+          var grid = document.getElementById('textReviewsGrid');
+          if (!grid) return;
 
-    function dismissLightbox(e) {
-      if (e.target.id === 'photoLightbox' || e.target.classList.contains('lightbox-dismiss')) {
-        var modal = document.getElementById('photoLightbox');
-        if (modal) modal.classList.remove('active');
-        document.body.classList.remove('modal-open');
+          var html = res.data.map(function (r) {
+            var stars = Math.max(1, Math.min(5, Math.round(Number(r.overall_rating || 5))));
+            var starsStr = '★'.repeat(stars) + '☆'.repeat(5 - stars);
+            var rawCat = String(r.category || r.product_name || 'activity').toLowerCase();
+            var norm = rawCat.indexOf('divine') !== -1 ? 'divine' : (rawCat.indexOf('return') !== -1 ? 'return-gift' : 'activity');
+            var cls = norm === 'divine' ? 'is-divine' : (norm === 'return-gift' ? 'is-return' : 'is-activity');
+            var label = norm === 'divine' ? '🪔 Divine Stories' : (norm === 'return-gift' ? '🎁 Return Gifts' : '📖 Activity Book');
+            var dt = '';
+            try { dt = new Date(r.created_at).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }); } catch (_) {}
+            var name = String(r.name || 'Parent');
+            var loc = String(r.location || 'India');
+            var quote = String(r.parent_quote || '');
+            return '<article class="rv-card review-item" data-type="written" data-category="' + norm + '" data-stars="' + stars + '" data-name="' + esc(name.toLowerCase()) + '" data-loc="' + esc(loc.toLowerCase()) + '" data-text="' + esc(quote.toLowerCase()) + '">' +
+              '<div class="rv-card-head">' +
+                '<div class="rv-avatar" aria-hidden="true">' + esc(name.trim().charAt(0).toUpperCase() || 'P') + '</div>' +
+                '<div class="rv-author"><h3>' + esc(name) + '</h3><span>📍 ' + esc(loc) + '</span></div>' +
+                '<span class="rv-verified">✓ Verified</span>' +
+              '</div>' +
+              '<div class="rv-tag-row"><span class="rv-stars">' + starsStr + '</span><span class="rv-pill ' + cls + '">' + label + '</span></div>' +
+              '<p class="rv-quote">“' + esc(quote) + '”</p>' +
+              '<div class="rv-card-foot"><span>' + esc(dt) + '</span><span class="rv-rec">Recommended</span></div>' +
+            '</article>';
+          }).join('');
+
+          grid.insertAdjacentHTML('afterbegin', html);
+          applyFilters();
+        } catch (_) {}
       }
-    }
 
-    window.openPhotoLightbox = openPhotoLightbox;
-    window.dismissLightbox = dismissLightbox;
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', hydrateLiveReviews);
+      else hydrateLiveReviews();
+    })();
   </script>
-
 </BaseLayout>

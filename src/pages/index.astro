@@ -1,6 +1,7 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
 import HeroCarousel from "../components/HeroCarousel.astro";
+import HomeReviews from "../components/HomeReviews.astro";
 
 const title = "HoneyBee Learning — Theme Books, Divine Stories, Ocean Kits & Return Gifts";
 const description = "Personalised learning books, Divine Story books, Ocean Learning Kits, and birthday return gifts handcrafted in Chennai for kids aged 2–12.";
@@ -47,7 +48,7 @@ const activeNav = "index.html";
     <!-- Animated Collection Hero Carousel (hydrated dynamically from Supabase site_content) -->
     <HeroCarousel />
 
-    <!-- 1. THEME BASED BOOKS -->
+    <!-- 1. THEME BASED BOOKS (2-row moving right) -->
     <section class="sf-csec" id="themes">
       <div class="sf-container">
         <div class="sf-csec-head">
@@ -55,15 +56,15 @@ const activeNav = "index.html";
             <h2 class="sf-csec-title" id="sfSecThemesTitle">Theme Based Books</h2>
             <p class="sf-csec-sub" id="sfSecThemesSub">Paper or Reusable · Standard or Customized (Name &amp; Photo) · Ages 2–12</p>
           </div>
-          <a href="/products.html?category=theme_books" id="sfSecThemesCta" class="sf-btn sf-btn-outline sf-btn-sm">View All Themes →</a>
+          <a href="/theme-books.html" id="sfSecThemesCta" class="sf-btn sf-btn-outline sf-btn-sm">View All Themes →</a>
         </div>
-        <div id="sfHomeThemesGrid" class="sf-crow sf-crow-6">
-          <p class="sf-cload">Loading themes…</p>
-        </div>
+      </div>
+      <div id="sfHomeThemesGrid" class="sf-marquee-rows">
+        <div class="sf-container"><p class="sf-cload">Loading themes…</p></div>
       </div>
     </section>
 
-    <!-- 2. DIVINE STORIES -->
+    <!-- 2. DIVINE STORIES (2-row moving right) -->
     <section class="sf-csec sf-csec-alt" id="divine-stories">
       <div class="sf-container">
         <div class="sf-csec-head">
@@ -73,13 +74,13 @@ const activeNav = "index.html";
           </div>
           <a href="/divine-stories.html" id="sfSecDivineCta" class="sf-btn sf-btn-outline sf-btn-sm">View All →</a>
         </div>
-        <div id="sfDivineGrid" class="sf-crow sf-crow-4">
-          <p class="sf-cload">Loading Divine Stories…</p>
-        </div>
+      </div>
+      <div id="sfDivineGrid" class="sf-marquee-rows">
+        <div class="sf-container"><p class="sf-cload">Loading Divine Stories…</p></div>
       </div>
     </section>
 
-    <!-- 3. OCEAN LEARNING KITS -->
+    <!-- 3. OCEAN LEARNING KITS (2-row moving right) -->
     <section class="sf-csec" id="ocean-kits">
       <div class="sf-container">
         <div class="sf-csec-head">
@@ -89,13 +90,13 @@ const activeNav = "index.html";
           </div>
           <a href="/ocean-kits.html" id="sfSecOceanCta" class="sf-btn sf-btn-outline sf-btn-sm">Explore Kits →</a>
         </div>
-        <div id="sfOceanGrid" class="sf-crow sf-crow-4">
-          <p class="sf-cload">Loading Ocean Learning Kits…</p>
-        </div>
+      </div>
+      <div id="sfOceanGrid" class="sf-marquee-rows">
+        <div class="sf-container"><p class="sf-cload">Loading Ocean Learning Kits…</p></div>
       </div>
     </section>
 
-    <!-- 4. RETURN GIFTS -->
+    <!-- 4. RETURN GIFTS (2-row moving right) -->
     <section class="sf-csec sf-csec-alt" id="return-gifts">
       <div class="sf-container">
         <div class="sf-csec-head">
@@ -105,11 +106,14 @@ const activeNav = "index.html";
           </div>
           <a href="/return-gifts.html" id="sfSecGiftsCta" class="sf-btn sf-btn-outline sf-btn-sm">View All →</a>
         </div>
-        <div id="sfGiftsGrid" class="sf-crow sf-crow-4">
-          <p class="sf-cload">Loading Return Gifts…</p>
-        </div>
+      </div>
+      <div id="sfGiftsGrid" class="sf-marquee-rows">
+        <div class="sf-container"><p class="sf-cload">Loading Return Gifts…</p></div>
       </div>
     </section>
+
+    <!-- 5. CUSTOMER REVIEWS (above footer) -->
+    <HomeReviews />
   </main>
 
   <script is:inline src="/js/home-themes.js" slot="scripts"></script>

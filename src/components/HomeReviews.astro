@@ -1,0 +1,101 @@
+---
+import reviewsData from "../../data/reviews.json";
+
+const base = (import.meta.env.BASE_URL || "/").replace(/\/$/, "");
+const withBase = (p: string) => `${base}${p.startsWith("/") ? p : "/" + p}`;
+
+const allText = Array.isArray((reviewsData as any).text) ? (reviewsData as any).text : [];
+const featured = allText.slice(0, 12);
+const totalCount = allText.length;
+const avgRating = totalCount
+  ? (allText.reduce((sum: number, r: any) => sum + Number(r.stars || 5), 0) / totalCount).toFixed(1)
+  : "5.0";
+---
+<section class="sf-csec sf-reviews-home" id="reviews" aria-label="Customer reviews">
+  <div class="sf-container">
+    <div class="sf-csec-head">
+      <div>
+        <h2 class="sf-csec-title">Loved by Happy Parents 💛</h2>
+        <p class="sf-csec-sub">
+          <span class="sf-rev-stars-inline">{"★".repeat(5)}</span>
+          <strong>{avgRating} / 5</strong> · Verified parent reviews
+        </p>
+      </div>
+      <div class="sf-rev-actions">
+        <a href={withBase("/write-review.html")} class="sf-btn sf-btn-honey sf-btn-sm">Write a Review</a>
+        <a href={withBase("/reviews.html")} class="sf-btn sf-btn-outline sf-btn-sm">View All Reviews →</a>
+      </div>
+    </div>
+
+    <div class="sf-rev-viewport">
+      <div class="sf-rev-track" id="sfHomeReviewsTrack">
+        <div class="sf-rev-set">
+          {featured.map((r: any) => (
+            <article class="sf-rev-card">
+              <div class="sf-rev-top">
+                <span class="sf-stars" aria-label={`${r.stars || 5} out of 5 stars`}>{"★".repeat(Math.max(1, Math.min(5, Number(r.stars || 5))))}</span>
+                {r.date && <span class="sf-rev-date">{r.date}</span>}
+              </div>
+              <p class="sf-rev-quote">"{r.text}"</p>
+              <div class="sf-rev-foot">
+                <strong>{r.name}</strong>
+                <span>{r.loc || "India"}</span>
+              </div>
+            </article>
+          ))}
+        </div>
+        <div class="sf-rev-set" aria-hidden="true">
+          {featured.map((r: any) => (
+            <article class="sf-rev-card">
+              <div class="sf-rev-top">
+                <span class="sf-stars">{"★".repeat(Math.max(1, Math.min(5, Number(r.stars || 5))))}</span>
+                {r.date && <span class="sf-rev-date">{r.date}</span>}
+              </div>
+              <p class="sf-rev-quote">"{r.text}"</p>
+              <div class="sf-rev-foot">
+                <strong>{r.name}</strong>
+                <span>{r.loc || "India"}</span>
+              </div>
+            </article>
+          ))}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script is:inline>
+  (function () {
+    function esc(s) {
+      return String(s == null ? '' : s)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+    async function hydrateLiveReviews() {
+      try {
+        if (!window.HBLAuth || !window.HBLAuth.getClient) return;
+        var c = window.HBLAuth.getClient();
+        if (!c) return;
+        var res = await c.rpc('get_approved_reviews', { p_limit: 8 });
+        if (res.error || !Array.isArray(res.data) || !res.data.length) return;
+        var track = document.getElementById('sfHomeReviewsTrack');
+        if (!track) return;
+        var sets = track.querySelectorAll('.sf-rev-set');
+        if (sets.length < 2) return;
+        var liveCards = res.data.map(function (r) {
+          var stars = '★'.repeat(Math.max(1, Math.min(5, Math.round(Number(r.overall_rating || 5)))));
+          var dt = '';
+          try { dt = new Date(r.created_at).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }); } catch (_) {}
+          return '<article class="sf-rev-card">' +
+            '<div class="sf-rev-top"><span class="sf-stars">' + stars + '</span>' + (dt ? '<span class="sf-rev-date">' + esc(dt) + '</span>' : '') + '</div>' +
+            '<p class="sf-rev-quote">"' + esc(r.parent_quote) + '"</p>' +
+            '<div class="sf-rev-foot"><strong>' + esc(r.name) + '</strong><span>' + esc(r.location || 'India') + '</span></div>' +
+          '</article>';
+        }).join('');
+        sets[0].insertAdjacentHTML('afterbegin', liveCards);
+        sets[1].insertAdjacentHTML('afterbegin', liveCards);
+      } catch (_) {}
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', hydrateLiveReviews);
+    else hydrateLiveReviews();
+  })();
+</script>

@@ -247,6 +247,14 @@ const canonicalUrl = "https://honeybeelearning.co.in/login.html";
 
       var params = new URLSearchParams(window.location.search);
       var nextParam = params.get('next') || '';
+      if (!nextParam && document.referrer) {
+        try {
+          var refUrl = new URL(document.referrer);
+          if (refUrl.origin === window.location.origin && !/\/login(\.html|\/)?$/i.test(refUrl.pathname)) {
+            nextParam = refUrl.pathname.replace(/^\/+/, '') + refUrl.search + refUrl.hash;
+          }
+        } catch (_) {}
+      }
 
       function showError(msg) {
         if (!errEl) return;
@@ -260,10 +268,11 @@ const canonicalUrl = "https://honeybeelearning.co.in/login.html";
           inEl.style.display = 'none';
           return;
         }
-        // Auto-return to where user started (e.g. cart checkout or admin) after OAuth callback
+        // Auto-return to where user started (e.g. product page, cart, or admin) after OAuth callback
         var returnTo = window.HBLAuth.consumeReturnPath();
-        if (returnTo && returnTo !== 'login.html') {
-          window.location.replace(returnTo);
+        if (returnTo && !/^login(\.html|\/)?(\?|#|$)/i.test(returnTo)) {
+          var base = (window.HBL_BASE_PATH || '').replace(/\/+$/, '');
+          window.location.replace((base ? base : '') + '/' + returnTo.replace(/^\/+/, ''));
           return;
         }
 
@@ -300,7 +309,7 @@ const canonicalUrl = "https://honeybeelearning.co.in/login.html";
         googleBtn.addEventListener('click', function () {
           errEl.style.display = 'none';
           googleBtn.disabled = true;
-          window.HBLAuth.signInWithGoogle(nextParam || 'my-orders.html').catch(function (err) {
+          window.HBLAuth.signInWithGoogle(nextParam || 'index.html').catch(function (err) {
             googleBtn.disabled = false;
             showError(err && err.message ? err.message : 'Unable to start Google Sign-In.');
           });

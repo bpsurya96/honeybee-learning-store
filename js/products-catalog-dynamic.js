@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════
    HoneyBee Learning — Dynamic Catalog Page Loader (/products.html)
-   Hydrates product grid dynamically from Supabase public.products
-   across ALL 4 categories + future categories. Zero hardcoded paths.
+   Single authoritative controller for search, category, price,
+   sort, active filter chips, URL query sync, and live Supabase data.
    ═══════════════════════════════════════════════════════════ */
 (function (global) {
   'use strict';
@@ -24,12 +24,15 @@
   function fmtINR(v) {
     return '₹' + Number(v || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 });
   }
+  function productPrice(p) {
+    return p.category_slug === 'theme_books' ? C.themeMinPrice(p) : C.effectivePrice(p.base_price, p.discount_price);
+  }
 
   var state = { products: [], categories: [] };
 
   function renderCard(p) {
     var meta = CAT_META[p.category_slug] || { label: p.category_slug, icon: '📦', cls: 'badge-standard' };
-    var eff = p.category_slug === 'theme_books' ? C.themeMinPrice(p) : C.effectivePrice(p.base_price, p.discount_price);
+    var eff = productPrice(p);
     var orig = Number(p.base_price || 0);
     var thumb = p.default_thumbnail_url || p.default_image_url;
     var href = C.productHref(p.slug);
@@ -38,13 +41,13 @@
     var hasDisc = p.category_slug !== 'theme_books' && eff < orig;
 
     return '<article class="product-card" data-category="' + esc(p.category_slug) + '" data-price="' + eff + '" data-title="' + esc(p.name.toLowerCase()) + '" data-desc="' + esc(desc.toLowerCase()) + '">' +
-      '<div class="card-media-box">' +
+      '<a href="' + esc(href) + '" class="card-media-box" style="text-decoration:none;">' +
         '<span class="cat-badge ' + meta.cls + '">' + esc(meta.icon + ' ' + meta.label) + '</span>' +
         (hasDisc ? '<span class="discount-badge">' + Math.round(((orig - eff) / orig) * 100) + '% OFF</span>' : '') +
         (thumb
           ? '<div class="product-img-wrap"><img src="' + esc(C.resolveAssetUrl(thumb)) + '" alt="' + esc(p.name) + '" loading="lazy" class="product-thumbnail" onerror="this.style.display=\'none\';" /></div>'
           : '<div class="gift-art-cover"><span class="gift-art-emoji">' + esc(p.fallback_emoji || meta.icon) + '</span><span class="gift-art-text">' + esc(meta.label) + '</span></div>') +
-      '</div>' +
+      '</a>' +
       '<div class="card-details">' +
         '<span class="card-sub-label">' + esc(p.badge || attrs.series_name || attrs.age_group || meta.label) + '</span>' +
         '<h2 class="card-title" title="' + esc(p.name) + '">' + esc(p.name) + '</h2>' +
@@ -63,44 +66,105 @@
     '</article>';
   }
 
+  function renderChips(cat, pr, q) {
+    var strip = document.getElementById('activeChipsStrip');
+    var listEl = document.getElementById('activeChipsList');
+    if (!strip || !listEl) return;
+
+    var chips = [];
+    if (cat && cat !== 'all') {
+      var found = state.categories.find(function (c) { return c.slug === cat; });
+      chips.push({ type: 'category', label: 'Category: ' + (found ? found.label : cat) });
+    }
+    if (pr && pr !== 'all') {
+      var pLabels = { 'under-100': 'Under ₹100', '100-300': '₹100 – ₹300', '300-500': '₹300 – ₹500', 'above-500': 'Above ₹500' };
+      chips.push({ type: 'price', label: 'Price: ' + (pLabels[pr] || pr) });
+    }
+    if (q) {
+      chips.push({ type: 'query', label: 'Search: "' + q + '"' });
+    }
+
+    if (chips.length) {
+      strip.style.display = 'flex';
+      listEl.innerHTML = chips.map(function (ch) {
+        return '<span class="filter-chip">' + esc(ch.label) +
+          ' <button type="button" class="filter-chip-remove" data-chip-type="' + esc(ch.type) + '" aria-label="Remove filter">✕</button></span>';
+      }).join('');
+    } else {
+      strip.style.display = 'none';
+      listEl.innerHTML = '';
+    }
+  }
+
+  function syncUrl(cat, pr, sort, q) {
+    try {
+      var params = new URLSearchParams();
+      if (cat && cat !== 'all') params.set('category', cat);
+      if (pr && pr !== 'all') params.set('price', pr);
+      if (sort && sort !== 'featured') params.set('sort', sort);
+      if (q) params.set('q', q);
+      var qs = params.toString();
+      global.history.replaceState({}, '', global.location.pathname + (qs ? ('?' + qs) : ''));
+    } catch (_) {}
+  }
+
   function applyFilters() {
     var grid = document.getElementById('productsGrid');
     var empty = document.getElementById('catalogEmptyState');
     var countEl = document.getElementById('gridResultCount');
     var liveBadge = document.getElementById('catalogLiveCount');
     var searchEl = document.getElementById('productSearchInput');
+    var clearBtn = document.getElementById('clearSearchBtn');
     var catEl = document.getElementById('categoryFilter');
     var priceEl = document.getElementById('priceFilter');
     var sortEl = document.getElementById('sortFilter');
 
-    var q = (searchEl ? searchEl.value : '').toLowerCase().trim();
+    var q = (searchEl ? searchEl.value : '').trim();
+    var qLower = q.toLowerCase();
     var cat = catEl ? catEl.value : 'all';
     var pr = priceEl ? priceEl.value : 'all';
     var sort = sortEl ? sortEl.value : 'featured';
 
+    if (clearBtn) clearBtn.style.display = q ? 'inline-flex' : 'none';
+
     var list = state.products.filter(function (p) {
       if (cat !== 'all' && p.category_slug !== cat) return false;
-      var eff = p.category_slug === 'theme_books' ? C.themeMinPrice(p) : C.effectivePrice(p.base_price, p.discount_price);
+      var eff = productPrice(p);
       if (pr === 'under-100' && eff >= 100) return false;
       if (pr === '100-300' && (eff < 100 || eff > 300)) return false;
       if (pr === '300-500' && (eff < 300 || eff > 500)) return false;
       if (pr === 'above-500' && eff <= 500) return false;
-      if (q) {
+      if (qLower) {
         var hay = (p.name + ' ' + (p.short_description || '') + ' ' + (p.badge || '') + ' ' + JSON.stringify(p.attributes || {})).toLowerCase();
-        if (hay.indexOf(q) === -1) return false;
+        if (hay.indexOf(qLower) === -1) return false;
       }
       return true;
     });
 
-    if (sort === 'price-asc') list.sort(function (a, b) { return C.themeMinPrice(a) - C.themeMinPrice(b); });
-    else if (sort === 'price-desc') list.sort(function (a, b) { return C.themeMinPrice(b) - C.themeMinPrice(a); });
+    if (sort === 'price-asc') list.sort(function (a, b) { return productPrice(a) - productPrice(b); });
+    else if (sort === 'price-desc') list.sort(function (a, b) { return productPrice(b) - productPrice(a); });
     else if (sort === 'name-asc') list.sort(function (a, b) { return a.name.localeCompare(b.name); });
     else list.sort(function (a, b) { return (a.sort_order || 100) - (b.sort_order || 100); });
 
     if (grid) grid.innerHTML = list.map(renderCard).join('');
     if (empty) empty.style.display = list.length ? 'none' : 'block';
-    if (countEl) countEl.innerHTML = 'Showing <strong>' + list.length + '</strong> products';
+    if (countEl) countEl.innerHTML = 'Showing <strong>' + list.length + '</strong> of ' + state.products.length + ' products';
     if (liveBadge) liveBadge.textContent = state.products.length + ' Items';
+
+    renderChips(cat, pr, q);
+    syncUrl(cat, pr, sort, q);
+  }
+
+  function resetAll() {
+    var searchEl = document.getElementById('productSearchInput');
+    var catEl = document.getElementById('categoryFilter');
+    var priceEl = document.getElementById('priceFilter');
+    var sortEl = document.getElementById('sortFilter');
+    if (searchEl) searchEl.value = '';
+    if (catEl) catEl.value = 'all';
+    if (priceEl) priceEl.value = 'all';
+    if (sortEl) sortEl.value = 'featured';
+    applyFilters();
   }
 
   async function init() {
@@ -111,9 +175,14 @@
     if (pRes.error || !Array.isArray(pRes.data) || !pRes.data.length) return;
 
     state.products = pRes.data;
-    state.categories = cRes.data || [];
+    state.categories = Array.isArray(cRes.data) ? cRes.data : [];
 
     var catEl = document.getElementById('categoryFilter');
+    var priceEl = document.getElementById('priceFilter');
+    var sortEl = document.getElementById('sortFilter');
+    var searchEl = document.getElementById('productSearchInput');
+    var params = new URLSearchParams(global.location.search);
+
     if (catEl) {
       var opts = '<option value="all">All Products (' + state.products.length + ')</option>';
       state.categories.forEach(function (c) {
@@ -122,24 +191,44 @@
       });
       catEl.innerHTML = opts;
 
-      var urlCat = new URLSearchParams(global.location.search).get('category');
+      var urlCat = params.get('category');
       if (urlCat) {
-        var mapped = urlCat === 'customized' ? 'theme_books' : urlCat;
+        var catMap = { customized: 'theme_books', 'divine-stories': 'divine_stories', 'return-gifts': 'return_gifts', 'ocean-kits': 'ocean_kits' };
+        var mapped = catMap[urlCat] || urlCat;
         if (state.categories.some(function (c) { return c.slug === mapped; })) catEl.value = mapped;
       }
     }
+    if (priceEl && params.get('price')) priceEl.value = params.get('price');
+    if (sortEl && params.get('sort')) sortEl.value = params.get('sort');
+    if (searchEl && params.get('q')) searchEl.value = params.get('q');
 
     ['productSearchInput', 'categoryFilter', 'priceFilter', 'sortFilter'].forEach(function (id) {
       var el = document.getElementById(id);
       if (el) el.addEventListener(id === 'productSearchInput' ? 'input' : 'change', applyFilters);
     });
-    var resetBtn = document.getElementById('resetFiltersBtn');
-    if (resetBtn) {
-      resetBtn.addEventListener('click', function () {
-        if (document.getElementById('productSearchInput')) document.getElementById('productSearchInput').value = '';
-        if (catEl) catEl.value = 'all';
-        if (document.getElementById('priceFilter')) document.getElementById('priceFilter').value = 'all';
-        if (document.getElementById('sortFilter')) document.getElementById('sortFilter').value = 'featured';
+
+    var clearBtn = document.getElementById('clearSearchBtn');
+    if (clearBtn) {
+      clearBtn.addEventListener('click', function () {
+        if (searchEl) { searchEl.value = ''; searchEl.focus(); }
+        applyFilters();
+      });
+    }
+
+    ['resetFiltersBtn', 'emptyStateResetBtn', 'clearAllFiltersLink'].forEach(function (id) {
+      var b = document.getElementById(id);
+      if (b) b.addEventListener('click', resetAll);
+    });
+
+    var chipsList = document.getElementById('activeChipsList');
+    if (chipsList) {
+      chipsList.addEventListener('click', function (ev) {
+        var btn = ev.target && ev.target.closest ? ev.target.closest('.filter-chip-remove') : null;
+        if (!btn) return;
+        var t = btn.getAttribute('data-chip-type');
+        if (t === 'category' && catEl) catEl.value = 'all';
+        else if (t === 'price' && priceEl) priceEl.value = 'all';
+        else if (t === 'query' && searchEl) searchEl.value = '';
         applyFilters();
       });
     }

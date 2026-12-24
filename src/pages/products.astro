@@ -453,98 +453,7 @@ const catalogSchema = {
     </div>
   </main>
   
-  <!-- ORDER MODAL (OUTSIDE MAIN FOR MAXIMUM Z-INDEX AND CLEAN VIEWPORT ISOLATION) -->
-  <div class="modal-overlay" id="modalOverlay" onclick="closeModalOnBg(event)">
-    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
-      <div class="modal-header">
-        <button class="modal-close" onclick="closeOrderModal()" aria-label="Close">✕</button>
-        <h2 id="modalTitle">Customise &amp; Order 🎁</h2>
-        <p id="modalCombo">Pack name</p>
-      </div>
-      <div class="modal-body">
-        <div class="order-summary-box">
-          <span class="osum-name" id="modalComboLabel">—</span>
-          <span class="osum-price" id="modalPrice">—</span>
-        </div>
-
-        <div id="orderForm">
-          <div class="form-row">
-            <div class="form-group">
-              <label for="buyerName">Your Name *</label>
-              <input type="text" id="buyerName" placeholder="Your full name" autocomplete="name">
-            </div>
-            <div class="form-group">
-              <label for="buyerPhone">Mobile Number *</label>
-              <input type="tel" id="buyerPhone" placeholder="10-digit number" autocomplete="tel">
-            </div>
-          </div>
-
-          <div class="form-row">
-            <div class="form-group">
-              <label for="childName">Birthday Child's Name *</label>
-              <input type="text" id="childName" placeholder="e.g. Aarav">
-            </div>
-            <div class="form-group">
-              <label for="quantity">Quantity (sets) *</label>
-              <input type="number" id="quantity" min="10" value="10">
-            </div>
-          </div>
-
-          <div class="form-row">
-            <div class="form-group">
-              <label for="ageGroup">Age Group</label>
-              <select id="ageGroup">
-                <option value="">Select age group</option>
-                <option value="2-4">2–4 years</option>
-                <option value="4-6">4–6 years</option>
-                <option value="6-8">6–8 years</option>
-                <option value="8-12">8–12 years</option>
-                <option value="mixed">Mixed ages</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label for="deliveryDate">Party / Delivery Date *</label>
-              <input type="date" id="deliveryDate">
-            </div>
-          </div>
-
-          <div class="form-group">
-            <label for="address">Delivery Address *</label>
-            <textarea id="address" placeholder="Full address with pincode"></textarea>
-          </div>
-
-          <div class="form-group">
-            <label for="notes">Extra Notes</label>
-            <textarea id="notes" placeholder="Guest name list, special requests, etc."></textarea>
-          </div>
-
-          <div id="formError" style="display:none;color:#c0392b;font-weight:700;font-size:0.88rem;margin-bottom:10px;">
-          </div>
-
-          <button class="btn-submit" onclick="submitOrder()">Submit Request</button>
-        </div>
-
-        <div id="successScreen" style="display:none;text-align:center;padding:20px 0;">
-          <div style="font-size:3rem;margin-bottom:12px;">🎉</div>
-          <div style="font-family:'Fredoka One',cursive;font-size:1.5rem;color:var(--green);margin-bottom:8px;">Request
-            sent!</div>
-          <div style="font-size:0.88rem;color:var(--text-soft);font-weight:600;margin-bottom:16px;">
-            We'll reply by email shortly to confirm your order details.
-          </div>
-          <div id="orderIdBox"
-            style="background:var(--green-pale);color:var(--green);padding:8px 20px;border-radius:50px;font-weight:800;display:inline-block;margin-bottom:16px;">
-          </div>
-          <br>
-          <a href="/cart.html" class="btn-primary" style="display:inline-block;margin-bottom:12px;">Open Cart</a>
-          <br>
-          <button onclick="closeOrderModal()" class="btn-secondary"
-            style="border:none;cursor:pointer;background:transparent;color:var(--text-soft);">Close</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <style>
+  <style is:global>
     /* --
        COMPACT DESKTOP & PREMIUM RESPONSIVE CATALOG STYLES
        ---------------------------------------------------- */
@@ -665,7 +574,7 @@ const catalogSchema = {
     /* -- 2. Unified Filter Hub (Single Compact Row) --- */
     .filter-hub {
       position: sticky;
-      top: 64px;
+      top: 56px;
       z-index: 30;
       background: rgba(250, 250, 248, 0.96);
       backdrop-filter: blur(12px);
@@ -814,7 +723,7 @@ const catalogSchema = {
       flex-wrap: wrap;
     }
 
-    :global(.filter-chip) {
+    .products-catalog-page .filter-chip {
       display: inline-flex;
       align-items: center;
       gap: 5px;
@@ -827,7 +736,7 @@ const catalogSchema = {
       font-weight: 700;
     }
 
-    :global(.filter-chip-remove) {
+    .products-catalog-page .filter-chip-remove {
       background: none;
       border: none;
       color: #6b3a1f;
@@ -870,7 +779,7 @@ const catalogSchema = {
       color: #0f172a;
     }
 
-    .products-compact-grid {
+    .products-catalog-page .products-compact-grid {
       display: grid;
       /* 4 Columns on desktop for high-density, compact browsing */
       grid-template-columns: repeat(4, 1fr);
@@ -878,7 +787,7 @@ const catalogSchema = {
     }
 
     /* Product Card */
-    .product-card {
+    .products-catalog-page .product-card {
       background: #ffffff;
       border: 1px solid #e8ecef;
       border-radius: 14px;
@@ -889,25 +798,27 @@ const catalogSchema = {
       transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease, border-color 0.2s ease;
     }
 
-    .product-card:hover {
+    .products-catalog-page .product-card:hover {
       transform: translateY(-3px);
       box-shadow: 0 10px 24px -4px rgba(0, 0, 0, 0.08);
       border-color: #cbd5e1;
     }
 
     /* Card Visual Box */
-    .card-media-box {
+    .products-catalog-page .card-media-box {
       position: relative;
-      aspect-ratio: 1 / 1;
+      aspect-ratio: 4 / 3;
+      width: 100%;
       background: #f8fafc;
       overflow: hidden;
       display: flex;
       align-items: center;
       justify-content: center;
       border-bottom: 1px solid #f1f5f9;
+      text-decoration: none;
     }
 
-    .cat-badge {
+    .products-catalog-page .cat-badge {
       position: absolute;
       top: 8px;
       left: 8px;
@@ -945,7 +856,7 @@ const catalogSchema = {
       border: 1px solid #fbcfe8;
     }
 
-    .discount-badge {
+    .products-catalog-page .discount-badge {
       position: absolute;
       top: 8px;
       right: 8px;
@@ -969,11 +880,11 @@ const catalogSchema = {
     .product-thumbnail {
       width: 100%;
       height: 100%;
-      object-fit: contain;
-      padding: 10px;
+      object-fit: cover;
+      display: block;
       transition: transform 0.3s ease;
     }
-    .product-card:hover .product-thumbnail {
+    .products-catalog-page .product-card:hover .product-thumbnail {
       transform: scale(1.04);
     }
 
@@ -1016,7 +927,7 @@ const catalogSchema = {
     }
 
     /* Card Details */
-    .card-details {
+    .products-catalog-page .card-details {
       padding: 12px;
       display: flex;
       flex-direction: column;
@@ -1120,7 +1031,7 @@ const catalogSchema = {
       align-items: center;
     }
 
-    .btn-details {
+    .products-catalog-page .btn-details {
       flex: 1;
       text-align: center;
       background: #fff8e7;
@@ -1240,518 +1151,7 @@ const catalogSchema = {
       }
     }
 
-    /* Modal Header & Overlay Layering (Above Fixed Site Header) */
-    .modal-overlay {
-      position: fixed !important;
-      inset: 0 !important;
-      z-index: 999999 !important;
-      background: rgba(0, 0, 0, 0.65) !important;
-      backdrop-filter: blur(8px) !important;
-      -webkit-backdrop-filter: blur(8px) !important;
-      display: flex !important;
-      align-items: flex-start !important;
-      justify-content: center !important;
-      padding: max(24px, 4vh) 16px 32px 16px !important;
-      overflow-y: auto !important;
-      -webkit-overflow-scrolling: touch !important;
-    }
-
-    .modal {
-      background: white !important;
-      border-radius: 28px !important;
-      width: 100% !important;
-      max-width: 540px !important;
-      max-height: calc(100dvh - 48px) !important;
-      overflow-y: auto !important;
-      position: relative !important;
-      z-index: 1000000 !important;
-      margin: auto !important;
-      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.3) !important;
-    }
-
-    .modal-header {
-      background: linear-gradient(135deg, var(--green-pale, #e8f5d0), #d4edb0) !important;
-      padding: 20px 24px 16px !important;
-      border-radius: 28px 28px 0 0 !important;
-      position: sticky !important;
-      top: 0 !important;
-      z-index: 20 !important;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04) !important;
-    }
-
-    .modal-close {
-      position: absolute !important;
-      top: 14px !important;
-      right: 18px !important;
-      width: 40px !important;
-      height: 40px !important;
-      border-radius: 50% !important;
-      background: rgba(255, 255, 255, 0.95) !important;
-      border: 1.5px solid rgba(0, 0, 0, 0.12) !important;
-      font-size: 1.3rem !important;
-      font-weight: 700 !important;
-      cursor: pointer !important;
-      display: flex !important;
-      align-items: center !important;
-      justify-content: center !important;
-      color: #1a1a1a !important;
-      z-index: 30 !important;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12) !important;
-      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
-    }
-
-    .modal-close:hover {
-      background: #ff4757 !important;
-      color: #ffffff !important;
-      border-color: #ff4757 !important;
-      transform: scale(1.08) rotate(90deg) !important;
-    }
-
-    :global(body.modal-open .hb-header-wrap),
-    :global(body:has(.modal-overlay.open) .hb-header-wrap) {
-      opacity: 0 !important;
-      visibility: hidden !important;
-      pointer-events: none !important;
-      z-index: -1 !important;
-      transform: translateY(-100%) !important;
-      transition: transform 0.25s ease, opacity 0.2s ease, visibility 0.2s !important;
-    }
   </style>
 
-  <!-- 5. CLIENT-SIDE FILTERING SCRIPT -->
-  <script is:inline>
-
-    // --- Return Gifts Order Modal Logic ---
-    let currentCombo = '';
-    let currentPrice = '';
-
-    function openOrderModal(name, price) {
-      currentCombo = name;
-      currentPrice = price;
-      if (window.HBLTracker) {
-        window.HBLTracker.track('personalisation_started', {
-          productName: name,
-          productCategory: 'Return Gifts',
-          dedupeKey: 'ps_rg_' + name,
-          metadata: { price: price }
-        });
-      }
-      document.getElementById('modalCombo').textContent = name;
-      document.getElementById('modalComboLabel').textContent = name;
-      document.getElementById('modalPrice').innerHTML = (price || '').replace('₹', '&#8377;');
-      document.getElementById('orderForm').style.display = 'block';
-      document.getElementById('successScreen').style.display = 'none';
-      document.getElementById('formError').style.display = 'none';
-      const minDate = new Date();
-      minDate.setDate(minDate.getDate() + 3);
-      document.getElementById('deliveryDate').min = minDate.toISOString().split('T')[0];
-      document.getElementById('modalOverlay').classList.add('open');
-      document.body.classList.add('modal-open');
-      document.body.style.overflow = 'hidden';
-    }
-
-    function closeOrderModal() {
-      document.getElementById('modalOverlay').classList.remove('open');
-      document.body.classList.remove('modal-open');
-      document.body.style.overflow = '';
-      setTimeout(() => {
-        document.getElementById('orderForm').style.display = 'block';
-        document.getElementById('successScreen').style.display = 'none';
-        ['buyerName', 'buyerPhone', 'childName', 'address', 'notes'].forEach(id => {
-          const el = document.getElementById(id);
-          if (el) el.value = '';
-        });
-        document.getElementById('quantity').value = 10;
-        document.getElementById('ageGroup').value = '';
-        document.getElementById('deliveryDate').value = '';
-      }, 300);
-    }
-
-    function closeModalOnBg(e) {
-      if (e.target === document.getElementById('modalOverlay')) closeOrderModal();
-    }
-
-    function submitOrder() {
-      const name = document.getElementById('buyerName').value.trim();
-      const phone = document.getElementById('buyerPhone').value.trim();
-      const child = document.getElementById('childName').value.trim();
-      const qty = document.getElementById('quantity').value;
-      const ddate = document.getElementById('deliveryDate').value;
-      const addr = document.getElementById('address').value.trim();
-      const age = document.getElementById('ageGroup').value;
-      const notes = document.getElementById('notes').value.trim();
-      const errEl = document.getElementById('formError');
-
-      if (!name || !phone || !child || !qty || !ddate || !addr) {
-        errEl.textContent = '⚠️ Please fill in all required fields marked with *';
-        errEl.style.display = 'block';
-        return;
-      }
-      if (!/^\d{10}$/.test(phone.replace(/\s/g, ''))) {
-        errEl.textContent = '⚠️ Please enter a valid 10-digit phone number.';
-        errEl.style.display = 'block';
-        return;
-      }
-      errEl.style.display = 'none';
-
-      const orderId = 'HBC' + Date.now().toString().slice(-6);
-      const deliveryFmt = new Date(ddate).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
-
-
-      const waText = `Hi! I'd like to place an order for Return Gifts.
-*Pack:* ${currentCombo}
-*Quantity:* ${qty}
-*Birthday Child:* ${child}
-*Age Group:* ${age || 'N/A'}
-*Party Date:* ${deliveryFmt}
-
-*My Name:* ${name}
-*Address:* ${addr}
-${notes ? '\n*Notes:* ' + notes : ''}`;
-
-      if (window.HBLTracker) {
-        window.HBLTracker.track('personalisation_completed', {
-          productName: currentCombo,
-          productCategory: 'Return Gifts',
-          dedupeKey: 'pc_rg_' + currentCombo,
-          metadata: { quantity: qty, price: currentPrice }
-        });
-      }
-
-      const payload = {
-        _subject: 'New Return Gift Enquiry — HoneyBee Learning',
-        Pack: currentCombo,
-        Price: currentPrice,
-        Quantity: qty,
-        BuyerName: name,
-        Phone: phone,
-        ChildName: child,
-        AgeGroup: age,
-        PartyDate: deliveryFmt,
-        Address: addr,
-        Notes: notes
-      };
-
-      const btn = document.querySelector('.btn-submit');
-      const origText = btn.innerHTML;
-      btn.innerHTML = 'Sending... ⏳';
-      btn.disabled = true;
-
-      fetch('https://formsubmit.co/ajax/honeybeelearning.co@gmail.com', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-        body: JSON.stringify(payload)
-      }).then(r => r.json()).then(() => {
-        document.getElementById('orderIdBox').textContent = `ENQUIRY #${orderId}`;
-        document.getElementById('orderForm').style.display = 'none';
-        document.getElementById('successScreen').style.display = 'block';
-      }).catch(() => {
-        errEl.textContent = '⚠️ Network error. Please try Email directly.';
-        errEl.style.display = 'block';
-      }).finally(() => {
-        btn.innerHTML = origText;
-        btn.disabled = false;
-      });
-    }
-
-    // ─── FAQ ACCORDION ───
-
-    window.openOrderModal = openOrderModal;
-    window.closeOrderModal = closeOrderModal;
-    window.closeModalOnBg = closeModalOnBg;
-    window.submitOrder = submitOrder;
-
-    (function () {
-      const state = {
-        category: 'all',
-        price: 'all',
-        sort: 'featured',
-        query: '',
-      };
-
-      const categorySelect = document.getElementById('categoryFilter');
-      const searchInput = document.getElementById('productSearchInput');
-      const clearSearchBtn = document.getElementById('clearSearchBtn');
-      const priceSelect = document.getElementById('priceFilter');
-      const sortSelect = document.getElementById('sortFilter');
-      const resetBtn = document.getElementById('resetFiltersBtn');
-      const gridResultCount = document.getElementById('gridResultCount');
-      const catalogLiveCount = document.getElementById('catalogLiveCount');
-      const emptyState = document.getElementById('catalogEmptyState');
-      const emptyStateResetBtn = document.getElementById('emptyStateResetBtn');
-      const activeChipsStrip = document.getElementById('activeChipsStrip');
-      const activeChipsList = document.getElementById('activeChipsList');
-      const clearAllFiltersLink = document.getElementById('clearAllFiltersLink');
-      const grid = document.getElementById('productsGrid');
-
-      if (!grid) return;
-      const allCards = Array.from(grid.querySelectorAll('.product-card'));
-
-      // Check URL parameters on load
-      function syncFromURL() {
-        try {
-          const params = new URLSearchParams(window.location.search);
-          const cat = params.get('category');
-          if (cat && ['all', 'customized', 'standard', 'divine-stories', 'return-gifts'].includes(cat)) {
-            state.category = cat;
-            if (categorySelect) categorySelect.value = cat;
-          }
-          const price = params.get('price');
-          if (price && ['all', 'under-100', '100-300', '300-500', 'above-500'].includes(price)) {
-            state.price = price;
-            if (priceSelect) priceSelect.value = price;
-          }
-          const sort = params.get('sort');
-          if (sort && ['featured', 'price-asc', 'price-desc', 'name-asc'].includes(sort)) {
-            state.sort = sort;
-            if (sortSelect) sortSelect.value = sort;
-          }
-          const q = params.get('q');
-          if (q) {
-            state.query = q.trim();
-            if (searchInput) searchInput.value = state.query;
-            if (clearSearchBtn) clearSearchBtn.style.display = 'inline-flex';
-          }
-        } catch (e) {
-          console.warn('URL sync error:', e);
-        }
-      }
-
-      function updateURL() {
-        try {
-          const params = new URLSearchParams();
-          if (state.category !== 'all') params.set('category', state.category);
-          if (state.price !== 'all') params.set('price', state.price);
-          if (state.sort !== 'featured') params.set('sort', state.sort);
-          if (state.query) params.set('q', state.query);
-          const newUrl = params.toString()
-            ? `${window.location.pathname}?${params.toString()}`
-            : window.location.pathname;
-          window.history.replaceState({}, '', newUrl);
-        } catch (e) {
-          // ignore
-        }
-      }
-
-      function matchesCategory(card) {
-        if (state.category === 'all') return true;
-        return card.dataset.category === state.category;
-      }
-
-      function matchesPrice(card) {
-        if (state.price === 'all') return true;
-        const p = parseFloat(card.dataset.price) || 0;
-        if (state.price === 'under-100') return p < 100;
-        if (state.price === '100-300') return p >= 100 && p <= 300;
-        if (state.price === '300-500') return p > 300 && p <= 500;
-        if (state.price === 'above-500') return p > 500;
-        return true;
-      }
-
-      function matchesSearch(card) {
-        if (!state.query) return true;
-        const q = state.query.toLowerCase();
-        const title = card.dataset.title || '';
-        const tags = card.dataset.tags || '';
-        const desc = card.dataset.desc || '';
-        return title.includes(q) || tags.includes(q) || desc.includes(q);
-      }
-
-      function applySort(cards) {
-        if (state.sort === 'featured') {
-          return cards;
-        }
-        return [...cards].sort((a, b) => {
-          const priceA = parseFloat(a.dataset.price) || 0;
-          const priceB = parseFloat(b.dataset.price) || 0;
-          const titleA = a.dataset.title || '';
-          const titleB = b.dataset.title || '';
-          if (state.sort === 'price-asc') return priceA - priceB;
-          if (state.sort === 'price-desc') return priceB - priceA;
-          if (state.sort === 'name-asc') return titleA.localeCompare(titleB);
-          return 0;
-        });
-      }
-
-      function renderActiveChips() {
-        if (!activeChipsStrip || !activeChipsList) return;
-        const chips = [];
-
-        if (state.category !== 'all') {
-          const catLabels = {
-            customized: 'Customized',
-            standard: 'Standard',
-            'divine-stories': 'Divine Stories',
-            'return-gifts': 'Return Gifts',
-          };
-          chips.push({
-            type: 'category',
-            label: `Category: ${catLabels[state.category] || state.category}`,
-          });
-        }
-
-        if (state.price !== 'all') {
-          const priceLabels = {
-            'under-100': 'Under \u20B9100',
-            '100-300': '\u20B9100 \u2013 \u20B9300',
-            '300-500': '\u20B9300 \u2013 \u20B9500',
-            'above-500': 'Above \u20B9500',
-          };
-          chips.push({
-            type: 'price',
-            label: `Price: ${priceLabels[state.price] || state.price}`,
-          });
-        }
-
-        if (state.query) {
-          chips.push({
-            type: 'query',
-            label: `Search: "${state.query}"`,
-          });
-        }
-
-        if (chips.length > 0) {
-          activeChipsStrip.style.display = 'flex';
-          activeChipsList.innerHTML = chips
-            .map(
-              (c) => `
-              <span class="filter-chip">
-                ${c.label}
-                <button type="button" class="filter-chip-remove" data-type="${c.type}" aria-label="Remove filter">&#10005;</button>
-              </span>
-            `
-            )
-            .join('');
-        } else {
-          activeChipsStrip.style.display = 'none';
-          activeChipsList.innerHTML = '';
-        }
-      }
-
-      function applyFilters() {
-        const visibleCards = [];
-        allCards.forEach((card) => {
-          const isVisible = matchesCategory(card) && matchesPrice(card) && matchesSearch(card);
-          card.style.display = isVisible ? '' : 'none';
-          if (isVisible) visibleCards.push(card);
-        });
-
-        const sorted = applySort(visibleCards);
-        sorted.forEach((card) => grid.appendChild(card));
-
-        const count = visibleCards.length;
-        if (gridResultCount) {
-          gridResultCount.innerHTML = `Showing <strong>${count}</strong> of ${allCards.length} products`;
-        }
-        if (catalogLiveCount) {
-          catalogLiveCount.textContent = `${count} Products`;
-        }
-
-        if (emptyState) {
-          emptyState.style.display = count === 0 ? 'block' : 'none';
-        }
-
-        renderActiveChips();
-        updateURL();
-      }
-
-      function resetAll() {
-        state.category = 'all';
-        state.price = 'all';
-        state.sort = 'featured';
-        state.query = '';
-
-        if (categorySelect) categorySelect.value = 'all';
-        if (searchInput) searchInput.value = '';
-        if (clearSearchBtn) clearSearchBtn.style.display = 'none';
-        if (priceSelect) priceSelect.value = 'all';
-        if (sortSelect) sortSelect.value = 'featured';
-
-        applyFilters();
-      }
-
-      // Event listeners
-      if (categorySelect) {
-        categorySelect.addEventListener('change', (e) => {
-          state.category = e.target.value;
-          if (window.HBLTracker && state.category !== 'all') {
-            window.HBLTracker.track('product_category_viewed', {
-              productCategory: state.category,
-              dedupeKey: 'cat_filter_' + state.category
-            });
-          }
-          applyFilters();
-        });
-      }
-
-      if (searchInput) {
-        let debounceTimer;
-        searchInput.addEventListener('input', (e) => {
-          clearTimeout(debounceTimer);
-          debounceTimer = setTimeout(() => {
-            state.query = e.target.value.trim();
-            if (clearSearchBtn) {
-              clearSearchBtn.style.display = state.query ? 'inline-flex' : 'none';
-            }
-            applyFilters();
-          }, 200);
-        });
-      }
-
-      if (clearSearchBtn) {
-        clearSearchBtn.addEventListener('click', () => {
-          state.query = '';
-          if (searchInput) {
-            searchInput.value = '';
-            searchInput.focus();
-          }
-          clearSearchBtn.style.display = 'none';
-          applyFilters();
-        });
-      }
-
-      if (priceSelect) {
-        priceSelect.addEventListener('change', (e) => {
-          state.price = e.target.value;
-          applyFilters();
-        });
-      }
-
-      if (sortSelect) {
-        sortSelect.addEventListener('change', (e) => {
-          state.sort = e.target.value;
-          applyFilters();
-        });
-      }
-
-      if (resetBtn) resetBtn.addEventListener('click', resetAll);
-      if (emptyStateResetBtn) emptyStateResetBtn.addEventListener('click', resetAll);
-      if (clearAllFiltersLink) clearAllFiltersLink.addEventListener('click', resetAll);
-
-      if (activeChipsList) {
-        activeChipsList.addEventListener('click', (e) => {
-          const btn = e.target.closest('.filter-chip-remove');
-          if (!btn) return;
-          const type = btn.dataset.type;
-          if (type === 'category') {
-            state.category = 'all';
-            if (categorySelect) categorySelect.value = 'all';
-          } else if (type === 'price') {
-            state.price = 'all';
-            if (priceSelect) priceSelect.value = 'all';
-          } else if (type === 'query') {
-            state.query = '';
-            if (searchInput) searchInput.value = '';
-            if (clearSearchBtn) clearSearchBtn.style.display = 'none';
-          }
-          applyFilters();
-        });
-      }
-
-      // Initial execution
-      syncFromURL();
-      applyFilters();
-    })();
-  </script>
   <script is:inline src="/js/products-catalog-dynamic.js" slot="scripts"></script>
 </BaseLayout>

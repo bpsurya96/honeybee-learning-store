@@ -1,0 +1,488 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+
+const title = "Theme Based Books — Personalised Activity & Reusable Workbooks | HoneyBee Learning";
+const description = "Explore 20+ personalised theme-based activity books and reusable wipe-and-learn workbooks for kids aged 2–12. Choose Paper or Reusable, Standard or Customized with your child's name and photo.";
+const canonicalUrl = "https://honeybeelearning.co.in/theme-books.html";
+const activeNav = "theme-books.html";
+
+const fallbackThemes = [
+  { slug: "dino", name: "Dino Theme", desc: "Name tracing, matching letters & word search in a fun dinosaur adventure.", price: 299, badge: "Popular", mat: "paper", img: "images/themes-ai/dino.jpg", vibe: "animals" },
+  { slug: "krishna", name: "Krishna Theme", desc: "Tracing, colouring & early math inspired by Lord Krishna and Vrindavan.", price: 299, badge: "Popular", mat: "paper", img: "images/themes-ai/krishna.jpg", vibe: "devotional" },
+  { slug: "space", name: "Space Theme", desc: "Rockets, planets & stars for curious little astronauts and explorers.", price: 299, badge: "STEM", mat: "paper", img: "images/themes-ai/space.jpg", vibe: "vehicles" },
+  { slug: "ocean", name: "Ocean Theme", desc: "Underwater tracing, colouring & counting with friendly sea creatures.", price: 299, badge: "Learning", mat: "paper", img: "images/themes-ai/ocean.jpg", vibe: "animals" },
+  { slug: "unicorn", name: "Unicorn Magic", desc: "Magical rainbows, stars & castles that make early learning sparkle.", price: 299, badge: "Bestseller", mat: "paper", img: "images/themes-ai/unicorn.jpg", vibe: "magic" },
+  { slug: "jungle", name: "Jungle Safari", desc: "Wild learning fun with lion, elephant, monkey & giraffe friends.", price: 299, badge: "Popular", mat: "paper", img: "images/themes-ai/jungle.jpg", vibe: "animals" },
+  { slug: "princess", name: "Barbie Princess", desc: "Crowns, castles & creative learning for confident little readers.", price: 299, badge: "Popular", mat: "paper", img: "images/themes-ai/princess.jpg", vibe: "magic" },
+  { slug: "butterfly", name: "Butterfly Garden", desc: "Colourful nature-inspired tracing, counting & pattern matching.", price: 299, badge: "Learning", mat: "paper", img: "images/themes-ai/butterfly.jpg", vibe: "animals" },
+  { slug: "murugan", name: "Murugan Theme", desc: "Value-based early learning with Vel, peacock & spiritual symbols.", price: 299, badge: "Spiritual", mat: "paper", img: "images/themes-ai/murugan.jpg", vibe: "devotional" },
+  { slug: "radha-krishna", name: "Little Radha Krishna", desc: "Devotional tracing, colouring & cultural learning activities.", price: 299, badge: "Devotional", mat: "paper", img: "images/themes-ai/radha-krishna.jpg", vibe: "devotional" },
+  { slug: "dora", name: "Dora Buji Adventure", desc: "Maps, paths, mazes & problem-solving puzzles for explorers.", price: 299, badge: "Learning", mat: "paper", img: "images/themes-ai/dora.jpg", vibe: "magic" },
+  { slug: "christmas", name: "Christmas Theme", desc: "Festive Santa, bells & stars tracing, colouring and math book.", price: 299, badge: "Festive", mat: "paper", img: "images/themes-ai/christmas.jpg", vibe: "magic" },
+  { slug: "singham", name: "Little Singham", desc: "Action-packed tracing & colouring book built for pencil control.", price: 299, badge: "New", mat: "paper", img: "images/themes-ai/singham.jpg", vibe: "heroes" },
+  { slug: "thomas", name: "Thomas & Friends (Reusable)", desc: "Laminated waterproof wipe-and-learn book for 100+ practice sessions.", price: 349, badge: "Reusable", mat: "reusable", img: "images/themes-ai/thomas.jpg", vibe: "vehicles" },
+  { slug: "batman", name: "Batman (Reusable)", desc: "Superhero laminated wipe-and-learn workbook with marker included.", price: 349, badge: "Reusable", mat: "reusable", img: "images/themes-ai/batman.jpg", vibe: "heroes" },
+  { slug: "cars", name: "Roads & Cars (Reusable)", desc: "Vehicle-themed waterproof wipe-clean tracing workbook.", price: 349, badge: "Reusable", mat: "reusable", img: "images/themes-ai/cars.jpg", vibe: "vehicles" },
+  { slug: "cocomelon", name: "Cocomelon (Reusable)", desc: "Playful laminated wipe-and-learn tracing & numbers workbook.", price: 349, badge: "Reusable", mat: "reusable", img: "images/themes-ai/cocomelon.jpg", vibe: "magic" },
+  { slug: "hulk", name: "Hulk (Reusable)", desc: "Strong superhero laminated wipe-and-learn writing workbook.", price: 349, badge: "Reusable", mat: "reusable", img: "images/products/107/1.png", vibe: "heroes" },
+  { slug: "spiderman", name: "Spiderman (Reusable)", desc: "Web-slinging laminated wipe-and-learn tracing workbook.", price: 349, badge: "Reusable", mat: "reusable", img: "images/products/108/1.png", vibe: "heroes" },
+  { slug: "vir-robot", name: "Vir The Robot Boy (Reusable)", desc: "15 laminated reusable pages for repeated marker practice.", price: 449, badge: "Reusable", mat: "reusable", img: "images/themes-ai/vir-robot.jpg", vibe: "heroes" },
+];
+
+const schema = {
+  "@context": "https://schema.org",
+  "@type": "CollectionPage",
+  "name": "Theme Based Personalised Activity Books — HoneyBee Learning",
+  "description": description,
+  "url": canonicalUrl,
+  "mainEntity": {
+    "@type": "ItemList",
+    "numberOfItems": fallbackThemes.length,
+    "itemListElement": fallbackThemes.map((t, i) => ({
+      "@type": "ListItem",
+      "position": i + 1,
+      "item": {
+        "@type": "Product",
+        "name": t.name,
+        "description": t.desc,
+        "brand": { "@type": "Brand", "name": "HoneyBee Learning" },
+        "offers": {
+          "@type": "Offer",
+          "priceCurrency": "INR",
+          "price": String(t.price),
+          "availability": "https://schema.org/InStock",
+          "url": `https://honeybeelearning.co.in/products/detail.html?slug=${encodeURIComponent(t.slug)}`,
+        },
+      },
+    })),
+  },
+};
+---
+<BaseLayout
+  title={title}
+  description={description}
+  canonicalUrl={canonicalUrl}
+  activeNav={activeNav}
+>
+  <Fragment slot="head">
+    <script type="application/ld+json" set:html={JSON.stringify(schema)} />
+    <meta name="robots" content="index, follow" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content="https://honeybeelearning.co.in/images/themes-ai/dino.jpg" />
+  </Fragment>
+
+  <main class="tb-page">
+    <!-- 1. HERO -->
+    <section class="tb-hero">
+      <div class="sf-container tb-hero-grid">
+        <div class="tb-hero-copy">
+          <span class="tb-eyebrow">📚 {fallbackThemes.length} Personalised Themes</span>
+          <h1 class="tb-title">Theme Based Activity Books</h1>
+          <p class="tb-sub">
+            Kids learn faster when their favourite world is on every page! Pick a theme, choose <strong>Paper or Reusable Wipe &amp; Clean</strong>, match their age (2–12), and add their <strong>name &amp; photo</strong>.
+          </p>
+          <div class="tb-pills">
+            <span>📄 Paper (A4 · 50 Pages)</span>
+            <span>♻️ Reusable (100+ Uses)</span>
+            <span>🎯 Ages 2–12</span>
+            <span>✨ Name + Photo</span>
+          </div>
+          <div class="tb-hero-actions">
+            <a href="#tb-catalog" class="sf-btn sf-btn-primary">Explore Themes ↓</a>
+            <a href="#tb-matcher" class="sf-btn sf-btn-outline">Edition Matcher</a>
+          </div>
+        </div>
+
+        <div class="tb-hero-stage" aria-hidden="true">
+          <div class="tb-fan tb-fan-l"><img src="/images/themes-ai/unicorn.jpg" alt="" loading="eager" /></div>
+          <div class="tb-fan tb-fan-c"><img src="/images/themes-ai/dino.jpg" alt="" loading="eager" /></div>
+          <div class="tb-fan tb-fan-r"><img src="/images/themes-ai/thomas.jpg" alt="" loading="eager" /></div>
+          <div class="tb-stage-badge">✨ Name + Photo Custom</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. VALUE STRIP -->
+    <section class="tb-strip">
+      <div class="sf-container tb-strip-grid">
+        <div class="tb-strip-item"><span class="tb-strip-icon">🎨</span><div><strong>{fallbackThemes.length}+ Loved Themes</strong><small>Dinosaurs, deities, heroes &amp; more</small></div></div>
+        <div class="tb-strip-item"><span class="tb-strip-icon">♻️</span><div><strong>Paper or Reusable</strong><small>250 GSM or laminated wipe-clean</small></div></div>
+        <div class="tb-strip-item"><span class="tb-strip-icon">🧠</span><div><strong>3 Age Levels</strong><small>2–5, 5–8 &amp; 8–12 years</small></div></div>
+        <div class="tb-strip-item"><span class="tb-strip-icon">🎁</span><div><strong>Free Goodies</strong><small>Stationery &amp; stickers included</small></div></div>
+      </div>
+    </section>
+
+    <!-- 3. INTERACTIVE 3-STEP EDITION MATCHER -->
+    <section class="tb-matcher-sec" id="tb-matcher" aria-label="Interactive edition matcher">
+      <div class="sf-container">
+        <div class="tb-matcher-card">
+          <div class="tb-matcher-left">
+            <span class="sf-eyebrow" style="margin-bottom:8px;">🧭 Smart Book Finder</span>
+            <h2 class="tb-matcher-title">Match the Right Format &amp; Age</h2>
+            <p class="tb-matcher-sub">Tap your preferences — we instantly highlight matching themes and pricing below.</p>
+
+            <div class="tb-mgroup">
+              <span class="tb-mlabel">1. Format</span>
+              <div class="tb-mpills" role="group" aria-label="Select format">
+                <button type="button" class="tb-mpill is-active" data-tb-mat="all">All Formats</button>
+                <button type="button" class="tb-mpill" data-tb-mat="paper">📄 Paper</button>
+                <button type="button" class="tb-mpill" data-tb-mat="reusable">♻️ Reusable</button>
+              </div>
+            </div>
+
+            <div class="tb-mgroup">
+              <span class="tb-mlabel">2. Child's Age</span>
+              <div class="tb-mpills" role="group" aria-label="Select age group">
+                <button type="button" class="tb-mpill is-active" data-tb-age="all">All Ages</button>
+                <button type="button" class="tb-mpill" data-tb-age="2-5">2–5 yrs</button>
+                <button type="button" class="tb-mpill" data-tb-age="5-8">5–8 yrs</button>
+                <button type="button" class="tb-mpill" data-tb-age="8-12">8–12 yrs</button>
+              </div>
+            </div>
+
+            <div class="tb-mgroup">
+              <span class="tb-mlabel">3. Edition</span>
+              <div class="tb-mpills" role="group" aria-label="Select edition">
+                <button type="button" class="tb-mpill is-active" data-tb-ed="all">Both Editions</button>
+                <button type="button" class="tb-mpill" data-tb-ed="standard">Standard</button>
+                <button type="button" class="tb-mpill" data-tb-ed="customized">✨ Customized</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="tb-matcher-right" id="tbMatcherSummary" aria-live="polite">
+            <div class="tb-msum-head">
+              <strong id="tbMatchCount">{fallbackThemes.length} matching themes</strong>
+              <span id="tbMatchPrice">From ₹299</span>
+            </div>
+            <p id="tbMatchDesc" class="tb-msum-desc">Browse every Paper &amp; Reusable theme across ages 2–12. Pick any card to customise your child's name and cover photo.</p>
+            <ul id="tbMatchPerks" class="tb-msum-perks">
+              <li>✔ Age-appropriate tracing, puzzles, matching &amp; colouring</li>
+              <li>✔ Standard &amp; Name/Photo Customized editions available</li>
+              <li>✔ No online payment needed to place an order request</li>
+            </ul>
+            <a href="#tb-catalog" class="sf-btn sf-btn-primary sf-btn-sm" style="align-self:flex-start;">See Matching Themes ↓</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. SEARCH, VIBE CHIPS & THEME GRID -->
+    <section class="sf-csec tb-section" id="tb-catalog">
+      <div class="sf-container">
+        <div class="tb-head">
+          <h2 class="sf-section-title">Choose Your Child's Favourite Theme</h2>
+          <p class="sf-section-sub">Search or pick an interest below — every theme opens a quick 3-tap customiser.</p>
+        </div>
+
+        <div class="tb-toolbar">
+          <div class="tb-search">
+            <span aria-hidden="true">🔍</span>
+            <input type="text" id="tbSearchInput" placeholder="Search Dino, Krishna, Unicorn, Batman, Cars…" aria-label="Search themes" autocomplete="off" />
+            <button type="button" id="tbSearchClear" aria-label="Clear search" style="display:none;">✕</button>
+          </div>
+          <button type="button" id="tbResetBtn" class="sf-btn sf-btn-outline sf-btn-sm">Reset Filters</button>
+        </div>
+
+        <div id="tbVibeChips" class="tb-vibes" role="tablist" aria-label="Filter themes by interest">
+          <button type="button" class="tb-vchip is-active" data-tb-vibe="all">All ({fallbackThemes.length})</button>
+          <button type="button" class="tb-vchip" data-tb-vibe="popular">⭐ Popular</button>
+          <button type="button" class="tb-vchip" data-tb-vibe="heroes">🦸 Superheroes</button>
+          <button type="button" class="tb-vchip" data-tb-vibe="devotional">🪔 Devotional</button>
+          <button type="button" class="tb-vchip" data-tb-vibe="animals">🦁 Animals &amp; Nature</button>
+          <button type="button" class="tb-vchip" data-tb-vibe="vehicles">🚀 Space &amp; Vehicles</button>
+          <button type="button" class="tb-vchip" data-tb-vibe="magic">🦄 Magic &amp; Tales</button>
+        </div>
+
+        <div id="tbCountBar" class="tb-count-bar">Showing <strong>{fallbackThemes.length}</strong> themes</div>
+
+        <div id="tbGrid" class="tb-grid">
+          {fallbackThemes.map((t) => (
+            <article class="tb-card" data-slug={t.slug} data-mat={t.mat} data-vibe={t.vibe}>
+              <a href={`/products/detail.html?slug=${encodeURIComponent(t.slug)}`} class="tb-card-media">
+                <img src={`/${t.img}`} alt={t.name} loading="lazy" />
+                <span class={`tb-badge ${t.mat === "reusable" ? "is-green" : ""}`}>{t.badge}</span>
+                <span class="tb-mat-pill">{t.mat === "reusable" ? "♻️ Reusable" : "📄 Paper"}</span>
+              </a>
+              <div class="tb-card-body">
+                <h3 class="tb-card-title">{t.name}</h3>
+                <p class="tb-card-desc">{t.desc}</p>
+                <div class="tb-ages"><span>2–5</span><span>5–8</span><span>8–12</span></div>
+                <div class="tb-card-foot">
+                  <strong>From ₹{t.price}</strong>
+                  <a href={`/products/detail.html?slug=${encodeURIComponent(t.slug)}`} class="sf-btn sf-btn-primary sf-btn-xs">Customize →</a>
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+
+        <div id="tbEmpty" class="tb-empty" style="display:none;">
+          <div style="font-size:2.4rem;">🐝</div>
+          <h3>No themes match those filters</h3>
+          <p>Try switching back to All Formats or clearing your search.</p>
+          <button type="button" id="tbEmptyReset" class="sf-btn sf-btn-honey sf-btn-sm">Reset All Filters</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. PAPER VS REUSABLE + STANDARD VS CUSTOMIZED -->
+    <section class="sf-csec sf-csec-alt tb-section">
+      <div class="sf-container">
+        <div class="tb-head">
+          <h2 class="sf-section-title">Paper vs Reusable · Quick Guide</h2>
+          <p class="sf-section-sub">Both are available in Standard or Name + Photo Customized editions.</p>
+        </div>
+        <div class="tb-compare-grid">
+          <div class="tb-cmp-card">
+            <div class="tb-cmp-head">
+              <span class="tb-cmp-icon">📄</span>
+              <div><h3>Paper Activity Book</h3><small>A4 · 50 Thick 250 GSM Pages</small></div>
+            </div>
+            <ul>
+              <li>✔ Write, trace, colour &amp; keep forever as a milestone keepsake</li>
+              <li>✔ Free pencil, eraser &amp; motivational stickers included</li>
+              <li>✔ Great for gifting, travel &amp; daily screen-free habit building</li>
+              <li>✔ Starting at <strong>₹299</strong></li>
+            </ul>
+          </div>
+          <div class="tb-cmp-card is-highlight">
+            <div class="tb-cmp-head">
+              <span class="tb-cmp-icon">♻️</span>
+              <div><h3>Reusable Wipe &amp; Learn</h3><small>A4 Laminated · 100+ Uses</small></div>
+            </div>
+            <ul>
+              <li>✔ Waterproof laminated pages — write, wipe &amp; repeat daily!</li>
+              <li>✔ Whiteboard marker &amp; motivational stickers included</li>
+              <li>✔ Ideal for toddlers mastering pencil grip, ABCs &amp; numbers</li>
+              <li>✔ Starting at <strong>₹349</strong></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. FAQ -->
+    <section class="sf-csec tb-section">
+      <div class="sf-container">
+        <div class="tb-head">
+          <h2 class="sf-section-title">Frequently Asked Questions</h2>
+        </div>
+        <div class="sf-faq-list">
+          <details class="sf-faq-item">
+            <summary>What is the difference between Standard and Customized editions?</summary>
+            <div class="sf-faq-body">Standard editions feature the full themed activity content ready to ship quickly. Customized editions feature your child's name and cover photo printed right on the book for extra excitement!</div>
+          </details>
+          <details class="sf-faq-item">
+            <summary>How are the activities adjusted for ages 2–5, 5–8, and 8–12?</summary>
+            <div class="sf-faq-body">Ages 2–5 focus on pre-writing strokes, big colouring areas, shapes &amp; basic matching. Ages 5–8 add phonics, tracing, counting &amp; mazes. Ages 8–12 step up to logic puzzles, word searches &amp; advanced challenges.</div>
+          </details>
+          <details class="sf-faq-item">
+            <summary>Can I order a theme not listed here?</summary>
+            <div class="sf-faq-body">Yes! Add your closest theme or mention your child's favourite character in the checkout notes and our Chennai team will confirm availability before printing.</div>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <style is:global>
+    .tb-page { padding-top: 58px; background: #fffdf7; color: var(--sf-text); }
+
+    .tb-hero {
+      background: linear-gradient(145deg, #fffdf0 0%, #fff1c2 52%, #e6f5ec 100%);
+      border-bottom: 1px solid #ece2c6;
+      padding: 42px 0 46px;
+      overflow: hidden;
+    }
+    .tb-hero-grid { display: grid; grid-template-columns: 1.08fr 0.92fr; gap: 36px; align-items: center; }
+    .tb-eyebrow {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: #fff; border: 1px solid #f4d68c; color: var(--sf-cocoa);
+      font-size: 0.78rem; font-weight: 800; padding: 5px 14px; border-radius: 999px;
+      text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 12px;
+    }
+    .tb-title {
+      font-family: 'Fredoka One', cursive;
+      font-size: clamp(2rem, 4.4vw, 3.1rem);
+      line-height: 1.1; color: var(--sf-cocoa); margin: 0 0 12px;
+    }
+    .tb-sub { margin: 0 0 18px; font-size: 1rem; line-height: 1.62; color: #4e3b2d; font-weight: 600; max-width: 540px; }
+    .tb-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 22px; }
+    .tb-pills span {
+      background: rgba(255, 255, 255, 0.92); border: 1px solid #e6d7b3; color: var(--sf-cocoa);
+      font-size: 0.8rem; font-weight: 800; padding: 6px 12px; border-radius: 999px;
+    }
+    .tb-hero-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+
+    .tb-hero-stage { position: relative; height: 290px; display: flex; align-items: center; justify-content: center; }
+    .tb-fan {
+      position: absolute; width: 185px; aspect-ratio: 1 / 1;
+      border-radius: 20px; overflow: hidden; border: 5px solid #fff;
+      box-shadow: 0 20px 44px rgba(74, 44, 22, 0.22); background: #fff;
+    }
+    .tb-fan img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .tb-fan-l { transform: translateX(-100px) rotate(-10deg) scale(0.88); z-index: 1; }
+    .tb-fan-c { transform: translateY(-10px); z-index: 3; }
+    .tb-fan-r { transform: translateX(100px) rotate(10deg) scale(0.88); z-index: 2; }
+    .tb-stage-badge {
+      position: absolute; bottom: 8px; z-index: 4;
+      background: var(--sf-green); color: #fff;
+      font-size: 0.78rem; font-weight: 800; padding: 7px 14px; border-radius: 999px;
+      box-shadow: 0 10px 24px rgba(31, 110, 67, 0.3);
+    }
+
+    .tb-strip { background: var(--sf-green); color: #fff; padding: 18px 0; }
+    .tb-strip-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+    .tb-strip-item { display: flex; align-items: center; gap: 10px; }
+    .tb-strip-icon {
+      font-size: 1.35rem; width: 40px; height: 40px; border-radius: 12px;
+      background: rgba(255, 255, 255, 0.16);
+      display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .tb-strip-item strong { display: block; font-size: 0.88rem; }
+    .tb-strip-item small { display: block; font-size: 0.74rem; color: #d1fae5; font-weight: 600; }
+
+    /* Interactive 3-Step Matcher */
+    .tb-matcher-sec { padding: 34px 0 8px; }
+    .tb-matcher-card {
+      background: #fff; border: 2px solid #f0d797; border-radius: 24px; padding: 26px;
+      display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 28px; align-items: center;
+      box-shadow: 0 14px 36px rgba(74, 44, 22, 0.08);
+    }
+    .tb-matcher-title { font-family: 'Fredoka One', cursive; font-size: clamp(1.35rem, 2.5vw, 1.8rem); color: var(--sf-cocoa); margin: 0 0 6px; line-height: 1.2; }
+    .tb-matcher-sub { margin: 0 0 16px; font-size: 0.88rem; color: var(--sf-muted); font-weight: 600; }
+    .tb-mgroup { margin-bottom: 12px; }
+    .tb-mgroup:last-child { margin-bottom: 0; }
+    .tb-mlabel { display: block; font-size: 0.76rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: var(--sf-cocoa); margin-bottom: 6px; }
+    .tb-mpills { display: flex; flex-wrap: wrap; gap: 7px; }
+    .tb-mpill {
+      padding: 7px 14px; border-radius: 999px;
+      border: 1.5px solid var(--sf-border-strong); background: #fffdf7; color: var(--sf-cocoa);
+      font-family: inherit; font-size: 0.82rem; font-weight: 800; cursor: pointer; transition: all 0.14s ease;
+    }
+    .tb-mpill:hover { border-color: var(--sf-honey); background: var(--sf-honey-soft); }
+    .tb-mpill.is-active { background: var(--sf-green); border-color: var(--sf-green); color: #fff; }
+
+    .tb-matcher-right {
+      background: linear-gradient(155deg, #fff8e2 0%, #edf9f1 100%);
+      border: 1.5px solid #d9e8dc; border-radius: 18px; padding: 20px;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .tb-msum-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+    .tb-msum-head strong { font-family: 'Fredoka One', cursive; font-size: 1.25rem; color: var(--sf-cocoa); }
+    .tb-msum-head span { font-size: 0.95rem; font-weight: 900; color: var(--sf-green); background: #fff; padding: 4px 10px; border-radius: 999px; border: 1px solid #b7e0c8; }
+    .tb-msum-desc { margin: 0; font-size: 0.84rem; color: #475569; font-weight: 600; line-height: 1.48; }
+    .tb-msum-perks { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 5px; font-size: 0.8rem; font-weight: 700; color: #2d4234; }
+
+    /* Toolbar, Vibes & Compact Grid */
+    .tb-section { padding: 44px 0; }
+    .tb-head { text-align: center; max-width: 640px; margin: 0 auto 22px; }
+    .tb-toolbar { display: flex; gap: 10px; align-items: center; max-width: 720px; margin: 0 auto 14px; }
+    .tb-search {
+      flex: 1; display: flex; align-items: center; gap: 8px;
+      background: #fff; border: 1.5px solid var(--sf-border-strong); border-radius: 999px;
+      padding: 8px 14px; box-shadow: 0 3px 10px rgba(74, 44, 22, 0.04);
+    }
+    .tb-search:focus-within { border-color: var(--sf-green); box-shadow: 0 0 0 3px rgba(31, 110, 67, 0.14); }
+    .tb-search input { flex: 1; border: none; outline: none; background: transparent; font-family: inherit; font-size: 0.9rem; font-weight: 600; color: var(--sf-text); min-width: 0; }
+    .tb-search button { border: none; background: #eee5d0; color: var(--sf-cocoa); width: 22px; height: 22px; border-radius: 50%; cursor: pointer; font-size: 0.7rem; font-weight: 900; }
+
+    .tb-vibes { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-bottom: 12px; }
+    .tb-vchip {
+      padding: 7px 14px; border-radius: 999px;
+      border: 1.5px solid var(--sf-border-strong); background: #fff; color: var(--sf-cocoa);
+      font-family: inherit; font-size: 0.8rem; font-weight: 800; cursor: pointer; white-space: nowrap; transition: all 0.14s ease;
+    }
+    .tb-vchip:hover { border-color: var(--sf-honey); background: var(--sf-honey-soft); }
+    .tb-vchip.is-active { background: var(--sf-cocoa); border-color: var(--sf-cocoa); color: #fff; }
+
+    .tb-count-bar { font-size: 0.82rem; font-weight: 700; color: var(--sf-muted); margin-bottom: 14px; }
+    .tb-count-bar strong { color: var(--sf-cocoa); }
+
+    .tb-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
+    .tb-card {
+      background: #fff; border: 1.5px solid var(--sf-border); border-radius: 18px;
+      overflow: hidden; display: flex; flex-direction: column;
+      box-shadow: 0 6px 20px rgba(74, 44, 22, 0.05);
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+    .tb-card:hover { transform: translateY(-4px); box-shadow: 0 16px 32px rgba(74, 44, 22, 0.12); border-color: var(--sf-honey); }
+    .tb-card-media { position: relative; display: block; aspect-ratio: 4 / 3; background: #f5efe0; overflow: hidden; text-decoration: none; }
+    .tb-card-media img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.3s ease; }
+    .tb-card:hover .tb-card-media img { transform: scale(1.04); }
+    .tb-badge {
+      position: absolute; top: 10px; left: 10px;
+      background: var(--sf-cocoa); color: #fff;
+      font-size: 0.68rem; font-weight: 800; padding: 3px 9px; border-radius: 999px;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.16);
+    }
+    .tb-badge.is-green { background: var(--sf-green); }
+    .tb-mat-pill {
+      position: absolute; top: 10px; right: 10px;
+      background: rgba(255, 255, 255, 0.94); color: var(--sf-cocoa);
+      font-size: 0.68rem; font-weight: 800; padding: 3px 8px; border-radius: 999px;
+    }
+    .tb-card-body { padding: 12px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+    .tb-card-title {
+      margin: 0; font-size: 0.94rem; font-weight: 800; color: var(--sf-cocoa); line-height: 1.28;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.5em;
+    }
+    .tb-card-desc {
+      margin: 0; font-size: 0.78rem; color: var(--sf-muted); line-height: 1.38; font-weight: 600;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    }
+    .tb-ages { display: flex; gap: 4px; flex-wrap: wrap; }
+    .tb-ages span { font-size: 0.68rem; font-weight: 800; color: #5f4b37; background: #fcf4df; border: 1px solid #f0dfad; padding: 2px 7px; border-radius: 999px; }
+    .tb-card-foot { margin-top: auto; padding-top: 8px; border-top: 1px dashed var(--sf-border); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .tb-card-foot strong { font-size: 0.98rem; font-weight: 900; color: var(--sf-green); }
+
+    .tb-empty { text-align: center; padding: 40px 18px; background: #fff; border: 1.5px dashed var(--sf-border-strong); border-radius: 18px; margin-top: 12px; }
+    .tb-empty h3 { font-family: 'Fredoka One', cursive; color: var(--sf-cocoa); margin: 8px 0 4px; }
+    .tb-empty p { margin: 0 0 14px; font-size: 0.88rem; color: var(--sf-muted); font-weight: 600; }
+
+    /* Compare Grid */
+    .tb-compare-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+    .tb-cmp-card { background: #fff; border: 1.5px solid var(--sf-border); border-radius: 20px; padding: 22px; box-shadow: var(--sf-shadow); }
+    .tb-cmp-card.is-highlight { border: 2px solid var(--sf-green); background: linear-gradient(180deg, #ffffff 0%, #f1fbf4 100%); }
+    .tb-cmp-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+    .tb-cmp-icon { font-size: 1.8rem; width: 48px; height: 48px; border-radius: 14px; background: var(--sf-honey-soft); display: inline-flex; align-items: center; justify-content: center; }
+    .tb-cmp-head h3 { font-family: 'Fredoka One', cursive; font-size: 1.2rem; color: var(--sf-cocoa); margin: 0; }
+    .tb-cmp-head small { font-size: 0.78rem; color: var(--sf-muted); font-weight: 700; }
+    .tb-cmp-card ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 7px; font-size: 0.86rem; font-weight: 700; color: #363937; }
+
+    @media (max-width: 1120px) {
+      .tb-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 960px) {
+      .tb-hero-grid, .tb-matcher-card { grid-template-columns: 1fr; gap: 24px; }
+      .tb-hero-stage { height: 230px; }
+      .tb-fan { width: 148px; }
+      .tb-fan-l { transform: translateX(-82px) rotate(-10deg) scale(0.88); }
+      .tb-fan-r { transform: translateX(82px) rotate(10deg) scale(0.88); }
+      .tb-strip-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 720px) {
+      .tb-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+      .tb-vibes { justify-content: flex-start; flex-wrap: nowrap; overflow-x: auto; padding-bottom: 6px; -webkit-overflow-scrolling: touch; }
+      .tb-card-desc { display: none; }
+      .tb-card-body { padding: 10px; gap: 5px; }
+      .tb-card-title { font-size: 0.85rem; min-height: auto; }
+      .tb-card-foot { flex-direction: column; align-items: stretch; gap: 6px; }
+      .tb-card-foot .sf-btn-xs { text-align: center; justify-content: center; }
+      .tb-compare-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 520px) {
+      .tb-hero { padding: 28px 0 34px; }
+      .tb-section { padding: 34px 0; }
+      .tb-strip-grid { grid-template-columns: 1fr; gap: 12px; }
+      .tb-matcher-card { padding: 18px; }
+      .tb-toolbar { flex-direction: column; align-items: stretch; }
+    }
+  </style>
+
+  <script is:inline src="/js/theme-books-dynamic.js" slot="scripts"></script>
+</BaseLayout>

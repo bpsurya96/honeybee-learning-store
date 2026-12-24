@@ -1,4 +1,4 @@
-/* HoneyBee Learning — Dynamic Divine Stories Loader */
+/* HoneyBee Learning — Dynamic Divine Stories Loader (Modern Responsive UI) */
 (function (global) {
   'use strict';
 
@@ -14,6 +14,107 @@
     return '₹' + Number(v || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 });
   }
 
+  var state = { books: [], series: 'all' };
+
+  function renderFilters() {
+    var wrap = document.getElementById('dsSeriesFilters');
+    if (!wrap) return;
+    var seen = {};
+    var seriesList = [];
+    state.books.forEach(function (b) {
+      var s = (b.attributes || {}).series_name || '';
+      if (s && !seen[s]) { seen[s] = true; seriesList.push(s); }
+    });
+    wrap.innerHTML = '<button type="button" class="ds-chip' + (state.series === 'all' ? ' is-active' : '') + '" data-series="all">All Stories (' + state.books.length + ')</button>' +
+      seriesList.map(function (s) {
+        return '<button type="button" class="ds-chip' + (state.series === s ? ' is-active' : '') + '" data-series="' + esc(s) + '">' + esc(s) + '</button>';
+      }).join('');
+    wrap.querySelectorAll('[data-series]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        state.series = btn.getAttribute('data-series');
+        renderFilters();
+        renderGrid();
+      });
+    });
+  }
+
+  function renderGrid() {
+    var grid = document.getElementById('divineGrid');
+    if (!grid) return;
+    var list = state.series === 'all'
+      ? state.books
+      : state.books.filter(function (b) { return ((b.attributes || {}).series_name || '') === state.series; });
+
+    grid.innerHTML = list.map(function (b) {
+      var attrs = b.attributes || {};
+      var color = attrs.series_color || '#5b21b6';
+      var ge = attrs.deity_emoji || b.fallback_emoji || '🪔';
+      var series = attrs.series_name || 'Divine';
+      var eff = C.effectivePrice(b.base_price, b.discount_price);
+      var href = C.productHref(b.slug);
+      var img = b.default_thumbnail_url || b.default_image_url;
+      var payload = esc(JSON.stringify({
+        item_kind: 'divine_stories',
+        product_id: b.id,
+        product_slug: b.slug,
+        title: b.name,
+        unit_price: eff,
+        quantity: 1,
+        min_qty: 1,
+        image_url: img || '',
+        emoji: ge,
+        selected_image_url: b.default_image_url || img || ''
+      }));
+
+      return '<article class="ds-card" data-series="' + esc(series) + '">' +
+        '<a href="' + esc(href) + '" class="ds-card-media">' +
+          (img
+            ? '<img src="' + esc(C.resolveAssetUrl(img)) + '" alt="' + esc(b.name) + '" loading="lazy" />'
+            : '<div class="ds-card-placeholder">' + esc(ge) + '</div>') +
+          '<span class="ds-series-badge" style="background:' + esc(color) + ';">' + esc(ge + ' ' + series) + '</span>' +
+          '<span class="ds-price-chip">' + fmtINR(eff) + '</span>' +
+        '</a>' +
+        '<div class="ds-card-body">' +
+          '<h3 class="ds-card-title">' + esc(b.name) + '</h3>' +
+          '<p class="ds-card-desc">' + esc(b.short_description || b.description || '') + '</p>' +
+          (attrs.learning_value ? '<div class="ds-lesson">' + esc((attrs.lesson_emoji || '✨') + ' Teaches: ' + attrs.learning_value) + '</div>' : '') +
+          '<div class="ds-card-actions">' +
+            '<a href="' + esc(href) + '" class="sf-btn sf-btn-outline sf-btn-xs">Details</a>' +
+            '<button type="button" class="sf-btn sf-btn-primary sf-btn-xs" data-ds-add="' + payload + '">Add to Cart</button>' +
+          '</div>' +
+        '</div>' +
+      '</article>';
+    }).join('');
+
+    grid.querySelectorAll('[data-ds-add]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        try {
+          var item = JSON.parse(btn.getAttribute('data-ds-add'));
+          if (global.HBLCart) global.HBLCart.addItem(item);
+        } catch (_) {}
+      });
+    });
+  }
+
+  function renderGallery() {
+    var track = document.getElementById('divineGallery');
+    if (!track) return;
+    var imgs = [];
+    state.books.forEach(function (b) {
+      var pImgs = b.product_images || [];
+      if (pImgs.length) {
+        pImgs.forEach(function (im) { imgs.push({ src: im.thumbnail_url || im.public_url, title: b.name }); });
+      } else if (b.default_image_url) {
+        imgs.push({ src: b.default_thumbnail_url || b.default_image_url, title: b.name });
+      }
+    });
+    if (imgs.length) {
+      track.innerHTML = imgs.slice(0, 14).map(function (im) {
+        return '<div class="ds-gallery-item"><img src="' + esc(C.resolveAssetUrl(im.src)) + '" alt="' + esc(im.title) + '" loading="lazy" /></div>';
+      }).join('');
+    }
+  }
+
   async function init() {
     var grid = document.getElementById('divineGrid');
     if (!grid) return;
@@ -21,55 +122,9 @@
     try {
       var res = await C.fetchProducts({ categorySlug: 'divine_stories' });
       if (res.error || !Array.isArray(res.data) || !res.data.length) return;
-
-      var books = res.data;
-      grid.innerHTML = books.map(function (b, i) {
-        var attrs = b.attributes || {};
-        var color = attrs.series_color || '#4A0E8F';
-        var ge = attrs.deity_emoji || b.fallback_emoji || '🪔';
-        var series = attrs.series_name || 'Divine';
-        var eff = C.effectivePrice(b.base_price, b.discount_price);
-        var href = C.productHref(b.slug);
-        var img = b.default_thumbnail_url || b.default_image_url;
-
-        return '<a class="divine-card-link" href="' + esc(href) + '" style="text-decoration:none;display:contents;">' +
-          '<div class="divine-card" style="animation-delay:' + (i * 0.05) + 's">' +
-            '<div class="divine-card-img-wrap">' +
-              (img
-                ? '<img src="' + esc(C.resolveAssetUrl(img)) + '" alt="' + esc(b.name) + '" loading="lazy" />'
-                : '<div class="divine-card-img-placeholder">' + esc(ge) + '</div>') +
-              '<div class="divine-god-badge" style="background:' + esc(color) + ';">' + esc(ge + ' ' + series + ' Series') + '</div>' +
-              '<div class="divine-price-chip">' + fmtINR(eff) + '</div>' +
-            '</div>' +
-            '<div class="divine-card-body">' +
-              '<div class="divine-card-title">' + esc(b.name) + '</div>' +
-              '<div class="divine-card-desc">' + esc(b.short_description || b.description || '') + '</div>' +
-              (attrs.learning_value ? '<div class="divine-card-lesson">' + esc((attrs.lesson_emoji || '✨') + ' Teaches: ' + attrs.learning_value) + '</div>' : '') +
-              '<div class="divine-card-footer">' +
-                '<span class="btn-divine-order">📖 View &amp; Order</span>' +
-              '</div>' +
-            '</div>' +
-          '</div>' +
-        '</a>';
-      }).join('');
-
-      var track = document.getElementById('divineGallery');
-      if (track) {
-        var imgs = [];
-        books.forEach(function (b) {
-          var pImgs = b.product_images || [];
-          if (pImgs.length) {
-            pImgs.forEach(function (im) { imgs.push({ src: im.thumbnail_url || im.public_url, title: b.name }); });
-          } else if (b.default_image_url) {
-            imgs.push({ src: b.default_thumbnail_url || b.default_image_url, title: b.name });
-          }
-        });
-        if (imgs.length) {
-          track.innerHTML = imgs.map(function (im, i) {
-            return '<div class="divine-gallery-item" role="listitem"><img src="' + esc(C.resolveAssetUrl(im.src)) + '" alt="' + esc(im.title) + '" loading="' + (i < 4 ? 'eager' : 'lazy') + '" /></div>';
-          }).join('');
-        }
-      }
+      state.books = res.data;
+      renderFilters();
+      renderGrid();
     } catch (_) {}
   }
 
