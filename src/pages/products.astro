@@ -466,6 +466,7 @@ const catalogSchema = {
       padding-bottom: 50px;
       color: #2a2a2a;
       font-family: 'Nunito', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      overflow-x: clip;
     }
 
     .catalog-container {
@@ -782,7 +783,7 @@ const catalogSchema = {
     .products-catalog-page .products-compact-grid {
       display: grid;
       /* 4 Columns on desktop for high-density, compact browsing */
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 16px;
     }
 
@@ -794,6 +795,7 @@ const catalogSchema = {
       overflow: hidden;
       display: flex;
       flex-direction: column;
+      min-width: 0;
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
       transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease, border-color 0.2s ease;
     }
@@ -1105,26 +1107,58 @@ const catalogSchema = {
        ---------------------------------------------------- */
 
     @media (max-width: 1200px) {
-      .products-compact-grid {
-        grid-template-columns: repeat(3, 1fr);
+      .products-catalog-page .products-compact-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
       }
     }
 
     @media (max-width: 820px) {
-      .catalog-header {
+      .products-catalog-page .catalog-header {
         flex-direction: column;
         align-items: flex-start;
         gap: 12px;
       }
-      .products-compact-grid {
-        grid-template-columns: repeat(2, 1fr);
+      .products-catalog-page .products-compact-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 12px;
       }
-      .card-desc {
+      .products-catalog-page .card-desc {
         display: none; /* Hide description on mobile to keep cards compact */
       }
-      .card-title {
+      .products-catalog-page .card-title {
         min-height: auto;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .products-catalog-page .filter-hub {
+        position: static;
+      }
+      .products-catalog-page .controls-toolbar {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+      .products-catalog-page .search-field {
+        grid-column: 1 / -1;
+        min-width: 0;
+        width: 100%;
+      }
+      .products-catalog-page .filter-control-wrap {
+        width: 100%;
+        min-width: 0;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 3px;
+      }
+      .products-catalog-page .filter-select {
+        width: 100%;
+        min-width: 0;
+      }
+      .products-catalog-page .reset-btn {
+        align-self: end;
+        justify-content: center;
+        height: 36px;
       }
     }
 
@@ -1132,22 +1166,58 @@ const catalogSchema = {
       .products-catalog-page {
         padding-top: 68px;
       }
-      .catalog-container {
-        padding: 0 12px;
+      .products-catalog-page .catalog-container {
+        padding: 0 10px;
       }
-      .products-compact-grid {
-        grid-template-columns: repeat(2, 1fr);
-        gap: 8px;
+      .products-catalog-page .products-compact-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 9px;
       }
-      .card-details {
-        padding: 8px;
+      .products-catalog-page .cat-badge {
+        top: 6px;
+        left: 6px;
+        font-size: 0.6rem;
+        padding: 2px 6px;
+        max-width: calc(100% - 54px);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
       }
-      .price-current {
-        font-size: 1.1rem;
+      .products-catalog-page .discount-badge {
+        top: 6px;
+        right: 6px;
+        font-size: 0.58rem;
+        padding: 2px 5px;
       }
-      .btn-details {
+      .products-catalog-page .card-details {
+        padding: 9px;
+      }
+      .products-catalog-page .card-sub-label {
+        font-size: 0.6rem;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .products-catalog-page .card-title {
+        font-size: 0.82rem;
+        line-height: 1.25;
+      }
+      .products-catalog-page .card-tags-row {
+        display: none;
+      }
+      .products-catalog-page .price-current {
+        font-size: 1.02rem;
+      }
+      .products-catalog-page .price-mrp {
+        font-size: 0.7rem;
+      }
+      .products-catalog-page .pack-note {
+        font-size: 0.6rem;
+        padding: 2px 4px;
+      }
+      .products-catalog-page .btn-details {
         font-size: 0.72rem;
-        padding: 6px 4px;
+        padding: 6px 6px;
       }
     }
 
