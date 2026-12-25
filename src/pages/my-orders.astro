@@ -2,7 +2,7 @@
 import BaseLayout from "../layouts/BaseLayout.astro";
 
 const title = "My Orders & Bee Points — HoneyBee Learning";
-const description = "View your HoneyBee Learning orders, order statuses, and linked Bee Points balance.";
+const description = "View your HoneyBee Learning orders, live status progress, tracking updates, and linked Bee Points balance.";
 const canonicalUrl = "https://honeybeelearning.co.in/my-orders.html";
 ---
 <BaseLayout
@@ -18,181 +18,376 @@ const canonicalUrl = "https://honeybeelearning.co.in/my-orders.html";
     <meta name="robots" content="noindex, nofollow" />
   </Fragment>
 
-  <main class="hb-orders-page">
-    <div class="hb-orders-wrap">
-      <header class="hb-orders-head">
+  <main class="mo-page">
+    <section class="mo-hero">
+      <div class="sf-container mo-hero-inner">
         <div>
-          <h1 class="hb-orders-title">My Orders &amp; Bee Points 🐝</h1>
-          <p class="hb-orders-sub" id="ordersUserLabel">Track your personalized books and rewards</p>
+          <span class="mo-eyebrow">📦 Order History &amp; Rewards</span>
+          <h1 class="mo-title">My Orders &amp; Bee Points</h1>
+          <p class="mo-sub" id="ordersUserLabel">Track your personalised books, shipment updates &amp; loyalty points.</p>
         </div>
-        <div class="hb-orders-head-actions">
-          <a href="/admin" id="ordersAdminBtn" class="hb-pill-btn hb-pill-admin" style="display:none;">Admin Panel</a>
-          <button type="button" id="ordersSignOutBtn" class="hb-pill-btn hb-pill-out" style="display:none;">Sign Out</button>
+        <div class="mo-hero-actions">
+          <a href="/admin/orders" id="ordersAdminBtn" class="sf-btn sf-btn-outline sf-btn-sm" style="display:none;">Admin Orders</a>
+          <a href="/products.html" class="sf-btn sf-btn-primary sf-btn-sm">Shop Books →</a>
+          <button type="button" id="ordersSignOutBtn" class="mo-out-btn" style="display:none;">Sign Out</button>
         </div>
-      </header>
+      </div>
+    </section>
 
-      <!-- Gate when signed out -->
-      <div id="ordersAuthGate" class="hb-orders-gate" style="display:none;">
-        <div style="font-size:2.6rem;margin-bottom:8px;">🔑</div>
-        <h2 style="font-family:'Fredoka One',cursive;color:#4a2511;margin:0 0 8px;">Sign in with Google to view your orders</h2>
-        <p style="color:#5f6368;max-width:460px;margin:0 auto 18px;font-size:0.94rem;">
-          Your orders and customized child photos are strictly private to your Google account.
-        </p>
-        <a href="login.html?next=my-orders.html" class="hb-pill-btn hb-pill-primary">Continue with Google →</a>
+    <div class="sf-container mo-body">
+      <!-- Signed-out Gate -->
+      <div id="ordersAuthGate" class="mo-gate" style="display:none;">
+        <div class="mo-gate-icon">🔑</div>
+        <h2>Sign in with Google to view your orders</h2>
+        <p>Your orders, tracking details, and customised child photos are strictly private to your Google account.</p>
+        <a href="/login.html?next=my-orders.html" class="sf-btn sf-btn-primary">Continue with Google →</a>
       </div>
 
-      <!-- Setup notice -->
-      <div id="ordersSetupNotice" class="hb-orders-gate" style="display:none;">
-        <h2 style="font-family:'Fredoka One',cursive;color:#4a2511;margin:0 0 8px;">Database Setup Pending</h2>
-        <p style="color:#5f6368;max-width:520px;margin:0 auto;font-size:0.92rem;">
-          Connect your new v2 Supabase project in <code>js/supabase-config.js</code> after running the SQL migrations to load live orders and Bee Points.
-        </p>
+      <!-- Setup Notice -->
+      <div id="ordersSetupNotice" class="mo-gate" style="display:none;">
+        <h2>Database Setup Pending</h2>
+        <p>Connect your Supabase project in <code>js/supabase-config.js</code> to load live orders and Bee Points.</p>
       </div>
 
-      <!-- Linked content -->
+      <!-- Authenticated Content -->
       <div id="ordersContent" style="display:none;">
-        <section class="hb-bp-strip" id="myBeePointsCard">
-          <div>
-            <div class="hb-bp-label">Linked Bee Points Balance</div>
-            <div class="hb-bp-value" id="myBpPoints">—</div>
+        <!-- KPI Summary Strip -->
+        <section class="mo-kpi-grid" aria-label="Order summary">
+          <div class="mo-kpi">
+            <span class="mo-kpi-label">Total Orders</span>
+            <strong id="moStatTotal">0</strong>
           </div>
-          <div class="hb-bp-meta" id="myBpMeta">Place orders or check via mobile on the Bee Points page.</div>
-          <a href="bee-points.html" class="hb-pill-btn hb-pill-secondary">Rewards Guide →</a>
+          <div class="mo-kpi">
+            <span class="mo-kpi-label">In Progress</span>
+            <strong id="moStatActive">0</strong>
+          </div>
+          <div class="mo-kpi">
+            <span class="mo-kpi-label">Completed</span>
+            <strong id="moStatDone">0</strong>
+          </div>
+          <div class="mo-kpi is-honey">
+            <span class="mo-kpi-label">Bee Points Balance</span>
+            <strong id="myBpPoints">—</strong>
+            <small id="myBpMeta">Loading rewards…</small>
+          </div>
         </section>
 
-        <section>
-          <h2 class="hb-orders-section-title">Your Orders</h2>
-          <div id="myOrdersList" class="hb-orders-list">
-            <p style="color:#6b7280;">Loading your orders...</p>
+        <!-- Filter Tabs -->
+        <div class="mo-toolbar">
+          <div class="mo-tabs" role="tablist" aria-label="Filter orders">
+            <button type="button" class="mo-tab is-active" data-mo-tab="all">All Orders</button>
+            <button type="button" class="mo-tab" data-mo-tab="active">In Progress</button>
+            <button type="button" class="mo-tab" data-mo-tab="completed">Completed</button>
+            <button type="button" class="mo-tab" data-mo-tab="cancelled">Cancelled</button>
           </div>
-        </section>
+          <a href="/bee-points.html" class="mo-rewards-link">🍯 Rewards Guide →</a>
+        </div>
+
+        <!-- Orders List -->
+        <div id="myOrdersList" class="mo-list">
+          <div class="mo-loading">Loading your orders…</div>
+        </div>
       </div>
     </div>
   </main>
 
-  <style>
-    .hb-orders-page {
-      min-height: calc(100vh - 140px);
-      padding: 96px 20px 64px;
-      background: #fffdf6;
+  <style is:global>
+    .mo-page {
+      padding-top: 58px;
+      min-height: calc(100vh - 120px);
+      background: #fffdf7;
+      color: var(--sf-text);
     }
-    .hb-orders-wrap { max-width: 960px; margin: 0 auto; }
-    .hb-orders-head {
+    .mo-hero {
+      background: linear-gradient(145deg, #fff7df 0%, #fffbef 60%, #e6f5ec 100%);
+      border-bottom: 1px solid #f0dfad;
+      padding: 30px 0 32px;
+    }
+    .mo-hero-inner {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      flex-wrap: wrap;
-      gap: 14px;
-      margin-bottom: 24px;
-    }
-    .hb-orders-title { font-family: 'Fredoka One', cursive; font-size: 2rem; color: #4a2511; margin: 0; }
-    .hb-orders-sub { color: #64748b; font-weight: 700; margin: 4px 0 0; font-size: 0.92rem; }
-    .hb-orders-head-actions { display: flex; gap: 8px; }
-    .hb-pill-btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      padding: 10px 18px;
-      border-radius: 999px;
-      font-weight: 800;
-      font-size: 0.88rem;
-      text-decoration: none;
-      cursor: pointer;
-      border: none;
-      font-family: inherit;
-    }
-    .hb-pill-primary { background: #1a6b3c; color: #fff; }
-    .hb-pill-secondary { background: #fff8e1; color: #6b3a1f; border: 1.5px solid #f4a227; }
-    .hb-pill-admin { background: #4a0e8f; color: #fff; }
-    .hb-pill-out { background: #fef2f2; color: #b91c1c; border: 1.5px solid #fecaca; }
-    .hb-orders-gate {
-      background: #fff;
-      border: 2px solid #f5e6b3;
-      border-radius: 22px;
-      padding: 40px 24px;
-      text-align: center;
-    }
-    .hb-bp-strip {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
       flex-wrap: wrap;
       gap: 16px;
-      background: linear-gradient(135deg, #fff8dc, #ffe79a);
-      border: 2px solid #f4a227;
-      border-radius: 20px;
-      padding: 20px 24px;
-      margin-bottom: 28px;
     }
-    .hb-bp-label { font-size: 0.82rem; font-weight: 800; color: #78350f; text-transform: uppercase; letter-spacing: 0.04em; }
-    .hb-bp-value { font-family: 'Fredoka One', cursive; font-size: 2rem; color: #4a2511; }
-    .hb-bp-meta { flex: 1; font-size: 0.88rem; color: #78350f; font-weight: 700; min-width: 180px; }
-    .hb-orders-section-title { font-family: 'Fredoka One', cursive; font-size: 1.35rem; color: #1a6b3c; margin: 0 0 14px; }
-    .hb-orders-list { display: flex; flex-direction: column; gap: 16px; }
-    :global(.hb-order-card) {
+    .mo-eyebrow {
+      display: inline-flex;
       background: #fff;
-      border: 1.5px solid #ece5d0;
-      border-radius: 18px;
-      padding: 18px 20px;
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
-    }
-    :global(.hb-order-top) {
-      display: flex;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 10px;
-      padding-bottom: 12px;
-      border-bottom: 1px dashed #e5e7eb;
-      margin-bottom: 12px;
-    }
-    :global(.hb-order-ref) { font-weight: 900; color: #4a2511; font-size: 1rem; }
-    :global(.hb-order-date) { font-size: 0.82rem; color: #6b7280; font-weight: 600; }
-    :global(.hb-status-badge) {
-      display: inline-block;
+      border: 1px solid #f2d586;
+      color: #8f4f05;
+      font-size: 0.74rem;
+      font-weight: 800;
       padding: 4px 12px;
       border-radius: 999px;
-      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 8px;
+    }
+    .mo-title {
+      font-family: 'Fredoka One', cursive;
+      font-size: clamp(1.75rem, 3.6vw, 2.45rem);
+      color: var(--sf-cocoa);
+      margin: 0 0 4px;
+      line-height: 1.12;
+    }
+    .mo-sub { margin: 0; font-size: 0.9rem; color: #6b533b; font-weight: 600; }
+    .mo-hero-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .mo-out-btn {
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1.5px solid #fecaca;
+      background: #fef2f2;
+      color: #b91c1c;
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .mo-body { padding: 26px 16px 64px; max-width: 980px; }
+
+    .mo-gate {
+      background: #fff;
+      border: 1.5px solid #edd9a6;
+      border-radius: 22px;
+      padding: 44px 24px;
+      text-align: center;
+      box-shadow: 0 8px 24px rgba(59, 37, 17, 0.05);
+    }
+    .mo-gate-icon { font-size: 2.8rem; margin-bottom: 10px; }
+    .mo-gate h2 { font-family: 'Fredoka One', cursive; color: var(--sf-cocoa); margin: 0 0 8px; }
+    .mo-gate p { color: #6b5a46; max-width: 460px; margin: 0 auto 18px; font-size: 0.92rem; font-weight: 600; }
+
+    /* KPI Strip */
+    .mo-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+    .mo-kpi {
+      background: #fff;
+      border: 1.5px solid #eee0ba;
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 4px 14px rgba(59, 37, 17, 0.04);
+    }
+    .mo-kpi.is-honey {
+      background: linear-gradient(135deg, #fff6d1 0%, #ffe799 100%);
+      border-color: #f0be4a;
+    }
+    .mo-kpi-label { display: block; font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: #7c5625; margin-bottom: 4px; }
+    .mo-kpi strong { display: block; font-family: 'Fredoka One', cursive; font-size: 1.65rem; color: var(--sf-cocoa); line-height: 1.1; }
+    .mo-kpi small { display: block; font-size: 0.72rem; color: #78350f; font-weight: 700; margin-top: 4px; }
+
+    /* Toolbar */
+    .mo-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .mo-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+    .mo-tab {
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1.5px solid #e7d4a5;
+      background: #fff;
+      color: var(--sf-cocoa);
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .mo-tab.is-active { background: var(--sf-cocoa); border-color: var(--sf-cocoa); color: #fff; }
+    .mo-rewards-link { font-size: 0.82rem; font-weight: 800; color: var(--sf-green); text-decoration: none; }
+
+    /* Order Cards */
+    .mo-list { display: flex; flex-direction: column; gap: 18px; }
+    .mo-loading { text-align: center; padding: 36px 20px; color: var(--sf-muted); font-weight: 700; }
+
+    .mo-card {
+      background: #fff;
+      border: 1.5px solid #ece0c2;
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 6px 22px rgba(59, 37, 17, 0.05);
+    }
+    .mo-card-head {
+      padding: 15px 18px;
+      background: #fcf8ee;
+      border-bottom: 1px solid #efe4c8;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .mo-ref { font-family: 'Fredoka One', cursive; font-size: 1.08rem; color: var(--sf-cocoa); }
+    .mo-date { font-size: 0.78rem; color: #78716c; font-weight: 700; }
+    .mo-badges { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .mo-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.72rem;
       font-weight: 800;
       text-transform: capitalize;
-      background: #e8f5e9;
-      color: #1a6b3c;
     }
-    :global(.hb-status-badge.cancelled) { background: #fee2e2; color: #b91c1c; }
-    :global(.hb-order-item-row) {
+    .mo-st-pending { background: #fef3c7; color: #b45309; }
+    .mo-st-confirmed, .mo-st-completed { background: #dcfce7; color: #15803d; }
+    .mo-st-processing { background: #dbeafe; color: #1d4ed8; }
+    .mo-st-ready { background: #ede9fe; color: #6d28d9; }
+    .mo-st-cancelled { background: #fee2e2; color: #b91c1c; }
+    .mo-pay-paid { background: #dcfce7; color: #15803d; }
+    .mo-pay-pending, .mo-pay-unpaid { background: #f1f5f9; color: #475569; }
+    .mo-pay-refunded { background: #fee2e2; color: #b91c1c; }
+
+    /* 4-Step Tracker */
+    .mo-steps {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      padding: 14px 18px 8px;
+    }
+    .mo-step { display: flex; flex-direction: column; align-items: center; text-align: center; position: relative; }
+    .mo-step::before {
+      content: '';
+      position: absolute;
+      top: 11px;
+      left: -50%;
+      width: 100%;
+      height: 3px;
+      background: #ece3cf;
+      z-index: 0;
+    }
+    .mo-step:first-child::before { display: none; }
+    .mo-step.is-done::before, .mo-step.is-cur::before { background: var(--sf-green); }
+    .mo-step-dot {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #ece3cf;
+      color: #78716c;
+      font-size: 0.72rem;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      z-index: 1;
+      margin-bottom: 4px;
+    }
+    .mo-step.is-done .mo-step-dot { background: var(--sf-green); color: #fff; }
+    .mo-step.is-cur .mo-step-dot { background: var(--sf-honey); color: #2b1806; box-shadow: 0 0 0 4px rgba(244, 162, 39, 0.24); }
+    .mo-step small { font-size: 0.68rem; font-weight: 800; color: #78716c; }
+    .mo-step.is-done small, .mo-step.is-cur small { color: var(--sf-cocoa); }
+
+    .mo-card-body { padding: 10px 18px 14px; }
+
+    /* Tracking & Bee Points callouts */
+    .mo-track-box {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin-bottom: 10px;
+      font-size: 0.82rem;
+      color: #1e3a8a;
+      font-weight: 700;
+    }
+    .mo-track-box code { background: #fff; padding: 2px 7px; border-radius: 6px; font-weight: 800; color: #1d4ed8; }
+    .mo-pts-box {
+      background: #fff8dc;
+      border: 1px solid #f2cf6c;
+      border-radius: 12px;
+      padding: 8px 12px;
+      margin-bottom: 10px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: #78350f;
+    }
+
+    /* Item Rows */
+    .mo-item {
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 12px;
-      padding: 8px 0;
-      font-size: 0.9rem;
+      padding: 10px 0;
+      border-bottom: 1px dashed #efe4c8;
     }
-    :global(.hb-order-photo-thumb) {
-      width: 44px;
-      height: 44px;
+    .mo-item:last-child { border-bottom: none; }
+    .mo-item-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .mo-thumb {
+      width: 46px;
+      height: 46px;
       border-radius: 10px;
       object-fit: cover;
       border: 1.5px solid #f4a227;
+      flex-shrink: 0;
     }
-    :global(.hb-order-foot) {
+    .mo-item-title { font-size: 0.9rem; font-weight: 800; color: var(--sf-cocoa); }
+    .mo-item-meta { font-size: 0.76rem; color: #78716c; font-weight: 600; margin-top: 2px; }
+    .mo-item-price { font-size: 0.94rem; font-weight: 900; color: var(--sf-cocoa); white-space: nowrap; }
+
+    .mo-card-foot {
+      padding: 12px 18px;
+      background: #fffaf0;
+      border-top: 1px solid #efe4c8;
       display: flex;
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
       gap: 10px;
-      padding-top: 12px;
-      border-top: 1px dashed #e5e7eb;
-      margin-top: 8px;
-      font-weight: 800;
-      color: #4a2511;
+    }
+    .mo-email-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 0.76rem; font-weight: 700; color: #6b5a46; }
+    .mo-email-chip { padding: 3px 9px; border-radius: 999px; font-weight: 800; font-size: 0.71rem; }
+    .mo-em-sent { background: #dcfce7; color: #15803d; }
+    .mo-em-failed { background: #fee2e2; color: #b91c1c; }
+    .mo-em-pending { background: #fef3c7; color: #b45309; }
+    .mo-total-col { text-align: right; }
+    .mo-disc-line { font-size: 0.72rem; color: var(--sf-green); font-weight: 700; }
+    .mo-total { font-family: 'Fredoka One', cursive; font-size: 1.25rem; color: var(--sf-green); }
+
+    @media (max-width: 780px) {
+      .mo-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 520px) {
+      .mo-steps small { font-size: 0.62rem; }
+      .mo-card-head, .mo-card-body, .mo-card-foot { padding-left: 14px; padding-right: 14px; }
     }
   </style>
 
   <script is:inline slot="scripts">
     (function () {
       function esc(s) {
-        return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        return String(s == null ? '' : s)
+          .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+      function fmtINR(v) {
+        var n = Number(v);
+        if (!isFinite(n)) return '₹0';
+        return '₹' + n.toLocaleString('en-IN', { maximumFractionDigits: 0 });
+      }
+      function stepIndex(status) {
+        if (status === 'completed') return 3;
+        if (status === 'ready' || status === 'processing') return 2;
+        if (status === 'confirmed') return 1;
+        return 0;
       }
 
+      var allOrders = [];
+      var activeTab = 'all';
       var gateEl = document.getElementById('ordersAuthGate');
       var noticeEl = document.getElementById('ordersSetupNotice');
       var contentEl = document.getElementById('ordersContent');
@@ -200,6 +395,123 @@ const canonicalUrl = "https://honeybeelearning.co.in/my-orders.html";
       var adminBtn = document.getElementById('ordersAdminBtn');
       var signOutBtn = document.getElementById('ordersSignOutBtn');
       var userLabel = document.getElementById('ordersUserLabel');
+      var client = null;
+
+      function renderOrders() {
+        var rows = allOrders.filter(function (o) {
+          var st = o.order_status || 'pending';
+          if (activeTab === 'active') return ['pending', 'confirmed', 'processing', 'ready'].indexOf(st) !== -1;
+          if (activeTab === 'completed') return st === 'completed';
+          if (activeTab === 'cancelled') return st === 'cancelled';
+          return true;
+        });
+
+        if (!rows.length) {
+          listEl.innerHTML = '<div class="mo-gate"><div class="mo-gate-icon">🛍️</div><h2>' +
+            (allOrders.length ? 'No orders in this filter' : 'No orders yet!') +
+            '</h2><p>' + (allOrders.length ? 'Switch tabs above to view your other orders.' : 'Explore personalised activity books, Ocean Kits, Divine Stories & return gifts.') +
+            '</p><a href="/products.html" class="sf-btn sf-btn-primary sf-btn-sm">Browse Products →</a></div>';
+          return;
+        }
+
+        listEl.innerHTML = rows.map(function (o) {
+          var st = String(o.order_status || 'pending');
+          var pay = String(o.payment_status || 'pending');
+          var stLabel = st.replace(/_/g, ' ');
+          var dt = '';
+          try { dt = new Date(o.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }); } catch (_) {}
+
+          var idx = stepIndex(st);
+          var stepsHtml = st === 'cancelled'
+            ? ''
+            : '<div class="mo-steps">' +
+                ['Placed', 'Confirmed', 'Ready / Shipped', 'Completed'].map(function (lbl, i) {
+                  var cls = i < idx ? 'is-done' : (i === idx ? 'is-cur' : '');
+                  return '<div class="mo-step ' + cls + '"><span class="mo-step-dot">' + (i < idx ? '✓' : (i + 1)) + '</span><small>' + lbl + '</small></div>';
+                }).join('') +
+              '</div>';
+
+          var trackHtml = (o.tracking_number || o.tracking_url)
+            ? '<div class="mo-track-box">' +
+                '<div>🚚 ' + esc(o.courier_name ? o.courier_name + ' · ' : 'Tracking: ') +
+                (o.tracking_number ? '<code>' + esc(o.tracking_number) + '</code>' : 'Added') + '</div>' +
+                (o.tracking_url && /^https?:\/\//i.test(o.tracking_url)
+                  ? '<a href="' + esc(o.tracking_url) + '" target="_blank" rel="noopener noreferrer" class="sf-btn sf-btn-primary sf-btn-xs">Track Package →</a>'
+                  : '') +
+              '</div>'
+            : '';
+
+          var ptsHtml = Number(o.bee_points_awarded || 0) > 0
+            ? '<div class="mo-pts-box">🐝 ' + Number(o.bee_points_awarded).toLocaleString('en-IN') + ' Bee Points added for this order!</div>'
+            : '';
+
+          var itemsHtml = (o.order_items || []).map(function (it) {
+            var metaParts = [];
+            if (it.material) metaParts.push(it.material === 'reusable' ? 'Reusable' : 'Paper');
+            if (it.age_band) metaParts.push(it.age_band.replace('-', '–') + ' yrs');
+            if (it.product_type) metaParts.push(it.product_type === 'customized' ? 'Customized' : 'Standard');
+            var lineTotal = it.total_price != null ? it.total_price : (Number(it.unit_price || 0) * Number(it.quantity || 1));
+            return '<div class="mo-item">' +
+              '<div class="mo-item-left">' +
+                (it.child_photo_path ? '<img class="mo-thumb" data-photo-path="' + esc(it.child_photo_path) + '" alt="Cover photo" style="display:none;" />' : '') +
+                '<div>' +
+                  '<div class="mo-item-title">' + esc(it.product_name_snapshot || 'Item') + ' × ' + Number(it.quantity || 1) + '</div>' +
+                  '<div class="mo-item-meta">' + esc(metaParts.join(' · ')) +
+                  (it.child_name ? (' · Personalised for <strong>' + esc(it.child_name) + '</strong>') : '') +
+                  '</div>' +
+                '</div>' +
+              '</div>' +
+              '<div class="mo-item-price">' + fmtINR(lineTotal) + '</div>' +
+            '</div>';
+          }).join('');
+
+          var logs = Array.isArray(o.notification_logs) ? o.notification_logs : [];
+          var custLog = logs.find(function (l) { return l.notification_type === 'email_customer'; });
+          var updLog = logs.find(function (l) { return l.notification_type === 'email_status_update'; });
+          var emStatus = custLog ? custLog.delivery_status : 'pending';
+          var emCls = emStatus === 'sent' ? 'mo-em-sent' : (emStatus === 'failed' ? 'mo-em-failed' : 'mo-em-pending');
+          var emLabel = emStatus === 'sent' ? 'Email Sent ✓' : (emStatus === 'failed' ? 'Email Failed' : 'Email Pending');
+          var updNote = (updLog && updLog.delivery_status === 'sent' && updLog.sent_at)
+            ? (' · Update emailed ' + new Date(updLog.sent_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }))
+            : '';
+
+          var discParts = [];
+          if (Number(o.coupon_discount || 0) > 0) discParts.push('Coupon −' + fmtINR(o.coupon_discount));
+          if (Number(o.points_discount || 0) > 0) discParts.push('Points −' + fmtINR(o.points_discount));
+
+          return '<article class="mo-card">' +
+            '<div class="mo-card-head">' +
+              '<div><div class="mo-ref">' + esc(o.order_number || 'Order') + '</div><div class="mo-date">' + esc(dt) + '</div></div>' +
+              '<div class="mo-badges">' +
+                '<span class="mo-pill mo-pay-' + esc(pay) + '">Payment: ' + esc(pay) + '</span>' +
+                '<span class="mo-pill mo-st-' + esc(st) + '">' + esc(stLabel) + '</span>' +
+              '</div>' +
+            '</div>' +
+            stepsHtml +
+            '<div class="mo-card-body">' + trackHtml + ptsHtml + itemsHtml + '</div>' +
+            '<div class="mo-card-foot">' +
+              '<div class="mo-email-meta"><span class="mo-email-chip ' + emCls + '">' + esc(emLabel) + '</span><span>' + esc(updNote) + '</span></div>' +
+              '<div class="mo-total-col">' +
+                (discParts.length ? '<div class="mo-disc-line">' + esc(discParts.join(' · ')) + '</div>' : '') +
+                '<div class="mo-total">Total: ' + fmtINR(o.total_amount) + '</div>' +
+              '</div>' +
+            '</div>' +
+          '</article>';
+        }).join('');
+
+        // Hydrate private signed URLs for customer's own uploaded child photos
+        listEl.querySelectorAll('[data-photo-path]').forEach(async function (img) {
+          var path = img.getAttribute('data-photo-path');
+          if (!path || !client) return;
+          try {
+            var s = await client.storage.from('child-photos').createSignedUrl(path, 300);
+            if (s.data && s.data.signedUrl) {
+              img.src = s.data.signedUrl;
+              img.style.display = 'block';
+            }
+          } catch (_) {}
+        });
+      }
 
       async function loadPage() {
         if (!window.HBLAuth || !window.HBLAuth.isConfigured()) {
@@ -218,76 +530,48 @@ const canonicalUrl = "https://honeybeelearning.co.in/my-orders.html";
         if (window.HBLAuth.isAdmin(user)) adminBtn.style.display = 'inline-flex';
         contentEl.style.display = 'block';
 
-        var client = window.HBLAuth.getClient();
+        client = window.HBLAuth.getClient();
+
+        // Filter tabs
+        document.querySelectorAll('[data-mo-tab]').forEach(function (tb) {
+          tb.addEventListener('click', function () {
+            activeTab = tb.getAttribute('data-mo-tab') || 'all';
+            document.querySelectorAll('[data-mo-tab]').forEach(function (b) { b.classList.toggle('is-active', b === tb); });
+            renderOrders();
+          });
+        });
 
         // 1. Linked Bee Points
         try {
           var bpRes = await client.rpc('get_my_bee_points');
           var bp = (bpRes.data && bpRes.data[0]) || null;
           if (bp) {
-            document.getElementById('myBpPoints').textContent = Number(bp.points).toLocaleString('en-IN') + ' pts';
-            document.getElementById('myBpMeta').textContent = bp.total_orders + ' orders · ₹' + Number(bp.total_spent).toLocaleString('en-IN') + ' lifetime spend';
+            document.getElementById('myBpPoints').textContent = Number(bp.points || 0).toLocaleString('en-IN') + ' pts';
+            document.getElementById('myBpMeta').textContent = bp.total_orders + ' orders · ' + fmtINR(bp.total_spent) + ' lifetime';
           } else {
             document.getElementById('myBpPoints').textContent = '0 pts';
-            document.getElementById('myBpMeta').textContent = 'No linked Bee Points profile yet for ' + user.email + '.';
+            document.getElementById('myBpMeta').textContent = 'Earn 10 pts per ₹100 spent';
           }
         } catch (_) {
           document.getElementById('myBpPoints').textContent = '—';
+          document.getElementById('myBpMeta').textContent = '';
         }
 
-        // 2. Customer orders + items
+        // 2. Load orders with items & customer email log status
         try {
           var ordRes = await client
             .from('orders')
-            .select('*, order_items(*)')
+            .select('*, order_items(*), notification_logs(notification_type, delivery_status, sent_at)')
             .order('created_at', { ascending: false });
 
           if (ordRes.error) throw ordRes.error;
-          var orders = ordRes.data || [];
+          allOrders = ordRes.data || [];
 
-          if (!orders.length) {
-            listEl.innerHTML = '<div class="hb-orders-gate"><div style="font-size:2rem;margin-bottom:8px;">🛍️</div><p style="font-weight:700;color:#4a2511;margin:0 0 12px;">No orders yet!</p><a href="index.html#book-builder" class="hb-pill-btn hb-pill-primary">Explore Books</a></div>';
-            return;
-          }
+          document.getElementById('moStatTotal').textContent = String(allOrders.length);
+          document.getElementById('moStatActive').textContent = String(allOrders.filter(function (o) { return ['pending', 'confirmed', 'processing', 'ready'].indexOf(o.order_status) !== -1; }).length);
+          document.getElementById('moStatDone').textContent = String(allOrders.filter(function (o) { return o.order_status === 'completed'; }).length);
 
-          listEl.innerHTML = orders.map(function (o) {
-            var dt = new Date(o.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
-            var itemsHtml = (o.order_items || []).map(function (it) {
-              var badge = it.book_type ? (' · ' + esc(it.age_band || '') + ' yrs · ' + esc(it.book_type)) : '';
-              var cust = it.child_name ? ('<div style="font-size:0.8rem;color:#6b7280;">Personalised for: <strong>' + esc(it.child_name) + '</strong>' + (it.child_photo_path ? ' · 🔒 Private photo attached' : '') + '</div>') : '';
-              return '<div class="hb-order-item-row">' +
-                '<div style="display:flex;align-items:center;gap:10px;">' +
-                (it.child_photo_path ? '<img class="hb-order-photo-thumb" data-photo-path="' + esc(it.child_photo_path) + '" alt="Uploaded cover photo" style="display:none;" />' : '') +
-                '<div><strong>' + esc(it.title) + '</strong>' + badge + ' × ' + Number(it.quantity) + cust + '</div></div>' +
-                '<div style="font-weight:800;white-space:nowrap;">₹' + Number(it.line_total_inr).toLocaleString('en-IN') + '</div>' +
-              '</div>';
-            }).join('');
-
-            return '<article class="hb-order-card">' +
-              '<div class="hb-order-top">' +
-                '<div><div class="hb-order-ref">' + esc(o.order_ref) + '</div><div class="hb-order-date">' + esc(dt) + ' · Payment: Manual Confirmation</div></div>' +
-                '<span class="hb-status-badge ' + esc(o.status) + '">' + esc(String(o.status || 'placed').replace(/_/g, ' ')) + '</span>' +
-              '</div>' +
-              itemsHtml +
-              '<div class="hb-order-foot">' +
-                '<span>Email: ' + esc(o.email_status || 'pending') + '</span>' +
-                '<span>Total: ₹' + Number(o.total_inr).toLocaleString('en-IN') + '</span>' +
-              '</div>' +
-            '</article>';
-          }).join('');
-
-          // Hydrate short-lived private signed URLs for the customer's OWN photos
-          listEl.querySelectorAll('[data-photo-path]').forEach(async function (img) {
-            var path = img.getAttribute('data-photo-path');
-            if (!path) return;
-            try {
-              var s = await client.storage.from('child-photos').createSignedUrl(path, 300);
-              if (s.data && s.data.signedUrl) {
-                img.src = s.data.signedUrl;
-                img.style.display = 'block';
-              }
-            } catch (_) {}
-          });
+          renderOrders();
         } catch (err) {
           listEl.innerHTML = '<p style="color:#b91c1c;font-weight:700;">Could not load orders: ' + esc(err && err.message || 'Unknown error') + '</p>';
         }

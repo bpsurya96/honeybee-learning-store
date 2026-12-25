@@ -36,11 +36,121 @@ interface OrderRow {
   customer_name: string;
   customer_email: string;
   customer_phone: string;
+  subtotal_amount?: number | null;
+  coupon_code?: string | null;
+  coupon_discount?: number | null;
+  points_redeemed?: number | null;
+  points_discount?: number | null;
   total_amount: number;
   order_status: string;
   payment_status: string;
   customer_notes: string | null;
+  courier_name?: string | null;
+  tracking_number?: string | null;
+  tracking_url?: string | null;
+  bee_points_awarded?: number | null;
   created_at: string;
+}
+
+const STATUS_META: Record<string, { label: string; color: string; bg: string; headline: string }> = {
+  pending:    { label: "Pending Confirmation", color: "#b45309", bg: "#fef3c7", headline: "Your Order Is Under Review" },
+  confirmed:  { label: "Confirmed",            color: "#15803d", bg: "#dcfce7", headline: "Your Order Is Confirmed! 🎉" },
+  processing: { label: "In Production",        color: "#1d4ed8", bg: "#dbeafe", headline: "We're Crafting Your Books ✨" },
+  ready:      { label: "Ready / Shipped",      color: "#6d28d9", bg: "#ede9fe", headline: "Your Order Is Ready / On the Way 🚚" },
+  completed:  { label: "Delivered / Completed",color: "#15803d", bg: "#dcfce7", headline: "Your Order Has Been Completed! 💛" },
+  cancelled:  { label: "Cancelled",            color: "#b91c1c", bg: "#fee2e2", headline: "Order Cancelled" },
+};
+
+function buildStatusUpdateEmailHtml(
+  order: OrderRow,
+  items: OrderItemRow[],
+  supportEmail: string,
+  supportPhone: string,
+  customNote: string
+): string {
+  const st = STATUS_META[order.order_status] || { label: order.order_status, color: "#4a2511", bg: "#fef3c7", headline: "Order Update" };
+  const payLabel = String(order.payment_status || "pending").replace(/^\w/, (c) => c.toUpperCase());
+  const hasTracking = Boolean(order.tracking_number || order.tracking_url);
+  const ptsAwarded = Math.max(0, Number(order.bee_points_awarded || 0));
+  const safeTrackUrl = order.tracking_url && /^https?:\/\//i.test(order.tracking_url) ? order.tracking_url : "";
+
+  const rows = items
+    .map(
+      (it) => `
+      <tr>
+        <td style="padding:11px 12px;border-bottom:1px solid #eee4d0;">
+          <strong>${escHtml(it.product_name_snapshot)}</strong><br/>
+          <span style="color:#666;font-size:12px;">${escHtml(it.product_type === "customized" ? "Customized Edition" : "Standard Edition")}${it.age_band ? ` · Age: ${escHtml(it.age_band)} yrs` : ""}</span>
+          ${it.child_name ? `<br/><span style="color:#1f6e43;font-size:12px;"><strong>Personalised for:</strong> ${escHtml(it.child_name)}</span>` : ""}
+        </td>
+        <td style="padding:11px 12px;border-bottom:1px solid #eee4d0;text-align:center;">${it.quantity}</td>
+        <td style="padding:11px 12px;border-bottom:1px solid #eee4d0;text-align:right;font-weight:700;">${fmtINR(it.total_price)}</td>
+      </tr>`
+    )
+    .join("");
+
+  const trackingBlock = hasTracking
+    ? `<div style="background:#eff6ff;border:1.5px solid #bfdbfe;border-radius:12px;padding:14px 16px;margin-bottom:16px;">
+        <div style="font-size:12px;font-weight:800;text-transform:uppercase;color:#1d4ed8;margin-bottom:4px;">🚚 Shipping &amp; Tracking Details</div>
+        ${order.courier_name ? `<div style="font-size:13px;color:#1e3a8a;"><strong>Courier:</strong> ${escHtml(order.courier_name)}</div>` : ""}
+        ${order.tracking_number ? `<div style="font-size:13px;color:#1e3a8a;"><strong>Tracking #:</strong> <code style="background:#fff;padding:2px 6px;border-radius:4px;font-weight:700;">${escHtml(order.tracking_number)}</code></div>` : ""}
+        ${safeTrackUrl ? `<div style="margin-top:10px;"><a href="${escHtml(safeTrackUrl)}" style="display:inline-block;background:#1d4ed8;color:#fff;text-decoration:none;font-weight:700;font-size:13px;padding:8px 16px;border-radius:8px;">Track Shipment →</a></div>` : ""}
+      </div>`
+    : "";
+
+  const pointsBlock = ptsAwarded > 0
+    ? `<div style="background:linear-gradient(135deg,#fff8d6,#ffefc0);border:1.5px solid #f4a227;border-radius:12px;padding:14px 16px;margin-bottom:16px;">
+        <div style="font-size:14px;font-weight:800;color:#4a2511;">🐝 ${ptsAwarded.toLocaleString("en-IN")} Bee Points Added!</div>
+        <div style="font-size:12px;color:#78350f;margin-top:2px;">Your loyalty points never expire — redeem them on future personalised books &amp; gifts!</div>
+      </div>`
+    : "";
+
+  const discountLines = [
+    Number(order.coupon_discount || 0) > 0 ? `<div>Coupon (${escHtml(order.coupon_code || "Applied")}): <strong>−${fmtINR(order.coupon_discount)}</strong></div>` : "",
+    Number(order.points_discount || 0) > 0 ? `<div>Bee Points Redeemed (${Number(order.points_redeemed || 0)} pts): <strong>−${fmtINR(order.points_discount)}</strong></div>` : "",
+  ].filter(Boolean).join("");
+
+  return `<!DOCTYPE html>
+<html>
+<body style="margin:0;padding:24px;background:#fffaf0;font-family:Inter,Arial,sans-serif;color:#1f2421;">
+  <div style="max-width:600px;margin:0 auto;background:#fff;border:1px solid #f0e4c8;border-radius:16px;overflow:hidden;">
+    <div style="background:linear-gradient(135deg,#3b2511,#5c3814);color:#fff;padding:24px;text-align:center;">
+      <div style="font-size:12px;letter-spacing:0.08em;text-transform:uppercase;color:#fde68a;font-weight:700;">HoneyBee Learning · Order Update</div>
+      <h1 style="margin:6px 0 4px;font-size:21px;">${escHtml(st.headline)}</h1>
+      <div style="font-size:13px;color:#f6e1ad;">Order ${escHtml(order.order_number)}</div>
+    </div>
+    <div style="padding:24px;">
+      <p style="margin:0 0 14px;font-size:14px;">Hi <strong>${escHtml(order.customer_name)}</strong>,</p>
+      <div style="background:#fcfaf5;border:1px solid #e7e1d4;border-radius:12px;padding:14px 16px;margin-bottom:16px;font-size:13px;">
+        <div style="margin-bottom:6px;"><strong>Order Status:</strong> <span style="background:${st.bg};color:${st.color};padding:3px 10px;border-radius:99px;font-weight:800;font-size:12px;">${escHtml(st.label)}</span></div>
+        <div><strong>Payment Status:</strong> <span style="font-weight:700;">${escHtml(payLabel)}</span></div>
+      </div>
+      ${customNote ? `<div style="background:#f8f6f0;border-left:4px solid #f4a227;padding:12px 14px;border-radius:8px;font-size:13px;color:#3d2410;margin-bottom:16px;"><strong>Note from our team:</strong><br/>${escHtml(customNote)}</div>` : ""}
+      ${trackingBlock}
+      ${pointsBlock}
+      <table style="width:100%;border-collapse:collapse;font-size:13px;margin-bottom:12px;">
+        <thead>
+          <tr style="background:#f3efe6;text-align:left;font-size:11px;text-transform:uppercase;color:#666;">
+            <th style="padding:9px 12px;">Item</th>
+            <th style="padding:9px 12px;text-align:center;">Qty</th>
+            <th style="padding:9px 12px;text-align:right;">Amount</th>
+          </tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>
+      ${discountLines ? `<div style="text-align:right;font-size:12px;color:#15803d;margin-bottom:6px;">${discountLines}</div>` : ""}
+      <div style="text-align:right;font-size:18px;font-weight:800;color:#1f6e43;margin-bottom:18px;">Total: ${fmtINR(order.total_amount)}</div>
+      <div style="text-align:center;margin-bottom:18px;">
+        <a href="https://honeybeelearning.co.in/my-orders.html" style="display:inline-block;background:#f4a227;color:#2b1806;text-decoration:none;font-weight:800;padding:11px 22px;border-radius:99px;font-size:13px;">View Order in My Orders →</a>
+      </div>
+      <p style="font-size:12px;color:#666;line-height:1.6;margin:0;border-top:1px solid #eee4d0;padding-top:14px;">
+        Questions? Reply to <a href="mailto:${escHtml(supportEmail)}" style="color:#1f6e43;font-weight:600;">${escHtml(supportEmail)}</a> or call <strong>${escHtml(supportPhone)}</strong>.<br/>
+        Warmly, <strong>Team HoneyBee Learning</strong> · Medavakkam, Chennai
+      </p>
+    </div>
+  </div>
+</body>
+</html>`;
 }
 
 interface OrderItemRow {
@@ -227,10 +337,12 @@ Deno.serve(async (req) => {
     const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
     const body = await req.json().catch(() => ({}));
     const isRetry = Boolean(body.retry);
+    const isStatusUpdate = Boolean(body.send_status_update);
     const requestedTypes: string[] | null = Array.isArray(body.notification_types) ? body.notification_types : null;
 
-    // Admin JWT verification required when triggering retries by order_id
-    if (isRetry) {
+    // Admin JWT verification required when triggering retries or customer status update emails
+    let adminEmailCaller = "admin";
+    if (isRetry || isStatusUpdate) {
       const authHeader = req.headers.get("Authorization") ?? "";
       const token = authHeader.replace(/^Bearer\s+/i, "");
       const { data: userData, error: userErr } = await admin.auth.getUser(token);
@@ -240,10 +352,11 @@ Deno.serve(async (req) => {
           headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
         });
       }
+      adminEmailCaller = userData.user.email.toLowerCase();
       const { data: allowRow } = await admin
         .from("admin_allowlist")
         .select("email, is_active")
-        .eq("email", userData.user.email.toLowerCase())
+        .eq("email", adminEmailCaller)
         .maybeSingle();
       if (!allowRow || allowRow.is_active === false) {
         return new Response(JSON.stringify({ error: "Admin access required" }), {
@@ -254,12 +367,12 @@ Deno.serve(async (req) => {
     }
 
     let orderQuery = admin.from("orders").select("*");
-    if (body.order_id && isRetry) {
+    if (body.order_id && (isRetry || isStatusUpdate)) {
       orderQuery = orderQuery.eq("id", String(body.order_id));
     } else if (body.order_number) {
       orderQuery = orderQuery.eq("order_number", String(body.order_number));
     } else {
-      return new Response(JSON.stringify({ error: "Provide order_number (or order_id with retry=true)." }), {
+      return new Response(JSON.stringify({ error: "Provide order_number (or order_id with retry/send_status_update)." }), {
         status: 400,
         headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
       });
@@ -290,6 +403,66 @@ Deno.serve(async (req) => {
     const supportEmail = storeSetting?.value_json?.support_email || adminEmail;
     const supportPhone = storeSetting?.value_json?.support_phone || "+91 88836 24873";
     const orderUrl = `${adminDashboardBase.replace(/\/$/, "")}?order=${encodeURIComponent(order.order_number)}`;
+
+    // ─── ADMIN-TRIGGERED CUSTOMER STATUS / TRACKING / BEE POINTS EMAIL ───
+    if (isStatusUpdate) {
+      if (!resendKey) {
+        return new Response(JSON.stringify({ ok: false, error: "RESEND_API_KEY not configured." }), {
+          status: 500,
+          headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
+        });
+      }
+      const customNote = String(body.custom_note || "").trim().slice(0, 600);
+      const stMeta = STATUS_META[order.order_status] || { label: order.order_status, color: "#4a2511", bg: "#fef3c7", headline: "Order Update" };
+      const subject = `Order Update: ${stMeta.label} – ${order.order_number} | HoneyBee Learning`;
+      const outcome = await sendResendEmail({
+        apiKey: resendKey,
+        from: resendFrom,
+        to: order.customer_email,
+        subject,
+        html: buildStatusUpdateEmailHtml(order as OrderRow, (items ?? []) as OrderItemRow[], supportEmail, supportPhone, customNote),
+        replyTo: supportEmail,
+      });
+
+      const { data: existingLog } = await admin
+        .from("notification_logs")
+        .select("id, attempts")
+        .eq("order_id", order.id)
+        .eq("notification_type", "email_status_update")
+        .maybeSingle();
+
+      await admin.from("notification_logs").upsert(
+        {
+          order_id: order.id,
+          notification_type: "email_status_update",
+          recipient: order.customer_email,
+          delivery_status: outcome.ok ? "sent" : "failed",
+          attempts: Number(existingLog?.attempts || 0) + 1,
+          provider_message_id: outcome.id ?? null,
+          error_message: outcome.ok ? null : (outcome.error ?? "Delivery failed"),
+          sent_at: outcome.ok ? new Date().toISOString() : null,
+        },
+        { onConflict: "order_id,notification_type" }
+      );
+
+      if (outcome.ok) {
+        await admin.from("orders").update({ last_customer_email_sent_at: new Date().toISOString() }).eq("id", order.id);
+        await admin.from("order_status_history").insert({
+          order_id: order.id,
+          old_status: order.order_status,
+          new_status: order.order_status,
+          note: `Status update email sent to ${order.customer_email}` +
+            (order.tracking_number ? ` (Tracking: ${order.tracking_number})` : "") +
+            (Number(order.bee_points_awarded || 0) > 0 ? ` (+${order.bee_points_awarded} Bee Points)` : ""),
+          changed_by: adminEmailCaller,
+        });
+      }
+
+      return new Response(
+        JSON.stringify({ ok: outcome.ok, order_number: order.order_number, recipient: order.customer_email, error: outcome.error }),
+        { status: outcome.ok ? 200 : 500, headers: { ...CORS_HEADERS, "Content-Type": "application/json" } }
+      );
+    }
 
     const allowedStatuses = isRetry ? ["pending", "failed", "skipped"] : ["pending"];
     let logsQuery = admin

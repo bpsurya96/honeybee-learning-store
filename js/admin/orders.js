@@ -138,17 +138,26 @@
       return '<tr>' +
         '<td><div class="hba-cell-main">' + A.esc(o.order_number) + '</div><div class="hba-cell-sub">' + A.fmtDateTime(o.created_at) + '</div></td>' +
         '<td><div>' + A.esc(o.customer_name) + '</div><div class="hba-cell-sub">' + A.esc(o.customer_phone) + '</div></td>' +
-        '<td><div>' + A.esc(prodSummary) + '</div><div class="hba-cell-sub">' + A.esc(first ? (first.product_type + (first.child_name ? ' · ' + first.child_name : '')) : '') + '</div></td>' +
+        '<td><div>' + A.esc(prodSummary) + '</div><div class="hba-cell-sub">' + A.esc(first ? (first.product_type + (first.child_name ? ' · ' + first.child_name : '')) : '') +
+          (o.tracking_number ? ' · <span style="color:#1d4ed8;font-weight:700;">🚚 ' + A.esc(o.tracking_number) + '</span>' : '') +
+          (Number(o.bee_points_awarded || 0) > 0 ? ' · <span style="color:#b45309;font-weight:700;">🐝 +' + Number(o.bee_points_awarded) + '</span>' : '') +
+        '</div></td>' +
         '<td>' + A.statusBadge(o.order_status) + '</td>' +
         '<td>' + A.statusBadge(o.payment_status) + '</td>' +
         '<td>' + notifSummaryHtml(o.notification_logs) + '</td>' +
         '<td><strong>' + A.fmtINR(o.total_amount) + '</strong></td>' +
-        '<td><button type="button" class="hba-btn hba-btn-sm" data-open-ord="' + A.esc(o.id) + '">Manage</button></td>' +
+        '<td><div style="display:flex;gap:6px;align-items:center;">' +
+          '<button type="button" class="hba-btn hba-btn-sm" data-open-ord="' + A.esc(o.id) + '">Manage</button>' +
+          '<button type="button" class="hba-btn hba-btn-sm" data-email-ord="' + A.esc(o.id) + '" title="Send status / tracking / Bee Points email to ' + A.esc(o.customer_email) + '" aria-label="Send status update email to customer">✉️</button>' +
+        '</div></td>' +
       '</tr>';
     }).join('') + '</tbody></table>';
 
     wrap.querySelectorAll('[data-open-ord]').forEach(function (b) {
       b.addEventListener('click', function () { openOrderDrawer(b.getAttribute('data-open-ord')); });
+    });
+    wrap.querySelectorAll('[data-email-ord]').forEach(function (b) {
+      b.addEventListener('click', function () { sendStatusUpdateEmail(b.getAttribute('data-email-ord'), ''); });
     });
 
     var totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
@@ -158,6 +167,48 @@
       '<div class="hba-pagination-btns"><button type="button" class="hba-btn hba-btn-sm" id="ordPrev" ' + (state.page <= 1 ? 'disabled' : '') + '>Prev</button><button type="button" class="hba-btn hba-btn-sm" id="ordNext" ' + (state.page >= totalPages ? 'disabled' : '') + '>Next</button></div>';
     document.getElementById('ordPrev').onclick = function () { if (state.page > 1) { state.page--; renderTable(); } };
     document.getElementById('ordNext').onclick = function () { if (state.page < totalPages) { state.page++; renderTable(); } };
+  }
+
+  async function sendStatusUpdateEmail(orderId, customNote, reopenDrawer) {
+    var o = state.orders.find(function (x) { return x.id === orderId; });
+    if (!o) return;
+    var summary = [
+      'To: ' + o.customer_email,
+      'Status: ' + o.order_status + ' · Payment: ' + o.payment_status,
+      o.tracking_number ? ('Tracking: ' + (o.courier_name ? o.courier_name + ' · ' : '') + o.tracking_number) : 'Tracking: (not added yet)',
+      Number(o.bee_points_awarded || 0) > 0 ? ('Bee Points Added: +' + o.bee_points_awarded + ' pts') : 'Bee Points Added: 0'
+    ].join('\n');
+    var ok = await A.confirm({
+      title: 'Send email update for ' + o.order_number + '?',
+      message: summary + (customNote ? ('\nNote: ' + customNote) : ''),
+      confirmText: 'Send Email ✉️',
+      danger: false
+    });
+    if (!ok) return;
+
+    var cfg = global.HBL_CONFIG || {};
+    var session = await global.HBLAuth.getSession();
+    if (!session || !session.access_token) { A.toast('Session expired. Please sign in again.', 'err'); return; }
+    A.toast('Sending status update email…');
+    try {
+      var res = await fetch(cfg.SUPABASE_URL + '/functions/v1/order-notifications', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          apikey: cfg.SUPABASE_ANON_KEY,
+          Authorization: 'Bearer ' + session.access_token
+        },
+        body: JSON.stringify({ order_id: orderId, send_status_update: true, custom_note: customNote || '' })
+      });
+      var data = await res.json().catch(function () { return {}; });
+      if (!res.ok || !data.ok) throw new Error(data.error || ('HTTP ' + res.status));
+      A.toast('Update email sent to ' + o.customer_email + '!', 'ok');
+    } catch (err) {
+      A.toast('Email failed: ' + err.message, 'err');
+    }
+    A.refreshNotifications();
+    await loadOrders();
+    if (reopenDrawer) openOrderDrawer(orderId);
   }
 
   async function retryNotifications(orderId, types) {
@@ -219,7 +270,9 @@
       ? logs.map(function (l) {
           var label = l.notification_type === 'email_admin'
             ? 'Admin Email'
-            : (l.notification_type === 'email_customer' ? 'Customer Email' : 'Telegram (Orders)');
+            : (l.notification_type === 'email_customer'
+              ? 'Customer Confirmation Email'
+              : (l.notification_type === 'email_status_update' ? 'Customer Status Update Email' : 'Telegram (Orders)'));
           return '<div class="hba-list-row">' +
             '<div><strong>' + A.esc(label) + '</strong><div class="hba-cell-sub">' + A.esc(l.recipient || '') + ' · Attempts: ' + (l.attempts || 0) + (l.sent_at ? ' · Sent ' + A.fmtDateTime(l.sent_at) : '') + '</div>' +
             (l.error_message ? '<div class="hba-cell-sub" style="color:var(--danger);">' + A.esc(l.error_message) + '</div>' : '') + '</div>' +
@@ -251,13 +304,21 @@
         '</dl>' +
         '<h3 style="margin:0 0 8px;font-size:0.9rem;">Order Items</h3>' +
         '<div style="margin-bottom:16px;">' + itemsHtml + '</div>' +
-        '<h3 style="margin:0 0 8px;font-size:0.9rem;">Update Order &amp; Payment</h3>' +
+        '<h3 style="margin:0 0 8px;font-size:0.9rem;">Update Order, Tracking &amp; Bee Points</h3>' +
         '<form id="ordUpdateForm" class="hba-form-grid" style="margin-bottom:16px;">' +
           '<div class="hba-field"><label>Order Status</label><select id="odStatus" class="hba-select">' + statusOpts + '</select></div>' +
           '<div class="hba-field"><label>Payment Status</label><select id="odPay" class="hba-select">' + payOpts + '</select></div>' +
-          '<div class="hba-field hba-form-full"><label>Status Change Note</label><input id="odStatusNote" class="hba-input" placeholder="Optional note for audit trail" /></div>' +
-          '<div class="hba-field hba-form-full"><label>Internal Admin Notes</label><textarea id="odAdminNotes" class="hba-textarea">' + A.esc(o.admin_notes || '') + '</textarea></div>' +
-          '<div class="hba-form-full"><button type="submit" class="hba-btn hba-btn-honey">Save Changes</button></div>' +
+          '<div class="hba-field"><label>Courier Name</label><input id="odCourier" class="hba-input" value="' + A.esc(o.courier_name || '') + '" placeholder="e.g. India Post, DTDC, BlueDart" /></div>' +
+          '<div class="hba-field"><label>Tracking Number</label><input id="odTrackNo" class="hba-input" value="' + A.esc(o.tracking_number || '') + '" placeholder="e.g. EM123456789IN" /></div>' +
+          '<div class="hba-field"><label>Tracking Link (optional)</label><input id="odTrackUrl" type="url" class="hba-input" value="' + A.esc(o.tracking_url || '') + '" placeholder="https://..." /></div>' +
+          '<div class="hba-field"><label>Bee Points Added</label><input id="odBpAwarded" type="number" min="0" step="1" class="hba-input" value="' + Number(o.bee_points_awarded || 0) + '" /></div>' +
+          '<div class="hba-field hba-form-full"><label>Customer Note / Status Update Message</label><input id="odStatusNote" class="hba-input" placeholder="Shown in status history & customer update email" /></div>' +
+          '<div class="hba-field hba-form-full"><label>Internal Admin Notes (private)</label><textarea id="odAdminNotes" class="hba-textarea">' + A.esc(o.admin_notes || '') + '</textarea></div>' +
+          '<div class="hba-form-full" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">' +
+            '<button type="submit" class="hba-btn hba-btn-honey">Save Changes</button>' +
+            '<button type="button" id="odSendEmailBtn" class="hba-btn">✉️ Send Status Email to Customer</button>' +
+            (o.last_customer_email_sent_at ? '<span class="hba-cell-sub">Last update email: ' + A.fmtDateTime(o.last_customer_email_sent_at) + '</span>' : '') +
+          '</div>' +
         '</form>' +
         '<div style="display:flex;justify-content:space-between;align-items:center;margin:16px 0 8px;">' +
           '<h3 style="margin:0;font-size:0.9rem;">Notifications (Email &amp; Telegram)</h3>' +
@@ -282,7 +343,11 @@
         p_order_status: nextSt,
         p_payment_status: nextPay,
         p_admin_notes: document.getElementById('odAdminNotes').value,
-        p_status_note: statusNote
+        p_status_note: statusNote,
+        p_courier_name: document.getElementById('odCourier').value,
+        p_tracking_number: document.getElementById('odTrackNo').value,
+        p_tracking_url: document.getElementById('odTrackUrl').value,
+        p_bee_points_awarded: parseInt(document.getElementById('odBpAwarded').value, 10) || 0
       });
       if (res.error) { A.toast(res.error.message, 'err'); return; }
       // Non-blocking Telegram alert for status / payment / cancellation updates
@@ -318,6 +383,14 @@
       await loadOrders();
       openOrderDrawer(o.id);
     });
+
+    var sendEmailBtn = document.getElementById('odSendEmailBtn');
+    if (sendEmailBtn) {
+      sendEmailBtn.addEventListener('click', function () {
+        var note = document.getElementById('odStatusNote').value.trim();
+        sendStatusUpdateEmail(o.id, note, true);
+      });
+    }
 
     var retryAll = document.getElementById('odRetryAll');
     if (retryAll) {
