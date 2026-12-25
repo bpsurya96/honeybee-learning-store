@@ -160,9 +160,11 @@
       var minPrice = matchingPriceForTheme(p);
       var href = C ? C.productHref(p.slug) : ('/products/detail.html?slug=' + encodeURIComponent(p.slug));
 
-      return '<article class="tb-card" data-slug="' + esc(p.slug) + '">' +
+      return '<article class="tb-card" data-slug="' + esc(p.slug) + '" data-tb-tilt>' +
         '<a href="' + esc(href) + '" class="tb-card-media">' +
           '<img src="' + esc(C ? C.resolveAssetUrl(thumb) : thumb) + '" alt="' + esc(p.name) + '" loading="lazy" />' +
+          '<span class="tb-3d-spine" aria-hidden="true"></span>' +
+          '<span class="tb-3d-glare" aria-hidden="true"></span>' +
           (p.badge ? '<span class="tb-badge' + (isReuseOnly ? ' is-green' : '') + '">' + esc(p.badge) + '</span>' : '') +
           '<span class="tb-mat-pill">' + esc(matLabel) + '</span>' +
         '</a>' +
@@ -243,9 +245,77 @@
     });
   }
 
+  function bind3DCoverflowAndTilt() {
+    var cf = document.getElementById('tbCoverflow');
+    if (cf) {
+      var items = Array.prototype.slice.call(cf.querySelectorAll('.tb-cf-item'));
+      var labelEl = document.getElementById('tbCfLabel');
+      var activeIdx = 1; // Dino center by default
+
+      function paint() {
+        var n = items.length;
+        items.forEach(function (el, i) {
+          var diff = i - activeIdx;
+          if (diff > n / 2) diff -= n;
+          if (diff < -n / 2) diff += n;
+          el.setAttribute('data-pos', String(diff));
+          if (diff === 0 && labelEl) {
+            labelEl.textContent = '✨ ' + (el.getAttribute('data-cf-label') || 'Featured') + ' · Name + Photo Custom';
+          }
+        });
+      }
+
+      var prev = document.getElementById('tbCfPrev');
+      var next = document.getElementById('tbCfNext');
+      if (prev) prev.addEventListener('click', function () { activeIdx = (activeIdx - 1 + items.length) % items.length; paint(); });
+      if (next) next.addEventListener('click', function () { activeIdx = (activeIdx + 1) % items.length; paint(); });
+      items.forEach(function (el, i) {
+        el.addEventListener('click', function (e) {
+          if (i !== activeIdx) {
+            e.preventDefault();
+            activeIdx = i;
+            paint();
+          }
+        });
+      });
+      paint();
+    }
+
+    var reduced = global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var canHover = global.matchMedia && global.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    var grid = document.getElementById('tbGrid');
+    if (grid && canHover && !reduced) {
+      var active = null;
+      grid.addEventListener('pointermove', function (e) {
+        var card = e.target.closest('[data-tb-tilt]');
+        if (!card) {
+          if (active) { active.style.removeProperty('--rx'); active.style.removeProperty('--ry'); active.classList.remove('is-tilting'); active = null; }
+          return;
+        }
+        if (active && active !== card) {
+          active.style.removeProperty('--rx'); active.style.removeProperty('--ry'); active.classList.remove('is-tilting');
+        }
+        active = card;
+        var r = card.getBoundingClientRect();
+        var px = (e.clientX - r.left) / r.width;
+        var py = (e.clientY - r.top) / r.height;
+        card.classList.add('is-tilting');
+        card.style.setProperty('--rx', ((0.5 - py) * 9).toFixed(2) + 'deg');
+        card.style.setProperty('--ry', ((px - 0.5) * 11).toFixed(2) + 'deg');
+        card.style.setProperty('--mx', (px * 100).toFixed(1) + '%');
+        card.style.setProperty('--my', (py * 100).toFixed(1) + '%');
+      });
+      grid.addEventListener('pointerleave', function () {
+        if (!active) return;
+        active.style.removeProperty('--rx'); active.style.removeProperty('--ry'); active.classList.remove('is-tilting'); active = null;
+      });
+    }
+  }
+
   async function init() {
     if (!document.getElementById('tbGrid')) return;
     bindControls();
+    bind3DCoverflowAndTilt();
     if (!C) return;
     try {
       var res = await C.fetchProducts({ categorySlug: 'theme_books' });

@@ -305,21 +305,26 @@ const divineSchema = {
       display: flex;
       align-items: center;
       justify-content: center;
+      perspective: 1000px;
     }
     .ds-fan-card {
       position: absolute;
       width: 175px;
       aspect-ratio: 3 / 4;
-      border-radius: 18px;
+      border-radius: 16px;
       overflow: hidden;
-      border: 4px solid rgba(255, 255, 255, 0.92);
-      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.35);
+      border: 4px solid rgba(255, 255, 255, 0.94);
+      box-shadow: 0 22px 46px rgba(0, 0, 0, 0.38);
       background: #fff;
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
     }
     .ds-fan-card img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .ds-fan-l { transform: translateX(-95px) rotate(-9deg) scale(0.9); opacity: 0.92; z-index: 1; }
-    .ds-fan-c { transform: translateY(-6px) scale(1); z-index: 3; }
-    .ds-fan-r { transform: translateX(95px) rotate(9deg) scale(0.9); opacity: 0.92; z-index: 2; }
+    .ds-fan-l { transform: translateX(-95px) translateZ(-24px) rotateY(18deg) rotate(-8deg) scale(0.9); opacity: 0.94; z-index: 1; }
+    .ds-fan-c { transform: translateY(-6px) translateZ(34px) scale(1.02); z-index: 3; }
+    .ds-fan-r { transform: translateX(95px) translateZ(-24px) rotateY(-18deg) rotate(8deg) scale(0.9); opacity: 0.94; z-index: 2; }
+    .ds-hero-fan:hover .ds-fan-l { transform: translateX(-114px) translateZ(-12px) rotateY(12deg) rotate(-11deg) scale(0.92); }
+    .ds-hero-fan:hover .ds-fan-r { transform: translateX(114px) translateZ(-12px) rotateY(-12deg) rotate(11deg) scale(0.92); }
+    .ds-hero-fan:hover .ds-fan-c { transform: translateY(-10px) translateZ(48px) scale(1.05); }
 
     .ds-strip { background: #3b1256; color: #fff; padding: 18px 0; border-top: 1px solid rgba(253, 224, 71, 0.25); }
     .ds-strip-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
@@ -363,20 +368,24 @@ const divineSchema = {
       grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 18px;
       align-items: stretch;
+      perspective: 1100px;
     }
     .ds-card {
       background: #fff;
       border: 1.5px solid var(--sf-border);
-      border-radius: 18px;
+      border-radius: 16px;
       overflow: hidden;
       display: flex;
       flex-direction: column;
-      box-shadow: 0 6px 20px rgba(76, 29, 110, 0.06);
-      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+      box-shadow: 4px 0 0 #ece2f5, 0 8px 20px rgba(76, 29, 110, 0.06);
+      transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(0);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.22s ease;
+      will-change: transform;
     }
+    .ds-card.is-tilting { transition: box-shadow 0.18s ease, border-color 0.18s ease; }
     .ds-card:hover {
-      transform: translateY(-4px);
-      box-shadow: 0 16px 32px rgba(76, 29, 110, 0.12);
+      transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-5px);
+      box-shadow: 7px 2px 0 #e2d1f2, 0 18px 34px rgba(76, 29, 110, 0.16);
       border-color: #d8b4fe;
     }
     .ds-card-media {
@@ -427,6 +436,7 @@ const divineSchema = {
       padding: 36px 0 12px;
       background: #fffdf7;
     }
+    /* 3D Open Storybook Flip Stage */
     .sp-card {
       background: linear-gradient(155deg, #250842 0%, #3d1460 55%, #5b1f3b 100%);
       border-radius: 26px;
@@ -434,6 +444,7 @@ const divineSchema = {
       color: #fff;
       box-shadow: 0 20px 50px rgba(45, 11, 78, 0.22);
       border: 1.5px solid rgba(253, 224, 71, 0.28);
+      perspective: 1300px;
     }
     .sp-head { text-align: center; max-width: 620px; margin: 0 auto 20px; }
     .sp-title { font-family: 'Fredoka One', cursive; font-size: clamp(1.45rem, 3vw, 2.05rem); color: #fff8dc; margin: 4px 0 6px; line-height: 1.2; }
@@ -467,8 +478,9 @@ const divineSchema = {
 
     .sp-stage {
       position: relative;
-      background: rgba(255, 255, 255, 0.08);
-      border: 1.5px solid rgba(255, 255, 255, 0.18);
+      background:
+        linear-gradient(90deg, rgba(255,255,255,0.09) 0%, rgba(255,255,255,0.12) 48%, rgba(15,4,28,0.28) 50%, rgba(255,255,255,0.12) 52%, rgba(255,255,255,0.08) 100%);
+      border: 1.5px solid rgba(253, 224, 71, 0.28);
       border-radius: 20px;
       padding: 36px 22px 24px;
       overflow: hidden;
@@ -477,6 +489,21 @@ const divineSchema = {
       flex-direction: column;
       justify-content: center;
       gap: 16px;
+      transform-style: preserve-3d;
+      box-shadow: inset 0 0 32px rgba(253, 224, 71, 0.08), 0 14px 28px rgba(0, 0, 0, 0.26);
+    }
+    .sp-stage.is-flipping {
+      animation: spPageFlip 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes spPageFlip {
+      0% { transform: rotateY(0deg) scale(1); }
+      45% { transform: rotateY(-16deg) scale(0.97); }
+      100% { transform: rotateY(0deg) scale(1); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .sp-stage.is-flipping { animation: none !important; }
+      .ds-fan-card, .ds-card { transition: none !important; }
+      .ds-card:hover { transform: none; }
     }
     .sp-badge {
       position: absolute; top: 12px; left: 14px;

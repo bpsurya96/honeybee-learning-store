@@ -115,7 +115,17 @@
     }).join('');
   }
 
+  function triggerPageFlip() {
+    var stage = document.querySelector('#storyPlayer .sp-stage');
+    if (!stage) return;
+    if (global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    stage.classList.remove('is-flipping');
+    void stage.offsetWidth;
+    stage.classList.add('is-flipping');
+  }
+
   function renderScene(onDone) {
+    triggerPageFlip();
     var story = STORIES[curStory];
     var scene = story.scenes[curScene];
     var speechEl = document.getElementById('spSpeechText');
@@ -245,6 +255,35 @@
       if (curScene >= STORIES[curStory].scenes.length - 1) curScene = 0;
       renderScene(scheduleNext);
     });
+
+    // Delegated 3D tilt on Divine Story book cards
+    var grid = document.getElementById('divineGrid');
+    var reduced = global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var canHover = global.matchMedia && global.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    if (grid && canHover && !reduced) {
+      var active = null;
+      grid.addEventListener('pointermove', function (e) {
+        var card = e.target.closest('.ds-card');
+        if (!card) {
+          if (active) { active.style.removeProperty('--rx'); active.style.removeProperty('--ry'); active.classList.remove('is-tilting'); active = null; }
+          return;
+        }
+        if (active && active !== card) {
+          active.style.removeProperty('--rx'); active.style.removeProperty('--ry'); active.classList.remove('is-tilting');
+        }
+        active = card;
+        var r = card.getBoundingClientRect();
+        var px = (e.clientX - r.left) / r.width;
+        var py = (e.clientY - r.top) / r.height;
+        card.classList.add('is-tilting');
+        card.style.setProperty('--rx', ((0.5 - py) * 9).toFixed(2) + 'deg');
+        card.style.setProperty('--ry', ((px - 0.5) * 11).toFixed(2) + 'deg');
+      });
+      grid.addEventListener('pointerleave', function () {
+        if (!active) return;
+        active.style.removeProperty('--rx'); active.style.removeProperty('--ry'); active.classList.remove('is-tilting'); active = null;
+      });
+    }
 
     renderScene();
   }

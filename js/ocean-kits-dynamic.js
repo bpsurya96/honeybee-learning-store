@@ -25,9 +25,58 @@
     });
   }
 
+  function bind3D() {
+    var reduced = global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var canHover = global.matchMedia && global.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    if (reduced || !canHover) return;
+
+    var hero = document.getElementById('okmHero3d');
+    if (hero) {
+      hero.addEventListener('pointermove', function (e) {
+        var r = hero.getBoundingClientRect();
+        var px = (e.clientX - r.left) / r.width;
+        var py = (e.clientY - r.top) / r.height;
+        hero.style.setProperty('--rx', ((0.5 - py) * 10).toFixed(2) + 'deg');
+        hero.style.setProperty('--ry', ((px - 0.5) * 12).toFixed(2) + 'deg');
+      });
+      hero.addEventListener('pointerleave', function () {
+        hero.style.removeProperty('--rx');
+        hero.style.removeProperty('--ry');
+      });
+    }
+
+    var grid = document.getElementById('okmGrid');
+    if (!grid) return;
+    var active = null;
+    grid.addEventListener('pointermove', function (e) {
+      var card = e.target.closest('[data-okm-tilt]');
+      if (!card) {
+        if (active) { active.style.removeProperty('--rx'); active.style.removeProperty('--ry'); active.classList.remove('is-tilting'); active = null; }
+        return;
+      }
+      if (active && active !== card) {
+        active.style.removeProperty('--rx'); active.style.removeProperty('--ry'); active.classList.remove('is-tilting');
+      }
+      active = card;
+      var r = card.getBoundingClientRect();
+      var px = (e.clientX - r.left) / r.width;
+      var py = (e.clientY - r.top) / r.height;
+      card.classList.add('is-tilting');
+      card.style.setProperty('--rx', ((0.5 - py) * 9).toFixed(2) + 'deg');
+      card.style.setProperty('--ry', ((px - 0.5) * 11).toFixed(2) + 'deg');
+      card.style.setProperty('--mx', (px * 100).toFixed(1) + '%');
+      card.style.setProperty('--my', (py * 100).toFixed(1) + '%');
+    });
+    grid.addEventListener('pointerleave', function () {
+      if (!active) return;
+      active.style.removeProperty('--rx'); active.style.removeProperty('--ry'); active.classList.remove('is-tilting'); active = null;
+    });
+  }
+
   async function init() {
     var grid = document.getElementById('okmGrid');
     if (!grid) return;
+    bind3D();
 
     try {
       var [pRes, cRes] = await Promise.all([
@@ -67,9 +116,10 @@
           selected_image_url: k.default_image_url || thumb || ''
         }));
 
-        return '<article class="okm-card' + (isPop ? ' is-featured' : '') + '" id="' + esc(k.slug) + '">' +
+        return '<article class="okm-card' + (isPop ? ' is-featured' : '') + '" id="' + esc(k.slug) + '" data-okm-tilt>' +
           '<div class="okm-card-media">' +
             '<img src="' + esc(C.resolveAssetUrl(thumb)) + '" alt="' + esc(k.name) + '" loading="lazy" />' +
+            '<span class="okm-3d-glare" aria-hidden="true"></span>' +
             (k.badge ? '<span class="okm-badge' + (isPop ? ' is-gold' : '') + '">' + esc(k.badge) + '</span>' : '') +
             (off > 0 ? '<span class="okm-off">' + off + '% OFF</span>' : '') +
           '</div>' +

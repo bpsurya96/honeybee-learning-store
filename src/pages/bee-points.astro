@@ -42,21 +42,46 @@ const activeNav = "bee-points.html";
           </div>
         </div>
 
-        <div class="bp-card-preview" aria-hidden="true">
-          <div class="bp-member-card">
-            <div class="bp-mc-top">
-              <span class="bp-mc-brand">🐝 HoneyBee Rewards</span>
-              <span class="bp-mc-chip">MEMBER</span>
-            </div>
-            <div class="bp-mc-mid">
-              <div class="bp-mc-label">Earn Rate</div>
-              <div class="bp-mc-rate">10 PTS <span>/ ₹100</span></div>
-            </div>
-            <div class="bp-mc-foot">
-              <div><small>Starter Reward</small><strong>60 pts · Free Stationery</strong></div>
-              <div><small>Top Reward</small><strong>1,000 pts · Free Book</strong></div>
-            </div>
-          </div>
+        <div class="bp-card-preview">
+          <button
+            type="button"
+            class="bp-card3d-scene"
+            id="bpCardBtn"
+            aria-pressed="false"
+            aria-label="Flip 3D HoneyBee Rewards member card"
+          >
+            <span class="bp-card3d" id="bpCard3d">
+              <span class="bp-member-card bp-face-front">
+                <span class="bp-foil-glare" aria-hidden="true"></span>
+                <span class="bp-mc-top">
+                  <span class="bp-mc-brand">🐝 HoneyBee Rewards</span>
+                  <span class="bp-mc-chip">MEMBER</span>
+                </span>
+                <span class="bp-mc-mid">
+                  <span class="bp-mc-label">Earn Rate</span>
+                  <span class="bp-mc-rate">10 PTS <span>/ ₹100</span></span>
+                </span>
+                <span class="bp-mc-foot">
+                  <span><small>Starter Reward</small><strong>60 pts · Free Stationery</strong></span>
+                  <span><small>Top Reward</small><strong>1,000 pts · Free Book</strong></span>
+                </span>
+              </span>
+
+              <span class="bp-member-card bp-face-back" aria-hidden="true">
+                <span class="bp-foil-glare" aria-hidden="true"></span>
+                <span class="bp-back-stripe"></span>
+                <span class="bp-back-body">
+                  <strong>Quick Reward Guide</strong>
+                  <span class="bp-back-row"><span>60 pts</span><span>Free Stationery Set</span></span>
+                  <span class="bp-back-row"><span>200 pts</span><span>₹50 OFF (Min ₹399)</span></span>
+                  <span class="bp-back-row"><span>500 pts</span><span>Free Mini Activity Book</span></span>
+                  <span class="bp-back-row"><span>1,000 pts</span><span>Free Activity Book</span></span>
+                </span>
+                <span class="bp-back-foot">Points never expire · Quote mobile at checkout</span>
+              </span>
+            </span>
+          </button>
+          <span class="bp-flip-hint" id="bpFlipHint">👆 Tap card to flip</span>
         </div>
       </div>
     </section>
@@ -304,21 +329,72 @@ const activeNav = "bee-points.html";
     }
     .bp-hero-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 
-    /* Member Card Preview */
-    .bp-card-preview { display: flex; justify-content: center; }
-    .bp-member-card {
+    /* 3D Gold-Foil Flip Member Card */
+    .bp-card-preview { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+    .bp-card3d-scene {
       width: 100%;
       max-width: 390px;
-      background: linear-gradient(135deg, #3b2511 0%, #5c3814 58%, #2a180a 100%);
+      height: 228px;
+      perspective: 1100px;
+      border: none;
+      background: transparent;
+      padding: 0;
+      cursor: pointer;
+      outline: none;
+      text-align: left;
+      font-family: inherit;
+    }
+    .bp-card3d-scene:focus-visible .bp-card3d {
+      box-shadow: 0 0 0 3px rgba(244, 162, 39, 0.55);
+      border-radius: 22px;
+    }
+    .bp-card3d {
+      position: relative;
+      display: block;
+      width: 100%;
+      height: 100%;
+      transform-style: preserve-3d;
+      transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+    }
+    .bp-card3d-scene.is-tilting .bp-card3d { transition: transform 0.08s linear; }
+    .bp-card3d-scene.is-flipped .bp-card3d {
+      transform: rotateX(var(--rx, 0deg)) rotateY(calc(180deg + var(--ry, 0deg)));
+    }
+    .bp-member-card {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, #3b2511 0%, #5c3814 55%, #2a180a 100%);
       color: #fff;
       border-radius: 22px;
-      padding: 24px;
-      box-shadow: 0 20px 44px rgba(59, 37, 17, 0.24);
-      border: 1.5px solid rgba(244, 162, 39, 0.45);
+      padding: 22px 24px;
+      box-shadow: 0 22px 46px rgba(59, 37, 17, 0.28);
+      border: 1.5px solid rgba(244, 162, 39, 0.55);
       display: flex;
       flex-direction: column;
-      gap: 20px;
+      justify-content: space-between;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      overflow: hidden;
     }
+    .bp-face-back {
+      transform: rotateY(180deg);
+      padding: 0;
+      background: linear-gradient(145deg, #2d1b0c 0%, #4d2f12 60%, #241508 100%);
+    }
+    .bp-foil-glare {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.35;
+      background:
+        radial-gradient(circle at var(--mx, 28%) var(--my, 24%), rgba(254, 240, 138, 0.52) 0%, rgba(244, 162, 39, 0.14) 32%, transparent 62%),
+        linear-gradient(115deg, transparent 25%, rgba(253, 224, 71, 0.16) 50%, transparent 75%);
+      transition: opacity 0.25s ease;
+    }
+    .bp-card3d-scene:hover .bp-foil-glare { opacity: 0.65; }
+    .bp-mc-top, .bp-mc-mid, .bp-mc-foot { position: relative; z-index: 2; }
     .bp-mc-top { display: flex; justify-content: space-between; align-items: center; }
     .bp-mc-brand { font-family: 'Fredoka One', cursive; font-size: 1.05rem; color: #fde68a; }
     .bp-mc-chip {
@@ -331,18 +407,39 @@ const activeNav = "bee-points.html";
       border-radius: 999px;
       letter-spacing: 0.08em;
     }
-    .bp-mc-label { font-size: 0.74rem; color: rgba(255, 255, 255, 0.68); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
-    .bp-mc-rate { font-family: 'Fredoka One', cursive; font-size: 2.3rem; color: #fff; line-height: 1.1; }
+    .bp-mc-label { display: block; font-size: 0.72rem; color: rgba(255, 255, 255, 0.68); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
+    .bp-mc-rate { font-family: 'Fredoka One', cursive; font-size: 2.25rem; color: #fff; line-height: 1.1; }
     .bp-mc-rate span { font-family: 'Nunito', sans-serif; font-size: 1rem; color: #fcd34d; font-weight: 800; }
     .bp-mc-foot {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 12px;
-      padding-top: 14px;
+      padding-top: 12px;
       border-top: 1px solid rgba(255, 255, 255, 0.14);
     }
-    .bp-mc-foot small { display: block; font-size: 0.68rem; color: rgba(255, 255, 255, 0.62); font-weight: 700; margin-bottom: 2px; }
-    .bp-mc-foot strong { font-size: 0.8rem; color: #fff7df; font-weight: 800; }
+    .bp-mc-foot small { display: block; font-size: 0.67rem; color: rgba(255, 255, 255, 0.62); font-weight: 700; margin-bottom: 2px; }
+    .bp-mc-foot strong { font-size: 0.79rem; color: #fff7df; font-weight: 800; }
+
+    .bp-back-stripe { display: block; height: 34px; margin-top: 18px; background: rgba(0, 0, 0, 0.45); border-top: 1px solid rgba(253, 224, 71, 0.25); border-bottom: 1px solid rgba(253, 224, 71, 0.25); }
+    .bp-back-body { position: relative; z-index: 2; padding: 12px 22px 6px; display: flex; flex-direction: column; gap: 6px; }
+    .bp-back-body strong { font-size: 0.78rem; color: #fde68a; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 2px; }
+    .bp-back-row { display: flex; justify-content: space-between; font-size: 0.8rem; font-weight: 700; color: #fff8e6; border-bottom: 1px dashed rgba(255, 255, 255, 0.12); padding-bottom: 4px; }
+    .bp-back-row span:first-child { color: #fcd34d; font-weight: 900; }
+    .bp-back-foot { position: relative; z-index: 2; padding: 0 22px 14px; font-size: 0.7rem; color: rgba(255, 255, 255, 0.68); font-weight: 700; text-align: center; }
+
+    .bp-flip-hint {
+      font-size: 0.76rem;
+      font-weight: 800;
+      color: #8f4f05;
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px dashed #e5b74a;
+      padding: 4px 12px;
+      border-radius: 999px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .bp-card3d, .bp-foil-glare { transition: none !important; }
+    }
 
     /* Strip */
     .bp-strip { background: #3b2511; color: #fff; padding: 18px 0; }
@@ -758,6 +855,37 @@ const activeNav = "bee-points.html";
           });
         });
         render(range.value);
+      }
+
+      // 3D Gold-Foil Flip Card
+      var cardBtn = document.getElementById('bpCardBtn');
+      var card3d = document.getElementById('bpCard3d');
+      var flipHint = document.getElementById('bpFlipHint');
+      var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var canHover = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+      if (cardBtn && card3d) {
+        cardBtn.addEventListener('click', function () {
+          var flipped = cardBtn.classList.toggle('is-flipped');
+          cardBtn.setAttribute('aria-pressed', flipped ? 'true' : 'false');
+          if (flipHint) flipHint.textContent = flipped ? '👆 Tap card for front side' : '👆 Tap card to flip';
+        });
+        if (canHover && !reduced) {
+          cardBtn.addEventListener('pointermove', function (e) {
+            var r = cardBtn.getBoundingClientRect();
+            var px = (e.clientX - r.left) / r.width;
+            var py = (e.clientY - r.top) / r.height;
+            cardBtn.classList.add('is-tilting');
+            card3d.style.setProperty('--rx', ((0.5 - py) * 14).toFixed(2) + 'deg');
+            card3d.style.setProperty('--ry', ((px - 0.5) * 18).toFixed(2) + 'deg');
+            card3d.style.setProperty('--mx', (px * 100).toFixed(1) + '%');
+            card3d.style.setProperty('--my', (py * 100).toFixed(1) + '%');
+          });
+          cardBtn.addEventListener('pointerleave', function () {
+            cardBtn.classList.remove('is-tilting');
+            card3d.style.removeProperty('--rx');
+            card3d.style.removeProperty('--ry');
+          });
+        }
       }
     })();
   </script>

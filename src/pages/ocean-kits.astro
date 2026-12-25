@@ -125,7 +125,11 @@ const fallbackKits = [
           </div>
         </div>
         <div class="okm-hero-visual">
-          <img src="/images/ocean-kits/hero-banner.png" alt="HoneyBee Learning Ocean Learning Kits" class="okm-hero-img" loading="eager" />
+          <div class="okm-hero-3d" id="okmHero3d">
+            <img src="/images/ocean-kits/hero-banner.png" alt="HoneyBee Learning Ocean Learning Kits" class="okm-hero-img" loading="eager" />
+            <span class="okm-hero-chip okm-hc-1">♻️ Reusable Book</span>
+            <span class="okm-hero-chip okm-hc-2">🎁 Free Stationery</span>
+          </div>
         </div>
       </div>
     </section>
@@ -165,9 +169,10 @@ const fallbackKits = [
           {fallbackKits.map((k) => {
             const off = Math.round(((k.worth - k.price) / k.worth) * 100);
             return (
-              <article class={`okm-card ${k.featured ? "is-featured" : ""}`} id={k.slug}>
+              <article class={`okm-card ${k.featured ? "is-featured" : ""}`} id={k.slug} data-okm-tilt>
                 <div class="okm-card-media">
                   <img src={`/${k.img}`} alt={k.name} loading="lazy" />
+                  <span class="okm-3d-glare" aria-hidden="true"></span>
                   <span class={`okm-badge ${k.featured ? "is-gold" : ""}`}>{k.badge}</span>
                   <span class="okm-off">{off}% OFF</span>
                 </div>
@@ -331,17 +336,40 @@ const fallbackKits = [
       border-radius: 999px;
     }
     .okm-hero-actions { display: flex; flex-wrap: wrap; gap: 10px; }
-    .okm-hero-visual { display: flex; justify-content: center; }
-    .okm-hero-img {
+    .okm-hero-visual { display: flex; justify-content: center; perspective: 1000px; }
+    .okm-hero-3d {
+      position: relative;
       width: 100%;
       max-width: 400px;
+      transform-style: preserve-3d;
+      transform: perspective(1000px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+    }
+    .okm-hero-img {
+      width: 100%;
       border-radius: 18px;
       border: 4px solid #fff;
-      box-shadow: 0 14px 32px rgba(12, 74, 110, 0.14);
+      box-shadow: 0 18px 38px rgba(12, 74, 110, 0.18);
       object-fit: cover;
       aspect-ratio: 16 / 10;
       display: block;
     }
+    .okm-hero-chip {
+      position: absolute;
+      background: #fff;
+      border: 1.5px solid #bae6fd;
+      color: #0c4a6e;
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 5px 11px;
+      border-radius: 999px;
+      box-shadow: 0 10px 22px rgba(12, 74, 110, 0.16);
+      transform: translateZ(34px);
+      pointer-events: none;
+    }
+    .okm-hc-1 { top: -12px; left: -10px; }
+    .okm-hc-2 { bottom: -12px; right: -10px; border-color: #f5d88d; color: var(--sf-cocoa); }
 
     .okm-strip {
       background: #0c4a6e;
@@ -380,6 +408,7 @@ const fallbackKits = [
       grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 16px;
       align-items: stretch;
+      perspective: 1100px;
     }
     .okm-card {
       background: #fff;
@@ -389,12 +418,35 @@ const fallbackKits = [
       display: flex;
       flex-direction: column;
       box-shadow: 0 6px 20px rgba(12, 74, 110, 0.05);
-      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+      transform-style: preserve-3d;
+      transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(0);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.22s ease;
+      will-change: transform;
     }
+    .okm-card.is-tilting { transition: box-shadow 0.18s ease, border-color 0.18s ease; }
     .okm-card:hover {
-      transform: translateY(-3px);
-      box-shadow: 0 14px 28px rgba(12, 74, 110, 0.11);
+      transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-5px);
+      box-shadow: 0 18px 34px rgba(12, 74, 110, 0.15);
       border-color: #7dd3fc;
+    }
+    .okm-card:hover .okm-box {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 16px rgba(12, 74, 110, 0.1);
+      border-color: #93c5fd;
+    }
+    .okm-box { transition: transform 0.28s ease, box-shadow 0.28s ease, border-color 0.28s ease; }
+    .okm-3d-glare {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      background: radial-gradient(circle at var(--mx, 50%) var(--my, 35%), rgba(255, 255, 255, 0.45) 0%, transparent 62%);
+      transition: opacity 0.25s ease;
+    }
+    .okm-card:hover .okm-3d-glare { opacity: 1; }
+    @media (prefers-reduced-motion: reduce) {
+      .okm-hero-3d, .okm-card, .okm-box, .okm-3d-glare { transition: none !important; }
+      .okm-card:hover { transform: none; }
     }
     .okm-card.is-featured {
       border: 2px solid var(--sf-honey);

@@ -91,8 +91,10 @@
       var thumb = g.default_thumbnail_url || g.default_image_url;
       var href = C.productHref(g.slug);
 
-      return '<article class="rg-card' + (isPremium ? ' is-premium' : '') + '" data-tier="' + esc(attrs.price_tier || 'all') + '">' +
+      return '<article class="rg-card' + (isPremium ? ' is-premium' : '') + '" data-tier="' + esc(attrs.price_tier || 'all') + '" data-rg-tilt>' +
         '<a href="' + esc(href) + '" class="rg-card-media' + (isPremium ? ' is-gold' : '') + '" style="text-decoration:none;">' +
+          '<span class="rg-3d-lid" aria-hidden="true"><span class="rg-3d-ribbon"></span></span>' +
+          '<span class="rg-3d-glare" aria-hidden="true"></span>' +
           (g.badge ? '<span class="rg-tier-badge">' + esc(g.badge) + '</span>' : '') +
           '<span class="rg-print-badge' + (printType === 'Colour' ? ' is-col' : '') + '">' + esc(printType) + '</span>' +
           (thumb
@@ -229,10 +231,79 @@
     });
   }
 
+  /* Lightweight 3D Hero Gift Box + Delegated Card Tilt */
+  function bind3DInteractions() {
+    var reduced = global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var canHover = global.matchMedia && global.matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+    var boxBtn = document.getElementById('rgHeroBoxBtn');
+    var box3d = document.getElementById('rgHeroBox3d');
+    var hint = document.getElementById('rgHeroBoxHint');
+
+    if (boxBtn && box3d) {
+      boxBtn.addEventListener('click', function () {
+        var open = boxBtn.classList.toggle('is-open');
+        boxBtn.setAttribute('aria-pressed', open ? 'true' : 'false');
+        if (hint) hint.textContent = open ? '✨ Tap again to close box' : '👆 Tap box to peek inside';
+      });
+
+      if (canHover && !reduced) {
+        boxBtn.addEventListener('pointermove', function (e) {
+          var r = boxBtn.getBoundingClientRect();
+          var nx = (e.clientX - r.left) / r.width - 0.5;
+          var ny = (e.clientY - r.top) / r.height - 0.5;
+          box3d.style.transform = 'rotateX(' + (-20 - ny * 16).toFixed(1) + 'deg) rotateY(' + (-30 + nx * 28).toFixed(1) + 'deg)';
+        });
+        boxBtn.addEventListener('pointerleave', function () {
+          box3d.style.transform = '';
+        });
+      }
+    }
+
+    var grid = document.getElementById('rgGrid');
+    if (grid && canHover && !reduced) {
+      var activeCard = null;
+      grid.addEventListener('pointermove', function (e) {
+        var card = e.target.closest('[data-rg-tilt]');
+        if (!card) {
+          if (activeCard) {
+            activeCard.style.removeProperty('--rx');
+            activeCard.style.removeProperty('--ry');
+            activeCard.classList.remove('is-tilting');
+            activeCard = null;
+          }
+          return;
+        }
+        if (activeCard && activeCard !== card) {
+          activeCard.style.removeProperty('--rx');
+          activeCard.style.removeProperty('--ry');
+          activeCard.classList.remove('is-tilting');
+        }
+        activeCard = card;
+        var r = card.getBoundingClientRect();
+        var px = (e.clientX - r.left) / r.width;
+        var py = (e.clientY - r.top) / r.height;
+        card.classList.add('is-tilting');
+        card.style.setProperty('--rx', ((0.5 - py) * 10).toFixed(2) + 'deg');
+        card.style.setProperty('--ry', ((px - 0.5) * 12).toFixed(2) + 'deg');
+        card.style.setProperty('--mx', (px * 100).toFixed(1) + '%');
+        card.style.setProperty('--my', (py * 100).toFixed(1) + '%');
+      });
+      grid.addEventListener('pointerleave', function () {
+        if (!activeCard) return;
+        activeCard.style.removeProperty('--rx');
+        activeCard.style.removeProperty('--ry');
+        activeCard.classList.remove('is-tilting');
+        activeCard = null;
+      });
+    }
+  }
+
   async function init() {
     if (!document.getElementById('rgGrid')) return;
     bindFilters();
     bindCalculator();
+    bind3DInteractions();
     try {
       var res = await C.fetchProducts({ categorySlug: 'return_gifts' });
       if (res.error || !Array.isArray(res.data) || !res.data.length) return;

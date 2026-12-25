@@ -19,5 +19,130 @@ const canonicalUrl = "https://honeybeelearning.co.in/products/detail.html";
     </div>
   </main>
 
+  <style is:global>
+    .pd3d-wrap { display: flex; flex-direction: column; gap: 10px; }
+    .pd3d-scene {
+      perspective: 1400px;
+      position: relative;
+    }
+    .pd3d-book {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      transform-style: preserve-3d;
+      transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, -4deg));
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+      border-radius: 18px;
+      box-shadow: 10px 10px 0 #ede2cb, 13px 13px 0 #e0d2b4, 0 22px 44px rgba(59, 37, 17, 0.16);
+    }
+    .pd3d-scene.is-tilting .pd3d-book { transition: transform 0.08s linear; }
+    .pd3d-scene.is-open .pd3d-book { transform: rotateX(2deg) rotateY(4deg); }
+
+    /* Inside preview page revealed beneath cover */
+    .pd3d-inside {
+      position: absolute;
+      inset: 0;
+      border-radius: 16px;
+      background:
+        repeating-linear-gradient(0deg, transparent, transparent 27px, rgba(244, 162, 39, 0.11) 28px),
+        linear-gradient(145deg, #fffdf5 0%, #fff6dd 100%);
+      border: 2px solid #ecd496;
+      padding: 26px 28px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 10px;
+      box-shadow: inset 12px 0 22px rgba(74, 44, 22, 0.1);
+    }
+    .pd3d-inside-eyebrow {
+      font-size: 0.72rem;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #9a5b08;
+      background: #fff;
+      border: 1px solid #f0d797;
+      padding: 4px 12px;
+      border-radius: 999px;
+    }
+    .pd3d-inside-sub { font-size: 0.9rem; font-weight: 700; color: #6b533b; }
+    .pd3d-inside-name {
+      font-family: 'Fredoka One', cursive;
+      font-size: clamp(1.55rem, 3.2vw, 2.3rem);
+      color: var(--sf-cocoa);
+      border-bottom: 3px dashed var(--sf-honey);
+      padding: 2px 16px 6px;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .pd3d-inside-title { font-size: 0.95rem; font-weight: 800; color: var(--sf-green); }
+    .pd3d-inside-foot { font-size: 0.76rem; color: #78716c; font-weight: 700; margin-top: 4px; }
+
+    /* Swinging 3D Front Cover */
+    .pd3d-cover {
+      position: absolute;
+      inset: 0;
+      border-radius: 16px;
+      overflow: hidden;
+      background: #f6efe0;
+      border: 2px solid #fff;
+      transform-origin: left center;
+      transform: rotateY(0deg);
+      transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      z-index: 3;
+    }
+    .pd3d-cover::before {
+      content: '';
+      position: absolute;
+      left: 0; top: 0; bottom: 0; width: 14px; z-index: 2; pointer-events: none;
+      background: linear-gradient(90deg, rgba(46, 29, 13, 0.32), rgba(255, 255, 255, 0.28) 48%, transparent);
+    }
+    .pd3d-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .pd3d-scene.is-open .pd3d-cover {
+      transform: rotateY(-138deg);
+      pointer-events: none;
+    }
+
+    .pd3d-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .pd3d-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      border: 1.5px solid #e6cfa0;
+      background: #fff8e2;
+      color: var(--sf-cocoa);
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .pd3d-toggle:hover { background: var(--sf-honey); border-color: var(--sf-honey); color: #2b1806; }
+    .pd3d-hint { font-size: 0.76rem; color: var(--sf-muted); font-weight: 700; }
+
+    @media (max-width: 640px) {
+      .pd3d-book { box-shadow: 6px 6px 0 #ede2cb, 0 14px 28px rgba(59, 37, 17, 0.14); }
+      .pd3d-inside { padding: 18px 16px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .pd3d-book, .pd3d-cover { transition: none !important; }
+    }
+  </style>
+
   <script is:inline src="/js/product-dynamic.js" slot="scripts"></script>
 </BaseLayout>

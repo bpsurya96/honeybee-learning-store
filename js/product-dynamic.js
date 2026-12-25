@@ -112,6 +112,76 @@
     }) || null;
   }
 
+  function book3dHtml(p, gal, label) {
+    var innerCover = gal.length
+      ? '<img id="pdMainImg" src="' + esc(gal[0].url) + '" alt="' + esc(p.name) + '" />'
+      : '<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:6rem;background:linear-gradient(135deg,#fff6d6,#ffe08a);">' + esc(p.fallback_emoji || '📚') + '</div>';
+    return '<div class="pd3d-wrap">' +
+      '<div class="pd3d-scene" id="pd3dScene">' +
+        '<div class="pd3d-book" id="pd3dBook">' +
+          '<div class="pd3d-inside" aria-hidden="true">' +
+            '<span class="pd3d-inside-eyebrow">✨ Inside Preview</span>' +
+            '<div class="pd3d-inside-sub">This book belongs to</div>' +
+            '<div class="pd3d-inside-name" id="pd3dChildName">Your Child</div>' +
+            '<div class="pd3d-inside-title">' + esc(p.name) + '</div>' +
+            '<div class="pd3d-inside-foot">' + esc(label || 'Personalised by HoneyBee Learning') + '</div>' +
+          '</div>' +
+          '<div class="pd3d-cover">' + innerCover + '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="pd3d-controls">' +
+        '<button type="button" class="pd3d-toggle" id="pdOpenBookBtn" aria-pressed="false">📖 Open Inside Preview</button>' +
+        '<span class="pd3d-hint">Move cursor to tilt · Tap to peek inside</span>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function bindBook3d() {
+    var scene = document.getElementById('pd3dScene');
+    var book = document.getElementById('pd3dBook');
+    var btn = document.getElementById('pdOpenBookBtn');
+    var nameOut = document.getElementById('pd3dChildName');
+    if (!scene || !book) return;
+
+    function syncName() {
+      if (!nameOut) return;
+      var inp = document.getElementById('ordChildName') || document.getElementById('colChildName');
+      var val = inp && inp.value ? inp.value.trim() : '';
+      nameOut.textContent = val || 'Your Child';
+    }
+    var nInp = document.getElementById('ordChildName') || document.getElementById('colChildName');
+    if (nInp) nInp.addEventListener('input', syncName);
+    syncName();
+
+    if (btn) {
+      btn.addEventListener('click', function () {
+        syncName();
+        var open = scene.classList.toggle('is-open');
+        btn.setAttribute('aria-pressed', open ? 'true' : 'false');
+        btn.textContent = open ? '📕 Close Inside Preview' : '📖 Open Inside Preview';
+      });
+    }
+
+    var reduced = global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var canHover = global.matchMedia && global.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    if (canHover && !reduced) {
+      scene.addEventListener('pointermove', function (e) {
+        if (scene.classList.contains('is-open')) return;
+        var r = scene.getBoundingClientRect();
+        var px = (e.clientX - r.left) / r.width;
+        var py = (e.clientY - r.top) / r.height;
+        scene.classList.add('is-tilting');
+        book.style.setProperty('--rx', ((0.5 - py) * 10).toFixed(2) + 'deg');
+        book.style.setProperty('--ry', ((px - 0.5) * 14).toFixed(2) + 'deg');
+      });
+      scene.addEventListener('pointerleave', function () {
+        scene.classList.remove('is-tilting');
+        book.style.removeProperty('--rx');
+        book.style.removeProperty('--ry');
+      });
+    }
+  }
+
   function renderThemeProduct() {
     var p = state.product;
     var attrs = p.attributes || {};
@@ -135,11 +205,7 @@
       '</nav>' +
       '<div class="pd-grid">' +
         '<div>' +
-          '<div class="pd-gallery-main">' +
-            (gal.length
-              ? '<img id="pdMainImg" src="' + esc(gal[0].url) + '" alt="' + esc(p.name) + '" />'
-              : '<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:6rem;">' + esc(p.fallback_emoji || '📚') + '</div>') +
-          '</div>' +
+          book3dHtml(p, gal, 'Personalised · ' + (attrs.theme_name || catInfo.label)) +
           '<div class="pd-thumbs" id="pdThumbsWrap" role="group" aria-label="Product gallery images" style="' + (gal.length > 1 ? '' : 'display:none;') + '"></div>' +
           '<div style="margin-top:22px;background:#fff;border:1.5px solid var(--sf-border);border-radius:16px;padding:18px 20px;">' +
             '<h2 style="font-family:\'Fredoka One\',cursive;font-size:1.1rem;color:var(--sf-cocoa);margin:0 0 8px;">Highlights</h2>' +
@@ -200,6 +266,7 @@
       '</div>';
 
     updateGalleryDom();
+    bindBook3d();
     syncThemeControls();
 
     root.querySelectorAll('[data-sel-mat]').forEach(function (b) {
@@ -371,11 +438,7 @@
       '</nav>' +
       '<div class="pd-grid">' +
         '<div>' +
-          '<div class="pd-gallery-main">' +
-            (gal.length
-              ? '<img id="pdMainImg" src="' + esc(gal[0].url) + '" alt="' + esc(p.name) + '" />'
-              : '<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:6rem;background:linear-gradient(135deg,#fff6d6,#ffe08a);">' + esc(p.fallback_emoji || '🎁') + '</div>') +
-          '</div>' +
+          book3dHtml(p, gal, catInfo.label + ' · Handcrafted in Chennai') +
           '<div class="pd-thumbs" id="pdThumbsWrap" role="group" style="' + (gal.length > 1 ? '' : 'display:none;') + '"></div>' +
           includedHtml +
         '</div>' +
@@ -413,6 +476,7 @@
       '</div>';
 
     updateGalleryDom();
+    bindBook3d();
     document.getElementById('colQty').addEventListener('input', function () {
       var q = Math.max(minQty, parseInt(this.value, 10) || minQty);
       document.getElementById('cpQty').textContent = String(q);
