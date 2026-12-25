@@ -39,6 +39,7 @@ const ALLOWED_CLIENT_EVENTS = new Set([
   "checkout_started",
   "order_failed",
   "image_upload_failed",
+  "low_stock_alert",
   "profile_updated",
   "auth_error",
   "client_error",
@@ -52,6 +53,7 @@ const ADMIN_ONLY_EVENTS = new Set([
   "payment_status_changed",
   "order_cancelled",
   "image_upload_failed",
+  "low_stock_alert",
 ]);
 
 function json(data: unknown, status = 200) {
@@ -335,6 +337,16 @@ Deno.serve(async (req) => {
         error: sanitizeText(meta.error || "Unknown error", 300),
         context: `Session: ${sessionId ? sessionId.slice(0, 8) : "—"} · Items: ${Number(meta.item_count || 0)}`,
       });
+    } else if (eventType === "low_stock_alert") {
+      const items = Array.isArray(meta.items) ? meta.items.slice(0, 15) : [];
+      if (!items.length) return json({ ok: false, error: "No low-stock items supplied" }, 400);
+      const dayBucket = getISTDateString();
+      dedupeKey = `low-stock:${dayBucket}:${items.length}`;
+      const lines = items.map((it: unknown) => {
+        const row = (it && typeof it === "object") ? (it as Record<string, unknown>) : {};
+        return `• ${sanitizeText(row.label || "Item", 80)} — <b>${Number(row.stock_qty ?? 0)} left</b> (min ${Number(row.threshold ?? 5)})`;
+      });
+      text = `<b>⚠️ LOW STOCK ALERT</b>\n\n${lines.join("\n")}\n\nManage: ${adminDashboardBase.replace(/\/orders\/?$/, "/inventory#stock")}`;
     } else if (eventType === "image_upload_failed" || eventType === "auth_error" || eventType === "client_error") {
       const errText = sanitizeText(meta.error || "Unexpected error", 300);
       const hourBucket = new Date().toISOString().slice(0, 13);

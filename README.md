@@ -26,34 +26,44 @@ Modern e-commerce storefront and modular admin portal for personalised children'
 - `/reviews`, `/write-review`, `/bee-points`, `/faq`, `/about`
 
 ### Modular Admin Dashboard (`/admin/*`)
-| Route | Module |
-|---|---|
-| `/admin` | Dashboard (orders, paid revenue, popular themes, traffic, inventory, failed alerts) |
-| `/admin/orders` | Orders, status/payment updates, internal notes, email & Telegram delivery status + retry |
-| `/admin/inventory` | Unified catalog across all 4 categories, variations, stock & audit log |
-| `/admin/content` | Homepage hero slides, promo banner, section headers, collection banners |
-| `/admin/analytics` | Order funnel, acquisition & AI discovery referrals, top content & devices |
-| `/admin/reviews` | Review moderation, featured testimonials, visibility |
-| `/admin/crm` | Customer directory & order contacts |
-| `/admin/loyalty` | Bee Points balances & transaction ledger |
-| `/admin/settings` | Store profile, email & Telegram monitoring, channel routing, daily summary time, delivery log, admin allowlist |
+Organized into 7 sidebar groups:
+
+| Group | Route | Module |
+|---|---|---|
+| Business Overview | `/admin` | Dashboard (orders, paid revenue, popular themes, traffic, inventory, alerts) |
+| Business Overview | `/admin/analytics` | BI dashboard: date presets, 5-stage funnel, traffic & AI revenue attribution, product & customer analytics |
+| Store Management | `/admin/inventory` | Unified catalog across all 4 categories, duplicate/archive, bulk pricing, CSV import, stock & audit log |
+| Store Management | `/admin/media` | Supabase Storage Image Library (browse, WebP upload, reference scan, safe orphan cleanup) |
+| Operations | `/admin/orders` | Orders, 7-stage workflow, bulk updates, invoice/packing slip, tracking, private costs, email & Telegram retries |
+| Operations | `/admin/production` | Production queue (awaiting, in production, QC, packing, completed), staff assignment & audit history |
+| Operations | `/admin/procurement` | Raw materials (paper, printing, binding, packaging), suppliers, purchases, consumption & order estimates |
+| Customer Management | `/admin/crm` | Customer profiles, CLV/AOV, configurable segmentation, enquiries & follow-up scheduler |
+| Marketing | `/admin/marketing` | Coupons, campaigns w/ UTM links, referral codes, abandoned cart recovery & automation rules |
+| Marketing | `/admin/loyalty` | Bee Points balances & transaction ledger |
+| Marketing | `/admin/reviews` | Review moderation, featured testimonials, visibility |
+| Finance | `/admin/finance` | Net Sales / Order Contribution / Operating Profit P&L, cash vs accrual, product profitability, private receipts |
+| Configuration | `/admin/content` | Homepage hero slides, promo banner, section headers, collection banners |
+| Configuration | `/admin/settings` | Store profile, email & Telegram monitoring, channel routing, daily summary time, delivery log, admin allowlist |
 
 ## Local Commands
 
 ```bash
 npm install
 npm run dev      # Dev server (http://localhost:4321)
+npm test         # Automated Node unit & security invariant tests
+npm run check    # Astro/TS diagnostics (excludes Deno Edge Functions)
 npm run build    # Static build + asset copy + clean-URL mirrors in dist/
 npm run preview  # Preview dist/
-npm run check    # Astro/TS check
 ```
 
 ## Documentation
 
+- [Implementation Roadmap](docs/IMPLEMENTATION_ROADMAP.md) & [Progress Tracker](docs/IMPLEMENTATION_PROGRESS.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Database Schema & Migrations](docs/DATABASE.md) | [Migrations & Rollback](docs/database-migrations.md)
+- [Security & RLS](docs/SECURITY.md)
+- [Deployment Guide](docs/DEPLOYMENT.md)
+- [Testing Guide](docs/TESTING.md)
+- [Changelog](docs/CHANGELOG.md)
 - [Telegram Monitoring & Order Notifications Setup](docs/order-system-setup.md)
 - [Dynamic Product Management](docs/dynamic-product-management.md)
-- [Supabase Schema](docs/supabase-schema.md)
-- [Migrations & Rollback](docs/database-migrations.md)
-- [Admin Architecture](docs/admin-architecture.md)
-- [Database Audit](docs/admin-database-audit.md)
-- [Testing Checklist](docs/admin-testing.md)

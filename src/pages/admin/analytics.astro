@@ -2,21 +2,26 @@
 import AdminLayout from "../../layouts/AdminLayout.astro";
 ---
 <AdminLayout
-  title="Analytics"
-  pageTitle="Analytics & Attribution"
-  pageSubtitle="Track homepage visits, theme & product views, customization form funnel, orders, acquisition sources, and AI discovery referrals."
+  title="Analytics & BI"
+  pageTitle="Analytics & Business Intelligence"
+  pageSubtitle="Sales KPIs, conversion funnel, verified traffic & AI discovery attribution, product analytics, and customer retention."
   activeModule="analytics"
   breadcrumb={[{ label: "Analytics" }]}
   moduleScript="/js/admin/analytics.js"
 >
   <div class="hba-toolbar">
     <div class="hba-toolbar-group">
-      <select id="anDays" class="hba-select" aria-label="Date range">
-        <option value="7">Last 7 days</option>
-        <option value="30" selected>Last 30 days</option>
-        <option value="90">Last 90 days</option>
-        <option value="365">Last 12 months</option>
+      <select id="anPreset" class="hba-select" aria-label="Date preset">
+        <option value="today">Today</option>
+        <option value="yesterday">Yesterday</option>
+        <option value="last_7">Last 7 days</option>
+        <option value="last_30" selected>Last 30 days</option>
+        <option value="this_month">This month</option>
+        <option value="prev_month">Previous month</option>
+        <option value="custom">Custom range</option>
       </select>
+      <input type="date" id="anFrom" class="hba-input" aria-label="From date" />
+      <input type="date" id="anTo" class="hba-input" aria-label="To date" />
       <select id="anSource" class="hba-select" aria-label="Traffic source filter">
         <option value="all">All Sources</option>
         <option value="Direct">Direct</option>
@@ -32,11 +37,6 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
         <option value="Copilot AI">Microsoft Copilot</option>
         <option value="Claude AI">Claude</option>
       </select>
-      <select id="anGranularity" class="hba-select" aria-label="Chart granularity">
-        <option value="daily" selected>Daily</option>
-        <option value="weekly">Weekly</option>
-        <option value="monthly">Monthly</option>
-      </select>
     </div>
     <button type="button" id="anExportBtn" class="hba-btn">Export Sources CSV</button>
   </div>
@@ -45,9 +45,10 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
 
   <div class="hba-tabs" role="tablist">
     <button type="button" class="hba-tab active" data-an-tab="overview">Overview &amp; Funnel</button>
-    <button type="button" class="hba-tab" data-an-tab="acquisition">Acquisition &amp; AI</button>
-    <button type="button" class="hba-tab" data-an-tab="content">Top Content</button>
-    <button type="button" class="hba-tab" data-an-tab="audience">Audience &amp; Devices</button>
+    <button type="button" class="hba-tab" data-an-tab="acquisition">Traffic &amp; AI</button>
+    <button type="button" class="hba-tab" data-an-tab="products">Product Analytics</button>
+    <button type="button" class="hba-tab" data-an-tab="customers">Customer Analytics</button>
+    <button type="button" class="hba-tab" data-an-tab="audience">Devices &amp; Browsers</button>
   </div>
 
   <section id="anViewOverview">
@@ -55,50 +56,62 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
     <div class="hba-card">
       <div class="hba-card-head">
         <div>
-          <h2 class="hba-card-title">Traffic Over Time</h2>
-          <p class="hba-card-sub">Sessions &amp; unique visitors (IST)</p>
+          <h2 class="hba-card-title">Sales Funnel</h2>
+          <p class="hba-card-sub">Visitors → Product Views → Add to Cart → Checkout Started → Orders Completed</p>
         </div>
       </div>
-      <div id="anChart" class="hba-card-body hba-chart-wrap"><div class="hba-loading">Loading chart…</div></div>
+      <div id="anFunnel" class="hba-card-body"></div>
     </div>
     <div class="hba-card">
       <div class="hba-card-head">
         <div>
-          <h2 class="hba-card-title">Form-Based Order Funnel</h2>
-          <p class="hba-card-sub">Homepage visits → Theme / product views → Form starts → Form submissions → Orders created → Confirmed → Completed</p>
+          <h2 class="hba-card-title">Traffic Over Time</h2>
+          <p class="hba-card-sub">Sessions &amp; unique visitors (IST)</p>
         </div>
       </div>
-      <div id="anFunnel" class="hba-card-body"></div>
+      <div id="anChart" class="hba-card-body hba-chart-wrap"></div>
     </div>
   </section>
 
   <section id="anViewAcquisition" style="display:none;">
     <div class="hba-alert info">
-      <strong>Attribution integrity:</strong> AI referrals (ChatGPT, Gemini, Perplexity, Copilot, Claude) are classified strictly from verified referrer domains or <code>utm_source</code> values.
+      <strong>Attribution integrity:</strong> Direct visits are never attributed to ChatGPT or other AI platforms. AI sources match strictly verified referrers or <code>utm_source</code> tags.
     </div>
-    <div class="hba-grid-split">
+    <div class="hba-card" style="margin-bottom:16px;">
+      <div class="hba-card-head"><h2 class="hba-card-title">Performance by Traffic Source</h2></div>
+      <div id="anSourcesTable" class="hba-table-wrap"></div>
+    </div>
+    <div class="hba-card">
+      <div class="hba-card-head"><h2 class="hba-card-title">AI Discovery Referrals</h2></div>
+      <div id="anAiTable" class="hba-table-wrap"></div>
+    </div>
+  </section>
+
+  <section id="anViewProducts" style="display:none;">
+    <div class="hba-grid-2" style="margin-bottom:16px;">
       <div class="hba-card">
-        <div class="hba-card-head"><h2 class="hba-card-title">Acquisition Sources</h2></div>
-        <div id="anSourcesTable" class="hba-table-wrap"></div>
+        <div class="hba-card-head"><h2 class="hba-card-title">Best-Selling &amp; Highest Revenue Products</h2></div>
+        <div id="anProdSalesTable" class="hba-table-wrap"></div>
       </div>
       <div class="hba-card">
-        <div class="hba-card-head"><h2 class="hba-card-title">AI Discovery Performance</h2></div>
-        <div id="anAiTable" class="hba-table-wrap"></div>
+        <div class="hba-card-head"><h2 class="hba-card-title">Most Viewed Products</h2></div>
+        <div id="anProdViewedTable" class="hba-table-wrap"></div>
+      </div>
+    </div>
+    <div class="hba-grid-2">
+      <div class="hba-card">
+        <div class="hba-card-head"><h2 class="hba-card-title">Category-Wise Revenue</h2></div>
+        <div id="anCategoriesBody" class="hba-card-body"></div>
+      </div>
+      <div class="hba-card">
+        <div class="hba-card-head"><h2 class="hba-card-title">Age Group &amp; Edition Preferences</h2></div>
+        <div id="anAgeEditionBody" class="hba-card-body"></div>
       </div>
     </div>
   </section>
 
-  <section id="anViewContent" style="display:none;">
-    <div class="hba-grid-2">
-      <div class="hba-card">
-        <div class="hba-card-head"><h2 class="hba-card-title">Top Themes &amp; Products</h2></div>
-        <div id="anProductsTable" class="hba-table-wrap"></div>
-      </div>
-      <div class="hba-card">
-        <div class="hba-card-head"><h2 class="hba-card-title">Top Landing Pages</h2></div>
-        <div id="anLandingTable" class="hba-table-wrap"></div>
-      </div>
-    </div>
+  <section id="anViewCustomers" style="display:none;">
+    <div id="anCustKpis" class="hba-kpi-grid"></div>
   </section>
 
   <section id="anViewAudience" style="display:none;">

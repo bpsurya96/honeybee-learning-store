@@ -13,11 +13,16 @@ interface NavItem {
   children?: NavChild[];
 }
 
+interface NavSection {
+  title: string;
+  items: NavItem[];
+}
+
 interface Props {
   title: string;
   pageTitle: string;
   pageSubtitle?: string;
-  activeModule: "dashboard" | "crm" | "inventory" | "content" | "orders" | "finance" | "analytics" | "reviews" | "loyalty" | "settings";
+  activeModule: "dashboard" | "crm" | "inventory" | "media" | "content" | "orders" | "production" | "procurement" | "marketing" | "finance" | "analytics" | "reviews" | "loyalty" | "settings";
   breadcrumb?: { label: string; href?: string }[];
   searchPlaceholder?: string;
   moduleScript: string;
@@ -36,84 +41,152 @@ const {
 const base = (import.meta.env.BASE_URL || "/").replace(/\/$/, "");
 const withBase = (path: string) => `${base}${path.startsWith("/") ? path : "/" + path}`;
 
-const navItems: NavItem[] = [
-  { id: "dashboard", label: "Dashboard", href: withBase("/admin"), icon: "grid" },
+const navSections: NavSection[] = [
   {
-    id: "crm",
-    label: "CRM",
-    href: withBase("/admin/crm"),
-    icon: "users",
-    children: [
-      { label: "Customers", href: withBase("/admin/crm#customers") },
-      { label: "Order Contacts", href: withBase("/admin/crm#contacts") },
+    title: "Business Overview",
+    items: [
+      { id: "dashboard", label: "Dashboard", href: withBase("/admin"), icon: "grid" },
+      {
+        id: "analytics",
+        label: "Analytics",
+        href: withBase("/admin/analytics"),
+        icon: "chart",
+        children: [
+          { label: "Overview & Funnel", href: withBase("/admin/analytics#overview") },
+          { label: "Traffic & AI", href: withBase("/admin/analytics#acquisition") },
+          { label: "Product Analytics", href: withBase("/admin/analytics#products") },
+          { label: "Customer Analytics", href: withBase("/admin/analytics#customers") },
+          { label: "Devices & Browsers", href: withBase("/admin/analytics#audience") },
+        ],
+      },
     ],
   },
   {
-    id: "inventory",
-    label: "Inventory",
-    href: withBase("/admin/inventory"),
-    icon: "box",
-    children: [
-      { label: "Theme Based Books", href: withBase("/admin/inventory#theme_books") },
-      { label: "Ocean Kits", href: withBase("/admin/inventory#ocean_kits") },
-      { label: "Divine Stories", href: withBase("/admin/inventory#divine_stories") },
-      { label: "Return Gifts", href: withBase("/admin/inventory#return_gifts") },
-      { label: "Stock & Variations", href: withBase("/admin/inventory#stock") },
-      { label: "Categories", href: withBase("/admin/inventory#categories") },
-      { label: "Stock Audit Log", href: withBase("/admin/inventory#audit") },
+    title: "Store Management",
+    items: [
+      {
+        id: "inventory",
+        label: "Products & Stock",
+        href: withBase("/admin/inventory"),
+        icon: "box",
+        children: [
+          { label: "Theme Based Books", href: withBase("/admin/inventory#theme_books") },
+          { label: "Ocean Kits", href: withBase("/admin/inventory#ocean_kits") },
+          { label: "Divine Stories", href: withBase("/admin/inventory#divine_stories") },
+          { label: "Return Gifts", href: withBase("/admin/inventory#return_gifts") },
+          { label: "Stock & Variations", href: withBase("/admin/inventory#stock") },
+          { label: "Categories", href: withBase("/admin/inventory#categories") },
+          { label: "Stock Audit Log", href: withBase("/admin/inventory#audit") },
+        ],
+      },
+      { id: "media", label: "Image Library", href: withBase("/admin/media"), icon: "image" },
     ],
   },
   {
-    id: "content",
-    label: "Website Content",
-    href: withBase("/admin/content"),
-    icon: "image",
-    children: [
-      { label: "Hero Slides", href: withBase("/admin/content#hero") },
-      { label: "Promo Banner", href: withBase("/admin/content#promo") },
-      { label: "Section Headers", href: withBase("/admin/content#sections") },
-      { label: "Collection Banners", href: withBase("/admin/content#categories") },
+    title: "Operations",
+    items: [
+      {
+        id: "orders",
+        label: "Orders",
+        href: withBase("/admin/orders"),
+        icon: "receipt",
+        children: [
+          { label: "All Orders", href: withBase("/admin/orders#all") },
+          { label: "Pending", href: withBase("/admin/orders#pending") },
+          { label: "Confirmed & Active", href: withBase("/admin/orders#active") },
+          { label: "Completed", href: withBase("/admin/orders#completed") },
+          { label: "Cancelled", href: withBase("/admin/orders#cancelled") },
+        ],
+      },
+      {
+        id: "production",
+        label: "Production",
+        href: withBase("/admin/production"),
+        icon: "box",
+        children: [
+          { label: "Awaiting", href: withBase("/admin/production#awaiting") },
+          { label: "In Production", href: withBase("/admin/production#in_production") },
+          { label: "Quality Check", href: withBase("/admin/production#quality_check") },
+          { label: "Packing", href: withBase("/admin/production#packing") },
+          { label: "Completed", href: withBase("/admin/production#completed") },
+        ],
+      },
+      { id: "procurement", label: "Procurement", href: withBase("/admin/procurement"), icon: "box" },
     ],
   },
   {
-    id: "orders",
-    label: "Orders",
-    href: withBase("/admin/orders"),
-    icon: "receipt",
-    children: [
-      { label: "All Orders", href: withBase("/admin/orders#all") },
-      { label: "Pending", href: withBase("/admin/orders#pending") },
-      { label: "Confirmed & Active", href: withBase("/admin/orders#active") },
-      { label: "Completed", href: withBase("/admin/orders#completed") },
-      { label: "Cancelled", href: withBase("/admin/orders#cancelled") },
+    title: "Customer Management",
+    items: [
+      {
+        id: "crm",
+        label: "CRM",
+        href: withBase("/admin/crm"),
+        icon: "users",
+        children: [
+          { label: "Customers", href: withBase("/admin/crm#customers") },
+          { label: "Segmentation", href: withBase("/admin/crm#segments") },
+          { label: "Enquiries", href: withBase("/admin/crm#enquiries") },
+          { label: "Follow-ups", href: withBase("/admin/crm#followups") },
+          { label: "Order Contacts", href: withBase("/admin/crm#contacts") },
+        ],
+      },
     ],
   },
   {
-    id: "finance",
-    label: "Finance & Profit",
-    href: withBase("/admin/finance"),
-    icon: "wallet",
-    children: [
-      { label: "Profit & Loss", href: withBase("/admin/finance#overview") },
-      { label: "Order Costs", href: withBase("/admin/finance#orders") },
-      { label: "Operating Expenses", href: withBase("/admin/finance#expenses") },
+    title: "Marketing",
+    items: [
+      {
+        id: "marketing",
+        label: "Campaigns & Recovery",
+        href: withBase("/admin/marketing"),
+        icon: "chart",
+        children: [
+          { label: "Coupons", href: withBase("/admin/marketing#coupons") },
+          { label: "Campaigns", href: withBase("/admin/marketing#campaigns") },
+          { label: "Referrals", href: withBase("/admin/marketing#referrals") },
+          { label: "Abandoned Carts", href: withBase("/admin/marketing#carts") },
+          { label: "Automation Rules", href: withBase("/admin/marketing#automation") },
+        ],
+      },
+      { id: "loyalty", label: "Bee Points", href: withBase("/admin/loyalty"), icon: "award" },
+      { id: "reviews", label: "Reviews", href: withBase("/admin/reviews"), icon: "star" },
     ],
   },
   {
-    id: "analytics",
-    label: "Analytics",
-    href: withBase("/admin/analytics"),
-    icon: "chart",
-    children: [
-      { label: "Overview & Funnel", href: withBase("/admin/analytics#overview") },
-      { label: "Acquisition & AI", href: withBase("/admin/analytics#acquisition") },
-      { label: "Top Content", href: withBase("/admin/analytics#content") },
-      { label: "Audience & Devices", href: withBase("/admin/analytics#audience") },
+    title: "Finance",
+    items: [
+      {
+        id: "finance",
+        label: "Finance & Profit",
+        href: withBase("/admin/finance"),
+        icon: "wallet",
+        children: [
+          { label: "Profit & Loss", href: withBase("/admin/finance#overview") },
+          { label: "Order Costs", href: withBase("/admin/finance#orders") },
+          { label: "Product Profitability", href: withBase("/admin/finance#products") },
+          { label: "Operating Expenses", href: withBase("/admin/finance#expenses") },
+        ],
+      },
     ],
   },
-  { id: "reviews", label: "Reviews", href: withBase("/admin/reviews"), icon: "star" },
-  { id: "loyalty", label: "Bee Points", href: withBase("/admin/loyalty"), icon: "award" },
-  { id: "settings", label: "Settings", href: withBase("/admin/settings"), icon: "settings" },
+  {
+    title: "Configuration",
+    items: [
+      {
+        id: "content",
+        label: "Website Content",
+        href: withBase("/admin/content"),
+        icon: "image",
+        children: [
+          { label: "Hero Slides", href: withBase("/admin/content#hero") },
+          { label: "Promo Banner", href: withBase("/admin/content#promo") },
+          { label: "Section Headers", href: withBase("/admin/content#sections") },
+          { label: "Collection Banners", href: withBase("/admin/content#categories") },
+        ],
+      },
+      { id: "settings", label: "Settings", href: withBase("/admin/settings"), icon: "settings" },
+    ],
+  },
 ];
 
 const iconSvg: Record<string, string> = {
@@ -217,38 +290,43 @@ const iconSvg: Record<string, string> = {
       </div>
 
       <nav class="hba-nav" aria-label="Admin modules">
-        {navItems.map((item) => {
-          const isActive = activeModule === item.id;
-          const hasChildren = Boolean(item.children && item.children.length);
-          return (
-            <div class:list={["hba-nav-group", { "is-open": isActive, "is-active": isActive }]}>
-              <div class="hba-nav-row">
-                <a href={item.href} class:list={["hba-nav-link", { active: isActive }]} aria-current={isActive ? "page" : undefined}>
-                  <svg class="hba-nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" set:html={iconSvg[item.icon]} />
-                  <span>{item.label}</span>
-                </a>
-                {hasChildren && (
-                  <button
-                    type="button"
-                    class="hba-submenu-toggle"
-                    data-submenu-toggle={item.id}
-                    aria-expanded={isActive ? "true" : "false"}
-                    aria-label={`Toggle ${item.label} menu`}
-                  >
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
-                  </button>
-                )}
-              </div>
-              {hasChildren && (
-                <div class="hba-submenu" data-submenu={item.id}>
-                  {item.children!.map((child) => (
-                    <a href={child.href} class="hba-submenu-link" data-sub-href={child.href}>{child.label}</a>
-                  ))}
+        {navSections.map((section) => (
+          <div class="hba-nav-section">
+            <div class="hba-nav-section-title">{section.title}</div>
+            {section.items.map((item) => {
+              const isActive = activeModule === item.id;
+              const hasChildren = Boolean(item.children && item.children.length);
+              return (
+                <div class:list={["hba-nav-group", { "is-open": isActive, "is-active": isActive }]}>
+                  <div class="hba-nav-row">
+                    <a href={item.href} class:list={["hba-nav-link", { active: isActive }]} aria-current={isActive ? "page" : undefined}>
+                      <svg class="hba-nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" set:html={iconSvg[item.icon]} />
+                      <span>{item.label}</span>
+                    </a>
+                    {hasChildren && (
+                      <button
+                        type="button"
+                        class="hba-submenu-toggle"
+                        data-submenu-toggle={item.id}
+                        aria-expanded={isActive ? "true" : "false"}
+                        aria-label={`Toggle ${item.label} menu`}
+                      >
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+                      </button>
+                    )}
+                  </div>
+                  {hasChildren && (
+                    <div class="hba-submenu" data-submenu={item.id}>
+                      {item.children!.map((child) => (
+                        <a href={child.href} class="hba-submenu-link" data-sub-href={child.href}>{child.label}</a>
+                      ))}
+                    </div>
+                  )}
                 </div>
-              )}
-            </div>
-          );
-        })}
+              );
+            })}
+          </div>
+        ))}
       </nav>
 
       <div class="hba-sidebar-footer">

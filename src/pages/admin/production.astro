@@ -1,0 +1,41 @@
+---
+import AdminLayout from "../../layouts/AdminLayout.astro";
+---
+<AdminLayout
+  title="Production Management"
+  pageTitle="Production Queue"
+  pageSubtitle="Manage book printing, personalization, quality checks, and packing separately from payment status. Every stage transition is audited."
+  activeModule="production"
+  breadcrumb={[{ label: "Production" }]}
+  searchPlaceholder="Search order #, child name, staff…"
+  moduleScript="/js/admin/production.js"
+>
+  <div id="prodStats" class="hba-kpi-grid"></div>
+
+  <div class="hba-tabs" role="tablist">
+    <button type="button" class="hba-tab active" data-prod-tab="awaiting">Awaiting Production</button>
+    <button type="button" class="hba-tab" data-prod-tab="in_production">In Production</button>
+    <button type="button" class="hba-tab" data-prod-tab="quality_check">Quality Check</button>
+    <button type="button" class="hba-tab" data-prod-tab="packing">Packing</button>
+    <button type="button" class="hba-tab" data-prod-tab="completed">Completed</button>
+    <button type="button" class="hba-tab" data-prod-tab="on_hold">On Hold</button>
+    <button type="button" class="hba-tab" data-prod-tab="all">All Active</button>
+  </div>
+
+  <div class="hba-card">
+    <div class="hba-card-head">
+      <div class="hba-toolbar-group">
+        <select id="prodStaffFilter" class="hba-select">
+          <option value="all">All Staff</option>
+        </select>
+        <button type="button" id="prodRefreshBtn" class="hba-btn hba-btn-sm">Refresh</button>
+      </div>
+      <div class="hba-toolbar-group">
+        <a href="/admin/orders" class="hba-btn hba-btn-sm">Open Orders →</a>
+      </div>
+    </div>
+    <div id="prodTable" class="hba-table-wrap">
+      <div class="hba-loading">Loading production queue…</div>
+    </div>
+  </div>
+</AdminLayout>

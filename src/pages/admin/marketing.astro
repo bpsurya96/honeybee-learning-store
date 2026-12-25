@@ -1,0 +1,78 @@
+---
+import AdminLayout from "../../layouts/AdminLayout.astro";
+---
+<AdminLayout
+  title="Marketing"
+  pageTitle="Marketing & Automation"
+  pageSubtitle="Manage coupons, campaigns, referral codes, consent-gated abandoned cart recovery, and post-purchase automation rules."
+  activeModule="marketing"
+  breadcrumb={[{ label: "Marketing" }]}
+  searchPlaceholder="Search coupon, campaign, referral…"
+  moduleScript="/js/admin/marketing.js"
+>
+  <div id="mktStats" class="hba-kpi-grid"></div>
+
+  <div class="hba-tabs" role="tablist">
+    <button type="button" class="hba-tab active" data-mkt-tab="coupons">Coupons</button>
+    <button type="button" class="hba-tab" data-mkt-tab="campaigns">Campaigns</button>
+    <button type="button" class="hba-tab" data-mkt-tab="referrals">Referrals</button>
+    <button type="button" class="hba-tab" data-mkt-tab="carts">Abandoned Carts</button>
+    <button type="button" class="hba-tab" data-mkt-tab="automation">Automation Rules</button>
+  </div>
+
+  <section id="mktViewCoupons" class="hba-card">
+    <div class="hba-card-head">
+      <div>
+        <h2 class="hba-card-title">Coupon Management &amp; Usage</h2>
+        <p class="hba-card-sub">Validated server-side inside <code>create_store_order</code> with row locking and usage caps.</p>
+      </div>
+      <button type="button" id="mktAddCouponBtn" class="hba-btn hba-btn-honey">+ Create Coupon</button>
+    </div>
+    <div id="mktCouponsTable" class="hba-table-wrap"><div class="hba-loading">Loading coupons…</div></div>
+  </section>
+
+  <section id="mktViewCampaigns" class="hba-card" style="display:none;">
+    <div class="hba-card-head">
+      <div>
+        <h2 class="hba-card-title">Marketing Campaigns &amp; UTM Builder</h2>
+        <p class="hba-card-sub">Track campaign budgets and copy tagged URLs for accurate attribution.</p>
+      </div>
+      <button type="button" id="mktAddCampBtn" class="hba-btn hba-btn-honey">+ Add Campaign</button>
+    </div>
+    <div id="mktCampaignsTable" class="hba-table-wrap"></div>
+  </section>
+
+  <section id="mktViewReferrals" class="hba-card" style="display:none;">
+    <div class="hba-card-head">
+      <div>
+        <h2 class="hba-card-title">Referral Codes</h2>
+        <p class="hba-card-sub">Reward loyal parents with Bee Points for referring friends.</p>
+      </div>
+      <button type="button" id="mktAddRefBtn" class="hba-btn hba-btn-honey">+ Add Referral Code</button>
+    </div>
+    <div id="mktReferralsTable" class="hba-table-wrap"></div>
+  </section>
+
+  <section id="mktViewCarts" class="hba-card" style="display:none;">
+    <div class="hba-card-head">
+      <div>
+        <h2 class="hba-card-title">Abandoned Cart Recovery</h2>
+        <p class="hba-card-sub">Contact details are stored only when the visitor opts in to reminder emails.</p>
+      </div>
+      <button type="button" id="mktExportCartsBtn" class="hba-btn">Export CSV</button>
+    </div>
+    <div id="mktCartsTable" class="hba-table-wrap"></div>
+  </section>
+
+  <section id="mktViewAutomation" class="hba-card" style="display:none;">
+    <div class="hba-card-head">
+      <div>
+        <h2 class="hba-card-title">Post-Purchase &amp; Retention Automation</h2>
+        <p class="hba-card-sub">Configure automated triggers and review delivery logs.</p>
+      </div>
+    </div>
+    <div id="mktRulesTable" class="hba-table-wrap" style="margin-bottom:16px;"></div>
+    <div style="border-top:1px solid var(--border);padding:14px 18px 6px;"><h3 style="margin:0;font-size:0.95rem;">Recent Automation Logs</h3></div>
+    <div id="mktLogsTable" class="hba-table-wrap"></div>
+  </section>
+</AdminLayout>

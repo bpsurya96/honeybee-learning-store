@@ -28,6 +28,7 @@
     ['repeat_customer', 'Repeat customer'],
     ['profile_updated', 'Profile update'],
     ['image_upload_failed', 'Image upload failure'],
+    ['low_stock_alert', 'Low-stock inventory alert'],
     ['auth_error', 'Authentication error'],
     ['client_error', 'Frontend JS error'],
     ['daily_summary', 'Daily business summary']
@@ -50,6 +51,7 @@
     repeat_customer: 'crm',
     profile_updated: 'crm',
     image_upload_failed: 'system',
+    low_stock_alert: 'orders',
     auth_error: 'system',
     client_error: 'system',
     daily_summary: 'daily_summary'

@@ -1,0 +1,61 @@
+---
+import AdminLayout from "../../layouts/AdminLayout.astro";
+---
+<AdminLayout
+  title="Procurement & Raw Materials"
+  pageTitle="Procurement & Raw Materials"
+  pageSubtitle="Track paper, printing, binding, packaging, and consumables separately from finished-product inventory."
+  activeModule="procurement"
+  breadcrumb={[{ label: "Procurement" }]}
+  searchPlaceholder="Search material, supplier…"
+  moduleScript="/js/admin/procurement.js"
+>
+  <div id="prcStats" class="hba-kpi-grid"></div>
+
+  <div class="hba-tabs" role="tablist">
+    <button type="button" class="hba-tab active" data-prc-tab="materials">Material Master</button>
+    <button type="button" class="hba-tab" data-prc-tab="movements">Movement History</button>
+    <button type="button" class="hba-tab" data-prc-tab="estimates">Order Material Estimates</button>
+  </div>
+
+  <section id="prcViewMaterials" class="hba-card">
+    <div class="hba-card-head">
+      <div class="hba-toolbar-group">
+        <select id="prcCatFilter" class="hba-select">
+          <option value="all">All Categories</option>
+          <option value="paper">Paper</option>
+          <option value="printing">Printing</option>
+          <option value="binding">Binding</option>
+          <option value="packaging">Packaging</option>
+          <option value="consumables">Consumables</option>
+          <option value="other">Other</option>
+        </select>
+      </div>
+      <div class="hba-toolbar-group">
+        <button type="button" id="prcAlertBtn" class="hba-btn">Low-Stock Telegram Alert</button>
+        <button type="button" id="prcAddBtn" class="hba-btn hba-btn-honey">+ Add Material</button>
+      </div>
+    </div>
+    <div id="prcMaterialsTable" class="hba-table-wrap"><div class="hba-loading">Loading raw materials…</div></div>
+  </section>
+
+  <section id="prcViewMovements" class="hba-card" style="display:none;">
+    <div class="hba-card-head">
+      <div>
+        <h2 class="hba-card-title">Purchase &amp; Consumption History</h2>
+        <p class="hba-card-sub">Immutable audit trail of every stock addition, consumption, and adjustment.</p>
+      </div>
+    </div>
+    <div id="prcMovementsTable" class="hba-table-wrap"></div>
+  </section>
+
+  <section id="prcViewEstimates" class="hba-card" style="display:none;">
+    <div class="hba-card-head">
+      <div>
+        <h2 class="hba-card-title">Estimated Material Requirements (Active Orders)</h2>
+        <p class="hba-card-sub">Planning estimate based on confirmed/in-production orders (separate from finished-product stock).</p>
+      </div>
+    </div>
+    <div id="prcEstimatesBody" class="hba-card-body"></div>
+  </section>
+</AdminLayout>

@@ -96,8 +96,8 @@
     var st = String(status || '').toLowerCase();
     var label = st.replace(/_/g, ' ') || '—';
     var cls = '';
-    if (['completed', 'confirmed', 'approved', 'paid', 'sent', 'active', 'earn', 'ready'].indexOf(st) !== -1) cls = 'green';
-    else if (['pending', 'processing', 'sending', 'adjust'].indexOf(st) !== -1) cls = 'amber';
+    if (['completed', 'confirmed', 'approved', 'paid', 'sent', 'active', 'earn', 'ready', 'payment_confirmed', 'packed', 'shipped', 'delivered'].indexOf(st) !== -1) cls = 'green';
+    else if (['pending', 'processing', 'sending', 'adjust', 'order_received', 'production_started', 'in_production', 'quality_check', 'packing', 'awaiting', 'on_hold'].indexOf(st) !== -1) cls = 'amber';
     else if (['unpaid'].indexOf(st) !== -1) cls = 'blue';
     else if (['cancelled', 'rejected', 'failed', 'refunded', 'redeem', 'reversal', 'expired'].indexOf(st) !== -1) cls = 'red';
     return '<span class="hba-badge ' + cls + '">' + esc(label) + '</span>';
@@ -211,7 +211,7 @@
       if (d.failed_notifications > 0) items.push({ label: 'Failed email / Telegram notifications', count: d.failed_notifications, href: url('/admin/settings#telegram'), cls: 'red' });
       if (d.pending_reviews > 0) items.push({ label: 'Reviews awaiting moderation', count: d.pending_reviews, href: url('/admin/reviews'), cls: 'purple' });
       if ((d.low_stock_variants || 0) + (d.out_of_stock_variants || 0) > 0) {
-        items.push({ label: 'Low / out-of-stock variants', count: (d.low_stock_variants || 0) + (d.out_of_stock_variants || 0), href: url('/admin/inventory#variants'), cls: 'red' });
+        items.push({ label: 'Low / out-of-stock variants', count: (d.low_stock_variants || 0) + (d.out_of_stock_variants || 0), href: url('/admin/inventory#stock'), cls: 'red' });
       }
       var total = items.reduce(function (s, it) { return s + Number(it.count || 0); }, 0);
       if (badgeEl) {

@@ -26,8 +26,12 @@ export default defineConfig({
             const adminRoutes = [
               "/admin/crm",
               "/admin/inventory",
+              "/admin/media",
               "/admin/content",
               "/admin/orders",
+              "/admin/production",
+              "/admin/procurement",
+              "/admin/marketing",
               "/admin/finance",
               "/admin/analytics",
               "/admin/reviews",

@@ -53,12 +53,20 @@ interface OrderRow {
 }
 
 const STATUS_META: Record<string, { label: string; color: string; bg: string; headline: string }> = {
-  pending:    { label: "Pending Confirmation", color: "#b45309", bg: "#fef3c7", headline: "Your Order Is Under Review" },
-  confirmed:  { label: "Confirmed",            color: "#15803d", bg: "#dcfce7", headline: "Your Order Is Confirmed! 🎉" },
-  processing: { label: "In Production",        color: "#1d4ed8", bg: "#dbeafe", headline: "We're Crafting Your Books ✨" },
-  ready:      { label: "Ready / Shipped",      color: "#6d28d9", bg: "#ede9fe", headline: "Your Order Is Ready / On the Way 🚚" },
-  completed:  { label: "Delivered / Completed",color: "#15803d", bg: "#dcfce7", headline: "Your Order Has Been Completed! 💛" },
-  cancelled:  { label: "Cancelled",            color: "#b91c1c", bg: "#fee2e2", headline: "Order Cancelled" },
+  pending:            { label: "Pending Confirmation", color: "#b45309", bg: "#fef3c7", headline: "Your Order Is Under Review" },
+  order_received:     { label: "Order Received",       color: "#b45309", bg: "#fef3c7", headline: "We've Received Your Order! 🐝" },
+  confirmed:          { label: "Confirmed",            color: "#15803d", bg: "#dcfce7", headline: "Your Order Is Confirmed! 🎉" },
+  payment_confirmed:  { label: "Payment Confirmed",    color: "#15803d", bg: "#dcfce7", headline: "Payment Confirmed! 🎉" },
+  processing:         { label: "In Production",        color: "#1d4ed8", bg: "#dbeafe", headline: "We're Crafting Your Books ✨" },
+  production_started: { label: "Production Started",   color: "#1d4ed8", bg: "#dbeafe", headline: "We've Started Crafting Your Books ✨" },
+  quality_check:      { label: "Quality Check",        color: "#6d28d9", bg: "#ede9fe", headline: "Quality Check in Progress 🔍" },
+  packed:             { label: "Packed",               color: "#6d28d9", bg: "#ede9fe", headline: "Your Order Is Packed & Ready 📦" },
+  ready:              { label: "Ready / Shipped",      color: "#6d28d9", bg: "#ede9fe", headline: "Your Order Is Ready / On the Way 🚚" },
+  shipped:            { label: "Shipped",              color: "#1d4ed8", bg: "#dbeafe", headline: "Your Order Has Been Dispatched! 🚚" },
+  delivered:          { label: "Delivered",            color: "#15803d", bg: "#dcfce7", headline: "Your Order Has Been Delivered! 💛" },
+  completed:          { label: "Delivered / Completed",color: "#15803d", bg: "#dcfce7", headline: "Your Order Has Been Completed! 💛" },
+  cancelled:          { label: "Cancelled",            color: "#b91c1c", bg: "#fee2e2", headline: "Order Cancelled" },
+  refunded:           { label: "Refunded",             color: "#b91c1c", bg: "#fee2e2", headline: "Order Refunded" },
 };
 
 function buildStatusUpdateEmailHtml(

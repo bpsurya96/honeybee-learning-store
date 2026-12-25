@@ -153,10 +153,23 @@ button, input, select, textarea { font-family: inherit; }
 
 .hba-nav {
   flex: 1;
-  padding: 12px 10px;
+  padding: 10px 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.hba-nav-section {
   display: flex;
   flex-direction: column;
   gap: 2px;
+}
+.hba-nav-section-title {
+  padding: 6px 11px 3px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
 }
 .hba-nav-row { display: flex; align-items: center; gap: 2px; }
 .hba-nav-link {

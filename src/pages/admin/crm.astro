@@ -3,25 +3,28 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
 ---
 <AdminLayout
   title="CRM"
-  pageTitle="CRM & Customers"
-  pageSubtitle="Unified customer directory and order-contact history from the new form-driven ordering system."
+  pageTitle="CRM, Customers & Enquiries"
+  pageSubtitle="Customer profiles with CLV, configurable segmentation, website enquiries, follow-up scheduling, and order-contact history."
   activeModule="crm"
   breadcrumb={[{ label: "CRM" }]}
-  searchPlaceholder="Search name, phone, email…"
+  searchPlaceholder="Search name, phone, email, product…"
   moduleScript="/js/admin/crm.js"
 >
   <div id="crmStats" class="hba-kpi-grid"></div>
 
   <div class="hba-tabs" role="tablist">
-    <button type="button" class="hba-tab active" data-crm-tab="customers">Loyalty &amp; Customer Directory</button>
+    <button type="button" class="hba-tab active" data-crm-tab="customers">Customer Profiles &amp; CLV</button>
+    <button type="button" class="hba-tab" data-crm-tab="segments">Segmentation</button>
+    <button type="button" class="hba-tab" data-crm-tab="enquiries">Enquiries</button>
+    <button type="button" class="hba-tab" data-crm-tab="followups">Follow-ups</button>
     <button type="button" class="hba-tab" data-crm-tab="contacts">Order Contacts</button>
   </div>
 
   <section id="crmViewCustomers" class="hba-card">
     <div class="hba-card-head">
       <div>
-        <h2 class="hba-card-title">Customer Directory</h2>
-        <p class="hba-card-sub">Linked across Bee Points &amp; order history</p>
+        <h2 class="hba-card-title">Customer Profiles &amp; Lifetime Value</h2>
+        <p class="hba-card-sub">CLV and AOV strictly exclude cancelled and refunded orders.</p>
       </div>
       <div class="hba-toolbar-group">
         <button type="button" id="crmExportCustBtn" class="hba-btn">Export CSV</button>
@@ -31,11 +34,53 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
     <div id="crmCustTable" class="hba-table-wrap"><div class="hba-loading">Loading customers…</div></div>
   </section>
 
+  <section id="crmViewSegments" class="hba-card" style="display:none;">
+    <div class="hba-card-head">
+      <div>
+        <h2 class="hba-card-title">Customer Segmentation</h2>
+        <p class="hba-card-sub">Configurable business rules (saved in <code>store_settings.crm_segmentation_rules</code>).</p>
+      </div>
+      <button type="button" id="crmSegRulesBtn" class="hba-btn hba-btn-sm">Edit Rules</button>
+    </div>
+    <div id="crmSegmentsBody" class="hba-card-body"></div>
+  </section>
+
+  <section id="crmViewEnquiries" class="hba-card" style="display:none;">
+    <div class="hba-card-head">
+      <div class="hba-toolbar-group">
+        <select id="crmEnqStatusFilter" class="hba-select">
+          <option value="all">All Status</option>
+          <option value="new">New</option>
+          <option value="contacted">Contacted</option>
+          <option value="interested">Interested</option>
+          <option value="follow_up">Follow-up Required</option>
+          <option value="converted">Converted</option>
+          <option value="lost">Lost</option>
+        </select>
+      </div>
+      <div class="hba-toolbar-group">
+        <button type="button" id="crmExportEnqBtn" class="hba-btn">Export CSV</button>
+        <button type="button" id="crmAddEnqBtn" class="hba-btn hba-btn-honey">+ Add Enquiry</button>
+      </div>
+    </div>
+    <div id="crmEnqTable" class="hba-table-wrap"></div>
+  </section>
+
+  <section id="crmViewFollowups" class="hba-card" style="display:none;">
+    <div class="hba-card-head">
+      <div>
+        <h2 class="hba-card-title">Scheduled Follow-ups</h2>
+        <p class="hba-card-sub">Pending and completed follow-ups linked to customer enquiries.</p>
+      </div>
+    </div>
+    <div id="crmFollowupsTable" class="hba-table-wrap"></div>
+  </section>
+
   <section id="crmViewContacts" class="hba-card" style="display:none;">
     <div class="hba-card-head">
       <div>
         <h2 class="hba-card-title">Customers from Submitted Orders</h2>
-        <p class="hba-card-sub">Automatically grouped by customer email &amp; phone from website orders</p>
+        <p class="hba-card-sub">Automatically grouped by customer email &amp; phone from website orders.</p>
       </div>
       <button type="button" id="crmExportContactsBtn" class="hba-btn">Export CSV</button>
     </div>

@@ -1,0 +1,118 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+---
+<BaseLayout
+  title="Send an Enquiry — HoneyBee Learning"
+  description="Questions about customised activity books, bulk birthday return gifts, or school orders? Send an enquiry to the HoneyBee Learning team."
+  canonicalUrl="https://honeybeelearning.co.in/enquiry.html"
+>
+  <main class="sf-container" style="max-width:720px;padding:42px 20px 64px;">
+    <h1 style="font-family:'Fredoka One',cursive;color:#4a2511;font-size:2rem;margin:0 0 8px;">Send an Enquiry</h1>
+    <p style="color:#6b5b4d;margin:0 0 24px;line-height:1.55;">
+      Need help choosing a theme, planning bulk birthday return gifts, or placing a custom school order?
+      Submit this form and our team will reply by email or phone.
+    </p>
+
+    <form id="enqForm" style="background:#fff;border:1px solid #efe4ce;border-radius:16px;padding:24px;display:grid;gap:14px;box-shadow:0 6px 20px rgba(74,37,17,0.06);">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;">
+        <label style="display:grid;gap:5px;font-weight:700;font-size:0.88rem;color:#4a2511;">
+          Your Name *
+          <input type="text" id="enqName" required maxlength="120" class="pd-input" placeholder="Parent / Coordinator name" />
+        </label>
+        <label style="display:grid;gap:5px;font-weight:700;font-size:0.88rem;color:#4a2511;">
+          Product Interest
+          <select id="enqProduct" class="pd-input">
+            <option value="">General Enquiry</option>
+            <option value="Theme Based Books">Theme Based Books</option>
+            <option value="Ocean Kits">Ocean Learning Kits</option>
+            <option value="Divine Stories">Divine Story Books</option>
+            <option value="Return Gifts (Bulk)">Birthday Return Gifts (Bulk)</option>
+            <option value="School / Corporate Order">School / Corporate Order</option>
+          </select>
+        </label>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;">
+        <label style="display:grid;gap:5px;font-weight:700;font-size:0.88rem;color:#4a2511;">
+          Email Address
+          <input type="email" id="enqEmail" maxlength="160" class="pd-input" placeholder="you@example.com" />
+        </label>
+        <label style="display:grid;gap:5px;font-weight:700;font-size:0.88rem;color:#4a2511;">
+          Phone Number
+          <input type="tel" id="enqPhone" maxlength="15" inputmode="numeric" class="pd-input" placeholder="10-digit mobile number" />
+        </label>
+      </div>
+
+      <label style="display:grid;gap:5px;font-weight:700;font-size:0.88rem;color:#4a2511;">
+        Subject
+        <input type="text" id="enqSubject" maxlength="160" class="pd-input" placeholder="e.g. 25 return gift packs for April birthday" />
+      </label>
+
+      <label style="display:grid;gap:5px;font-weight:700;font-size:0.88rem;color:#4a2511;">
+        Message *
+        <textarea id="enqMessage" required maxlength="2500" rows="5" class="pd-textarea" placeholder="Share child's age group, quantity, preferred theme, or event date…"></textarea>
+      </label>
+
+      <div id="enqErr" style="display:none;color:#b91c1c;background:#fef2f2;border:1px solid #fecaca;padding:10px 12px;border-radius:10px;font-size:0.88rem;font-weight:600;"></div>
+      <div id="enqOk" style="display:none;color:#15803d;background:#ecfdf3;border:1px solid #bbf7d0;padding:12px 14px;border-radius:10px;font-size:0.9rem;font-weight:600;"></div>
+
+      <button type="submit" id="enqSubmit" class="sf-btn sf-btn-primary">Submit Enquiry →</button>
+    </form>
+  </main>
+
+  <script is:inline slot="scripts">
+    (function () {
+      var form = document.getElementById('enqForm');
+      var errEl = document.getElementById('enqErr');
+      var okEl = document.getElementById('enqOk');
+      var btn = document.getElementById('enqSubmit');
+      if (!form) return;
+      form.addEventListener('submit', async function (ev) {
+        ev.preventDefault();
+        errEl.style.display = 'none';
+        okEl.style.display = 'none';
+        var client = window.HBLAuth ? window.HBLAuth.getClient() : null;
+        if (!client) {
+          errEl.textContent = 'Enquiry service is temporarily unavailable. Please email support@honeybeelearning.co.in.';
+          errEl.style.display = 'block';
+          return;
+        }
+        var name = document.getElementById('enqName').value.trim();
+        var email = document.getElementById('enqEmail').value.trim();
+        var phone = document.getElementById('enqPhone').value.trim();
+        var message = document.getElementById('enqMessage').value.trim();
+        if (!name || !message || (!email && !phone)) {
+          errEl.textContent = 'Please enter your name, message, and either an email address or phone number.';
+          errEl.style.display = 'block';
+          return;
+        }
+        btn.disabled = true;
+        btn.textContent = 'Sending…';
+        var attr = (window.HBLTracker && window.HBLTracker.getAttribution) ? window.HBLTracker.getAttribution() : {};
+        var res = await client.rpc('submit_website_enquiry', {
+          p_name: name,
+          p_email: email || null,
+          p_phone: phone || null,
+          p_subject: document.getElementById('enqSubject').value.trim() || null,
+          p_product_interest: document.getElementById('enqProduct').value || null,
+          p_message: message,
+          p_attribution: {
+            utm_source: attr.utm_source || '',
+            utm_campaign: attr.utm_campaign || '',
+            landing_page: attr.landing_page || '/enquiry.html'
+          }
+        });
+        btn.disabled = false;
+        btn.textContent = 'Submit Enquiry →';
+        if (res.error) {
+          errEl.textContent = res.error.message || 'Could not submit enquiry.';
+          errEl.style.display = 'block';
+          return;
+        }
+        form.reset();
+        okEl.textContent = 'Thank you! Your enquiry has been received. Our team will reach out shortly.';
+        okEl.style.display = 'block';
+      });
+    })();
+  </script>
+</BaseLayout>

@@ -1,0 +1,70 @@
+---
+import AdminLayout from "../../layouts/AdminLayout.astro";
+---
+<AdminLayout
+  title="Image Library"
+  pageTitle="Supabase Storage Image Library"
+  pageSubtitle="Browse uploaded product and homepage images, upload WebP-optimized assets, copy CDN URLs, detect orphaned files, and delete unreferenced images safely."
+  activeModule="media"
+  breadcrumb={[{ label: "Image Library" }]}
+  searchPlaceholder="Search file path or filename…"
+  moduleScript="/js/admin/media-library.js"
+>
+  <div id="mlStats" class="hba-kpi-grid"></div>
+
+  <section class="hba-card" style="margin-bottom:16px;">
+    <div class="hba-card-head">
+      <div>
+        <h2 class="hba-card-title">Upload Optimized Image</h2>
+        <p class="hba-card-sub">Images are automatically validated, resized, converted to WebP, and paired with a thumbnail before uploading to <code>product-images</code>.</p>
+      </div>
+      <div class="hba-toolbar-group">
+        <select id="mlUploadFolder" class="hba-select">
+          <option value="theme-based/library">theme-based/library</option>
+          <option value="ocean-kits/library">ocean-kits/library</option>
+          <option value="divine-stories/library">divine-stories/library</option>
+          <option value="return-gifts/library">return-gifts/library</option>
+          <option value="homepage/library">homepage/library</option>
+          <option value="categories/library">categories/library</option>
+        </select>
+      </div>
+    </div>
+    <div class="hba-card-body">
+      <div class="hba-dropzone" id="mlDropzone">
+        <input type="file" accept="image/jpeg,image/png,image/webp" multiple />
+        <strong>Drop JPG, PNG, or WebP images here (or click to browse)</strong>
+        <small>Max 20 MB before compression · PDFs rejected automatically</small>
+      </div>
+      <div class="hba-progress" id="mlProg" style="display:none;margin-top:10px;"><div class="hba-progress-fill"></div></div>
+      <div class="hba-upload-msg" id="mlUploadMsg" style="display:none;margin-top:6px;"></div>
+    </div>
+  </section>
+
+  <section class="hba-card">
+    <div class="hba-card-head">
+      <div class="hba-toolbar-group">
+        <select id="mlFolderFilter" class="hba-select">
+          <option value="all">All Folders</option>
+          <option value="theme-based">theme-based/</option>
+          <option value="ocean-kits">ocean-kits/</option>
+          <option value="divine-stories">divine-stories/</option>
+          <option value="return-gifts">return-gifts/</option>
+          <option value="homepage">homepage/</option>
+          <option value="categories">categories/</option>
+        </select>
+        <select id="mlRefFilter" class="hba-select">
+          <option value="all">All Files</option>
+          <option value="referenced">In Use (Referenced)</option>
+          <option value="orphaned">Orphaned Only</option>
+        </select>
+      </div>
+      <div class="hba-toolbar-group">
+        <button type="button" id="mlScanRefsBtn" class="hba-btn">Check References</button>
+        <button type="button" id="mlReloadBtn" class="hba-btn">Refresh</button>
+      </div>
+    </div>
+    <div id="mlGrid" class="hba-card-body">
+      <div class="hba-loading">Scanning Supabase Storage bucket <code>product-images</code>…</div>
+    </div>
+  </section>
+</AdminLayout>

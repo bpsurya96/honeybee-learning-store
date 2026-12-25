@@ -32,11 +32,14 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
       </div>
       <div class="hba-toolbar-group">
         <select id="invProdStatusFilter" class="hba-select">
-          <option value="all">All Status</option>
+          <option value="all">All Active/Hidden</option>
           <option value="active">Active Only</option>
           <option value="inactive">Inactive / Hidden</option>
           <option value="featured">Featured Only</option>
+          <option value="archived">Archived</option>
         </select>
+        <button type="button" id="invBulkPriceBtn" class="hba-btn">Bulk Pricing</button>
+        <button type="button" id="invImportCsvBtn" class="hba-btn">Import CSV</button>
         <button type="button" id="invExportProdBtn" class="hba-btn">Export CSV</button>
         <button type="button" id="invAddProductBtn" class="hba-btn hba-btn-honey">+ Add Product</button>
       </div>
@@ -76,11 +79,21 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
         </select>
       </div>
       <div class="hba-toolbar-group">
+        <button type="button" id="invSendLowStockAlertBtn" class="hba-btn">Send Low-Stock Alert</button>
         <button type="button" id="invExportVarBtn" class="hba-btn">Export CSV</button>
       </div>
     </div>
     <div id="invStockTable" class="hba-table-wrap"></div>
     <div id="invStockPager" class="hba-pagination" style="display:none;"></div>
+    <div id="invProductStockSection" style="border-top:1px solid var(--border);margin-top:16px;padding-top:14px;">
+      <div class="hba-card-head" style="padding:0 18px 10px;">
+        <div>
+          <h3 class="hba-card-title" style="font-size:0.98rem;">Product-Level Stock (Ocean Kits, Divine Stories &amp; Return Gifts)</h3>
+          <p class="hba-card-sub">Set stock quantities and low-stock thresholds for non-variant products. Leave blank for untracked items.</p>
+        </div>
+      </div>
+      <div id="invProductStockTable" class="hba-table-wrap"></div>
+    </div>
   </section>
 
   <!-- Categories -->

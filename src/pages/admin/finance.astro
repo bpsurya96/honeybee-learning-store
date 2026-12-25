@@ -35,6 +35,7 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
   <div class="hba-tabs" role="tablist">
     <button type="button" class="hba-tab active" data-fin-tab="overview">Profit &amp; Loss</button>
     <button type="button" class="hba-tab" data-fin-tab="orders">Order Costs &amp; Profit</button>
+    <button type="button" class="hba-tab" data-fin-tab="products">Product Profitability</button>
     <button type="button" class="hba-tab" data-fin-tab="expenses">Operating Expenses</button>
   </div>
 
@@ -97,7 +98,22 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
     </div>
   </section>
 
-  <!-- Tab 3: Operating Expenses -->
+  <!-- Tab 3: Product-Level Profitability -->
+  <section id="finPaneProducts" class="hba-fin-pane" style="display:none;">
+    <div class="hba-card">
+      <div class="hba-card-head">
+        <div>
+          <h2 class="hba-card-title">Product-Level Profitability</h2>
+          <p class="hba-card-sub">Multi-item orders allocate direct order costs proportionally by line-item revenue share.</p>
+        </div>
+      </div>
+      <div id="finProductsTable" class="hba-table-wrap">
+        <div class="hba-loading">Calculating product profitability…</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Tab 4: Operating Expenses -->
   <section id="finPaneExpenses" class="hba-fin-pane" style="display:none;">
     <div class="hba-card">
       <div class="hba-card-head">

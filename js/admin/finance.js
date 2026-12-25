@@ -6,6 +6,7 @@
   'use strict';
   var A = global.HBLAdmin;
 
+  var RECEIPT_BUCKET = 'expense-receipts';
   var OPEX_CATEGORIES = [
     ['paper', 'Paper / Sheets Stock'],
     ['ink_toner', 'Printer Ink & Toner'],
@@ -16,6 +17,9 @@
     ['equipment_maintenance', 'Printer & Equipment Maintenance'],
     ['marketing_ads', 'Marketing & Ads'],
     ['software_hosting', 'Software, Domain & Hosting'],
+    ['salaries', 'Salaries & Wages'],
+    ['rent', 'Rent'],
+    ['electricity', 'Electricity & Utilities'],
     ['delivery_misc', 'Local Transport / Misc Delivery'],
     ['other', 'Other Expense']
   ];
@@ -86,7 +90,7 @@
 
   function validOrdersInRange() {
     return state.orders.filter(function (o) {
-      return o.order_status !== 'cancelled' && inRange(o.created_at);
+      return o.order_status !== 'cancelled' && o.order_status !== 'refunded' && inRange(o.created_at);
     });
   }
 
@@ -120,18 +124,19 @@
 
   function setTabFromHash() {
     var h = (global.location.hash || '').replace(/^#/, '');
-    state.tab = ['overview', 'orders', 'expenses'].indexOf(h) !== -1 ? h : 'overview';
+    state.tab = ['overview', 'orders', 'products', 'expenses'].indexOf(h) !== -1 ? h : 'overview';
     document.querySelectorAll('[data-fin-tab]').forEach(function (b) {
       b.classList.toggle('active', b.getAttribute('data-fin-tab') === state.tab);
     });
     document.getElementById('finPaneOverview').style.display = state.tab === 'overview' ? '' : 'none';
     document.getElementById('finPaneOrders').style.display = state.tab === 'orders' ? '' : 'none';
+    document.getElementById('finPaneProducts').style.display = state.tab === 'products' ? '' : 'none';
     document.getElementById('finPaneExpenses').style.display = state.tab === 'expenses' ? '' : 'none';
   }
 
   async function loadData() {
     var [ordRes, expRes, opexRes] = await Promise.all([
-      A.client().from('orders').select('id, order_number, customer_name, total_amount, order_status, payment_status, created_at').order('created_at', { ascending: false }).limit(1000),
+      A.client().from('orders').select('id, order_number, customer_name, subtotal_amount, coupon_discount, points_discount, shipping_amount, total_amount, order_status, payment_status, created_at, order_items(product_name_snapshot, item_kind, quantity, total_price)').order('created_at', { ascending: false }).limit(1000),
       A.client().from('order_expenses').select('*'),
       A.client().from('operating_expenses').select('*').order('expense_date', { ascending: false }).order('created_at', { ascending: false }).limit(1000)
     ]);
@@ -156,11 +161,24 @@
   }
 
   function renderAll() {
-    var orders = validOrdersInRange();
+    var allInRange = state.orders.filter(function (o) { return inRange(o.created_at); });
+    var orders = allInRange.filter(function (o) { return o.order_status !== 'cancelled' && o.order_status !== 'refunded'; });
+    var refundedOrders = allInRange.filter(function (o) { return o.order_status === 'refunded' || o.payment_status === 'refunded'; });
     var opex = opexInRange();
 
-    var revenue = orders.reduce(function (s, o) { return s + Number(o.total_amount || 0); }, 0);
-    var paidRevenue = orders.filter(function (o) { return o.payment_status === 'paid'; })
+    var grossSales = orders.reduce(function (s, o) {
+      var sub = Number(o.subtotal_amount || 0);
+      return s + (sub > 0 ? sub : Number(o.total_amount || 0));
+    }, 0);
+    var discounts = orders.reduce(function (s, o) {
+      return s + Number(o.coupon_discount || 0) + Number(o.points_discount || 0);
+    }, 0);
+    var shippingRevenue = orders.reduce(function (s, o) { return s + Number(o.shipping_amount || 0); }, 0);
+    var refunds = refundedOrders.reduce(function (s, o) { return s + Number(o.total_amount || 0); }, 0);
+    var netSales = grossSales - discounts - refunds;
+
+    // Cash received strictly counts paid, non-cancelled, non-refunded orders (never unpaid!)
+    var cashReceived = orders.filter(function (o) { return o.payment_status === 'paid'; })
       .reduce(function (s, o) { return s + Number(o.total_amount || 0); }, 0);
 
     var loggedCount = 0;
@@ -178,17 +196,17 @@
       cogs.total += Number(e.total_cost || 0);
     });
 
-    var grossProfit = revenue - cogs.total;
+    var orderContribution = netSales - cogs.total;
     var opexTotal = opex.reduce(function (s, r) { return s + Number(r.amount || 0); }, 0);
-    var netProfit = grossProfit - opexTotal;
+    var operatingProfit = orderContribution - opexTotal;
 
     // KPI Cards
     document.getElementById('finStats').innerHTML =
-      '<div class="hba-kpi"><div class="hba-kpi-label">Revenue (Valid Orders)</div><div class="hba-kpi-val">' + A.fmtINR(revenue) + '</div><div class="hba-kpi-sub">' + orders.length + ' orders · Paid: ' + A.fmtINR(paidRevenue) + '</div></div>' +
+      '<div class="hba-kpi"><div class="hba-kpi-label">Net Sales (Accounting)</div><div class="hba-kpi-val">' + A.fmtINR(netSales) + '</div><div class="hba-kpi-sub">Gross ' + A.fmtINR(grossSales) + ' · Cash Paid: ' + A.fmtINR(cashReceived) + '</div></div>' +
       '<div class="hba-kpi is-warn"><div class="hba-kpi-label">Direct Order Costs</div><div class="hba-kpi-val">' + A.fmtINR(cogs.total) + '</div><div class="hba-kpi-sub">' + loggedCount + ' / ' + orders.length + ' orders costed</div></div>' +
-      '<div class="hba-kpi ' + (grossProfit >= 0 ? 'is-good' : 'is-warn') + '"><div class="hba-kpi-label">Gross Profit</div><div class="hba-kpi-val">' + A.fmtINR(grossProfit) + '</div><div class="hba-kpi-sub">Margin: ' + fmtPct(grossProfit, revenue) + '</div></div>' +
+      '<div class="hba-kpi ' + (orderContribution >= 0 ? 'is-good' : 'is-warn') + '"><div class="hba-kpi-label">Order Contribution</div><div class="hba-kpi-val">' + A.fmtINR(orderContribution) + '</div><div class="hba-kpi-sub">Margin: ' + fmtPct(orderContribution, netSales) + '</div></div>' +
       '<div class="hba-kpi is-warn"><div class="hba-kpi-label">Operating Expenses</div><div class="hba-kpi-val">' + A.fmtINR(opexTotal) + '</div><div class="hba-kpi-sub">' + opex.length + ' expense entr' + (opex.length === 1 ? 'y' : 'ies') + '</div></div>' +
-      '<div class="hba-kpi ' + (netProfit >= 0 ? 'is-good' : 'is-warn') + '"><div class="hba-kpi-label">Net Profit</div><div class="hba-kpi-val">' + A.fmtINR(netProfit) + '</div><div class="hba-kpi-sub">Net margin: ' + fmtPct(netProfit, revenue) + '</div></div>';
+      '<div class="hba-kpi ' + (operatingProfit >= 0 ? 'is-good' : 'is-warn') + '"><div class="hba-kpi-label">Operating Profit</div><div class="hba-kpi-val">' + A.fmtINR(operatingProfit) + '</div><div class="hba-kpi-sub">Profit margin: ' + fmtPct(operatingProfit, netSales) + '</div></div>';
 
     // Period label & P&L statement
     var pLabel = (state.dateFrom || state.dateTo)
@@ -197,18 +215,23 @@
     document.getElementById('finPeriodLabel').textContent = pLabel + (loggedCount < orders.length ? (' · ' + (orders.length - loggedCount) + ' order(s) missing cost') : '');
 
     document.getElementById('finPnlBody').innerHTML =
-      '<div class="hba-list-row"><span>Total Order Revenue</span><strong>' + A.fmtINR(revenue) + '</strong></div>' +
+      '<div class="hba-list-row"><span>Gross Sales</span><strong>' + A.fmtINR(grossSales) + '</strong></div>' +
+      '<div class="hba-list-row"><span>Less: Discounts (Coupons + Bee Points)</span><strong style="color:#b45309;">−' + A.fmtINR(discounts) + '</strong></div>' +
+      '<div class="hba-list-row"><span>Less: Refunds</span><strong style="color:#b91c1c;">−' + A.fmtINR(refunds) + '</strong></div>' +
+      '<div class="hba-list-row" style="background:#f8f6f0;padding:8px 10px;border-radius:8px;"><strong>Net Sales</strong><strong>' + A.fmtINR(netSales) + '</strong></div>' +
+      '<div class="hba-list-row"><span>Shipping Revenue (separate from cost)</span><strong>' + A.fmtINR(shippingRevenue) + '</strong></div>' +
+      '<div class="hba-list-row"><span>Cash Received (Paid Orders Only)</span><strong style="color:#15803d;">' + A.fmtINR(cashReceived) + '</strong></div>' +
       '<div class="hba-list-row"><span>Less: Direct Order Costs (COGS)</span><strong style="color:#b45309;">−' + A.fmtINR(cogs.total) + '</strong></div>' +
-      '<div class="hba-list-row" style="background:#fcfaf5;padding:10px;border-radius:8px;"><strong>Gross Profit (' + fmtPct(grossProfit, revenue) + ')</strong><strong style="color:' + (grossProfit >= 0 ? '#15803d' : '#b91c1c') + ';">' + A.fmtINR(grossProfit) + '</strong></div>' +
+      '<div class="hba-list-row" style="background:#fcfaf5;padding:10px;border-radius:8px;"><strong>Order Contribution (' + fmtPct(orderContribution, netSales) + ')</strong><strong style="color:' + (orderContribution >= 0 ? '#15803d' : '#b91c1c') + ';">' + A.fmtINR(orderContribution) + '</strong></div>' +
       '<div class="hba-list-row"><span>Less: Operating Expenses (OpEx)</span><strong style="color:#b45309;">−' + A.fmtINR(opexTotal) + '</strong></div>' +
-      '<div class="hba-list-row" style="background:' + (netProfit >= 0 ? '#ecfdf3' : '#fef2f2') + ';padding:12px 10px;border-radius:10px;font-size:1.02rem;"><strong>Net Profit (' + fmtPct(netProfit, revenue) + ')</strong><strong style="color:' + (netProfit >= 0 ? '#15803d' : '#b91c1c') + ';">' + A.fmtINR(netProfit) + '</strong></div>';
+      '<div class="hba-list-row" style="background:' + (operatingProfit >= 0 ? '#ecfdf3' : '#fef2f2') + ';padding:12px 10px;border-radius:10px;font-size:1.02rem;"><strong>Operating Profit (' + fmtPct(operatingProfit, netSales) + ')</strong><strong style="color:' + (operatingProfit >= 0 ? '#15803d' : '#b91c1c') + ';">' + A.fmtINR(operatingProfit) + '</strong></div>';
 
     // COGS Breakdown
     var cogsRows = [
       { label: 'Printing', value: cogs.printing },
       { label: 'Binding & Lamination', value: cogs.binding },
       { label: 'Packaging', value: cogs.packaging },
-      { label: 'Shipping / Courier', value: cogs.shipping },
+      { label: 'Shipping / Courier Cost', value: cogs.shipping },
       { label: 'Stationery / Freebies', value: cogs.stationery },
       { label: 'Other Order Cost', value: cogs.other }
     ].filter(function (r) { return r.value > 0; }).sort(function (a, b) { return b.value - a.value; });
@@ -227,7 +250,38 @@
     document.getElementById('finOpexBreakdown').innerHTML = barListHtml(opexRows, '#1f6e43');
 
     renderOrdersTable(orders);
+    renderProductProfitTable(orders);
     renderExpensesTable(opex);
+  }
+
+  function renderProductProfitTable(orders) {
+    var wrap = document.getElementById('finProductsTable');
+    if (!wrap) return;
+    var map = {};
+    orders.forEach(function (o) {
+      var items = Array.isArray(o.order_items) ? o.order_items : [];
+      var itemsSum = items.reduce(function (s, it) { return s + Number(it.total_price || 0); }, 0) || 1;
+      var ordCost = state.orderExpenses[o.id] ? Number(state.orderExpenses[o.id].total_cost || 0) : 0;
+      items.forEach(function (it) {
+        var key = it.product_name_snapshot || 'Product';
+        if (!map[key]) map[key] = { name: key, category: it.item_kind || 'other', units: 0, revenue: 0, cost: 0 };
+        var lineRev = Number(it.total_price || 0);
+        var allocCost = ordCost * (lineRev / itemsSum);
+        map[key].units += Number(it.quantity || 1);
+        map[key].revenue += lineRev;
+        map[key].cost += allocCost;
+      });
+    });
+    var rows = Object.keys(map).map(function (k) { return map[k]; }).sort(function (a, b) { return (b.revenue - b.cost) - (a.revenue - a.cost); });
+    if (!rows.length) {
+      wrap.innerHTML = '<div class="hba-empty"><strong>No product sales in this period</strong></div>';
+      return;
+    }
+    wrap.innerHTML = '<table class="hba-table"><thead><tr><th>Product</th><th>Units</th><th>Revenue</th><th>Allocated Cost</th><th>Contribution</th><th>Margin</th></tr></thead><tbody>' +
+      rows.map(function (r) {
+        var contrib = r.revenue - r.cost;
+        return '<tr><td class="hba-cell-main">' + A.esc(r.name) + '<div class="hba-cell-sub">' + A.esc(r.category) + '</div></td><td>' + r.units + '</td><td><strong>' + A.fmtINR(r.revenue) + '</strong></td><td style="color:#b45309;">' + A.fmtINR(r.cost) + '</td><td><strong style="color:' + (contrib >= 0 ? '#15803d' : '#b91c1c') + ';">' + A.fmtINR(contrib) + '</strong></td><td>' + fmtPct(contrib, r.revenue) + '</td></tr>';
+      }).join('') + '</tbody></table>';
   }
 
   function renderOrdersTable(orders) {
@@ -323,7 +377,7 @@
         stationery_cost: Math.max(0, Number(document.getElementById('fcStat').value || 0)),
         other_cost: Math.max(0, Number(document.getElementById('fcOther').value || 0)),
         notes: document.getElementById('fcNotes').value.trim() || null,
-        updated_by: (A.user && A.user.email) || 'admin',
+        updated_by: (A.getState().user && A.getState().user.email) || 'admin',
         updated_at: new Date().toISOString()
       };
       var res = await A.client().from('order_expenses').upsert(payload, { onConflict: 'order_id' });
@@ -363,12 +417,20 @@
         '<td style="text-transform:uppercase;font-size:0.78rem;font-weight:700;">' + A.esc(e.payment_method || 'upi') + '</td>' +
         '<td><strong style="color:#b45309;">' + A.fmtINR(e.amount) + '</strong></td>' +
         '<td><div style="display:flex;gap:6px;">' +
+          (e.receipt_path ? '<button type="button" class="hba-btn hba-btn-sm" data-view-rcpt="' + A.esc(e.receipt_path) + '">Receipt</button>' : '') +
           '<button type="button" class="hba-btn hba-btn-sm" data-edit-exp="' + A.esc(e.id) + '">Edit</button>' +
           '<button type="button" class="hba-btn hba-btn-sm hba-btn-danger" data-del-exp="' + A.esc(e.id) + '">Delete</button>' +
         '</div></td>' +
       '</tr>';
     }).join('') + '</tbody></table>';
 
+    wrap.querySelectorAll('[data-view-rcpt]').forEach(function (b) {
+      b.addEventListener('click', async function () {
+        var r = await A.client().storage.from(RECEIPT_BUCKET).createSignedUrl(b.getAttribute('data-view-rcpt'), 180);
+        if (r.error || !r.data) { A.toast('Could not open receipt: ' + ((r.error && r.error.message) || 'error'), 'err'); return; }
+        global.open(r.data.signedUrl, '_blank', 'noopener');
+      });
+    });
     wrap.querySelectorAll('[data-edit-exp]').forEach(function (b) {
       b.addEventListener('click', function () {
         var row = state.opex.find(function (x) { return x.id === b.getAttribute('data-edit-exp'); });
@@ -408,6 +470,7 @@
           '<div class="hba-field"><label>Amount (₹) *</label><input id="feAmt" type="number" min="0" step="0.01" class="hba-input" value="' + (e.amount != null ? Number(e.amount) : '') + '" required /></div>' +
           '<div class="hba-field"><label>Payment Method</label><select id="fePay" class="hba-select">' + payOpts + '</select></div>' +
           '<div class="hba-field hba-form-full"><label>Vendor / Shop</label><input id="feVendor" class="hba-input" value="' + A.esc(e.vendor || '') + '" placeholder="e.g. Amazon, Local Stationery Store" /></div>' +
+          '<div class="hba-field hba-form-full"><label>Receipt Attachment (JPG, PNG, WebP, PDF — Private)</label><input id="feReceipt" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" class="hba-input" />' + (e.receipt_name ? '<div class="hba-cell-sub" style="margin-top:4px;">Current: ' + A.esc(e.receipt_name) + '</div>' : '') + '</div>' +
           '<div class="hba-field hba-form-full"><label>Notes</label><textarea id="feNotes" class="hba-textarea">' + A.esc(e.notes || '') + '</textarea></div>' +
           '<div class="hba-form-full"><button type="submit" class="hba-btn hba-btn-honey">' + (existing ? 'Update Expense' : 'Save Expense') + '</button></div>' +
         '</form>'
@@ -426,11 +489,22 @@
         updated_at: new Date().toISOString()
       };
       if (!payload.description) { A.toast('Description is required.', 'err'); return; }
+      var fileInp = document.getElementById('feReceipt');
+      var file = fileInp && fileInp.files && fileInp.files[0];
+      if (file) {
+        if (file.size > 10 * 1024 * 1024) { A.toast('Receipt must be under 10 MB.', 'err'); return; }
+        var ext = (file.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '');
+        var rPath = 'receipts/' + payload.expense_date + '/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.' + ext;
+        var up = await A.client().storage.from(RECEIPT_BUCKET).upload(rPath, file, { contentType: file.type || 'application/octet-stream' });
+        if (up.error) { A.toast('Receipt upload failed: ' + up.error.message, 'err'); return; }
+        payload.receipt_path = rPath;
+        payload.receipt_name = file.name;
+      }
       var q;
       if (existing && existing.id) {
         q = A.client().from('operating_expenses').update(payload).eq('id', existing.id);
       } else {
-        payload.created_by = (A.user && A.user.email) || 'admin';
+        payload.created_by = (A.getState().user && A.getState().user.email) || 'admin';
         q = A.client().from('operating_expenses').insert(payload);
       }
       var res = await q;

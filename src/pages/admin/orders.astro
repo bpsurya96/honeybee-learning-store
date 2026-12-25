@@ -38,6 +38,19 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
         <button type="button" id="ordClearFilters" class="hba-btn hba-btn-sm">Reset</button>
       </div>
       <div class="hba-toolbar-group">
+        <select id="ordBulkStatus" class="hba-select" aria-label="Bulk status">
+          <option value="">Bulk action…</option>
+          <option value="order_received">Order Received</option>
+          <option value="payment_confirmed">Payment Confirmed</option>
+          <option value="production_started">Production Started</option>
+          <option value="quality_check">Quality Check</option>
+          <option value="packed">Packed</option>
+          <option value="shipped">Shipped</option>
+          <option value="delivered">Delivered</option>
+          <option value="cancelled">Cancelled</option>
+          <option value="refunded">Refunded</option>
+        </select>
+        <button type="button" id="ordBulkApplyBtn" class="hba-btn hba-btn-sm" disabled>Apply (0)</button>
         <button type="button" id="ordExportBtn" class="hba-btn">Export CSV</button>
       </div>
     </div>

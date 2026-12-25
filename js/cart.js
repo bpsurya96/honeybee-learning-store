@@ -31,15 +31,44 @@
   var _couponErr = false;
   var _couponInput = '';
 
+  var _bpUser = null;      // signed-in Google user (required to redeem Bee Points)
   var _bpMobile = '';
   var _bpLoading = false;
-  var _bpCustomer = null;  // { name, points, total_orders, total_spent }
+  var _bpCustomer = null;  // { name, mobile, points, total_orders, total_spent }
   var _bpMsg = '';
   var _bpErr = false;
   var _redeemPts = 0;
 
   // Preserve customer form fields across re-renders
-  var _formDraft = { name: '', phone: '', email: '', notes: '' };
+  var _formDraft = { name: '', phone: '', email: '', notes: '', remindConsent: false };
+  var _cartSessionKey = 'cart-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10);
+  try {
+    var existingSk = global.sessionStorage.getItem('hbl_cart_sess_key');
+    if (existingSk) _cartSessionKey = existingSk;
+    else global.sessionStorage.setItem('hbl_cart_sess_key', _cartSessionKey);
+  } catch (_) {}
+
+  function syncAbandonedCart(convertedOrderNumber) {
+    try {
+      var client = global.HBLAuth ? global.HBLAuth.getClient() : null;
+      if (!client) return;
+      var items = loadCart();
+      var snap = items.map(function (it) {
+        return { title: it.title, quantity: it.quantity, unit_price: it.unit_price, item_kind: it.item_kind };
+      });
+      var consent = Boolean(_formDraft.remindConsent);
+      client.rpc('upsert_abandoned_cart', {
+        p_session_key: _cartSessionKey,
+        p_items: snap,
+        p_cart_value: subtotalAmount(items),
+        p_customer_name: consent ? (_formDraft.name || null) : null,
+        p_customer_email: consent ? (_formDraft.email || null) : null,
+        p_customer_phone: consent ? (_formDraft.phone || null) : null,
+        p_consent: consent,
+        p_converted_order_number: convertedOrderNumber || null
+      }).catch(function () {});
+    } catch (_) {}
+  }
 
   function makeIdemKey() {
     if (global.crypto && typeof global.crypto.randomUUID === 'function') {
@@ -282,11 +311,13 @@
     var p = document.getElementById('hbcPagePhone');
     var e = document.getElementById('hbcPageEmail');
     var nt = document.getElementById('hbcPageNotes');
+    var rc = document.getElementById('hbcRemindConsent');
     var cp = document.getElementById('hbcCouponInput');
     if (n) _formDraft.name = n.value;
     if (p) _formDraft.phone = p.value;
     if (e) _formDraft.email = e.value;
     if (nt) _formDraft.notes = nt.value;
+    if (rc) _formDraft.remindConsent = Boolean(rc.checked);
     if (cp) _couponInput = cp.value;
   }
 
@@ -335,46 +366,38 @@
     renderPage();
   }
 
-  async function lookupBeePoints(mobileRaw, silent) {
-    var m = cleanMobile(mobileRaw);
-    _bpMobile = m;
-    if (m.length !== 10) {
-      if (!silent) {
-        _bpCustomer = null; _redeemPts = 0;
-        _bpMsg = 'Please enter a valid 10-digit mobile number.'; _bpErr = true;
-        renderPage();
-      }
+  async function loadMyVerifiedBeePoints(silent) {
+    var client = global.HBLAuth ? global.HBLAuth.getClient() : null;
+    if (!client || !_bpUser) {
+      _bpCustomer = null;
+      _redeemPts = 0;
       return;
     }
-    var client = global.HBLAuth ? global.HBLAuth.getClient() : null;
-    if (!client) return;
-
     _bpLoading = true;
     if (!silent) renderPage();
-    saveMobile(m);
-    if (!_formDraft.phone) _formDraft.phone = m;
-
     try {
-      var res = await client.rpc('lookup_bee_points', { p_mobile: m });
+      var res = await client.rpc('get_my_bee_points');
       var row = (!res.error && Array.isArray(res.data) && res.data[0]) ? res.data[0] : null;
       _bpLoading = false;
       if (row) {
         _bpCustomer = row;
         _bpErr = false;
+        if (row.mobile && !_formDraft.phone) _formDraft.phone = cleanMobile(row.mobile);
         var val = Math.floor(Number(row.points || 0) * PT_VALUE_INR);
-        _bpMsg = 'Hi ' + row.name + '! You have ' + Number(row.points).toLocaleString('en-IN') + ' Bee Points (worth up to ₹' + val + ' off).';
+        _bpMsg = 'Verified account: ' + row.name + ' · ' + Number(row.points).toLocaleString('en-IN') + ' Bee Points (worth up to ₹' + val + ' off).';
         var totals = computeTotals(loadCart());
         if (_redeemPts > totals.maxUsablePts) _redeemPts = totals.maxUsablePts;
       } else {
         _bpCustomer = null;
         _redeemPts = 0;
         _bpErr = false;
-        _bpMsg = 'No Bee Points account found yet for ' + m + '. You will earn points after your first completed order!';
+        _bpMsg = 'No Bee Points account is linked to ' + (_bpUser.email || 'your Google account') + ' yet. You will earn points after your first completed order!';
       }
     } catch (_) {
       _bpLoading = false;
       _bpCustomer = null;
-      _bpMsg = 'Unable to check Bee Points right now.';
+      _redeemPts = 0;
+      _bpMsg = 'Unable to load your verified Bee Points right now.';
       _bpErr = true;
     }
     renderPage();
@@ -522,16 +545,18 @@
             couponBoxHtml +
             (_couponMsg ? '<div class="hbc-feedback ' + (_couponErr ? 'err' : 'ok') + '">' + esc(_couponMsg) + '</div>' : '') +
           '</div>' +
-          // Bee Points Card
+          // Bee Points Card (requires Google sign-in matching loyalty account for redemption)
           '<div class="hbc-card">' +
             '<h3 class="hbc-side-title">🐝 Bee Points</h3>' +
-            '<p class="hbc-hint" style="margin:0 0 8px;">Enter your 10-digit mobile number to fetch your Bee Points balance from the database.</p>' +
-            '<div class="hbc-inline-row">' +
-              '<input type="tel" id="hbcBpMobile" class="pd-input" maxlength="10" inputmode="numeric" placeholder="10-digit mobile number" value="' + esc(_bpMobile) + '" />' +
-              '<button type="button" id="hbcBpFetchBtn" class="sf-btn sf-btn-outline sf-btn-sm"' + (_bpLoading ? ' disabled' : '') + '>' + (_bpLoading ? 'Checking…' : 'Fetch') + '</button>' +
-            '</div>' +
-            (_bpMsg ? '<div class="hbc-feedback ' + (_bpErr ? 'err' : 'ok') + '">' + esc(_bpMsg) + '</div>' : '') +
-            bpRedeemHtml +
+            (_bpUser
+              ? '<p class="hbc-hint" style="margin:0 0 8px;">Signed in as <strong>' + esc(_bpUser.email || '') + '</strong>. Points linked to your Google account can be redeemed securely.</p>' +
+                '<div class="hbc-inline-row">' +
+                  '<button type="button" id="hbcBpFetchBtn" class="sf-btn sf-btn-outline sf-btn-sm"' + (_bpLoading ? ' disabled' : '') + '>' + (_bpLoading ? 'Checking…' : 'Refresh My Bee Points') + '</button>' +
+                '</div>' +
+                (_bpMsg ? '<div class="hbc-feedback ' + (_bpErr ? 'err' : 'ok') + '">' + esc(_bpMsg) + '</div>' : '') +
+                bpRedeemHtml
+              : '<p class="hbc-hint" style="margin:0 0 10px;">Sign in with the Google account linked to your Bee Points balance to redeem points securely at checkout. Guest checkout still works without signing in.</p>' +
+                '<a href="' + esc(basePath() + '/login.html?next=cart.html') + '" class="sf-btn sf-btn-outline sf-btn-sm">Sign in with Google to Redeem</a>') +
           '</div>' +
           // Order Summary & Checkout Form
           '<div class="hbc-card">' +
@@ -547,6 +572,7 @@
               '<input type="tel" id="hbcPagePhone" class="pd-input" placeholder="10-digit Mobile Number *" maxlength="12" inputmode="numeric" value="' + esc(_formDraft.phone || _bpMobile) + '" required />' +
               '<input type="email" id="hbcPageEmail" class="pd-input" placeholder="Email Address *" value="' + esc(_formDraft.email) + '" required />' +
               '<textarea id="hbcPageNotes" class="pd-textarea" placeholder="Delivery address or special notes (optional)" style="min-height:66px;">' + esc(_formDraft.notes) + '</textarea>' +
+              '<label style="display:flex;align-items:flex-start;gap:7px;font-size:0.78rem;color:var(--sf-muted);font-weight:600;margin:2px 0;"><input type="checkbox" id="hbcRemindConsent"' + (_formDraft.remindConsent ? ' checked' : '') + ' style="margin-top:2px;" /> <span>Send me a reminder email if I leave items in my cart (optional)</span></label>' +
               '<div id="hbcPageErr" class="pd-alert-err" style="display:none;margin:0;"></div>' +
               '<button type="submit" id="hbcPageSubmitBtn" class="sf-btn sf-btn-primary sf-btn-block">Place Order · ' + fmtINR(totals.total) + '</button>' +
               '<p class="hbc-hint" style="text-align:center;margin:4px 0 0;">No online payment now. Our team confirms before dispatch.</p>' +
@@ -573,14 +599,7 @@
     var bpBtn = document.getElementById('hbcBpFetchBtn');
     if (bpBtn) {
       bpBtn.addEventListener('click', function () {
-        lookupBeePoints(document.getElementById('hbcBpMobile').value, false);
-      });
-    }
-    var bpInput = document.getElementById('hbcBpMobile');
-    if (bpInput) {
-      bpInput.addEventListener('input', function () {
-        bpInput.value = bpInput.value.replace(/[^0-9]/g, '').slice(0, 10);
-        _bpMobile = bpInput.value;
+        loadMyVerifiedBeePoints(false);
       });
     }
     var redeemInp = document.getElementById('hbcRedeemInput');
@@ -608,15 +627,8 @@
         renderPage();
       });
     }
-    var pagePhone = document.getElementById('hbcPagePhone');
-    if (pagePhone) {
-      pagePhone.addEventListener('blur', function () {
-        var cm = cleanMobile(pagePhone.value);
-        if (cm.length === 10 && cm !== _bpMobile) {
-          lookupBeePoints(cm, true);
-        }
-      });
-    }
+    var rcChk = document.getElementById('hbcRemindConsent');
+    if (rcChk) rcChk.addEventListener('change', function () { captureDraftFromPage(); syncAbandonedCart(null); });
     var form = document.getElementById('hbcPageOrderForm');
     if (form) form.addEventListener('submit', handlePlaceOrder);
   }
@@ -783,6 +795,7 @@
 
       var confirmation = res.data;
       try { global.sessionStorage.setItem('hbl_last_order', JSON.stringify(confirmation)); } catch (_) {}
+      syncAbandonedCart(confirmation.order_number);
 
       if (!confirmation.duplicate) {
         await Promise.allSettled([
@@ -839,11 +852,12 @@
         _bpMobile = savedMob;
         _formDraft.phone = savedMob;
       }
-      // Pre-fill signed-in user name & email if available
+      // Pre-fill signed-in user name & email and load verified Bee Points
       if (global.HBLAuth && global.HBLAuth.getUser) {
         try {
           var user = await global.HBLAuth.getUser();
           if (user) {
+            _bpUser = user;
             var meta = user.user_metadata || {};
             if (!_formDraft.name) _formDraft.name = meta.full_name || meta.name || '';
             if (!_formDraft.email) _formDraft.email = user.email || '';
@@ -865,8 +879,8 @@
           });
         }
       }
-      if (savedMob && savedMob.length === 10) {
-        lookupBeePoints(savedMob, true);
+      if (_bpUser) {
+        loadMyVerifiedBeePoints(true);
       }
     }
   }

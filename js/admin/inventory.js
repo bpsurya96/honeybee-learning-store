@@ -167,9 +167,15 @@
     var q = state.search.toLowerCase().trim();
     return state.products.filter(function (p) {
       if (p.category_slug !== state.tab) return false;
-      if (state.statusFilter === 'active' && !p.is_active) return false;
-      if (state.statusFilter === 'inactive' && p.is_active) return false;
-      if (state.statusFilter === 'featured' && !p.is_featured) return false;
+      var archived = Boolean(p.is_archived);
+      if (state.statusFilter === 'archived') {
+        if (!archived) return false;
+      } else {
+        if (archived) return false;
+        if (state.statusFilter === 'active' && !p.is_active) return false;
+        if (state.statusFilter === 'inactive' && p.is_active) return false;
+        if (state.statusFilter === 'featured' && !p.is_featured) return false;
+      }
       if (q) {
         var attrs = p.attributes || {};
         var hay = [p.name, p.slug, p.badge, attrs.theme_name, attrs.series_name, attrs.age_group, attrs.learning_value].join(' ').toLowerCase();
@@ -256,10 +262,12 @@
           '<span style="font-size:0.78rem;min-width:24px;text-align:center;">' + (p.sort_order || 0) + '</span>' +
           '<button type="button" class="hba-mini-btn" data-move-dn="' + A.esc(p.id) + '" ' + (idx === rows.length - 1 ? 'disabled' : '') + ' title="Move down">▼</button>' +
         '</div></td>' +
-        '<td><label class="hba-switch"><input type="checkbox" data-toggle-active="' + A.esc(p.id) + '" ' + (p.is_active ? 'checked' : '') + ' /> ' + (p.is_active ? '<span class="hba-badge green">Active</span>' : '<span class="hba-badge red">Hidden</span>') + '</label></td>' +
+        '<td><label class="hba-switch"><input type="checkbox" data-toggle-active="' + A.esc(p.id) + '" ' + (p.is_active ? 'checked' : '') + (p.is_archived ? ' disabled' : '') + ' /> ' + (p.is_archived ? '<span class="hba-badge">Archived</span>' : (p.is_active ? '<span class="hba-badge green">Active</span>' : '<span class="hba-badge red">Hidden</span>')) + '</label></td>' +
         '<td class="hba-td-actions">' +
           '<button type="button" class="hba-btn hba-btn-sm" data-p-preview="' + A.esc(p.id) + '">Preview</button>' +
+          '<button type="button" class="hba-btn hba-btn-sm" data-p-dup="' + A.esc(p.id) + '">Duplicate</button>' +
           '<button type="button" class="hba-btn hba-btn-sm hba-btn-primary" data-p-edit="' + A.esc(p.id) + '">Edit</button>' +
+          '<button type="button" class="hba-btn hba-btn-sm" data-p-arch="' + A.esc(p.id) + '">' + (p.is_archived ? 'Restore' : 'Archive') + '</button>' +
           '<button type="button" class="hba-btn hba-btn-sm hba-btn-danger" data-p-del="' + A.esc(p.id) + '">Delete</button>' +
         '</td>' +
       '</tr>';
@@ -279,6 +287,12 @@
     });
     wrap.querySelectorAll('[data-p-del]').forEach(function (b) {
       b.addEventListener('click', function () { safeDeleteProduct(b.getAttribute('data-p-del')); });
+    });
+    wrap.querySelectorAll('[data-p-dup]').forEach(function (b) {
+      b.addEventListener('click', function () { duplicateProduct(b.getAttribute('data-p-dup')); });
+    });
+    wrap.querySelectorAll('[data-p-arch]').forEach(function (b) {
+      b.addEventListener('click', function () { toggleArchiveProduct(b.getAttribute('data-p-arch')); });
     });
     wrap.querySelectorAll('[data-toggle-active]').forEach(function (chk) {
       chk.addEventListener('change', async function () {
@@ -316,6 +330,291 @@
     if (r1.error || r2.error) { A.toast('Could not reorder: ' + ((r1.error || r2.error).message), 'err'); return; }
     A.toast('Display order updated', 'ok');
     loadAll();
+  }
+
+  async function duplicateProduct(id) {
+    var p = state.products.find(function (x) { return x.id === id; });
+    if (!p) return;
+    var ok = await A.confirm({
+      title: 'Duplicate "' + p.name + '"?',
+      message: 'Creates a hidden draft copy with its age groups, variations, images, and included items.',
+      confirmText: 'Duplicate',
+      danger: false
+    });
+    if (!ok) return;
+    var res = await A.client().rpc('admin_duplicate_product', { p_product_id: id });
+    if (res.error) { A.toast('Duplicate failed: ' + res.error.message, 'err'); return; }
+    A.toast('Created draft copy "' + ((res.data && res.data.name) || p.name + ' (Copy)') + '"', 'ok');
+    await loadAll();
+  }
+
+  async function toggleArchiveProduct(id) {
+    var p = state.products.find(function (x) { return x.id === id; });
+    if (!p) return;
+    var nextArchived = !p.is_archived;
+    var patch = nextArchived
+      ? { is_archived: true, is_active: false, archived_at: new Date().toISOString() }
+      : { is_archived: false, is_active: false, archived_at: null };
+    var res = await A.client().from('products').update(patch).eq('id', id);
+    if (res.error) { A.toast('Archive update failed: ' + res.error.message, 'err'); return; }
+    A.toast(nextArchived ? ('Archived "' + p.name + '"') : ('Restored "' + p.name + '" as hidden draft'), 'ok');
+    await loadAll();
+  }
+
+  function parseCsvRows(text) {
+    var rows = [];
+    var cur = [];
+    var cell = '';
+    var inQuotes = false;
+    var s = String(text || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+    for (var i = 0; i < s.length; i++) {
+      var ch = s[i];
+      if (inQuotes) {
+        if (ch === '"' && s[i + 1] === '"') { cell += '"'; i++; }
+        else if (ch === '"') inQuotes = false;
+        else cell += ch;
+      } else {
+        if (ch === '"') inQuotes = true;
+        else if (ch === ',') { cur.push(cell.trim()); cell = ''; }
+        else if (ch === '\n') { cur.push(cell.trim()); if (cur.some(function (c) { return c !== ''; })) rows.push(cur); cur = []; cell = ''; }
+        else cell += ch;
+      }
+    }
+    cur.push(cell.trim());
+    if (cur.some(function (c) { return c !== ''; })) rows.push(cur);
+    return rows;
+  }
+
+  function openBulkPriceDrawer() {
+    var rows = filteredCategoryProducts();
+    if (!rows.length) { A.toast('No products in the current view to update.', 'err'); return; }
+    A.openDrawer({
+      wide: true,
+      title: 'Bulk Price Update — ' + TAB_META[state.tab].title,
+      subtitle: 'Adjust base prices for ' + rows.length + ' visible product(s) transactionally.',
+      bodyHtml:
+        '<div class="hba-form-grid" style="margin-bottom:14px;">' +
+          '<div class="hba-field"><label>Adjustment Type</label><select id="bpMode" class="hba-select"><option value="percent">Percentage (%)</option><option value="flat">Fixed Amount (₹)</option></select></div>' +
+          '<div class="hba-field"><label>Change Value (e.g. 10 or -20)</label><input type="number" step="0.01" id="bpValue" class="hba-input" value="0" /></div>' +
+          '<div class="hba-field"><label class="hba-check" style="margin-top:26px;"><input type="checkbox" id="bpRound" checked /> Round to nearest ₹1</label></div>' +
+        '</div>' +
+        '<div id="bpPreviewWrap" class="hba-table-wrap"></div>',
+      footerHtml:
+        '<button type="button" class="hba-btn" id="bpCancel">Cancel</button>' +
+        '<button type="button" class="hba-btn hba-btn-honey" id="bpApply">Apply Bulk Update</button>'
+    });
+
+    function computeNewPrice(base) {
+      var mode = document.getElementById('bpMode').value;
+      var val = Number(document.getElementById('bpValue').value || 0);
+      var rnd = document.getElementById('bpRound').checked;
+      var next = mode === 'percent' ? base * (1 + val / 100) : base + val;
+      next = Math.max(0, rnd ? Math.round(next) : Math.round(next * 100) / 100);
+      return next;
+    }
+
+    function renderPreview() {
+      document.getElementById('bpPreviewWrap').innerHTML =
+        '<table class="hba-table"><thead><tr><th>Product</th><th>Current Price</th><th>New Price</th><th>Change</th></tr></thead><tbody>' +
+        rows.map(function (p) {
+          var cur = Number(p.base_price || 0);
+          var next = computeNewPrice(cur);
+          var diff = Math.round((next - cur) * 100) / 100;
+          return '<tr><td class="hba-cell-main">' + A.esc(p.name) + '</td><td>' + A.fmtINR(cur) + '</td><td><strong>' + A.fmtINR(next) + '</strong></td><td><span class="hba-badge ' + (diff > 0 ? 'green' : (diff < 0 ? 'red' : '')) + '">' + (diff > 0 ? '+' : '') + diff + '</span></td></tr>';
+        }).join('') + '</tbody></table>';
+    }
+    ['bpMode', 'bpValue', 'bpRound'].forEach(function (id) {
+      document.getElementById(id).addEventListener('input', renderPreview);
+      document.getElementById(id).addEventListener('change', renderPreview);
+    });
+    renderPreview();
+
+    document.getElementById('bpCancel').onclick = A.closeDrawer;
+    document.getElementById('bpApply').onclick = async function () {
+      var updates = rows.map(function (p) {
+        var nextBase = computeNewPrice(Number(p.base_price || 0));
+        var disc = p.discount_price != null && Number(p.discount_price) <= nextBase ? p.discount_price : null;
+        return { kind: 'product', id: p.id, price: nextBase, discount_price: disc };
+      });
+      var ok = await A.confirm({ title: 'Update ' + updates.length + ' prices?', message: 'This updates base prices for all listed products immediately.', confirmText: 'Apply Prices', danger: false });
+      if (!ok) return;
+      var res = await A.client().rpc('admin_bulk_update_prices', { p_updates: updates });
+      if (res.error) { A.toast(res.error.message, 'err'); return; }
+      A.closeDrawer();
+      A.toast('Updated ' + ((res.data && res.data.updated) || updates.length) + ' product prices!', 'ok');
+      loadAll();
+    };
+  }
+
+  function openCsvImportDrawer() {
+    var parsedItems = [];
+    A.openDrawer({
+      wide: true,
+      title: 'Bulk Import Products (CSV)',
+      subtitle: 'Columns: name, slug (optional), category_slug, base_price, discount_price, badge, min_order_qty, short_description, stock_qty',
+      bodyHtml:
+        '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px;">' +
+          '<button type="button" class="hba-btn hba-btn-sm" id="impTemplateBtn">Download CSV Template</button>' +
+          '<input type="file" accept=".csv,text/csv" id="impFileInput" class="hba-input" style="max-width:300px;" />' +
+        '</div>' +
+        '<div id="impSummary" class="hba-muted-sm" style="margin-bottom:8px;">Upload a CSV file to validate rows before importing.</div>' +
+        '<div id="impPreviewWrap" class="hba-table-wrap"></div>',
+      footerHtml:
+        '<button type="button" class="hba-btn" id="impCancel">Cancel</button>' +
+        '<button type="button" class="hba-btn hba-btn-honey" id="impCommit" disabled>Import Valid Rows</button>'
+    });
+
+    document.getElementById('impTemplateBtn').onclick = function () {
+      A.csvExport('honeybee-product-import-template.csv',
+        ['name', 'slug', 'category_slug', 'base_price', 'discount_price', 'badge', 'min_order_qty', 'short_description', 'stock_qty'],
+        [['Sample Ocean Pack', 'sample-ocean-pack', state.tab, '449', '399', 'New', state.tab === 'return_gifts' ? '10' : '1', 'Short description here', '20']]
+      );
+    };
+    document.getElementById('impCancel').onclick = A.closeDrawer;
+
+    document.getElementById('impFileInput').addEventListener('change', function (ev) {
+      var file = ev.target.files && ev.target.files[0];
+      if (!file) return;
+      var reader = new FileReader();
+      reader.onload = function () {
+        var rows = parseCsvRows(String(reader.result || ''));
+        if (rows.length < 2) {
+          document.getElementById('impSummary').textContent = 'CSV needs a header row and at least 1 data row.';
+          return;
+        }
+        var headers = rows[0].map(function (h) { return h.toLowerCase().trim(); });
+        var existingSlugs = {};
+        state.products.forEach(function (p) { existingSlugs[p.slug] = true; });
+        parsedItems = [];
+        var validCount = 0;
+
+        for (var r = 1; r < rows.length; r++) {
+          var obj = {};
+          headers.forEach(function (h, idx) { obj[h] = rows[r][idx] || ''; });
+          var name = (obj.name || '').trim();
+          var slug = slugify(obj.slug || name);
+          var cat = (obj.category_slug || state.tab).trim().toLowerCase();
+          var price = Number(obj.base_price);
+          var disc = obj.discount_price !== '' ? Number(obj.discount_price) : null;
+          var moq = Math.max(1, parseInt(obj.min_order_qty, 10) || (cat === 'return_gifts' ? 10 : 1));
+          var stock = obj.stock_qty !== '' ? Math.max(0, parseInt(obj.stock_qty, 10) || 0) : null;
+          var err = '';
+          if (!name) err = 'Missing name';
+          else if (!slug) err = 'Invalid slug';
+          else if (existingSlugs[slug]) err = 'Duplicate slug';
+          else if (!Number.isFinite(price) || price < 0) err = 'Invalid base_price';
+          else if (disc !== null && (!Number.isFinite(disc) || disc < 0 || disc > price)) err = 'Invalid discount_price';
+          if (!err) { existingSlugs[slug] = true; validCount++; }
+          parsedItems.push({
+            valid: !err, error: err,
+            payload: {
+              name: name, slug: slug, category_slug: cat, base_price: price,
+              discount_price: disc, badge: obj.badge || null, min_order_qty: moq,
+              short_description: obj.short_description || null, stock_qty: stock,
+              is_active: false, is_archived: false
+            }
+          });
+        }
+        document.getElementById('impSummary').innerHTML = '<strong>' + validCount + '</strong> valid row(s), <strong>' + (parsedItems.length - validCount) + '</strong> skipped. Imported products start as hidden drafts.';
+        document.getElementById('impPreviewWrap').innerHTML =
+          '<table class="hba-table"><thead><tr><th>Name</th><th>Slug</th><th>Category</th><th>Price</th><th>Status</th></tr></thead><tbody>' +
+          parsedItems.map(function (it) {
+            return '<tr><td class="hba-cell-main">' + A.esc(it.payload.name || '—') + '</td><td class="hba-cell-sub">' + A.esc(it.payload.slug || '—') + '</td><td>' + A.esc(it.payload.category_slug) + '</td><td>' + (Number.isFinite(it.payload.base_price) ? A.fmtINR(it.payload.base_price) : '—') + '</td><td>' + (it.valid ? '<span class="hba-badge green">Valid</span>' : '<span class="hba-badge red">' + A.esc(it.error) + '</span>') + '</td></tr>';
+          }).join('') + '</tbody></table>';
+        document.getElementById('impCommit').disabled = validCount === 0;
+      };
+      reader.readAsText(file);
+    });
+
+    document.getElementById('impCommit').onclick = async function () {
+      var toInsert = parsedItems.filter(function (x) { return x.valid; }).map(function (x) { return x.payload; });
+      if (!toInsert.length) return;
+      var btn = document.getElementById('impCommit');
+      btn.disabled = true;
+      btn.textContent = 'Importing…';
+      var res = await A.client().from('products').insert(toInsert);
+      if (res.error) { A.toast('Import failed: ' + res.error.message, 'err'); btn.disabled = false; btn.textContent = 'Import Valid Rows'; return; }
+      A.closeDrawer();
+      A.toast('Imported ' + toInsert.length + ' draft product(s)!', 'ok');
+      loadAll();
+    };
+  }
+
+  async function sendLowStockTelegramAlert() {
+    var alerts = [];
+    allVariationsFlat().forEach(function (x) {
+      if (x.variation.is_active && x.variation.stock_qty <= x.variation.low_stock_threshold) {
+        alerts.push({ label: x.product.name + ' (' + x.variation.sku + ')', stock_qty: x.variation.stock_qty, threshold: x.variation.low_stock_threshold });
+      }
+    });
+    state.products.forEach(function (p) {
+      if (!p.is_archived && p.is_active && p.category_slug !== 'theme_books' && p.stock_qty != null && p.stock_qty <= (p.low_stock_threshold || 5)) {
+        alerts.push({ label: p.name, stock_qty: p.stock_qty, threshold: p.low_stock_threshold || 5 });
+      }
+    });
+    if (!alerts.length) { A.toast('All tracked items are above low-stock thresholds!', 'ok'); return; }
+    var ok = await A.confirm({ title: 'Send low-stock Telegram alert?', message: 'Send alert for ' + alerts.length + ' low/out-of-stock item(s) to Telegram?', confirmText: 'Send Alert', danger: false });
+    if (!ok) return;
+    var cfg = global.HBL_CONFIG || {};
+    var sess = await global.HBLAuth.getSession();
+    if (!sess || !sess.access_token) { A.toast('Session expired.', 'err'); return; }
+    try {
+      var res = await fetch(cfg.SUPABASE_URL + '/functions/v1/telegram-notify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: cfg.SUPABASE_ANON_KEY, Authorization: 'Bearer ' + sess.access_token },
+        body: JSON.stringify({ action: 'event', event_type: 'low_stock_alert', metadata: { items: alerts } })
+      });
+      var data = await res.json().catch(function () { return {}; });
+      if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
+      A.toast(data.status === 'skipped' ? data.reason : 'Low-stock alert sent to Telegram!', 'ok');
+    } catch (err) {
+      A.toast('Alert failed: ' + err.message, 'err');
+    }
+  }
+
+  function renderProductStockTable() {
+    var wrap = document.getElementById('invProductStockTable');
+    if (!wrap) return;
+    var q = state.search.toLowerCase().trim();
+    var list = state.products.filter(function (p) {
+      if (p.category_slug === 'theme_books' || p.is_archived) return false;
+      if (state.stockCat !== 'all' && p.category_slug !== state.stockCat) return false;
+      if (q && (p.name + ' ' + p.slug).toLowerCase().indexOf(q) === -1) return false;
+      return true;
+    });
+    if (!list.length) {
+      wrap.innerHTML = '<div class="hba-empty"><strong>No non-variant products match</strong></div>';
+      return;
+    }
+    wrap.innerHTML = '<table class="hba-table"><thead><tr><th>Product</th><th>Category</th><th>Stock Qty</th><th>Min Threshold</th><th>Reason</th><th>Save</th></tr></thead><tbody>' +
+      list.map(function (p) {
+        var low = p.stock_qty != null && p.stock_qty <= (p.low_stock_threshold || 5);
+        return '<tr>' +
+          '<td class="hba-cell-main">' + A.esc(p.name) + '</td>' +
+          '<td class="hba-cell-sub">' + A.esc(p.category_slug.replace(/_/g, ' ')) + '</td>' +
+          '<td><input type="number" min="0" class="hba-input hba-num' + (low ? ' warn' : '') + '" data-ps-qty="' + A.esc(p.id) + '" value="' + (p.stock_qty != null ? Number(p.stock_qty) : '') + '" placeholder="Untracked" /></td>' +
+          '<td><input type="number" min="0" class="hba-input hba-num" data-ps-thr="' + A.esc(p.id) + '" value="' + Number(p.low_stock_threshold || 5) + '" /></td>' +
+          '<td><input type="text" class="hba-input" data-ps-reason="' + A.esc(p.id) + '" placeholder="Restock / count" style="min-width:130px;" /></td>' +
+          '<td><button type="button" class="hba-btn hba-btn-sm hba-btn-primary" data-ps-save="' + A.esc(p.id) + '">Save</button></td>' +
+        '</tr>';
+      }).join('') + '</tbody></table>';
+
+    wrap.querySelectorAll('[data-ps-save]').forEach(function (b) {
+      b.addEventListener('click', async function () {
+        var id = b.getAttribute('data-ps-save');
+        var rawQty = document.querySelector('[data-ps-qty="' + id + '"]').value.trim();
+        var thr = Math.max(0, parseInt(document.querySelector('[data-ps-thr="' + id + '"]').value, 10) || 5);
+        var reason = document.querySelector('[data-ps-reason="' + id + '"]').value.trim() || 'Manual product stock update';
+        var upd = await A.client().from('products').update({ low_stock_threshold: thr }).eq('id', id);
+        if (upd.error) { A.toast(upd.error.message, 'err'); return; }
+        if (rawQty !== '') {
+          var adj = await A.client().rpc('admin_adjust_product_stock', { p_product_id: id, p_new_qty: Math.max(0, parseInt(rawQty, 10) || 0), p_reason: reason });
+          if (adj.error) { A.toast(adj.error.message, 'err'); return; }
+        }
+        A.toast('Product stock saved', 'ok');
+        loadAll();
+      });
+    });
   }
 
   async function safeDeleteProduct(id) {
@@ -1447,6 +1746,7 @@
     var rows = filteredVars();
     var wrap = document.getElementById('invStockTable');
     var pager = document.getElementById('invStockPager');
+    renderProductStockTable();
     if (!rows.length) {
       wrap.innerHTML = '<div class="hba-empty"><strong>No matching variations</strong>Adjust filters or add variations inside a product.</div>';
       pager.style.display = 'none';
@@ -1571,9 +1871,11 @@
     wrap.innerHTML = state.adjustments.length
       ? '<table class="hba-table"><thead><tr><th>Variation SKU</th><th>Reason</th><th>Change</th><th>New Qty</th><th>By</th><th>Date</th></tr></thead><tbody>' +
         state.adjustments.map(function (a) {
-          var hit = allV.find(function (x) { return x.variation.id === a.product_variation_id; });
+          var hit = a.product_variation_id ? allV.find(function (x) { return x.variation.id === a.product_variation_id; }) : null;
+          var pHit = (!hit && a.product_id) ? state.products.find(function (p) { return p.id === a.product_id; }) : null;
+          var label = hit ? hit.variation.sku : (pHit ? pHit.name : 'Item');
           return '<tr>' +
-            '<td class="hba-cell-main">' + A.esc(hit ? hit.variation.sku : 'Variation') + '</td>' +
+            '<td class="hba-cell-main">' + A.esc(label) + '</td>' +
             '<td>' + A.esc(a.reason) + (a.order_ref ? ' <span class="hba-cell-sub">(' + A.esc(a.order_ref) + ')</span>' : '') + '</td>' +
             '<td><span class="hba-badge ' + (a.delta < 0 ? 'red' : 'green') + '">' + (a.delta > 0 ? '+' : '') + a.delta + '</span></td>' +
             '<td><strong>' + a.new_qty + '</strong></td>' +
@@ -1596,6 +1898,9 @@
 
     document.getElementById('invProdStatusFilter').addEventListener('change', function (e) { state.statusFilter = e.target.value; renderCategoryTable(); });
     document.getElementById('invAddProductBtn').addEventListener('click', function () { openProductEditor(null, state.tab); });
+    document.getElementById('invBulkPriceBtn').addEventListener('click', openBulkPriceDrawer);
+    document.getElementById('invImportCsvBtn').addEventListener('click', openCsvImportDrawer);
+    document.getElementById('invSendLowStockAlertBtn').addEventListener('click', sendLowStockTelegramAlert);
     document.getElementById('invAddCatBtn').addEventListener('click', function () { openCategoryDrawer(null); });
 
     ['invStockCatFilter', 'invStockMatFilter', 'invStockEdFilter', 'invStockLvlFilter'].forEach(function (id) {

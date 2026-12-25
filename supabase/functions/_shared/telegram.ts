@@ -68,6 +68,7 @@ export const DEFAULT_EVENT_ROUTING: Record<string, string> = {
   profile_updated: "crm",
   customer_milestone: "crm",
   image_upload_failed: "system",
+  low_stock_alert: "orders",
   auth_error: "system",
   edge_function_error: "system",
   supabase_error: "system",

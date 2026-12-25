@@ -1,18 +1,119 @@
-/* HoneyBee Learning Admin — CRM (/admin/crm) — Form-Order Era */
+/* HoneyBee Learning Admin — CRM, CLV, Segmentation & Enquiries (/admin/crm) */
 (function (global) {
   'use strict';
   var A = global.HBLAdmin;
 
-  var state = { tab: 'customers', customers: [], orders: [], contacts: [], search: '' };
+  var DEFAULT_RULES = { high_value_min_spend: 1500, repeat_min_orders: 2, inactive_days: 90, new_days: 30 };
+  var ENQ_STATUSES = [
+    ['new', 'New'],
+    ['contacted', 'Contacted'],
+    ['interested', 'Interested'],
+    ['follow_up', 'Follow-up Required'],
+    ['converted', 'Converted'],
+    ['lost', 'Lost']
+  ];
+  var state = {
+    tab: 'customers',
+    customers: [],
+    orders: [],
+    enquiries: [],
+    followups: [],
+    contacts: [],
+    profiles: [],
+    rules: DEFAULT_RULES,
+    enqStatus: 'all',
+    search: ''
+  };
 
   function setTabFromHash() {
     var h = (global.location.hash || '').replace(/^#/, '');
-    state.tab = h === 'contacts' ? 'contacts' : 'customers';
+    var allowed = ['customers', 'segments', 'enquiries', 'followups', 'contacts'];
+    state.tab = allowed.indexOf(h) !== -1 ? h : 'customers';
     document.querySelectorAll('[data-crm-tab]').forEach(function (b) {
       b.classList.toggle('active', b.getAttribute('data-crm-tab') === state.tab);
     });
     document.getElementById('crmViewCustomers').style.display = state.tab === 'customers' ? 'block' : 'none';
+    document.getElementById('crmViewSegments').style.display = state.tab === 'segments' ? 'block' : 'none';
+    document.getElementById('crmViewEnquiries').style.display = state.tab === 'enquiries' ? 'block' : 'none';
+    document.getElementById('crmViewFollowups').style.display = state.tab === 'followups' ? 'block' : 'none';
     document.getElementById('crmViewContacts').style.display = state.tab === 'contacts' ? 'block' : 'none';
+  }
+
+  function isCountedOrder(o) {
+    return o && ['cancelled', 'refunded'].indexOf(String(o.order_status || '').toLowerCase()) === -1;
+  }
+
+  function buildProfiles(customers, orders, rules) {
+    var byKey = {};
+    var ensure = function (key, seed) {
+      if (!byKey[key]) {
+        byKey[key] = {
+          key: key,
+          id: seed.id || null,
+          name: seed.name || 'Customer',
+          email: seed.email || '',
+          phone: seed.phone || '',
+          city: seed.city || '',
+          points: Number(seed.points || 0),
+          notes: seed.notes || '',
+          registeredAt: seed.created_at || null,
+          orderCount: 0,
+          clv: 0,
+          firstOrder: null,
+          lastOrder: null,
+          source: seed.source || 'Direct',
+          categories: {},
+          orders: []
+        };
+      }
+      return byKey[key];
+    };
+
+    customers.forEach(function (c) {
+      var k = (c.mobile || c.email || c.id).toLowerCase();
+      ensure(k, { id: c.id, name: c.name, email: c.email || '', phone: c.mobile || '', city: c.city || '', points: c.points, notes: c.notes, created_at: c.created_at });
+    });
+
+    orders.forEach(function (o) {
+      var match = Object.keys(byKey).find(function (k) {
+        var p = byKey[k];
+        return (o.customer_phone && p.phone === o.customer_phone) ||
+          (o.customer_email && p.email && p.email.toLowerCase() === o.customer_email.toLowerCase());
+      });
+      var key = match || String(o.customer_phone || o.customer_email || o.order_number).toLowerCase();
+      var p = ensure(key, { name: o.customer_name, email: o.customer_email || '', phone: o.customer_phone || '', created_at: o.created_at, source: o.traffic_source || 'Direct' });
+      p.orders.push(o);
+      if (!p.source && o.traffic_source) p.source = o.traffic_source;
+      if (isCountedOrder(o)) {
+        p.orderCount += 1;
+        p.clv += Number(o.total_amount || 0);
+        if (!p.firstOrder || o.created_at < p.firstOrder) p.firstOrder = o.created_at;
+        if (!p.lastOrder || o.created_at > p.lastOrder) p.lastOrder = o.created_at;
+        (o.order_items || []).forEach(function (it) {
+          var cat = it.item_kind || 'other';
+          p.categories[cat] = (p.categories[cat] || 0) + Number(it.quantity || 1);
+        });
+      }
+    });
+
+    var nowMs = Date.now();
+    return Object.keys(byKey).map(function (k) {
+      var p = byKey[k];
+      p.aov = p.orderCount > 0 ? Math.round(p.clv / p.orderCount) : 0;
+      p.topCategories = Object.keys(p.categories).sort(function (a, b) { return p.categories[b] - p.categories[a]; }).slice(0, 2);
+      var daysSinceLast = p.lastOrder ? Math.floor((nowMs - new Date(p.lastOrder).getTime()) / 86400000) : null;
+      var segments = [];
+      if (p.orderCount === 0) segments.push('Potential');
+      else {
+        if (daysSinceLast !== null && daysSinceLast <= Number(rules.new_days || 30) && p.orderCount === 1) segments.push('New');
+        if (p.orderCount >= Number(rules.repeat_min_orders || 2)) segments.push('Repeat');
+        if (p.clv >= Number(rules.high_value_min_spend || 1500)) segments.push('High-Value');
+        if (daysSinceLast !== null && daysSinceLast >= Number(rules.inactive_days || 90)) segments.push('Inactive');
+        if (!segments.length) segments.push('New');
+      }
+      p.segments = segments;
+      return p;
+    }).sort(function (a, b) { return b.clv - a.clv; });
   }
 
   function buildContacts(orders) {
@@ -20,18 +121,10 @@
     orders.forEach(function (o) {
       var key = String(o.customer_email || o.customer_phone).toLowerCase();
       if (!map[key]) {
-        map[key] = {
-          name: o.customer_name,
-          email: o.customer_email,
-          phone: o.customer_phone,
-          orders: 0,
-          spent: 0,
-          lastOrder: o.created_at,
-          source: o.traffic_source || 'Direct'
-        };
+        map[key] = { name: o.customer_name, email: o.customer_email, phone: o.customer_phone, orders: 0, spent: 0, lastOrder: o.created_at, source: o.traffic_source || 'Direct' };
       }
       map[key].orders += 1;
-      if (o.order_status !== 'cancelled') map[key].spent += Number(o.total_amount || 0);
+      if (isCountedOrder(o)) map[key].spent += Number(o.total_amount || 0);
       if (o.created_at > map[key].lastOrder) map[key].lastOrder = o.created_at;
     });
     return Object.keys(map).map(function (k) { return map[k]; }).sort(function (a, b) { return b.lastOrder > a.lastOrder ? 1 : -1; });
@@ -39,56 +132,223 @@
 
   async function loadAll() {
     var c = A.client();
-    var [cRes, oRes] = await Promise.all([
+    var [cRes, oRes, eRes, fRes, rRes] = await Promise.all([
       c.from('bee_points_customers').select('*').order('updated_at', { ascending: false }).limit(500),
-      c.from('orders').select('order_number, customer_name, customer_email, customer_phone, total_amount, order_status, traffic_source, created_at').order('created_at', { ascending: false }).limit(500)
+      c.from('orders').select('order_number, customer_name, customer_email, customer_phone, total_amount, order_status, payment_status, traffic_source, created_at, order_items(item_kind, quantity)').order('created_at', { ascending: false }).limit(800),
+      c.from('customer_enquiries').select('*').order('created_at', { ascending: false }).limit(500),
+      c.from('enquiry_followups').select('*').order('followup_at', { ascending: true }).limit(500),
+      c.from('store_settings').select('value_json').eq('key', 'crm_segmentation_rules').maybeSingle()
     ]);
     state.customers = cRes.data || [];
     state.orders = oRes.data || [];
+    state.enquiries = (!eRes.error && eRes.data) ? eRes.data : [];
+    state.followups = (!fRes.error && fRes.data) ? fRes.data : [];
+    state.rules = Object.assign({}, DEFAULT_RULES, (rRes.data && rRes.data.value_json) || {});
     state.contacts = buildContacts(state.orders);
+    state.profiles = buildProfiles(state.customers, state.orders, state.rules);
+
     renderStats();
     renderCustomers();
+    renderSegments();
+    renderEnquiries();
+    renderFollowups();
     renderContacts();
   }
 
   function renderStats() {
-    var totalPts = state.customers.reduce(function (s, c) { return s + Number(c.points || 0); }, 0);
+    var totalClv = state.profiles.reduce(function (s, p) { return s + p.clv; }, 0);
+    var openEnq = state.enquiries.filter(function (e) { return ['converted', 'lost'].indexOf(e.status) === -1; }).length;
+    var pendingFollow = state.followups.filter(function (f) { return f.status === 'scheduled'; }).length;
+    var repeatCnt = state.profiles.filter(function (p) { return p.segments.indexOf('Repeat') !== -1; }).length;
     document.getElementById('crmStats').innerHTML =
-      '<div class="hba-kpi"><div class="hba-kpi-label">Directory Customers</div><div class="hba-kpi-val">' + A.fmtNum(state.customers.length) + '</div></div>' +
-      '<div class="hba-kpi"><div class="hba-kpi-label">Order Contacts</div><div class="hba-kpi-val">' + A.fmtNum(state.contacts.length) + '</div></div>' +
-      '<div class="hba-kpi is-good"><div class="hba-kpi-label">Total Orders</div><div class="hba-kpi-val">' + A.fmtNum(state.orders.length) + '</div></div>' +
-      '<div class="hba-kpi"><div class="hba-kpi-label">Total Bee Points</div><div class="hba-kpi-val">' + A.fmtNum(totalPts) + '</div></div>';
+      '<div class="hba-kpi"><div class="hba-kpi-label">Profiles</div><div class="hba-kpi-val">' + A.fmtNum(state.profiles.length) + '</div></div>' +
+      '<div class="hba-kpi is-good"><div class="hba-kpi-label">Total CLV</div><div class="hba-kpi-val">' + A.fmtINR(totalClv) + '</div></div>' +
+      '<div class="hba-kpi"><div class="hba-kpi-label">Repeat Customers</div><div class="hba-kpi-val">' + A.fmtNum(repeatCnt) + '</div></div>' +
+      '<div class="hba-kpi ' + (openEnq > 0 ? 'is-warn' : '') + '"><div class="hba-kpi-label">Open Enquiries</div><div class="hba-kpi-val">' + A.fmtNum(openEnq) + '</div></div>' +
+      '<div class="hba-kpi"><div class="hba-kpi-label">Scheduled Follow-ups</div><div class="hba-kpi-val">' + A.fmtNum(pendingFollow) + '</div></div>';
   }
 
   function renderCustomers() {
     var q = state.search.toLowerCase().trim();
-    var rows = state.customers.filter(function (c) {
-      return !q || [c.name, c.mobile, c.email, c.city].join(' ').toLowerCase().indexOf(q) !== -1;
+    var rows = state.profiles.filter(function (p) {
+      return !q || [p.name, p.phone, p.email, p.city, p.source, p.segments.join(' ')].join(' ').toLowerCase().indexOf(q) !== -1;
     });
     document.getElementById('crmCustTable').innerHTML = rows.length
-      ? '<table class="hba-table"><thead><tr><th>Customer</th><th>Phone</th><th>City</th><th>Orders</th><th>Bee Points</th><th>Action</th></tr></thead><tbody>' +
-        rows.map(function (c) {
-          return '<tr><td class="hba-cell-main">' + A.esc(c.name) + '<div class="hba-cell-sub">' + A.esc(c.email || '—') + '</div></td><td>' + A.esc(c.mobile) + '</td><td class="hba-cell-sub">' + A.esc(c.city || '—') + '</td><td>' + A.fmtNum(c.total_orders) + '</td><td><span class="hba-badge amber">' + A.fmtNum(c.points) + ' pts</span></td><td><button type="button" class="hba-btn hba-btn-sm" data-view-cust="' + A.esc(c.id) + '">History</button></td></tr>';
+      ? '<table class="hba-table"><thead><tr><th>Customer</th><th>Segments</th><th>Orders</th><th>CLV / AOV</th><th>Source</th><th>Last Order</th><th>Action</th></tr></thead><tbody>' +
+        rows.map(function (p) {
+          var segBadges = p.segments.map(function (sg) {
+            var cls = sg === 'High-Value' ? 'amber' : (sg === 'Repeat' ? 'green' : (sg === 'Inactive' ? 'red' : 'blue'));
+            return '<span class="hba-badge ' + cls + '">' + A.esc(sg) + '</span>';
+          }).join(' ');
+          return '<tr><td class="hba-cell-main">' + A.esc(p.name) + '<div class="hba-cell-sub">' + A.esc(p.phone || '—') + (p.email ? ' · ' + A.esc(p.email) : '') + '</div></td><td>' + segBadges + '</td><td>' + p.orderCount + '</td><td><strong>' + A.fmtINR(p.clv) + '</strong><div class="hba-cell-sub">AOV: ' + A.fmtINR(p.aov) + '</div></td><td>' + A.esc(p.source) + '</td><td class="hba-cell-sub">' + (p.lastOrder ? A.fmtDate(p.lastOrder) : '—') + '</td><td><button type="button" class="hba-btn hba-btn-sm" data-view-prof="' + A.esc(p.key) + '">Profile</button></td></tr>';
         }).join('') + '</tbody></table>'
-      : '<div class="hba-empty"><strong>No loyalty customers yet</strong>Add customers here or check Order Contacts for new form buyers.</div>';
+      : '<div class="hba-empty"><strong>No matching customer profiles</strong></div>';
 
-    document.getElementById('crmCustTable').querySelectorAll('[data-view-cust]').forEach(function (b) {
-      b.addEventListener('click', function () {
-        var c = state.customers.find(function (x) { return x.id === b.getAttribute('data-view-cust'); });
-        if (!c) return;
-        var ords = state.orders.filter(function (o) {
-          return o.customer_phone === c.mobile || (c.email && o.customer_email && o.customer_email.toLowerCase() === c.email.toLowerCase());
-        });
+    document.getElementById('crmCustTable').querySelectorAll('[data-view-prof]').forEach(function (b) {
+      b.onclick = function () {
+        var p = state.profiles.find(function (x) { return x.key === b.getAttribute('data-view-prof'); });
+        if (!p) return;
         A.openDrawer({
-          title: c.name,
-          subtitle: c.mobile + (c.email ? ' · ' + c.email : ''),
-          bodyHtml: '<dl class="hba-kv-grid"><div><dt>Bee Points</dt><dd><strong>' + A.fmtNum(c.points) + ' pts</strong></dd></div><div><dt>Total Spent</dt><dd><strong>' + A.fmtINR(c.total_spent) + '</strong></dd></div></dl>' +
-            '<h3 style="margin:0 0 8px;font-size:0.9rem;">Orders (' + ords.length + ')</h3>' +
-            (ords.length ? ords.map(function (o) {
+          title: p.name,
+          subtitle: (p.phone || '—') + (p.email ? ' · ' + p.email : ''),
+          bodyHtml:
+            '<dl class="hba-kv-grid">' +
+              '<div><dt>Lifetime Value (CLV)</dt><dd><strong>' + A.fmtINR(p.clv) + '</strong></dd></div>' +
+              '<div><dt>Average Order Value</dt><dd><strong>' + A.fmtINR(p.aov) + '</strong></dd></div>' +
+              '<div><dt>First / Last Order</dt><dd>' + (p.firstOrder ? A.fmtDate(p.firstOrder) : '—') + ' → ' + (p.lastOrder ? A.fmtDate(p.lastOrder) : '—') + '</dd></div>' +
+              '<div><dt>Preferred Categories</dt><dd>' + A.esc(p.topCategories.join(', ').replace(/_/g, ' ') || '—') + '</dd></div>' +
+              '<div><dt>Bee Points</dt><dd>' + A.fmtNum(p.points) + ' pts</dd></div>' +
+              '<div><dt>Acquisition Source</dt><dd>' + A.esc(p.source) + '</dd></div>' +
+            '</dl>' +
+            '<h3 style="margin:0 0 8px;font-size:0.9rem;">Orders (' + p.orders.length + ')</h3>' +
+            (p.orders.length ? p.orders.map(function (o) {
               return '<div class="hba-list-row"><div><strong>' + A.esc(o.order_number) + '</strong><div class="hba-cell-sub">' + A.fmtDate(o.created_at) + '</div></div><div>' + A.statusBadge(o.order_status) + ' <strong>' + A.fmtINR(o.total_amount) + '</strong></div></div>';
-            }).join('') : '<p class="hba-muted-sm">No new orders linked yet.</p>')
+            }).join('') : '<p class="hba-muted-sm">No orders yet.</p>')
         });
+      };
+    });
+  }
+
+  function renderSegments() {
+    var segNames = ['New', 'Repeat', 'High-Value', 'Potential', 'Inactive'];
+    document.getElementById('crmSegmentsBody').innerHTML =
+      '<div class="hba-kpi-grid" style="margin-bottom:14px;">' +
+      segNames.map(function (name) {
+        var list = state.profiles.filter(function (p) { return p.segments.indexOf(name) !== -1; });
+        var clv = list.reduce(function (s, p) { return s + p.clv; }, 0);
+        return '<div class="hba-kpi"><div class="hba-kpi-label">' + A.esc(name) + '</div><div class="hba-kpi-val">' + list.length + '</div><div class="hba-kpi-sub">CLV: ' + A.fmtINR(clv) + '</div></div>';
+      }).join('') +
+      '</div>' +
+      '<p class="hba-muted-sm">Rules: New = 1 order within ' + state.rules.new_days + 'd · Repeat = ≥' + state.rules.repeat_min_orders + ' orders · High-Value = CLV ≥ ' + A.fmtINR(state.rules.high_value_min_spend) + ' · Inactive = no order in ' + state.rules.inactive_days + '+ days · Potential = 0 completed orders.</p>';
+  }
+
+  function openRulesDrawer() {
+    A.openDrawer({
+      title: 'Segmentation Rules',
+      subtitle: 'Configure how CRM classifies customers dynamically.',
+      bodyHtml:
+        '<form id="segRuleForm" class="hba-form-grid">' +
+          '<div class="hba-field"><label>High-Value Min CLV (₹)</label><input id="srHv" type="number" min="0" class="hba-input" value="' + Number(state.rules.high_value_min_spend || 1500) + '" /></div>' +
+          '<div class="hba-field"><label>Repeat Min Orders</label><input id="srRep" type="number" min="2" class="hba-input" value="' + Number(state.rules.repeat_min_orders || 2) + '" /></div>' +
+          '<div class="hba-field"><label>New Customer Window (days)</label><input id="srNew" type="number" min="1" class="hba-input" value="' + Number(state.rules.new_days || 30) + '" /></div>' +
+          '<div class="hba-field"><label>Inactive After (days)</label><input id="srIna" type="number" min="7" class="hba-input" value="' + Number(state.rules.inactive_days || 90) + '" /></div>' +
+          '<div class="hba-form-full"><button type="submit" class="hba-btn hba-btn-honey">Save Rules</button></div>' +
+        '</form>'
+    });
+    document.getElementById('segRuleForm').onsubmit = async function (ev) {
+      ev.preventDefault();
+      var val = {
+        high_value_min_spend: Math.max(0, Number(document.getElementById('srHv').value || 1500)),
+        repeat_min_orders: Math.max(2, parseInt(document.getElementById('srRep').value, 10) || 2),
+        new_days: Math.max(1, parseInt(document.getElementById('srNew').value, 10) || 30),
+        inactive_days: Math.max(7, parseInt(document.getElementById('srIna').value, 10) || 90)
+      };
+      var res = await A.client().from('store_settings').upsert({
+        key: 'crm_segmentation_rules', category: 'crm', value_json: val, is_public: false,
+        updated_by: (A.getState().user && A.getState().user.email) || 'admin'
       });
+      if (res.error) { A.toast(res.error.message, 'err'); return; }
+      A.closeDrawer(); A.toast('Segmentation rules saved!', 'ok'); loadAll();
+    };
+  }
+
+  function renderEnquiries() {
+    var q = state.search.toLowerCase().trim();
+    var rows = state.enquiries.filter(function (e) {
+      if (state.enqStatus !== 'all' && e.status !== state.enqStatus) return false;
+      return !q || [e.name, e.email, e.phone, e.subject, e.product_interest, e.message, e.source].join(' ').toLowerCase().indexOf(q) !== -1;
+    });
+    var wrap = document.getElementById('crmEnqTable');
+    if (!rows.length) {
+      wrap.innerHTML = '<div class="hba-empty"><strong>No enquiries yet</strong>Website enquiries submitted at <code>/enquiry.html</code> and manual entries appear here.</div>';
+      return;
+    }
+    wrap.innerHTML = '<table class="hba-table"><thead><tr><th>Lead</th><th>Interest / Subject</th><th>Source</th><th>Status</th><th>Assigned</th><th>Next Follow-up</th><th>Action</th></tr></thead><tbody>' +
+      rows.map(function (e) {
+        return '<tr><td class="hba-cell-main">' + A.esc(e.name) + '<div class="hba-cell-sub">' + A.esc(e.phone || e.email || '—') + '</div></td><td>' + A.esc(e.product_interest || e.subject || '—') + '</td><td>' + A.esc(e.source) + '</td><td>' + A.statusBadge(e.status) + '</td><td>' + A.esc(e.assigned_to || '—') + '</td><td class="hba-cell-sub">' + (e.next_followup_at ? A.fmtDateTime(e.next_followup_at) : '—') + '</td><td><button type="button" class="hba-btn hba-btn-sm" data-open-enq="' + A.esc(e.id) + '">Manage</button></td></tr>';
+      }).join('') + '</tbody></table>';
+    wrap.querySelectorAll('[data-open-enq]').forEach(function (b) {
+      b.onclick = function () { openEnquiryDrawer(state.enquiries.find(function (x) { return x.id === b.getAttribute('data-open-enq'); })); };
+    });
+  }
+
+  function openEnquiryDrawer(existing) {
+    var isNew = !existing;
+    var e = existing || { name: '', email: '', phone: '', subject: '', product_interest: '', message: '', source: 'manual', status: 'new', assigned_to: '', outcome: '', notes: '', next_followup_at: '' };
+    var stOpts = ENQ_STATUSES.map(function (p) { return '<option value="' + p[0] + '"' + (e.status === p[0] ? ' selected' : '') + '>' + A.esc(p[1]) + '</option>'; }).join('');
+    A.openDrawer({
+      title: isNew ? 'Add Enquiry' : ('Enquiry — ' + e.name),
+      subtitle: isNew ? 'Record a manual phone, email, or Instagram enquiry.' : ('Source: ' + e.source + ' · ' + A.fmtDateTime(e.created_at)),
+      bodyHtml:
+        '<form id="enqManageForm" class="hba-form-grid">' +
+          '<div class="hba-field"><label>Name *</label><input id="emName" class="hba-input" value="' + A.esc(e.name) + '" required /></div>' +
+          '<div class="hba-field"><label>Status</label><select id="emStatus" class="hba-select">' + stOpts + '</select></div>' +
+          '<div class="hba-field"><label>Phone</label><input id="emPhone" class="hba-input" value="' + A.esc(e.phone || '') + '" /></div>' +
+          '<div class="hba-field"><label>Email</label><input id="emEmail" type="email" class="hba-input" value="' + A.esc(e.email || '') + '" /></div>' +
+          '<div class="hba-field"><label>Product Interest</label><input id="emInterest" class="hba-input" value="' + A.esc(e.product_interest || '') + '" /></div>' +
+          '<div class="hba-field"><label>Assigned To</label><input id="emAssigned" class="hba-input" value="' + A.esc(e.assigned_to || '') + '" /></div>' +
+          '<div class="hba-field"><label>Next Follow-up</label><input id="emNext" type="datetime-local" class="hba-input" value="' + (e.next_followup_at ? String(e.next_followup_at).slice(0, 16) : '') + '" /></div>' +
+          '<div class="hba-field"><label>Outcome</label><input id="emOutcome" class="hba-input" value="' + A.esc(e.outcome || '') + '" placeholder="Ordered / deferred / etc." /></div>' +
+          '<div class="hba-field hba-form-full"><label>Enquiry Message *</label><textarea id="emMsg" class="hba-textarea" required>' + A.esc(e.message) + '</textarea></div>' +
+          '<div class="hba-field hba-form-full"><label>Internal Notes</label><textarea id="emNotes" class="hba-textarea">' + A.esc(e.notes || '') + '</textarea></div>' +
+          '<div class="hba-form-full"><button type="submit" class="hba-btn hba-btn-honey">' + (isNew ? 'Save Enquiry' : 'Update Enquiry') + '</button></div>' +
+        '</form>' +
+        (!isNew ? '<hr style="margin:16px 0;border:none;border-top:1px solid var(--border);"/><form id="fuAddForm" class="hba-form-grid"><div class="hba-field"><label>Schedule Follow-up</label><input id="fuAt" type="datetime-local" class="hba-input" required /></div><div class="hba-field"><label>Follow-up Note *</label><input id="fuNote" class="hba-input" required placeholder="Call / email reminder" /></div><div class="hba-form-full"><button type="submit" class="hba-btn hba-btn-sm">+ Add Follow-up</button></div></form>' : '')
+    });
+    document.getElementById('enqManageForm').onsubmit = async function (ev) {
+      ev.preventDefault();
+      var nextIso = document.getElementById('emNext').value ? new Date(document.getElementById('emNext').value).toISOString() : null;
+      var payload = {
+        name: document.getElementById('emName').value.trim(),
+        status: document.getElementById('emStatus').value,
+        phone: document.getElementById('emPhone').value.trim() || null,
+        email: document.getElementById('emEmail').value.trim() || null,
+        product_interest: document.getElementById('emInterest').value.trim() || null,
+        assigned_to: document.getElementById('emAssigned').value.trim() || null,
+        next_followup_at: nextIso,
+        outcome: document.getElementById('emOutcome').value.trim() || null,
+        message: document.getElementById('emMsg').value.trim(),
+        notes: document.getElementById('emNotes').value.trim() || null
+      };
+      if (!payload.phone && !payload.email) { A.toast('Provide phone or email.', 'err'); return; }
+      var res = isNew
+        ? await A.client().from('customer_enquiries').insert(Object.assign(payload, { source: 'manual' }))
+        : await A.client().from('customer_enquiries').update(payload).eq('id', e.id);
+      if (res.error) { A.toast(res.error.message, 'err'); return; }
+      A.closeDrawer(); A.toast(isNew ? 'Enquiry added' : 'Enquiry updated', 'ok'); loadAll();
+    };
+    var fuForm = document.getElementById('fuAddForm');
+    if (fuForm) {
+      fuForm.onsubmit = async function (ev) {
+        ev.preventDefault();
+        var at = new Date(document.getElementById('fuAt').value).toISOString();
+        var note = document.getElementById('fuNote').value.trim();
+        var res = await A.client().from('enquiry_followups').insert({
+          enquiry_id: e.id, followup_at: at, note: note, status: 'scheduled',
+          created_by: (A.getState().user && A.getState().user.email) || 'admin'
+        });
+        if (res.error) { A.toast(res.error.message, 'err'); return; }
+        A.toast('Follow-up scheduled!', 'ok');
+        A.closeDrawer();
+        loadAll();
+      };
+    }
+  }
+
+  function renderFollowups() {
+    var wrap = document.getElementById('crmFollowupsTable');
+    if (!state.followups.length) { wrap.innerHTML = '<div class="hba-empty"><strong>No follow-ups scheduled</strong>Open an enquiry to schedule a reminder.</div>'; return; }
+    wrap.innerHTML = '<table class="hba-table"><thead><tr><th>When</th><th>Enquiry</th><th>Note</th><th>Status</th><th>Action</th></tr></thead><tbody>' +
+      state.followups.map(function (f) {
+        var enq = state.enquiries.find(function (x) { return x.id === f.enquiry_id; });
+        return '<tr><td>' + A.fmtDateTime(f.followup_at) + '</td><td class="hba-cell-main">' + A.esc(enq ? enq.name : 'Enquiry') + '</td><td>' + A.esc(f.note) + '</td><td>' + A.statusBadge(f.status) + '</td><td>' + (f.status === 'scheduled' ? '<button type="button" class="hba-btn hba-btn-sm hba-btn-green" data-fu-done="' + A.esc(f.id) + '">Mark Done</button>' : '—') + '</td></tr>';
+      }).join('') + '</tbody></table>';
+    wrap.querySelectorAll('[data-fu-done]').forEach(function (b) {
+      b.onclick = async function () {
+        var res = await A.client().from('enquiry_followups').update({ status: 'done' }).eq('id', b.getAttribute('data-fu-done'));
+        if (res.error) { A.toast(res.error.message, 'err'); return; }
+        A.toast('Follow-up marked done', 'ok'); loadAll();
+      };
     });
   }
 
@@ -98,40 +358,30 @@
       return !q || [c.name, c.phone, c.email, c.source].join(' ').toLowerCase().indexOf(q) !== -1;
     });
     document.getElementById('crmContactsTable').innerHTML = rows.length
-      ? '<table class="hba-table"><thead><tr><th>Customer</th><th>Phone</th><th>Orders</th><th>Order Value</th><th>Source</th><th>Last Order</th></tr></thead><tbody>' +
+      ? '<table class="hba-table"><thead><tr><th>Customer</th><th>Phone</th><th>Orders</th><th>Valid Order Value</th><th>Source</th><th>Last Order</th></tr></thead><tbody>' +
         rows.map(function (c) {
           return '<tr><td class="hba-cell-main">' + A.esc(c.name) + '<div class="hba-cell-sub">' + A.esc(c.email) + '</div></td><td>' + A.esc(c.phone) + '</td><td>' + c.orders + '</td><td><strong>' + A.fmtINR(c.spent) + '</strong></td><td>' + A.esc(c.source) + '</td><td class="hba-cell-sub">' + A.fmtDate(c.lastOrder) + '</td></tr>';
         }).join('') + '</tbody></table>'
-      : '<div class="hba-empty"><strong>No order contacts yet</strong>Customers who submit product orders appear here automatically.</div>';
+      : '<div class="hba-empty"><strong>No order contacts yet</strong></div>';
   }
 
   function openAddCustomer() {
     A.openDrawer({
       title: 'Add Customer',
       subtitle: 'Add to the HoneyBee customer directory',
-      bodyHtml: '<form id="ncForm" class="hba-form-grid">' +
-        '<div class="hba-field"><label>Name *</label><input id="ncName" class="hba-input" required /></div>' +
-        '<div class="hba-field"><label>Mobile (10 digits) *</label><input id="ncMob" class="hba-input" maxlength="10" required /></div>' +
-        '<div class="hba-field"><label>Email</label><input type="email" id="ncEmail" class="hba-input" /></div>' +
-        '<div class="hba-field"><label>City</label><input id="ncCity" class="hba-input" /></div>' +
-        '<div class="hba-form-full"><button type="submit" class="hba-btn hba-btn-honey">Save Customer</button></div>' +
-      '</form>'
+      bodyHtml: '<form id="ncForm" class="hba-form-grid"><div class="hba-field"><label>Name *</label><input id="ncName" class="hba-input" required /></div><div class="hba-field"><label>Mobile (10 digits) *</label><input id="ncMob" class="hba-input" maxlength="10" required /></div><div class="hba-field"><label>Email</label><input type="email" id="ncEmail" class="hba-input" /></div><div class="hba-field"><label>City</label><input id="ncCity" class="hba-input" /></div><div class="hba-form-full"><button type="submit" class="hba-btn hba-btn-honey">Save Customer</button></div></form>'
     });
-    document.getElementById('ncForm').addEventListener('submit', async function (ev) {
+    document.getElementById('ncForm').onsubmit = async function (ev) {
       ev.preventDefault();
       var mob = document.getElementById('ncMob').value.replace(/[^0-9]/g, '');
       if (mob.length !== 10) { A.toast('Enter a 10-digit mobile number.', 'err'); return; }
       var res = await A.client().from('bee_points_customers').insert({
-        name: document.getElementById('ncName').value.trim(),
-        mobile: mob,
-        email: document.getElementById('ncEmail').value.trim() || null,
-        city: document.getElementById('ncCity').value.trim() || null
+        name: document.getElementById('ncName').value.trim(), mobile: mob,
+        email: document.getElementById('ncEmail').value.trim() || null, city: document.getElementById('ncCity').value.trim() || null
       });
       if (res.error) { A.toast(res.error.message, 'err'); return; }
-      A.closeDrawer();
-      A.toast('Customer added', 'ok');
-      loadAll();
-    });
+      A.closeDrawer(); A.toast('Customer added', 'ok'); loadAll();
+    };
   }
 
   A.onReady(function () {
@@ -142,11 +392,18 @@
     setTabFromHash();
 
     var s = document.getElementById('hbaTopSearch');
-    if (s) s.addEventListener('input', A.debounce(function () { state.search = s.value; renderCustomers(); renderContacts(); }, 180));
+    if (s) s.addEventListener('input', A.debounce(function () { state.search = s.value; renderCustomers(); renderEnquiries(); renderContacts(); }, 180));
+    document.getElementById('crmEnqStatusFilter').addEventListener('change', function (e) { state.enqStatus = e.target.value; renderEnquiries(); });
     document.getElementById('crmAddCustBtn').addEventListener('click', openAddCustomer);
+    document.getElementById('crmAddEnqBtn').addEventListener('click', function () { openEnquiryDrawer(null); });
+    document.getElementById('crmSegRulesBtn').addEventListener('click', openRulesDrawer);
     document.getElementById('crmExportCustBtn').addEventListener('click', function () {
-      A.csvExport('honeybee-customers.csv', ['Name', 'Phone', 'Email', 'City', 'Points', 'Orders', 'Spent'],
-        state.customers.map(function (c) { return [c.name, c.mobile, c.email, c.city, c.points, c.total_orders, c.total_spent]; }));
+      A.csvExport('honeybee-customer-profiles.csv', ['Name', 'Phone', 'Email', 'Segments', 'Orders', 'CLV INR', 'AOV INR', 'Source', 'Last Order'],
+        state.profiles.map(function (p) { return [p.name, p.phone, p.email, p.segments.join('|'), p.orderCount, p.clv, p.aov, p.source, p.lastOrder || '']; }));
+    });
+    document.getElementById('crmExportEnqBtn').addEventListener('click', function () {
+      A.csvExport('honeybee-enquiries.csv', ['Name', 'Phone', 'Email', 'Interest', 'Source', 'Status', 'Assigned', 'Next Follow-up', 'Outcome', 'Message'],
+        state.enquiries.map(function (e) { return [e.name, e.phone || '', e.email || '', e.product_interest || '', e.source, e.status, e.assigned_to || '', e.next_followup_at || '', e.outcome || '', e.message]; }));
     });
     document.getElementById('crmExportContactsBtn').addEventListener('click', function () {
       A.csvExport('honeybee-order-contacts.csv', ['Name', 'Email', 'Phone', 'Orders', 'Value', 'Source', 'Last Order'],

@@ -248,6 +248,14 @@
 
             '<div id="pdCustomSection" style="display:none;background:#fdf2f8;border:1.5px solid #fbcfe8;border-radius:14px;padding:14px;margin-bottom:14px;">' +
               '<div class="pd-field" style="margin-bottom:10px;"><label for="ordChildName">Child\'s Name *</label><input id="ordChildName" class="pd-input" maxlength="60" placeholder="Enter child\'s name" /><span class="pd-field-err" id="errChildName"></span></div>' +
+              '<div id="pdLiveCoverPreview" style="margin-bottom:12px;background:#fff;border:1.5px solid #f5d691;border-radius:12px;padding:10px;text-align:center;">' +
+                '<div style="font-size:0.72rem;font-weight:800;text-transform:uppercase;letter-spacing:0.05em;color:#b45309;margin-bottom:6px;">Personalized Cover Preview</div>' +
+                '<div style="position:relative;display:inline-block;max-width:210px;width:100%;border-radius:10px;overflow:hidden;box-shadow:0 6px 16px rgba(74,37,17,0.14);">' +
+                  '<img id="pdLiveCoverImg" src="' + esc((gal[0] && gal[0].url) || C.resolveAssetUrl(p.default_image_url)) + '" alt="' + esc(p.name) + ' preview" style="width:100%;display:block;object-fit:cover;" />' +
+                  '<div id="pdLiveCoverName" style="position:absolute;left:8%;right:8%;bottom:10%;background:rgba(255,248,214,0.94);border:2px solid #f4a227;border-radius:8px;padding:5px 8px;font-family:\'Fredoka One\',cursive;font-size:0.95rem;color:#4a2511;text-align:center;box-shadow:0 3px 10px rgba(0,0,0,0.18);">Your Child\'s Name</div>' +
+                '</div>' +
+                '<div id="pdLiveCoverMeta" style="font-size:0.72rem;color:#6b5b4d;margin-top:6px;font-weight:600;">Preview using actual book image — final print typography &amp; photo placement are perfected by our design team.</div>' +
+              '</div>' +
               '<div class="pd-field"><label for="ordChildPhoto">Child\'s Photo * (JPEG, PNG, or WebP · max 5 MB)</label><input id="ordChildPhoto" type="file" class="pd-input" accept="image/jpeg,image/png,image/webp" />' +
                 '<div id="pdPhotoPreview" class="pd-photo-preview" style="display:none;"><img id="pdPhotoThumb" src="" alt="Preview" /><div style="flex:1;min-width:0;"><strong id="pdPhotoName" style="font-size:0.8rem;"></strong><small style="display:block;color:var(--sf-muted);font-size:0.72rem;">Attached to order email on Place Order.</small></div></div>' +
                 '<span class="pd-field-err" id="errChildPhoto"></span>' +
@@ -289,6 +297,13 @@
       };
     });
     document.getElementById('ordQty').addEventListener('input', syncThemeControls);
+    var cnPreviewInput = document.getElementById('ordChildName');
+    if (cnPreviewInput) {
+      cnPreviewInput.addEventListener('input', function () {
+        var nmEl = document.getElementById('pdLiveCoverName');
+        if (nmEl) nmEl.textContent = cnPreviewInput.value.trim() || "Your Child's Name";
+      });
+    }
     document.getElementById('ordChildPhoto').addEventListener('change', function (e) {
       var errEl = document.getElementById('errChildPhoto');
       errEl.textContent = '';
@@ -325,6 +340,11 @@
     }
 
     document.getElementById('pdCustomSection').style.display = state.editionType === 'customized' ? 'block' : 'none';
+    var lcImg = document.getElementById('pdLiveCoverImg');
+    if (lcImg) {
+      var curGal = currentGallery();
+      if (curGal[0] && curGal[0].url) lcImg.src = curGal[0].url;
+    }
 
     var selVar = findVar(state.material, state.ageGroupId, state.editionType);
     var qty = Math.max(1, parseInt(document.getElementById('ordQty').value, 10) || 1);

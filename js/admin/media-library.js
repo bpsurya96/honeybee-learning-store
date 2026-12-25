@@ -1,0 +1,230 @@
+/* HoneyBee Learning Admin — Image Library (/admin/media)
+   Browse, upload (WebP + thumb), preview, check DB references & safely delete
+   orphaned files in the public 'product-images' Supabase Storage bucket. */
+(function (global) {
+  'use strict';
+  var A = global.HBLAdmin;
+  var M = global.HBLMedia;
+
+  var ROOTS = ['theme-based', 'ocean-kits', 'divine-stories', 'return-gifts', 'homepage', 'categories'];
+  var state = {
+    files: [],
+    refMap: {}, // path -> true/false
+    scannedRefs: false,
+    folder: 'all',
+    refFilter: 'all',
+    search: ''
+  };
+
+  async function listFolderRecursive(prefix, acc, depth) {
+    if (depth > 4) return;
+    var res = await A.client().storage.from(M.PUBLIC_BUCKET).list(prefix, {
+      limit: 200,
+      sortBy: { column: 'name', order: 'asc' }
+    });
+    if (res.error || !Array.isArray(res.data)) return;
+    for (var i = 0; i < res.data.length; i++) {
+      var entry = res.data[i];
+      if (!entry.name || entry.name === '.emptyFolderPlaceholder') continue;
+      var fullPath = prefix ? (prefix + '/' + entry.name) : entry.name;
+      if (entry.id === null) {
+        await listFolderRecursive(fullPath, acc, depth + 1);
+      } else {
+        var pub = A.client().storage.from(M.PUBLIC_BUCKET).getPublicUrl(fullPath);
+        acc.push({
+          name: entry.name,
+          path: fullPath,
+          folder: fullPath.split('/')[0] || 'root',
+          size: (entry.metadata && entry.metadata.size) || 0,
+          mime: (entry.metadata && entry.metadata.mimetype) || '',
+          updated_at: entry.updated_at || entry.created_at || null,
+          public_url: pub && pub.data ? pub.data.publicUrl : ''
+        });
+      }
+    }
+  }
+
+  async function loadFiles() {
+    var grid = document.getElementById('mlGrid');
+    grid.innerHTML = '<div class="hba-loading">Listing files in <code>product-images</code>…</div>';
+    var acc = [];
+    for (var i = 0; i < ROOTS.length; i++) {
+      await listFolderRecursive(ROOTS[i], acc, 0);
+    }
+    state.files = acc;
+    state.scannedRefs = false;
+    state.refMap = {};
+    renderStats();
+    renderGrid();
+  }
+
+  async function scanReferences() {
+    var btn = document.getElementById('mlScanRefsBtn');
+    btn.disabled = true;
+    btn.textContent = 'Scanning…';
+    try {
+      var c = A.client();
+      var [pRes, imgRes, itRes, scRes, catRes] = await Promise.all([
+        c.from('products').select('default_image_path'),
+        c.from('product_images').select('storage_path, thumbnail_path'),
+        c.from('product_included_items').select('image_path'),
+        c.from('site_content').select('image_path, gallery'),
+        c.from('product_categories').select('banner_path, thumbnail_path')
+      ]);
+      var used = {};
+      var mark = function (p) { if (p) used[String(p).trim()] = true; };
+      (pRes.data || []).forEach(function (r) { mark(r.default_image_path); });
+      (imgRes.data || []).forEach(function (r) { mark(r.storage_path); mark(r.thumbnail_path); });
+      (itRes.data || []).forEach(function (r) { mark(r.image_path); });
+      (catRes.data || []).forEach(function (r) { mark(r.banner_path); mark(r.thumbnail_path); });
+      (scRes.data || []).forEach(function (r) {
+        mark(r.image_path);
+        (Array.isArray(r.gallery) ? r.gallery : []).forEach(function (g) {
+          if (g) { mark(g.path); mark(g.thumbnail_path); }
+        });
+      });
+      state.refMap = used;
+      state.scannedRefs = true;
+      renderStats();
+      renderGrid();
+      A.toast('Reference check complete!', 'ok');
+    } catch (err) {
+      A.toast('Reference scan failed: ' + err.message, 'err');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Check References';
+    }
+  }
+
+  function renderStats() {
+    var totalBytes = state.files.reduce(function (s, f) { return s + Number(f.size || 0); }, 0);
+    var inUse = state.scannedRefs ? state.files.filter(function (f) { return Boolean(state.refMap[f.path]); }).length : '—';
+    var orphans = state.scannedRefs ? state.files.filter(function (f) { return !state.refMap[f.path]; }).length : '—';
+    document.getElementById('mlStats').innerHTML =
+      '<div class="hba-kpi"><div class="hba-kpi-label">Total Images</div><div class="hba-kpi-val">' + A.fmtNum(state.files.length) + '</div></div>' +
+      '<div class="hba-kpi"><div class="hba-kpi-label">Total Storage</div><div class="hba-kpi-val">' + A.esc(M.fmtBytes(totalBytes)) + '</div></div>' +
+      '<div class="hba-kpi is-good"><div class="hba-kpi-label">In Use</div><div class="hba-kpi-val">' + A.esc(inUse) + '</div></div>' +
+      '<div class="hba-kpi ' + (orphans !== '—' && orphans > 0 ? 'is-warn' : '') + '"><div class="hba-kpi-label">Orphaned</div><div class="hba-kpi-val">' + A.esc(orphans) + '</div></div>';
+  }
+
+  function filtered() {
+    var q = state.search.toLowerCase().trim();
+    return state.files.filter(function (f) {
+      if (state.folder !== 'all' && f.folder !== state.folder) return false;
+      if (state.refFilter === 'referenced' && state.scannedRefs && !state.refMap[f.path]) return false;
+      if (state.refFilter === 'orphaned' && state.scannedRefs && state.refMap[f.path]) return false;
+      if (q && f.path.toLowerCase().indexOf(q) === -1) return false;
+      return true;
+    });
+  }
+
+  function renderGrid() {
+    var grid = document.getElementById('mlGrid');
+    var rows = filtered();
+    if (!rows.length) {
+      grid.innerHTML = '<div class="hba-empty"><strong>No images match these filters</strong>Upload images above or run the optional migration script to copy local assets to Supabase Storage.</div>';
+      return;
+    }
+    grid.innerHTML = '<div class="hba-img-grid" style="grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:12px;">' +
+      rows.map(function (f) {
+        var refBadge = state.scannedRefs
+          ? (state.refMap[f.path] ? '<span class="hba-badge green">In Use</span>' : '<span class="hba-badge amber">Orphan</span>')
+          : '';
+        return '<div class="hba-img-tile">' +
+          '<div class="hba-img-tile-media" style="height:126px;"><img src="' + A.esc(f.public_url) + '" alt="' + A.esc(f.name) + '" loading="lazy" /></div>' +
+          '<div class="hba-img-tile-meta" style="display:flex;justify-content:space-between;align-items:center;gap:4px;"><span title="' + A.esc(f.path) + '" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + A.esc(f.name) + '</span>' + refBadge + '</div>' +
+          '<div class="hba-cell-sub" style="padding:0 8px 4px;">' + A.esc(f.folder) + ' · ' + A.esc(M.fmtBytes(f.size)) + '</div>' +
+          '<div class="hba-img-tile-actions">' +
+            '<button type="button" class="hba-mini-btn" data-ml-copy="' + A.esc(f.public_url) + '">Copy URL</button>' +
+            '<button type="button" class="hba-mini-btn" data-ml-prev="' + A.esc(f.path) + '">View</button>' +
+            '<button type="button" class="hba-mini-btn danger" data-ml-del="' + A.esc(f.path) + '">Delete</button>' +
+          '</div>' +
+        '</div>';
+      }).join('') + '</div>';
+
+    grid.querySelectorAll('[data-ml-copy]').forEach(function (b) {
+      b.onclick = function () {
+        var u = b.getAttribute('data-ml-copy');
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(u).then(function () { A.toast('Public URL copied!', 'ok'); });
+        } else {
+          A.toast(u, 'ok');
+        }
+      };
+    });
+    grid.querySelectorAll('[data-ml-prev]').forEach(function (b) {
+      b.onclick = function () {
+        var f = state.files.find(function (x) { return x.path === b.getAttribute('data-ml-prev'); });
+        if (!f) return;
+        A.openDrawer({
+          title: f.name,
+          subtitle: f.path + ' · ' + M.fmtBytes(f.size),
+          bodyHtml: '<img src="' + A.esc(f.public_url) + '" alt="' + A.esc(f.name) + '" style="width:100%;border-radius:10px;border:1px solid var(--border);margin-bottom:12px;" />' +
+            '<div class="hba-field"><label>Public URL</label><input class="hba-input" readonly value="' + A.esc(f.public_url) + '" /></div>'
+        });
+      };
+    });
+    grid.querySelectorAll('[data-ml-del]').forEach(function (b) {
+      b.onclick = async function () {
+        var p = b.getAttribute('data-ml-del');
+        var ok = await A.confirm({
+          title: 'Safely delete image?',
+          message: 'Checks all database references before removing "' + p + '" from Supabase Storage. Referenced files are skipped automatically.',
+          confirmText: 'Verify & Delete'
+        });
+        if (!ok) return;
+        var res = await M.safeRemoveStoragePaths([p], M.PUBLIC_BUCKET);
+        if (res.removed > 0) {
+          A.toast('Removed orphaned image.', 'ok');
+          loadFiles();
+        } else if (res.skipped > 0) {
+          A.toast('Skipped — image is still referenced by a product or banner.', 'err');
+        } else {
+          A.toast(res.error || 'Could not delete file.', 'err');
+        }
+      };
+    });
+  }
+
+  A.onReady(function () {
+    M.bindDropzone(document.getElementById('mlDropzone'), {
+      multiple: true,
+      onFiles: async function (files) {
+        var prog = document.getElementById('mlProg');
+        var fill = prog.querySelector('.hba-progress-fill');
+        var msg = document.getElementById('mlUploadMsg');
+        var folder = document.getElementById('mlUploadFolder').value;
+        prog.style.display = 'block';
+        msg.style.display = 'block';
+        for (var i = 0; i < files.length; i++) {
+          try {
+            await M.uploadProductImage(files[i], {
+              customFolder: folder,
+              preset: 'product',
+              onProgress: function (pct, txt) { fill.style.width = pct + '%'; msg.textContent = txt; }
+            });
+            msg.className = 'hba-upload-msg ok';
+          } catch (err) {
+            msg.className = 'hba-upload-msg err';
+            msg.textContent = err.message;
+            A.toast(err.message, 'err');
+          }
+        }
+        loadFiles();
+      }
+    });
+
+    var searchEl = document.getElementById('hbaTopSearch');
+    if (searchEl) searchEl.addEventListener('input', A.debounce(function () { state.search = searchEl.value; renderGrid(); }, 180));
+    document.getElementById('mlFolderFilter').addEventListener('change', function (e) { state.folder = e.target.value; renderGrid(); });
+    document.getElementById('mlRefFilter').addEventListener('change', function (e) {
+      state.refFilter = e.target.value;
+      if (state.refFilter !== 'all' && !state.scannedRefs) scanReferences();
+      else renderGrid();
+    });
+    document.getElementById('mlScanRefsBtn').addEventListener('click', scanReferences);
+    document.getElementById('mlReloadBtn').addEventListener('click', loadFiles);
+
+    loadFiles();
+  });
+})(window);

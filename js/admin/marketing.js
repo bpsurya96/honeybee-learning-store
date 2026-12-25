@@ -1,0 +1,237 @@
+/* HoneyBee Learning Admin — Marketing, Coupons, Referrals, Abandoned Carts & Automation (/admin/marketing) */
+(function (global) {
+  'use strict';
+  var A = global.HBLAdmin;
+
+  var state = { tab: 'coupons', coupons: [], usages: [], campaigns: [], referrals: [], carts: [], rules: [], logs: [], search: '' };
+
+  function setTabFromHash() {
+    var h = (global.location.hash || '').replace(/^#/, '');
+    var allowed = ['coupons', 'campaigns', 'referrals', 'carts', 'automation'];
+    state.tab = allowed.indexOf(h) !== -1 ? h : 'coupons';
+    document.querySelectorAll('[data-mkt-tab]').forEach(function (b) {
+      b.classList.toggle('active', b.getAttribute('data-mkt-tab') === state.tab);
+    });
+    document.getElementById('mktViewCoupons').style.display = state.tab === 'coupons' ? 'block' : 'none';
+    document.getElementById('mktViewCampaigns').style.display = state.tab === 'campaigns' ? 'block' : 'none';
+    document.getElementById('mktViewReferrals').style.display = state.tab === 'referrals' ? 'block' : 'none';
+    document.getElementById('mktViewCarts').style.display = state.tab === 'carts' ? 'block' : 'none';
+    document.getElementById('mktViewAutomation').style.display = state.tab === 'automation' ? 'block' : 'none';
+  }
+
+  async function loadAll() {
+    var c = A.client();
+    var [cp, us, cm, rf, ct, rl, lg] = await Promise.all([
+      c.from('coupons').select('*').order('created_at', { ascending: false }),
+      c.from('coupon_usages').select('*').order('created_at', { ascending: false }).limit(500),
+      c.from('marketing_campaigns').select('*').order('created_at', { ascending: false }),
+      c.from('referral_codes').select('*').order('created_at', { ascending: false }),
+      c.from('abandoned_carts').select('*').order('last_activity_at', { ascending: false }).limit(300),
+      c.from('automation_rules').select('*').order('rule_key', { ascending: true }),
+      c.from('automation_logs').select('*').order('created_at', { ascending: false }).limit(50)
+    ]);
+    state.coupons = cp.data || [];
+    state.usages = (!us.error && us.data) ? us.data : [];
+    state.campaigns = (!cm.error && cm.data) ? cm.data : [];
+    state.referrals = (!rf.error && rf.data) ? rf.data : [];
+    state.carts = (!ct.error && ct.data) ? ct.data : [];
+    state.rules = (!rl.error && rl.data) ? rl.data : [];
+    state.logs = (!lg.error && lg.data) ? lg.data : [];
+
+    renderStats();
+    renderCoupons();
+    renderCampaigns();
+    renderReferrals();
+    renderCarts();
+    renderAutomation();
+  }
+
+  function renderStats() {
+    var openCarts = state.carts.filter(function (x) { return x.status === 'open' || x.status === 'reminded'; });
+    var openVal = openCarts.reduce(function (s, x) { return s + Number(x.cart_value || 0); }, 0);
+    var convCarts = state.carts.filter(function (x) { return x.status === 'converted' || x.status === 'recovered'; }).length;
+    var recRate = state.carts.length ? ((convCarts / state.carts.length) * 100).toFixed(1) : '0';
+    var totalDisc = state.usages.filter(function (u) { return u.status === 'applied'; }).reduce(function (s, u) { return s + Number(u.discount_amount || 0); }, 0);
+
+    document.getElementById('mktStats').innerHTML =
+      '<div class="hba-kpi"><div class="hba-kpi-label">Active Coupons</div><div class="hba-kpi-val">' + state.coupons.filter(function (c) { return c.is_active; }).length + '</div><div class="hba-kpi-sub">Discounts given: ' + A.fmtINR(totalDisc) + '</div></div>' +
+      '<div class="hba-kpi"><div class="hba-kpi-label">Active Campaigns</div><div class="hba-kpi-val">' + state.campaigns.filter(function (c) { return c.status === 'active'; }).length + '</div></div>' +
+      '<div class="hba-kpi"><div class="hba-kpi-label">Referral Codes</div><div class="hba-kpi-val">' + state.referrals.filter(function (r) { return r.is_active; }).length + '</div></div>' +
+      '<div class="hba-kpi ' + (openCarts.length > 0 ? 'is-warn' : '') + '"><div class="hba-kpi-label">Open Abandoned Carts</div><div class="hba-kpi-val">' + openCarts.length + '</div><div class="hba-kpi-sub">Value: ' + A.fmtINR(openVal) + '</div></div>' +
+      '<div class="hba-kpi is-good"><div class="hba-kpi-label">Cart Conversion</div><div class="hba-kpi-val">' + recRate + '%</div></div>';
+  }
+
+  function renderCoupons() {
+    var wrap = document.getElementById('mktCouponsTable');
+    if (!state.coupons.length) { wrap.innerHTML = '<div class="hba-empty"><strong>No coupons yet</strong></div>'; return; }
+    wrap.innerHTML = '<table class="hba-table"><thead><tr><th>Code</th><th>Discount</th><th>Min Order</th><th>Usage</th><th>Rules</th><th>Status</th><th>Action</th></tr></thead><tbody>' +
+      state.coupons.map(function (c) {
+        var disc = c.discount_type === 'percent' ? (c.discount_value + '%' + (c.max_discount ? ' (max ₹' + c.max_discount + ')' : '')) : ('₹' + c.discount_value);
+        var rules = [c.is_first_order_only ? 'First order' : '', c.per_customer_limit ? ('Max ' + c.per_customer_limit + '/cust') : '', c.category_slug ? ('Cat: ' + c.category_slug) : '', c.expires_at ? ('Exp ' + A.fmtDate(c.expires_at)) : ''].filter(Boolean).join(' · ') || 'Standard';
+        return '<tr><td class="hba-cell-main">' + A.esc(c.code) + '<div class="hba-cell-sub">' + A.esc(c.description || '') + '</div></td><td><strong>' + A.esc(disc) + '</strong></td><td>' + A.fmtINR(c.min_order_amount) + '</td><td>' + (c.used_count || 0) + (c.usage_limit ? (' / ' + c.usage_limit) : ' / ∞') + '</td><td class="hba-cell-sub">' + A.esc(rules) + '</td><td>' + (c.is_active ? '<span class="hba-badge green">Active</span>' : '<span class="hba-badge red">Off</span>') + '</td><td><button type="button" class="hba-btn hba-btn-sm" data-cp-edit="' + A.esc(c.code) + '">Edit</button></td></tr>';
+      }).join('') + '</tbody></table>';
+    wrap.querySelectorAll('[data-cp-edit]').forEach(function (b) {
+      b.onclick = function () { openCouponDrawer(state.coupons.find(function (x) { return x.code === b.getAttribute('data-cp-edit'); })); };
+    });
+  }
+
+  function openCouponDrawer(existing) {
+    var c = existing || { code: '', description: '', discount_type: 'percent', discount_value: 10, min_order_amount: 300, max_discount: 150, usage_limit: '', per_customer_limit: '', is_first_order_only: false, category_slug: '', expires_at: '', is_active: true };
+    A.openDrawer({
+      title: existing ? ('Edit Coupon: ' + c.code) : 'Create Coupon',
+      subtitle: 'Enforced atomically in Supabase checkout RPC.',
+      bodyHtml:
+        '<form id="cpForm" class="hba-form-grid">' +
+          '<div class="hba-field"><label>Code *</label><input id="cfCode" class="hba-input" value="' + A.esc(c.code) + '" ' + (existing ? 'readonly' : 'required') + ' style="text-transform:uppercase;" /></div>' +
+          '<div class="hba-field"><label>Type</label><select id="cfType" class="hba-select"><option value="percent"' + (c.discount_type === 'percent' ? ' selected' : '') + '>Percent (%)</option><option value="flat"' + (c.discount_type === 'flat' ? ' selected' : '') + '>Flat (₹)</option></select></div>' +
+          '<div class="hba-field"><label>Value *</label><input id="cfVal" type="number" min="1" step="0.01" class="hba-input" value="' + Number(c.discount_value || 10) + '" required /></div>' +
+          '<div class="hba-field"><label>Min Order (₹)</label><input id="cfMin" type="number" min="0" class="hba-input" value="' + Number(c.min_order_amount || 0) + '" /></div>' +
+          '<div class="hba-field"><label>Max Discount (₹, % only)</label><input id="cfMax" type="number" min="0" class="hba-input" value="' + (c.max_discount != null ? c.max_discount : '') + '" /></div>' +
+          '<div class="hba-field"><label>Total Usage Limit</label><input id="cfLim" type="number" min="1" class="hba-input" value="' + (c.usage_limit || '') + '" placeholder="Unlimited" /></div>' +
+          '<div class="hba-field"><label>Per-Customer Limit</label><input id="cfCustLim" type="number" min="1" class="hba-input" value="' + (c.per_customer_limit || '') + '" placeholder="Unlimited" /></div>' +
+          '<div class="hba-field"><label>Expiry Date</label><input id="cfExp" type="date" class="hba-input" value="' + (c.expires_at ? String(c.expires_at).slice(0, 10) : '') + '" /></div>' +
+          '<div class="hba-field hba-form-full"><label>Category Restriction</label><select id="cfCat" class="hba-select"><option value="">All Categories</option><option value="theme_books"' + (c.category_slug === 'theme_books' ? ' selected' : '') + '>Theme Based Books</option><option value="ocean_kits"' + (c.category_slug === 'ocean_kits' ? ' selected' : '') + '>Ocean Kits</option><option value="divine_stories"' + (c.category_slug === 'divine_stories' ? ' selected' : '') + '>Divine Stories</option><option value="return_gifts"' + (c.category_slug === 'return_gifts' ? ' selected' : '') + '>Return Gifts</option></select></div>' +
+          '<div class="hba-field hba-form-full"><label>Description</label><input id="cfDesc" class="hba-input" value="' + A.esc(c.description || '') + '" /></div>' +
+          '<div class="hba-field"><label class="hba-check"><input type="checkbox" id="cfFirst" ' + (c.is_first_order_only ? 'checked' : '') + ' /> First order only</label></div>' +
+          '<div class="hba-field"><label class="hba-check"><input type="checkbox" id="cfActive" ' + (c.is_active !== false ? 'checked' : '') + ' /> Active</label></div>' +
+          '<div class="hba-form-full"><button type="submit" class="hba-btn hba-btn-honey">Save Coupon</button></div>' +
+        '</form>'
+    });
+    document.getElementById('cpForm').onsubmit = async function (ev) {
+      ev.preventDefault();
+      var payload = {
+        code: document.getElementById('cfCode').value.trim().toUpperCase(),
+        description: document.getElementById('cfDesc').value.trim() || null,
+        discount_type: document.getElementById('cfType').value,
+        discount_value: Math.max(1, Number(document.getElementById('cfVal').value || 1)),
+        min_order_amount: Math.max(0, Number(document.getElementById('cfMin').value || 0)),
+        max_discount: document.getElementById('cfMax').value !== '' ? Math.max(0, Number(document.getElementById('cfMax').value)) : null,
+        usage_limit: document.getElementById('cfLim').value !== '' ? Math.max(1, parseInt(document.getElementById('cfLim').value, 10)) : null,
+        per_customer_limit: document.getElementById('cfCustLim').value !== '' ? Math.max(1, parseInt(document.getElementById('cfCustLim').value, 10)) : null,
+        category_slug: document.getElementById('cfCat').value || null,
+        expires_at: document.getElementById('cfExp').value ? (document.getElementById('cfExp').value + 'T23:59:59+05:30') : null,
+        is_first_order_only: document.getElementById('cfFirst').checked,
+        is_active: document.getElementById('cfActive').checked
+      };
+      var res = existing
+        ? await A.client().from('coupons').update(payload).eq('code', c.code)
+        : await A.client().from('coupons').insert(payload);
+      if (res.error) { A.toast(res.error.message, 'err'); return; }
+      A.closeDrawer(); A.toast('Coupon saved!', 'ok'); loadAll();
+    };
+  }
+
+  function renderCampaigns() {
+    var wrap = document.getElementById('mktCampaignsTable');
+    if (!state.campaigns.length) { wrap.innerHTML = '<div class="hba-empty"><strong>No campaigns yet</strong></div>'; return; }
+    wrap.innerHTML = '<table class="hba-table"><thead><tr><th>Campaign</th><th>Channel</th><th>Budget</th><th>UTM Link</th><th>Status</th></tr></thead><tbody>' +
+      state.campaigns.map(function (cm) {
+        var url = 'https://honeybeelearning.co.in/?utm_source=' + encodeURIComponent(cm.channel) + '&utm_campaign=' + encodeURIComponent(cm.utm_campaign);
+        return '<tr><td class="hba-cell-main">' + A.esc(cm.name) + '</td><td>' + A.esc(cm.channel) + '</td><td>' + A.fmtINR(cm.budget_inr) + '</td><td><button type="button" class="hba-btn hba-btn-sm" data-copy-utm="' + A.esc(url) + '">Copy URL</button></td><td>' + A.statusBadge(cm.status) + '</td></tr>';
+      }).join('') + '</tbody></table>';
+    wrap.querySelectorAll('[data-copy-utm]').forEach(function (b) {
+      b.onclick = function () { navigator.clipboard.writeText(b.getAttribute('data-copy-utm')).then(function () { A.toast('Campaign UTM URL copied!', 'ok'); }); };
+    });
+  }
+
+  function openCampaignDrawer() {
+    A.openDrawer({
+      title: 'Add Campaign',
+      bodyHtml: '<form id="cmForm" class="hba-form-grid"><div class="hba-field"><label>Name *</label><input id="cmName" class="hba-input" required /></div><div class="hba-field"><label>UTM Campaign Slug *</label><input id="cmSlug" class="hba-input" required placeholder="summer_2027" /></div><div class="hba-field"><label>Channel</label><select id="cmChan" class="hba-select"><option value="instagram">Instagram</option><option value="google">Google</option><option value="email">Email</option><option value="referral">Referral</option><option value="other">Other</option></select></div><div class="hba-field"><label>Budget (₹)</label><input id="cmBudget" type="number" min="0" class="hba-input" value="0" /></div><div class="hba-form-full"><button type="submit" class="hba-btn hba-btn-honey">Save Campaign</button></div></form>'
+    });
+    document.getElementById('cmForm').onsubmit = async function (ev) {
+      ev.preventDefault();
+      var res = await A.client().from('marketing_campaigns').insert({
+        name: document.getElementById('cmName').value.trim(),
+        utm_campaign: document.getElementById('cmSlug').value.trim().toLowerCase().replace(/[^a-z0-9_-]+/g, '_'),
+        channel: document.getElementById('cmChan').value,
+        budget_inr: Math.max(0, Number(document.getElementById('cmBudget').value || 0)),
+        created_by: (A.getState().user && A.getState().user.email) || 'admin'
+      });
+      if (res.error) { A.toast(res.error.message, 'err'); return; }
+      A.closeDrawer(); A.toast('Campaign added!', 'ok'); loadAll();
+    };
+  }
+
+  function renderReferrals() {
+    var wrap = document.getElementById('mktReferralsTable');
+    if (!state.referrals.length) { wrap.innerHTML = '<div class="hba-empty"><strong>No referral codes yet</strong></div>'; return; }
+    wrap.innerHTML = '<table class="hba-table"><thead><tr><th>Code</th><th>Referrer</th><th>Reward (Bee Pts)</th><th>Friend Discount</th><th>Uses</th><th>Status</th></tr></thead><tbody>' +
+      state.referrals.map(function (r) {
+        return '<tr><td class="hba-cell-main">' + A.esc(r.code) + '</td><td>' + A.esc(r.referrer_name) + '<div class="hba-cell-sub">' + A.esc(r.referrer_phone || r.referrer_email || '') + '</div></td><td>' + r.reward_points + ' pts</td><td>' + A.fmtINR(r.friend_discount_inr) + '</td><td>' + r.used_count + (r.usage_limit ? (' / ' + r.usage_limit) : ' / ∞') + '</td><td>' + (r.is_active ? '<span class="hba-badge green">Active</span>' : '<span class="hba-badge red">Off</span>') + '</td></tr>';
+      }).join('') + '</tbody></table>';
+  }
+
+  function openReferralDrawer() {
+    A.openDrawer({
+      title: 'Add Referral Code',
+      bodyHtml: '<form id="rfForm" class="hba-form-grid"><div class="hba-field"><label>Code *</label><input id="rfCode" class="hba-input" required style="text-transform:uppercase;" /></div><div class="hba-field"><label>Referrer Name *</label><input id="rfName" class="hba-input" required /></div><div class="hba-field"><label>Reward Points</label><input id="rfPts" type="number" min="0" class="hba-input" value="50" /></div><div class="hba-field"><label>Friend Discount (₹)</label><input id="rfDisc" type="number" min="0" class="hba-input" value="50" /></div><div class="hba-field"><label>Phone</label><input id="rfPhone" class="hba-input" /></div><div class="hba-field"><label>Email</label><input id="rfEmail" type="email" class="hba-input" /></div><div class="hba-form-full"><button type="submit" class="hba-btn hba-btn-honey">Create Referral Code</button></div></form>'
+    });
+    document.getElementById('rfForm').onsubmit = async function (ev) {
+      ev.preventDefault();
+      var res = await A.client().from('referral_codes').insert({
+        code: document.getElementById('rfCode').value.trim().toUpperCase(),
+        referrer_name: document.getElementById('rfName').value.trim(),
+        reward_points: Math.max(0, parseInt(document.getElementById('rfPts').value, 10) || 0),
+        friend_discount_inr: Math.max(0, Number(document.getElementById('rfDisc').value || 0)),
+        referrer_phone: document.getElementById('rfPhone').value.trim() || null,
+        referrer_email: document.getElementById('rfEmail').value.trim() || null
+      });
+      if (res.error) { A.toast(res.error.message, 'err'); return; }
+      A.closeDrawer(); A.toast('Referral code created!', 'ok'); loadAll();
+    };
+  }
+
+  function renderCarts() {
+    var wrap = document.getElementById('mktCartsTable');
+    if (!state.carts.length) { wrap.innerHTML = '<div class="hba-empty"><strong>No abandoned carts recorded yet</strong></div>'; return; }
+    wrap.innerHTML = '<table class="hba-table"><thead><tr><th>Last Activity</th><th>Customer (Opt-in Only)</th><th>Items</th><th>Value</th><th>Consent</th><th>Status</th><th>Reminders</th></tr></thead><tbody>' +
+      state.carts.map(function (ct) {
+        return '<tr><td class="hba-cell-sub">' + A.fmtDateTime(ct.last_activity_at) + '</td><td>' + A.esc(ct.customer_email || ct.customer_name || 'Anonymous') + (ct.converted_order_number ? '<div class="hba-cell-sub">Order: ' + A.esc(ct.converted_order_number) + '</div>' : '') + '</td><td>' + ct.item_count + '</td><td><strong>' + A.fmtINR(ct.cart_value) + '</strong></td><td>' + (ct.communication_consent ? '<span class="hba-badge green">Opt-in</span>' : '<span class="hba-badge">No</span>') + '</td><td>' + A.statusBadge(ct.status) + '</td><td>' + (ct.reminder_count || 0) + '</td></tr>';
+      }).join('') + '</tbody></table>';
+  }
+
+  function renderAutomation() {
+    var rWrap = document.getElementById('mktRulesTable');
+    rWrap.innerHTML = state.rules.length
+      ? '<table class="hba-table"><thead><tr><th>Rule</th><th>Channel</th><th>Delay (hrs)</th><th>Consent Req.</th><th>Enabled</th></tr></thead><tbody>' +
+        state.rules.map(function (r) {
+          return '<tr><td class="hba-cell-main">' + A.esc(r.label) + '<div class="hba-cell-sub">' + A.esc(r.description || '') + '</div></td><td>' + A.esc(r.channel) + '</td><td>' + r.delay_hours + '</td><td>' + (r.requires_consent ? 'Yes' : 'No') + '</td><td><input type="checkbox" data-rule-toggle="' + A.esc(r.rule_key) + '" ' + (r.is_enabled ? 'checked' : '') + ' /></td></tr>';
+        }).join('') + '</tbody></table>'
+      : '<div class="hba-empty"><strong>No automation rules loaded</strong></div>';
+    rWrap.querySelectorAll('[data-rule-toggle]').forEach(function (chk) {
+      chk.onchange = async function () {
+        var key = chk.getAttribute('data-rule-toggle');
+        var res = await A.client().from('automation_rules').update({
+          is_enabled: chk.checked, updated_by: (A.getState().user && A.getState().user.email) || 'admin'
+        }).eq('rule_key', key);
+        if (res.error) { A.toast(res.error.message, 'err'); chk.checked = !chk.checked; return; }
+        A.toast('Rule updated', 'ok');
+      };
+    });
+
+    var lWrap = document.getElementById('mktLogsTable');
+    lWrap.innerHTML = state.logs.length
+      ? '<table class="hba-table"><thead><tr><th>Time</th><th>Rule</th><th>Recipient</th><th>Status</th><th>Error</th></tr></thead><tbody>' +
+        state.logs.map(function (l) {
+          return '<tr><td class="hba-cell-sub">' + A.fmtDateTime(l.sent_at || l.created_at) + '</td><td>' + A.esc(l.rule_key) + '</td><td>' + A.esc(l.recipient) + '</td><td>' + A.statusBadge(l.status) + '</td><td class="hba-cell-sub">' + A.esc(l.error_message || '—') + '</td></tr>';
+        }).join('') + '</tbody></table>'
+      : '<div class="hba-empty"><strong>No automation deliveries logged yet</strong></div>';
+  }
+
+  A.onReady(function () {
+    document.querySelectorAll('[data-mkt-tab]').forEach(function (b) {
+      b.addEventListener('click', function () { global.location.hash = b.getAttribute('data-mkt-tab'); });
+    });
+    global.addEventListener('hashchange', setTabFromHash);
+    setTabFromHash();
+    document.getElementById('mktAddCouponBtn').addEventListener('click', function () { openCouponDrawer(null); });
+    document.getElementById('mktAddCampBtn').addEventListener('click', openCampaignDrawer);
+    document.getElementById('mktAddRefBtn').addEventListener('click', openReferralDrawer);
+    document.getElementById('mktExportCartsBtn').addEventListener('click', function () {
+      A.csvExport('honeybee-abandoned-carts.csv', ['Last Activity', 'Email', 'Items', 'Value INR', 'Consent', 'Status', 'Reminders'],
+        state.carts.map(function (x) { return [x.last_activity_at, x.customer_email || '', x.item_count, x.cart_value, x.communication_consent, x.status, x.reminder_count]; }));
+    });
+    loadAll();
+  });
+})(window);

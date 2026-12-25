@@ -56,6 +56,7 @@ const AI_THEME_COVERS: Record<string, string> = {
   batman: "images/themes-ai/batman.jpg",
   cars: "images/themes-ai/cars.jpg",
   cocomelon: "images/themes-ai/cocomelon.jpg",
+  hulk: "images/themes-ai/hulk.jpg",
   "vir-robot": "images/themes-ai/vir-robot.jpg",
 };
 
@@ -122,7 +123,7 @@ const normalizedOther = productsOther.map((p: any) => ({
   fallbackEmoji: p.fallbackEmoji || "\U0001F4D5",
   shortDesc: p.shortDesc || "Early learning essential foundation workbooks and charts for kids.",
   tags: p.tags && p.tags.length ? p.tags.slice(0, 3) : ["Foundation", "Standard", "Kids Learning"],
-  link: `/product.html?id=${encodeURIComponent(String(p.id))}`,
+  link: `/products/detail.html?slug=${encodeURIComponent(String(p.slug || p.id))}`,
   isGift: false,
 }));
 

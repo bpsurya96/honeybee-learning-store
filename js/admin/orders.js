@@ -6,12 +6,18 @@
   var A = global.HBLAdmin;
 
   var PAGE_SIZE = 15;
-  var STATUSES = ['pending', 'confirmed', 'processing', 'ready', 'completed', 'cancelled'];
+  var STATUSES = [
+    'order_received', 'payment_confirmed', 'production_started',
+    'quality_check', 'packed', 'shipped', 'delivered',
+    'pending', 'confirmed', 'processing', 'ready', 'completed',
+    'cancelled', 'refunded'
+  ];
   var PAY_STATUSES = ['unpaid', 'pending', 'paid', 'refunded'];
 
   var state = {
     orders: [],
     expenses: {},
+    selectedIds: {},
     tab: 'all',
     payFilter: 'all',
     productFilter: 'all',
@@ -97,10 +103,10 @@
   function filteredOrders() {
     var q = state.search.toLowerCase().trim();
     return state.orders.filter(function (o) {
-      if (state.tab === 'pending' && o.order_status !== 'pending') return false;
-      if (state.tab === 'active' && ['confirmed', 'processing', 'ready'].indexOf(o.order_status) === -1) return false;
-      if (state.tab === 'completed' && o.order_status !== 'completed') return false;
-      if (state.tab === 'cancelled' && o.order_status !== 'cancelled') return false;
+      if (state.tab === 'pending' && ['pending', 'order_received'].indexOf(o.order_status) === -1) return false;
+      if (state.tab === 'active' && ['confirmed', 'processing', 'ready', 'payment_confirmed', 'production_started', 'quality_check', 'packed', 'shipped'].indexOf(o.order_status) === -1) return false;
+      if (state.tab === 'completed' && ['completed', 'delivered'].indexOf(o.order_status) === -1) return false;
+      if (state.tab === 'cancelled' && ['cancelled', 'refunded'].indexOf(o.order_status) === -1) return false;
       if (state.payFilter !== 'all' && o.payment_status !== state.payFilter) return false;
       if (state.productFilter !== 'all' && !(o.order_items || []).some(function (it) { return it.product_name_snapshot === state.productFilter; })) return false;
       if (state.dateFrom && String(o.created_at).slice(0, 10) < state.dateFrom) return false;
@@ -124,6 +130,19 @@
     return '<span class="hba-badge amber">' + sent + '/' + logs.length + ' sent</span>';
   }
 
+  function selectedOrderIds() {
+    return Object.keys(state.selectedIds).filter(function (k) { return state.selectedIds[k]; });
+  }
+
+  function refreshBulkBtn() {
+    var btn = document.getElementById('ordBulkApplyBtn');
+    var sel = document.getElementById('ordBulkStatus');
+    if (!btn) return;
+    var count = selectedOrderIds().length;
+    btn.textContent = 'Apply (' + count + ')';
+    btn.disabled = count === 0 || !sel || !sel.value;
+  }
+
   function renderTable() {
     var rows = filteredOrders();
     var wrap = document.getElementById('ordTable');
@@ -132,11 +151,14 @@
     if (!rows.length) {
       wrap.innerHTML = '<div class="hba-empty"><strong>No orders match these filters</strong>New website form orders appear here immediately.</div>';
       pager.style.display = 'none';
+      refreshBulkBtn();
       return;
     }
 
     var slice = rows.slice((state.page - 1) * PAGE_SIZE, state.page * PAGE_SIZE);
+    var allChecked = slice.length > 0 && slice.every(function (o) { return state.selectedIds[o.id]; });
     wrap.innerHTML = '<table class="hba-table"><thead><tr>' +
+      '<th style="width:32px;"><input type="checkbox" id="ordSelAll" aria-label="Select all on page" ' + (allChecked ? 'checked' : '') + ' /></th>' +
       '<th>Order #</th><th>Customer</th><th>Product(s)</th><th>Status</th><th>Payment</th><th>Alerts</th><th>Total</th><th>Action</th>' +
     '</tr></thead><tbody>' +
     slice.map(function (o) {
@@ -144,6 +166,7 @@
       var prodSummary = first ? first.product_name_snapshot : '—';
       if ((o.order_items || []).length > 1) prodSummary += ' +' + (o.order_items.length - 1);
       return '<tr>' +
+        '<td><input type="checkbox" data-sel-ord="' + A.esc(o.id) + '" ' + (state.selectedIds[o.id] ? 'checked' : '') + ' aria-label="Select ' + A.esc(o.order_number) + '" /></td>' +
         '<td><div class="hba-cell-main">' + A.esc(o.order_number) + '</div><div class="hba-cell-sub">' + A.fmtDateTime(o.created_at) + '</div></td>' +
         '<td><div>' + A.esc(o.customer_name) + '</div><div class="hba-cell-sub">' + A.esc(o.customer_phone) + '</div></td>' +
         '<td><div>' + A.esc(prodSummary) + '</div><div class="hba-cell-sub">' + A.esc(first ? (first.product_type + (first.child_name ? ' · ' + first.child_name : '')) : '') +
@@ -171,6 +194,20 @@
     wrap.querySelectorAll('[data-email-ord]').forEach(function (b) {
       b.addEventListener('click', function () { sendStatusUpdateEmail(b.getAttribute('data-email-ord'), ''); });
     });
+    var selAll = document.getElementById('ordSelAll');
+    if (selAll) {
+      selAll.addEventListener('change', function () {
+        slice.forEach(function (o) { state.selectedIds[o.id] = selAll.checked; });
+        renderTable();
+      });
+    }
+    wrap.querySelectorAll('[data-sel-ord]').forEach(function (chk) {
+      chk.addEventListener('change', function () {
+        state.selectedIds[chk.getAttribute('data-sel-ord')] = chk.checked;
+        refreshBulkBtn();
+      });
+    });
+    refreshBulkBtn();
 
     var totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
     if (rows.length <= PAGE_SIZE) { pager.style.display = 'none'; return; }
@@ -249,6 +286,52 @@
     openOrderDrawer(orderId);
   }
 
+  function openPrintDoc(o, mode) {
+    var isPack = mode === 'packing';
+    var items = o.order_items || [];
+    var rows = items.map(function (it, idx) {
+      var meta = [it.material, it.product_type, it.age_band].filter(Boolean).join(' · ');
+      var cust = it.child_name ? ('<div style="font-size:12px;color:#1f6e43;">Personalised for: <strong>' + A.esc(it.child_name) + '</strong></div>') : '';
+      return '<tr>' +
+        '<td>' + (idx + 1) + '</td>' +
+        '<td><strong>' + A.esc(it.product_name_snapshot) + '</strong><div style="font-size:12px;color:#666;">' + A.esc(meta) + '</div>' + cust + '</td>' +
+        '<td style="text-align:center;">' + Number(it.quantity || 1) + '</td>' +
+        (isPack ? '<td style="text-align:center;">&#9744;</td>' : '<td style="text-align:right;">' + A.fmtINR(it.unit_price) + '</td><td style="text-align:right;"><strong>' + A.fmtINR(it.total_price) + '</strong></td>') +
+      '</tr>';
+    }).join('');
+
+    var totals = isPack ? '' :
+      '<div style="max-width:280px;margin:16px 0 0 auto;font-size:13px;">' +
+        '<div style="display:flex;justify-content:space-between;padding:4px 0;"><span>Subtotal</span><strong>' + A.fmtINR(o.subtotal_amount || o.total_amount) + '</strong></div>' +
+        (Number(o.coupon_discount || 0) > 0 ? '<div style="display:flex;justify-content:space-between;padding:4px 0;"><span>Coupon (' + A.esc(o.coupon_code || '') + ')</span><strong>−' + A.fmtINR(o.coupon_discount) + '</strong></div>' : '') +
+        (Number(o.points_discount || 0) > 0 ? '<div style="display:flex;justify-content:space-between;padding:4px 0;"><span>Bee Points (' + Number(o.points_redeemed || 0) + ')</span><strong>−' + A.fmtINR(o.points_discount) + '</strong></div>' : '') +
+        (Number(o.shipping_amount || 0) > 0 ? '<div style="display:flex;justify-content:space-between;padding:4px 0;"><span>Shipping</span><strong>' + A.fmtINR(o.shipping_amount) + '</strong></div>' : '') +
+        '<div style="display:flex;justify-content:space-between;padding:8px 0;border-top:2px solid #222;font-size:15px;"><strong>Total</strong><strong>' + A.fmtINR(o.total_amount) + '</strong></div>' +
+      '</div>';
+
+    var html = '<!doctype html><html><head><meta charset="utf-8"><title>' + (isPack ? 'Packing Slip ' : 'Invoice ') + A.esc(o.order_number) + '</title>' +
+      '<style>body{font-family:Arial,sans-serif;color:#222;padding:28px;max-width:760px;margin:0 auto;}table{width:100%;border-collapse:collapse;margin-top:16px;}th,td{border:1px solid #ddd;padding:9px;font-size:13px;text-align:left;}th{background:#f7f4ec;}@media print{.no-print{display:none;}}</style></head><body>' +
+      '<div class="no-print" style="margin-bottom:14px;text-align:right;"><button onclick="window.print()" style="padding:8px 16px;font-weight:700;cursor:pointer;">Print / Save PDF</button></div>' +
+      '<div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #f4a227;padding-bottom:12px;">' +
+        '<div><h1 style="margin:0;font-size:20px;">HoneyBee Learning</h1><div style="font-size:12px;color:#666;">support@honeybeelearning.co.in · honeybeelearning.co.in</div></div>' +
+        '<div style="text-align:right;"><h2 style="margin:0;font-size:16px;text-transform:uppercase;">' + (isPack ? 'Packing Slip' : 'Order Invoice') + '</h2><div style="font-size:13px;"><strong>' + A.esc(o.order_number) + '</strong></div><div style="font-size:12px;color:#666;">' + A.fmtDate(o.created_at) + '</div></div>' +
+      '</div>' +
+      '<div style="display:flex;justify-content:space-between;gap:16px;margin-top:14px;font-size:13px;">' +
+        '<div><strong>Customer</strong><div>' + A.esc(o.customer_name) + '</div><div>' + A.esc(o.customer_phone) + '</div><div>' + A.esc(o.customer_email) + '</div></div>' +
+        '<div style="text-align:right;"><strong>Status:</strong> ' + A.esc(String(o.order_status).replace(/_/g, ' ')) + '<br/><strong>Payment:</strong> ' + A.esc(o.payment_status) + (o.courier_name ? '<br/><strong>Courier:</strong> ' + A.esc(o.courier_name) : '') + (o.tracking_number ? '<br/><strong>Tracking:</strong> ' + A.esc(o.tracking_number) : '') + (o.estimated_dispatch_date ? '<br/><strong>Est. Dispatch:</strong> ' + A.esc(o.estimated_dispatch_date) : '') + '</div>' +
+      '</div>' +
+      (o.customer_notes ? '<div style="margin-top:12px;padding:8px 10px;background:#faf7f0;border:1px solid #e5dcc5;font-size:12px;"><strong>Customer Notes / Address:</strong> ' + A.esc(o.customer_notes) + '</div>' : '') +
+      '<table><thead><tr><th style="width:36px;">#</th><th>Item</th><th style="width:60px;text-align:center;">Qty</th>' + (isPack ? '<th style="width:70px;text-align:center;">Packed</th>' : '<th style="width:90px;text-align:right;">Rate</th><th style="width:100px;text-align:right;">Amount</th>') + '</tr></thead><tbody>' + rows + '</tbody></table>' +
+      totals +
+      '<p style="margin-top:26px;font-size:11px;color:#777;text-align:center;">Thank you for supporting joyful screen-free learning with HoneyBee Learning!</p>' +
+      '</body></html>';
+    var w = global.open('', '_blank', 'width=820,height=900');
+    if (!w) { A.toast('Allow pop-ups to print invoice / packing slip.', 'err'); return; }
+    w.document.open();
+    w.document.write(html);
+    w.document.close();
+  }
+
   async function openOrderDrawer(id) {
     var o = state.orders.find(function (x) { return x.id === id; });
     if (!o) return;
@@ -324,11 +407,15 @@
           '<div class="hba-field"><label>Tracking Number</label><input id="odTrackNo" class="hba-input" value="' + A.esc(o.tracking_number || '') + '" placeholder="e.g. EM123456789IN" /></div>' +
           '<div class="hba-field"><label>Tracking Link (optional)</label><input id="odTrackUrl" type="url" class="hba-input" value="' + A.esc(o.tracking_url || '') + '" placeholder="https://..." /></div>' +
           '<div class="hba-field"><label>Bee Points Added</label><input id="odBpAwarded" type="number" min="0" step="1" class="hba-input" value="' + Number(o.bee_points_awarded || 0) + '" /></div>' +
+          '<div class="hba-field"><label>Est. Dispatch Date</label><input id="odEstDispatch" type="date" class="hba-input" value="' + A.esc(o.estimated_dispatch_date || '') + '" /></div>' +
+          '<div class="hba-field"><label>Cancellation Reason</label><input id="odCancelReason" class="hba-input" value="' + A.esc(o.cancellation_reason || '') + '" placeholder="Only if cancelled / refunded" /></div>' +
           '<div class="hba-field hba-form-full"><label>Customer Note / Status Update Message</label><input id="odStatusNote" class="hba-input" placeholder="Shown in status history & customer update email" /></div>' +
           '<div class="hba-field hba-form-full"><label>Internal Admin Notes (private)</label><textarea id="odAdminNotes" class="hba-textarea">' + A.esc(o.admin_notes || '') + '</textarea></div>' +
           '<div class="hba-form-full" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">' +
             '<button type="submit" class="hba-btn hba-btn-honey">Save Changes</button>' +
-            '<button type="button" id="odSendEmailBtn" class="hba-btn">✉️ Send Status Email to Customer</button>' +
+            '<button type="button" id="odSendEmailBtn" class="hba-btn">✉️ Send Status Email</button>' +
+            '<button type="button" id="odInvoiceBtn" class="hba-btn">🧾 Print Invoice</button>' +
+            '<button type="button" id="odPackBtn" class="hba-btn">📦 Packing Slip</button>' +
             (o.last_customer_email_sent_at ? '<span class="hba-cell-sub">Last update email: ' + A.fmtDateTime(o.last_customer_email_sent_at) + '</span>' : '') +
           '</div>' +
         '</form>' +
@@ -380,6 +467,15 @@
         p_bee_points_awarded: parseInt(document.getElementById('odBpAwarded').value, 10) || 0
       });
       if (res.error) { A.toast(res.error.message, 'err'); return; }
+      var estDisp = document.getElementById('odEstDispatch').value || null;
+      var cancelRsn = document.getElementById('odCancelReason').value.trim() || null;
+      if (estDisp !== (o.estimated_dispatch_date || null) || cancelRsn !== (o.cancellation_reason || null)) {
+        await A.client().rpc('admin_update_order_dispatch_meta', {
+          p_order_id: o.id,
+          p_estimated_dispatch_date: estDisp,
+          p_cancellation_reason: cancelRsn
+        });
+      }
       // Non-blocking Telegram alert for status / payment / cancellation updates
       if (nextSt !== o.order_status || nextPay !== o.payment_status) {
         var evType = nextSt === 'cancelled'
@@ -421,6 +517,10 @@
         sendStatusUpdateEmail(o.id, note, true);
       });
     }
+    var invBtn = document.getElementById('odInvoiceBtn');
+    if (invBtn) invBtn.addEventListener('click', function () { openPrintDoc(o, 'invoice'); });
+    var packBtn = document.getElementById('odPackBtn');
+    if (packBtn) packBtn.addEventListener('click', function () { openPrintDoc(o, 'packing'); });
 
     // Private Order Costs & Profit handler (isolated table: public.order_expenses)
     function recalcOrderProfit() {
@@ -455,7 +555,7 @@
           stationery_cost: Math.max(0, Number(document.getElementById('oeStat').value || 0)),
           other_cost: Math.max(0, Number(document.getElementById('oeOther').value || 0)),
           notes: document.getElementById('oeNotes').value.trim() || null,
-          updated_by: (A.user && A.user.email) || 'admin',
+          updated_by: (A.getState().user && A.getState().user.email) || 'admin',
           updated_at: new Date().toISOString()
         };
         var eRes = await A.client().from('order_expenses').upsert(payload, { onConflict: 'order_id' });
@@ -520,6 +620,30 @@
       document.getElementById('ordDateTo').value = '';
       if (searchEl) searchEl.value = '';
       renderTable();
+    });
+    document.getElementById('ordBulkStatus').addEventListener('change', refreshBulkBtn);
+    document.getElementById('ordBulkApplyBtn').addEventListener('click', async function () {
+      var ids = selectedOrderIds();
+      var nextSt = document.getElementById('ordBulkStatus').value;
+      if (!ids.length || !nextSt) return;
+      var ok = await A.confirm({
+        title: 'Bulk update ' + ids.length + ' order(s)?',
+        message: 'Set selected order(s) to "' + nextSt.replace(/_/g, ' ') + '". Cancelling/refunding restores stock and Bee Points automatically.',
+        confirmText: 'Apply Bulk Update',
+        danger: ['cancelled', 'refunded'].indexOf(nextSt) !== -1
+      });
+      if (!ok) return;
+      var res = await A.client().rpc('admin_bulk_update_order_status', {
+        p_order_ids: ids,
+        p_order_status: nextSt,
+        p_note: 'Bulk status update from Orders'
+      });
+      if (res.error) { A.toast(res.error.message, 'err'); return; }
+      state.selectedIds = {};
+      document.getElementById('ordBulkStatus').value = '';
+      A.toast('Updated ' + ((res.data && res.data.updated) || ids.length) + ' order(s)!', 'ok');
+      A.refreshNotifications();
+      loadOrders();
     });
     document.getElementById('ordExportBtn').addEventListener('click', function () {
       A.csvExport('honeybee-orders.csv',
