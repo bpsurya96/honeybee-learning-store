@@ -6,8 +6,8 @@
 //
 // Required Secrets (supabase secrets set ...):
 //   RESEND_API_KEY=...
-//   RESEND_FROM_EMAIL="HoneyBee Learning <orders@honeybeelearning.co.in>"
-//   ADMIN_ORDER_EMAIL="honeybeelearning.co@gmail.com"
+//   RESEND_FROM_EMAIL="HoneyBee Learning <support@honeybeelearning.co.in>"
+//   ADMIN_ORDER_EMAIL="support@honeybeelearning.co.in"
 //   TELEGRAM_BOT_TOKEN="123456789:ABCDEF..."
 //   TELEGRAM_ORDERS_CHAT_ID="-100..."
 //   TELEGRAM_CRM_CHAT_ID="-100..."
@@ -220,7 +220,7 @@ Deno.serve(async (req) => {
     const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
     const resendKey = Deno.env.get("RESEND_API_KEY") ?? "";
-    const resendFrom = Deno.env.get("RESEND_FROM_EMAIL") ?? "HoneyBee Learning <orders@honeybeelearning.co.in>";
+    const resendFrom = Deno.env.get("RESEND_FROM_EMAIL") ?? "HoneyBee Learning <support@honeybeelearning.co.in>";
     const adminDashboardBase = Deno.env.get("ADMIN_DASHBOARD_URL") ?? "https://honeybeelearning.co.in/admin/orders";
     const envAdminEmail = Deno.env.get("ADMIN_ORDER_EMAIL") ?? "";
 
@@ -285,7 +285,7 @@ Deno.serve(async (req) => {
       loadTelegramConfig(admin),
     ]);
 
-    const adminEmail = envAdminEmail || notifSetting?.value_json?.admin_order_email || "honeybeelearning.co@gmail.com";
+    const adminEmail = envAdminEmail || notifSetting?.value_json?.admin_order_email || "support@honeybeelearning.co.in";
     const emailEnabled = notifSetting?.value_json?.email_enabled !== false;
     const supportEmail = storeSetting?.value_json?.support_email || adminEmail;
     const supportPhone = storeSetting?.value_json?.support_phone || "+91 88836 24873";

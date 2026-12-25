@@ -815,7 +815,7 @@ function submitCustomOrder() {
         BestTime: time
     };
     
-    fetch('https://formsubmit.co/ajax/honeybeelearning.co@gmail.com', {
+    fetch('https://formsubmit.co/ajax/support@honeybeelearning.co.in', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
         body: JSON.stringify(payload)

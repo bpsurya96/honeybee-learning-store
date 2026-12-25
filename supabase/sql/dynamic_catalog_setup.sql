@@ -1012,13 +1012,13 @@ BEGIN
   INSERT INTO public.order_status_history (order_id, old_status, new_status, note, changed_by)
   VALUES (v_order_id, NULL, 'pending', 'Order placed via Cart', v_email);
 
-  SELECT coalesce(value_json->>'admin_order_email', 'honeybeelearning.co@gmail.com')
+  SELECT coalesce(value_json->>'admin_order_email', 'support@honeybeelearning.co.in')
   INTO v_admin_email
   FROM public.store_settings WHERE key = 'notification_config';
 
   INSERT INTO public.notification_logs (order_id, notification_type, recipient, delivery_status)
   VALUES
-    (v_order_id, 'email_admin', coalesce(v_admin_email, 'honeybeelearning.co@gmail.com'), 'pending'),
+    (v_order_id, 'email_admin', coalesce(v_admin_email, 'support@honeybeelearning.co.in'), 'pending'),
     (v_order_id, 'email_customer', v_email, 'pending'),
     (v_order_id, 'telegram_orders', 'telegram:orders', 'pending')
   ON CONFLICT (order_id, notification_type) DO NOTHING;

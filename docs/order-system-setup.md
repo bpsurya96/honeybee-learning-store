@@ -19,8 +19,8 @@ Set these in **Supabase Dashboard → Edge Functions → Secrets** (or via CLI).
 ```bash
 supabase secrets set \
   RESEND_API_KEY="re_xxxxxxxxxxxxxxxxx" \
-  RESEND_FROM_EMAIL="HoneyBee Learning <orders@honeybeelearning.co.in>" \
-  ADMIN_ORDER_EMAIL="honeybeelearning.co@gmail.com" \
+  RESEND_FROM_EMAIL="HoneyBee Learning <support@honeybeelearning.co.in>" \
+  ADMIN_ORDER_EMAIL="support@honeybeelearning.co.in" \
   ADMIN_DASHBOARD_URL="https://honeybeelearning.co.in/admin/orders" \
   TELEGRAM_BOT_TOKEN="123456789:ABCDEFxxxxxxxxxxxxxxxx" \
   TELEGRAM_ORDERS_CHAT_ID="-100xxxxxxxxxx" \

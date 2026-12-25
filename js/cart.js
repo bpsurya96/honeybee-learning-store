@@ -15,7 +15,7 @@
 
   var CART_KEY = 'hbl_v3_cart';
   var MOB_KEY = 'hbl_saved_mobile';
-  var FORMSUBMIT_URL = 'https://formsubmit.co/ajax/honeybeelearning.co@gmail.com';
+  var FORMSUBMIT_URL = 'https://formsubmit.co/ajax/support@honeybeelearning.co.in';
   var MAX_PHOTO_BYTES = 5 * 1024 * 1024;
   var ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
   var PT_VALUE_INR = 0.45; // Matches 100 Bee Points = ₹45
