@@ -22,7 +22,7 @@
     ['login', 'Customer login'],
     ['logout', 'Customer logout'],
     ['checkout_started', 'Checkout initiated'],
-    ['activity_digest', 'Periodic activity digest'],
+    ['activity_digest', 'Daily activity digest (9 PM IST)'],
     ['registration', 'New registration'],
     ['first_time_customer', 'First-time customer'],
     ['repeat_customer', 'Repeat customer'],
@@ -41,9 +41,9 @@
     high_value_order: 'orders',
     order_failed: 'orders',
     email_failed: 'system',
-    login: 'activity',
-    logout: 'activity',
-    checkout_started: 'activity',
+    login: 'disabled',
+    logout: 'disabled',
+    checkout_started: 'disabled',
     activity_digest: 'activity',
     registration: 'crm',
     first_time_customer: 'crm',
@@ -423,7 +423,7 @@
     });
     document.getElementById('tgDigestNowBtn').addEventListener('click', async function () {
       try {
-        var res = await callEdge('telegram-notify', { action: 'activity_digest', window_minutes: 60, force: true });
+        var res = await callEdge('telegram-notify', { action: 'activity_digest', window_minutes: 1440, force: true });
         A.toast(res.status === 'skipped' ? res.reason : 'Activity digest sent!', 'ok');
         loadTelegramLogs();
       } catch (err) { A.toast('Digest failed: ' + err.message, 'err'); }

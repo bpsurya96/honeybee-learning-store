@@ -58,9 +58,9 @@ export const DEFAULT_EVENT_ROUTING: Record<string, string> = {
   high_value_order: "orders",
   order_failed: "orders",
   email_failed: "system",
-  login: "activity",
-  logout: "activity",
-  checkout_started: "activity",
+  login: "disabled",
+  logout: "disabled",
+  checkout_started: "disabled",
   activity_digest: "activity",
   registration: "crm",
   first_time_customer: "crm",
@@ -599,8 +599,13 @@ export function formatActivityDigestMessage(d: Record<string, unknown>): string 
     }>)
     : [];
 
+  const mins = Number(d.window_minutes || 1440);
+  const windowLabel = mins >= 1440
+    ? "Last 24 Hours"
+    : (mins >= 60 && mins % 60 === 0 ? `Last ${mins / 60} hr` : `Last ${mins} min`);
+
   const lines = [
-    `👀 <b>WEBSITE ACTIVITY DIGEST (Last ${Number(d.window_minutes || 30)} min)</b>`,
+    `👀 <b>WEBSITE ACTIVITY DIGEST (${windowLabel})</b>`,
     "",
     `• Unique Visitors: <b>${Number(d.unique_visitors || 0)}</b>`,
     `• Sessions: <b>${Number(d.sessions || 0)}</b>`,

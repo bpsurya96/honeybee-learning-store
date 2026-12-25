@@ -95,7 +95,7 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
       <form id="setTelegramForm">
         <div class="hba-form-grid" style="margin-bottom:14px;">
           <label class="hba-check"><input type="checkbox" id="tgEnabled" /> Enable Telegram notifications (master switch)</label>
-          <label class="hba-check"><input type="checkbox" id="tgActivityEnabled" /> Enable Website Activity alerts &amp; digests</label>
+          <label class="hba-check"><input type="checkbox" id="tgActivityEnabled" /> Enable Website Activity digest (daily at 9:00 PM IST)</label>
           <label class="hba-check"><input type="checkbox" id="tgDailyEnabled" /> Enable automated Daily Business Summary</label>
           <div class="hba-field">
             <label>Daily Summary Time (Asia/Kolkata IST)</label>
@@ -135,7 +135,7 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button type="button" id="tgRetryAllBtn" class="hba-btn hba-btn-sm">Retry All Failed</button>
-        <button type="button" id="tgDigestNowBtn" class="hba-btn hba-btn-sm">Send Activity Digest Now</button>
+        <button type="button" id="tgDigestNowBtn" class="hba-btn hba-btn-sm">Send 24h Activity Digest Now</button>
         <button type="button" id="tgReloadLogsBtn" class="hba-btn hba-btn-sm">Reload Logs</button>
       </div>
     </div>

@@ -33,10 +33,14 @@ SELECT cron.schedule(
   $$
 );
 
--- 2. Periodic Website Activity Digest (every 30 min — skips silent windows)
+-- 2. Daily Website Activity Digest (once a day at 21:00 IST = 15:30 UTC — skips silent days)
+SELECT cron.unschedule(jobid)
+FROM cron.job
+WHERE jobname IN ('hbl-activity-digest-30m', 'hbl-activity-digest-daily-9pm');
+
 SELECT cron.schedule(
-  'hbl-activity-digest-30m',
-  '*/30 * * * *',
+  'hbl-activity-digest-daily-9pm',
+  '30 15 * * *',
   $$
   SELECT net.http_post(
     url := (SELECT decrypted_secret FROM vault.decrypted_secrets WHERE name = 'hbl_supabase_url') || '/functions/v1/telegram-notify',
@@ -44,7 +48,7 @@ SELECT cron.schedule(
       'Content-Type', 'application/json',
       'x-cron-secret', (SELECT decrypted_secret FROM vault.decrypted_secrets WHERE name = 'hbl_cron_secret')
     ),
-    body := jsonb_build_object('action', 'activity_digest', 'window_minutes', 30)
+    body := jsonb_build_object('action', 'activity_digest', 'window_minutes', 1440)
   );
   $$
 );

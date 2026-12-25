@@ -25,6 +25,7 @@ import {
   formatOrderStatusMessage,
   formatSystemErrorMessage,
   getChatIdForChannel,
+  getISTDateString,
   loadTelegramConfig,
   resolveChannelForEvent,
   sanitizeText,
@@ -215,7 +216,7 @@ Deno.serve(async (req) => {
       const channel = resolveChannelForEvent("activity_digest", config);
       if (!channel && !body.force) return json({ ok: true, status: "skipped", reason: "Activity digest disabled." });
 
-      const windowMinutes = Math.max(5, Math.min(1440, Number(body.window_minutes || 30)));
+      const windowMinutes = Math.max(5, Math.min(1440, Number(body.window_minutes || 1440)));
       const { data: digest, error } = await admin.rpc("get_activity_digest_window", { p_minutes: windowMinutes });
       if (error || !digest) return json({ ok: false, error: error?.message || "Digest query failed" }, 500);
 
@@ -225,12 +226,16 @@ Deno.serve(async (req) => {
         return json({ ok: true, status: "skipped", reason: "No activity in window." });
       }
 
-      const bucketKey = new Date().toISOString().slice(0, 15); // 10-min dedupe bucket
+      const dedupeKey = body.force
+        ? undefined
+        : (windowMinutes >= 1440
+          ? `digest:daily:${getISTDateString()}`
+          : `digest:${windowMinutes}:${new Date().toISOString().slice(0, 15)}`);
       const res = await sendAndLogTelegram({
         admin,
         channel: channel || "activity",
         eventType: "activity_digest",
-        dedupeKey: body.force ? undefined : `digest:${windowMinutes}:${bucketKey}`,
+        dedupeKey,
         bypassToggle: Boolean(body.force),
         text: formatActivityDigestMessage(digest as Record<string, unknown>),
         metadata: { window_minutes: windowMinutes, sessions: digest.sessions, abandoned_carts: digest.abandoned_carts },

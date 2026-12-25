@@ -71,7 +71,7 @@ supabase functions deploy daily-summary --no-verify-jwt
 
 See `supabase/sql/telegram_cron_setup.sql` to enable:
 - **Daily Business Summary** — idempotent per IST date, checks `telegram_daily_summary_time` in `store_settings`.
-- **Periodic Activity Digest** — every 30 minutes (skips empty windows, groups journeys & counts abandoned carts).
+- **Daily Website Activity Digest** — once daily at 21:00 IST (`30 15 * * *` UTC, 24-hour window, idempotent per IST date, skips empty days). Real-time `login`/`logout`/`checkout_started` alerts default to `disabled` and can be re-enabled anytime under Event Routing.
 - **Retention Cleanup** — weekly `public.cleanup_old_analytics(90)` (never deletes orders, customers, or payments).
 
 ## 5. Reliability, Security & Deduplication
