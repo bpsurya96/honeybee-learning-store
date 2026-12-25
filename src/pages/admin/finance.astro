@@ -1,0 +1,119 @@
+---
+import AdminLayout from "../../layouts/AdminLayout.astro";
+---
+<AdminLayout
+  title="Finance & Profit"
+  pageTitle="Finance & Profit"
+  pageSubtitle="Private admin ledger for revenue, direct per-order printing/material costs, gross & net profit, and business operating expenses. Never visible to customers."
+  activeModule="finance"
+  breadcrumb={[{ label: "Finance & Profit" }]}
+  searchPlaceholder="Search expenses, vendors, order #…"
+  moduleScript="/js/admin/finance.js"
+>
+  <!-- Date Range Toolbar -->
+  <div class="hba-card" style="margin-bottom:16px;">
+    <div class="hba-card-head" style="flex-wrap:wrap;gap:10px;">
+      <div class="hba-toolbar-group" style="flex-wrap:wrap;">
+        <button type="button" class="hba-btn hba-btn-sm" data-fin-preset="this_month">This Month</button>
+        <button type="button" class="hba-btn hba-btn-sm" data-fin-preset="last_month">Last Month</button>
+        <button type="button" class="hba-btn hba-btn-sm" data-fin-preset="last_30">Last 30 Days</button>
+        <button type="button" class="hba-btn hba-btn-sm" data-fin-preset="this_year">This Year</button>
+        <button type="button" class="hba-btn hba-btn-sm" data-fin-preset="all">All Time</button>
+      </div>
+      <div class="hba-toolbar-group" style="flex-wrap:wrap;">
+        <input type="date" id="finDateFrom" class="hba-input" aria-label="From date" />
+        <input type="date" id="finDateTo" class="hba-input" aria-label="To date" />
+        <button type="button" id="finAddExpBtn" class="hba-btn hba-btn-honey">+ Add Operating Expense</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- KPI Summary -->
+  <div id="finStats" class="hba-kpi-grid"></div>
+
+  <!-- Tabs -->
+  <div class="hba-tabs" role="tablist">
+    <button type="button" class="hba-tab active" data-fin-tab="overview">Profit &amp; Loss</button>
+    <button type="button" class="hba-tab" data-fin-tab="orders">Order Costs &amp; Profit</button>
+    <button type="button" class="hba-tab" data-fin-tab="expenses">Operating Expenses</button>
+  </div>
+
+  <!-- Tab 1: Overview / P&L -->
+  <section id="finPaneOverview" class="hba-fin-pane">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;">
+      <div class="hba-card">
+        <div class="hba-card-head">
+          <div>
+            <h2 class="hba-card-title">Profit &amp; Loss Statement</h2>
+            <p class="hba-card-sub" id="finPeriodLabel">Selected period</p>
+          </div>
+          <span class="hba-badge amber">Private · Admin Only</span>
+        </div>
+        <div id="finPnlBody" class="hba-card-body"></div>
+      </div>
+
+      <div class="hba-card">
+        <div class="hba-card-head">
+          <div>
+            <h2 class="hba-card-title">Direct Order Costs (COGS)</h2>
+            <p class="hba-card-sub">Printing, binding, packaging, shipping &amp; stationery</p>
+          </div>
+        </div>
+        <div id="finCogsBreakdown" class="hba-card-body"></div>
+      </div>
+
+      <div class="hba-card" style="grid-column:1 / -1;">
+        <div class="hba-card-head">
+          <div>
+            <h2 class="hba-card-title">Operating Expenses by Category</h2>
+            <p class="hba-card-sub">Paper stock, printer ink/toner, lamination rolls, ads, software &amp; more</p>
+          </div>
+        </div>
+        <div id="finOpexBreakdown" class="hba-card-body"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Tab 2: Order Profitability -->
+  <section id="finPaneOrders" class="hba-fin-pane" style="display:none;">
+    <div class="hba-card">
+      <div class="hba-card-head">
+        <div>
+          <h2 class="hba-card-title">Order-by-Order Profitability</h2>
+          <p class="hba-card-sub">Click "Log Cost" or "Edit Cost" to record printing &amp; packing expenses privately for any order.</p>
+        </div>
+        <div class="hba-toolbar-group">
+          <select id="finOrderCostFilter" class="hba-select">
+            <option value="all">All Valid Orders</option>
+            <option value="missing">Missing Cost Entry</option>
+            <option value="logged">Cost Logged</option>
+          </select>
+          <button type="button" id="finExportOrdersBtn" class="hba-btn">Export Profit CSV</button>
+        </div>
+      </div>
+      <div id="finOrdersTable" class="hba-table-wrap">
+        <div class="hba-loading">Loading orders…</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Tab 3: Operating Expenses -->
+  <section id="finPaneExpenses" class="hba-fin-pane" style="display:none;">
+    <div class="hba-card">
+      <div class="hba-card-head">
+        <div class="hba-toolbar-group" style="flex-wrap:wrap;">
+          <select id="finExpCatFilter" class="hba-select">
+            <option value="all">All Categories</option>
+          </select>
+        </div>
+        <div class="hba-toolbar-group">
+          <button type="button" id="finExportExpBtn" class="hba-btn">Export Expenses CSV</button>
+          <button type="button" id="finAddExpBtn2" class="hba-btn hba-btn-honey">+ Add Expense</button>
+        </div>
+      </div>
+      <div id="finExpTable" class="hba-table-wrap">
+        <div class="hba-loading">Loading operating expenses…</div>
+      </div>
+    </div>
+  </section>
+</AdminLayout>

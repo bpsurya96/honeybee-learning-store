@@ -28,6 +28,7 @@ export default defineConfig({
               "/admin/inventory",
               "/admin/content",
               "/admin/orders",
+              "/admin/finance",
               "/admin/analytics",
               "/admin/reviews",
               "/admin/loyalty",

@@ -11,6 +11,7 @@
 
   var state = {
     orders: [],
+    expenses: {},
     tab: 'all',
     payFilter: 'all',
     productFilter: 'all',
@@ -31,16 +32,23 @@
   }
 
   async function loadOrders() {
-    var res = await A.client()
-      .from('orders')
-      .select('*, order_items(*), notification_logs(*)')
-      .order('created_at', { ascending: false })
-      .limit(500);
+    var [res, expRes] = await Promise.all([
+      A.client()
+        .from('orders')
+        .select('*, order_items(*), notification_logs(*)')
+        .order('created_at', { ascending: false })
+        .limit(500),
+      A.client().from('order_expenses').select('*')
+    ]);
     if (res.error) {
       document.getElementById('ordTable').innerHTML = '<div class="hba-alert err" style="margin:16px;">Could not load orders: ' + A.esc(res.error.message) + '</div>';
       return;
     }
     state.orders = res.data || [];
+    state.expenses = {};
+    if (!expRes.error && Array.isArray(expRes.data)) {
+      expRes.data.forEach(function (ex) { state.expenses[ex.order_id] = ex; });
+    }
     populateProductFilter();
     renderStats();
     renderTable();
@@ -145,7 +153,11 @@
         '<td>' + A.statusBadge(o.order_status) + '</td>' +
         '<td>' + A.statusBadge(o.payment_status) + '</td>' +
         '<td>' + notifSummaryHtml(o.notification_logs) + '</td>' +
-        '<td><strong>' + A.fmtINR(o.total_amount) + '</strong></td>' +
+        '<td><strong>' + A.fmtINR(o.total_amount) + '</strong>' +
+          (state.expenses[o.id]
+            ? '<div class="hba-cell-sub" style="color:' + ((Number(o.total_amount || 0) - Number(state.expenses[o.id].total_cost || 0)) >= 0 ? '#15803d' : '#b91c1c') + ';font-weight:700;">P: ' + A.fmtINR(Number(o.total_amount || 0) - Number(state.expenses[o.id].total_cost || 0)) + '</div>'
+            : '') +
+        '</td>' +
         '<td><div style="display:flex;gap:6px;align-items:center;">' +
           '<button type="button" class="hba-btn hba-btn-sm" data-open-ord="' + A.esc(o.id) + '">Manage</button>' +
           '<button type="button" class="hba-btn hba-btn-sm" data-email-ord="' + A.esc(o.id) + '" title="Send status / tracking / Bee Points email to ' + A.esc(o.customer_email) + '" aria-label="Send status update email to customer">✉️</button>' +
@@ -321,6 +333,24 @@
           '</div>' +
         '</form>' +
         '<div style="display:flex;justify-content:space-between;align-items:center;margin:16px 0 8px;">' +
+          '<h3 style="margin:0;font-size:0.9rem;">🔒 Private Order Costs &amp; Profit</h3>' +
+          '<span class="hba-badge amber">Admin Only · Never Emailed</span>' +
+        '</div>' +
+        '<form id="ordExpenseForm" class="hba-form-grid" style="margin-bottom:16px;padding:12px;background:#fcfaf5;border:1px dashed #e2c779;border-radius:10px;">' +
+          '<div class="hba-field"><label>Printing (₹)</label><input id="oePrint" type="number" min="0" step="0.01" class="hba-input" value="' + Number((state.expenses[o.id] || {}).printing_cost || 0) + '" /></div>' +
+          '<div class="hba-field"><label>Binding / Lamination (₹)</label><input id="oeBind" type="number" min="0" step="0.01" class="hba-input" value="' + Number((state.expenses[o.id] || {}).binding_cost || 0) + '" /></div>' +
+          '<div class="hba-field"><label>Packaging (₹)</label><input id="oePack" type="number" min="0" step="0.01" class="hba-input" value="' + Number((state.expenses[o.id] || {}).packaging_cost || 0) + '" /></div>' +
+          '<div class="hba-field"><label>Shipping / Courier (₹)</label><input id="oeShip" type="number" min="0" step="0.01" class="hba-input" value="' + Number((state.expenses[o.id] || {}).shipping_cost || 0) + '" /></div>' +
+          '<div class="hba-field"><label>Stationery / Freebies (₹)</label><input id="oeStat" type="number" min="0" step="0.01" class="hba-input" value="' + Number((state.expenses[o.id] || {}).stationery_cost || 0) + '" /></div>' +
+          '<div class="hba-field"><label>Other Cost (₹)</label><input id="oeOther" type="number" min="0" step="0.01" class="hba-input" value="' + Number((state.expenses[o.id] || {}).other_cost || 0) + '" /></div>' +
+          '<div class="hba-field hba-form-full"><label>Private Cost Note</label><input id="oeNotes" class="hba-input" value="' + A.esc((state.expenses[o.id] || {}).notes || '') + '" placeholder="Vendor / reprint note (private)" /></div>' +
+          '<div id="oeProfitPreview" class="hba-form-full" style="font-size:0.84rem;font-weight:700;"></div>' +
+          '<div class="hba-form-full" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">' +
+            '<button type="submit" class="hba-btn hba-btn-sm hba-btn-honey">Save Costs (Private)</button>' +
+            '<a href="' + A.url('/admin/finance#orders') + '" class="hba-btn hba-btn-sm">Open Finance Tab →</a>' +
+          '</div>' +
+        '</form>' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin:16px 0 8px;">' +
           '<h3 style="margin:0;font-size:0.9rem;">Notifications (Email &amp; Telegram)</h3>' +
           (hasRetryable ? '<button type="button" id="odRetryAll" class="hba-btn hba-btn-sm">Retry All Failed/Pending</button>' : '') +
         '</div>' +
@@ -389,6 +419,50 @@
       sendEmailBtn.addEventListener('click', function () {
         var note = document.getElementById('odStatusNote').value.trim();
         sendStatusUpdateEmail(o.id, note, true);
+      });
+    }
+
+    // Private Order Costs & Profit handler (isolated table: public.order_expenses)
+    function recalcOrderProfit() {
+      var rev = Number(o.total_amount || 0);
+      var cost = ['oePrint', 'oeBind', 'oePack', 'oeShip', 'oeStat', 'oeOther'].reduce(function (s, cid) {
+        var el = document.getElementById(cid);
+        return s + Math.max(0, Number((el && el.value) || 0));
+      }, 0);
+      var prof = rev - cost;
+      var pct = rev > 0 ? ((prof / rev) * 100).toFixed(1) + '%' : '0%';
+      var pBox = document.getElementById('oeProfitPreview');
+      if (pBox) {
+        pBox.innerHTML = 'Revenue: ' + A.fmtINR(rev) + ' · Cost: <span style="color:#b45309;">' + A.fmtINR(cost) + '</span> · Gross Profit: <span style="color:' + (prof >= 0 ? '#15803d' : '#b91c1c') + ';">' + A.fmtINR(prof) + ' (' + pct + ')</span>';
+      }
+    }
+    ['oePrint', 'oeBind', 'oePack', 'oeShip', 'oeStat', 'oeOther'].forEach(function (cid) {
+      var el = document.getElementById(cid);
+      if (el) el.addEventListener('input', recalcOrderProfit);
+    });
+    recalcOrderProfit();
+
+    var expForm = document.getElementById('ordExpenseForm');
+    if (expForm) {
+      expForm.addEventListener('submit', async function (ev) {
+        ev.preventDefault();
+        var payload = {
+          order_id: o.id,
+          printing_cost: Math.max(0, Number(document.getElementById('oePrint').value || 0)),
+          binding_cost: Math.max(0, Number(document.getElementById('oeBind').value || 0)),
+          packaging_cost: Math.max(0, Number(document.getElementById('oePack').value || 0)),
+          shipping_cost: Math.max(0, Number(document.getElementById('oeShip').value || 0)),
+          stationery_cost: Math.max(0, Number(document.getElementById('oeStat').value || 0)),
+          other_cost: Math.max(0, Number(document.getElementById('oeOther').value || 0)),
+          notes: document.getElementById('oeNotes').value.trim() || null,
+          updated_by: (A.user && A.user.email) || 'admin',
+          updated_at: new Date().toISOString()
+        };
+        var eRes = await A.client().from('order_expenses').upsert(payload, { onConflict: 'order_id' });
+        if (eRes.error) { A.toast(eRes.error.message, 'err'); return; }
+        A.toast('Private order costs saved!', 'ok');
+        await loadOrders();
+        openOrderDrawer(o.id);
       });
     }
 
