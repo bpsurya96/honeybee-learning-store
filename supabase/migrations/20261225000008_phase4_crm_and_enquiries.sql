@@ -136,7 +136,14 @@ $$;
 
 GRANT EXECUTE ON FUNCTION public.submit_website_enquiry(TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, JSONB) TO anon, authenticated, service_role;
 
--- 4. Configurable Customer Segmentation Rules
+-- 4. Expand store_settings category constraint & seed segmentation rules
+ALTER TABLE public.store_settings
+  DROP CONSTRAINT IF EXISTS store_settings_category_check;
+
+ALTER TABLE public.store_settings
+  ADD CONSTRAINT store_settings_category_check
+  CHECK (category IN ('store', 'whatsapp', 'products', 'loyalty', 'analytics', 'crm', 'marketing', 'operations')) NOT VALID;
+
 INSERT INTO public.store_settings (key, category, value_json, description, is_public)
 VALUES (
   'crm_segmentation_rules',
