@@ -41,11 +41,6 @@
     <priority>0.75</priority>
   </url>
   <url>
-    <loc>https://honeybeelearning.co.in/bee-points.html</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.65</priority>
-  </url>
-  <url>
     <loc>https://honeybeelearning.co.in/write-review.html</loc>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>

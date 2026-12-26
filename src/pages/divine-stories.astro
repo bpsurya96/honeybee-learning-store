@@ -588,10 +588,11 @@ const divineSchema = {
 
     .sp-dots { display: flex; justify-content: center; gap: 7px; margin: 14px 0; }
     .sp-dot {
-      width: 9px; height: 9px; border-radius: 999px; border: none; padding: 0;
+      width: 9px; height: 9px; min-height: 0; min-width: 0; line-height: 0; flex: 0 0 auto;
+      border-radius: 999px; border: none; padding: 0;
       background: rgba(255, 255, 255, 0.28); cursor: pointer; transition: all 0.18s ease;
     }
-    .sp-dot.is-active { width: 24px; background: #fde68a; }
+    .sp-dot.is-active { width: 24px; height: 9px; background: #fde68a; }
 
     .sp-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; }
     .sp-btn-ghost {

@@ -23,7 +23,7 @@ Modern e-commerce storefront and modular admin portal for personalised children'
 - `/cart.html` — Full cart, coupon validation, Bee Points redemption & checkout
 - `/order-confirmation` — Dedicated confirmation page showing order reference & summary
 - `/login.html`, `/profile.html`, `/my-orders.html` — Google OAuth customer account pages
-- `/reviews`, `/write-review`, `/bee-points`, `/faq`, `/about`
+- `/reviews`, `/write-review`, `/faq`, `/about`
 
 ### Modular Admin Dashboard (`/admin/*`)
 Organized into 7 sidebar groups:

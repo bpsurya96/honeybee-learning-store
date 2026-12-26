@@ -55,4 +55,4 @@ HoneyBee Learning creates screen-free educational gifts personalised with each c
 - [Customer Reviews](https://honeybeelearning.co.in/reviews.html): Parent testimonials, photos, and videos
 - [FAQ](https://honeybeelearning.co.in/faq.html): Delivery times, preview policy, MOQ, and payment details
 - [Our Story](https://honeybeelearning.co.in/about.html): About founder Shanmugi and HoneyBee Learning
-- [Bee Points Loyalty Programme](https://honeybeelearning.co.in/bee-points.html): Earn 10 points per ₹100 spent
+- [My Profile & Bee Points](https://honeybeelearning.co.in/profile.html): View your Bee Points balance and rupee savings (earn 10 pts per ₹100; redeem directly in Cart)

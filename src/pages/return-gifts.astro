@@ -421,6 +421,8 @@ const returnGiftsFaqSchema = {
       align-items: flex-end;
       justify-content: center;
       outline: none;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
     }
     .rg-box-scene:focus-visible {
       border-radius: 24px;
@@ -525,9 +527,13 @@ const returnGiftsFaqSchema = {
       transform: rotateX(0deg) translateY(0);
       transition: transform 0.65s cubic-bezier(0.34, 1.45, 0.5, 1);
     }
-    .rg-box-scene:hover .rg-lid,
     .rg-box-scene.is-open .rg-lid {
       transform: rotateX(112deg) translateY(-10px);
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .rg-box-scene:hover .rg-lid {
+        transform: rotateX(112deg) translateY(-10px);
+      }
     }
     .rg-lid-top {
       position: absolute;
@@ -624,13 +630,9 @@ const returnGiftsFaqSchema = {
     }
     .rg-pop-ico { font-size: 1.25rem; line-height: 1; }
     .rg-pop-item small { font-size: 0.62rem; font-weight: 900; color: #701a3c; white-space: nowrap; }
-    .rg-box-scene:hover .rg-pop-item,
     .rg-box-scene.is-open .rg-pop-item { opacity: 1; }
-    .rg-box-scene:hover .rg-pop-1,
     .rg-box-scene.is-open .rg-pop-1 { transform: translate(-112%, -78px) scale(1) rotate(-10deg); transition-delay: 0.06s; }
-    .rg-box-scene:hover .rg-pop-2,
     .rg-box-scene.is-open .rg-pop-2 { transform: translate(-50%, -106px) scale(1.04) rotate(0deg); transition-delay: 0.12s; }
-    .rg-box-scene:hover .rg-pop-3,
     .rg-box-scene.is-open .rg-pop-3 { transform: translate(12%, -74px) scale(1) rotate(11deg); transition-delay: 0.18s; }
 
     .rg-spark {
@@ -643,14 +645,20 @@ const returnGiftsFaqSchema = {
     .rg-sp-1 { left: 26%; bottom: 130px; }
     .rg-sp-2 { left: 76%; bottom: 138px; }
     .rg-sp-3 { left: 50%; bottom: 152px; }
-    .rg-box-scene:hover .rg-spark,
     .rg-box-scene.is-open .rg-spark { opacity: 1; }
-    .rg-box-scene:hover .rg-sp-1,
     .rg-box-scene.is-open .rg-sp-1 { transform: translate(-18px, -72px) scale(1.1); }
-    .rg-box-scene:hover .rg-sp-2,
     .rg-box-scene.is-open .rg-sp-2 { transform: translate(18px, -68px) scale(1.05); }
-    .rg-box-scene:hover .rg-sp-3,
     .rg-box-scene.is-open .rg-sp-3 { transform: translate(0, -86px) scale(1.15); }
+    @media (hover: hover) and (pointer: fine) {
+      .rg-box-scene:hover .rg-pop-item { opacity: 1; }
+      .rg-box-scene:hover .rg-pop-1 { transform: translate(-112%, -78px) scale(1) rotate(-10deg); transition-delay: 0.06s; }
+      .rg-box-scene:hover .rg-pop-2 { transform: translate(-50%, -106px) scale(1.04) rotate(0deg); transition-delay: 0.12s; }
+      .rg-box-scene:hover .rg-pop-3 { transform: translate(12%, -74px) scale(1) rotate(11deg); transition-delay: 0.18s; }
+      .rg-box-scene:hover .rg-spark { opacity: 1; }
+      .rg-box-scene:hover .rg-sp-1 { transform: translate(-18px, -72px) scale(1.1); }
+      .rg-box-scene:hover .rg-sp-2 { transform: translate(18px, -68px) scale(1.05); }
+      .rg-box-scene:hover .rg-sp-3 { transform: translate(0, -86px) scale(1.15); }
+    }
 
     .rg-box-caption { display: flex; flex-direction: column; align-items: center; gap: 8px; }
     .rg-box-hint {

@@ -27,24 +27,38 @@ const canonicalUrl = "https://honeybeelearning.co.in/profile.html";
         </div>
       </div>
 
-      <div class="oc-box" style="background:var(--sf-honey-soft);border-color:#f5d691;">
-        <div style="font-size:0.76rem;font-weight:800;text-transform:uppercase;color:#78350f;">Bee Points Balance</div>
-        <div id="profPts" style="font-family:'Fredoka One',cursive;font-size:2rem;color:var(--sf-cocoa);margin:4px 0;">—</div>
-        <div id="profPtsMeta" style="font-size:0.82rem;color:#78350f;font-weight:600;">Enter your 10-digit mobile number below to fetch your Bee Points.</div>
+      <div class="oc-box" style="background:linear-gradient(135deg,#fff7df 0%,#fef3c7 100%);border-color:#f5d691;">
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+          <div>
+            <div style="font-size:0.76rem;font-weight:800;text-transform:uppercase;color:#78350f;">🐝 My Bee Points</div>
+            <div id="profPts" style="font-family:'Fredoka One',cursive;font-size:2.1rem;color:var(--sf-cocoa);margin:4px 0;">—</div>
+          </div>
+          <div id="profSavingsBadge" style="display:none;background:#1f6e43;color:#fff;padding:8px 14px;border-radius:12px;text-align:right;box-shadow:0 4px 12px rgba(31,110,67,0.18);">
+            <div style="font-size:0.68rem;font-weight:800;text-transform:uppercase;letter-spacing:0.04em;opacity:0.9;">Direct Cart Savings</div>
+            <div id="profSavingsAmt" style="font-family:'Fredoka One',cursive;font-size:1.35rem;line-height:1.15;">₹0</div>
+          </div>
+        </div>
+        <div id="profPtsMeta" style="font-size:0.84rem;color:#78350f;font-weight:600;margin-top:4px;">Checking your verified Bee Points balance…</div>
+        <div style="margin-top:12px;padding-top:10px;border-top:1px dashed rgba(120,53,15,0.28);display:flex;flex-wrap:wrap;gap:6px 14px;font-size:0.78rem;font-weight:700;color:#78350f;">
+          <span>🛍️ Earn 10 pts / ₹100</span>
+          <span>💸 1 pt = ₹0.45 off</span>
+          <span>🛒 Redeem directly in Cart</span>
+          <span>♾️ Never expire</span>
+        </div>
       </div>
 
       <form id="profForm" class="oc-box" style="margin-top:14px;">
         <div class="pd-field" style="margin-bottom:10px;">
-          <label for="profMobile">Mobile Number (for Bee Points lookup in Cart)</label>
+          <label for="profMobile">Saved Mobile Number (for quick checkout)</label>
           <input id="profMobile" type="tel" maxlength="10" inputmode="numeric" class="pd-input" placeholder="10-digit mobile number" required />
         </div>
-        <button type="submit" class="sf-btn sf-btn-primary sf-btn-sm">Save &amp; Check Bee Points</button>
+        <button type="submit" class="sf-btn sf-btn-primary sf-btn-sm">Save Mobile Number</button>
         <span id="profMsg" style="margin-left:10px;font-size:0.82rem;font-weight:700;color:var(--sf-green);"></span>
       </form>
 
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;">
         <a href="/my-orders.html" class="sf-btn sf-btn-outline sf-btn-sm">My Orders</a>
-        <a href="/cart.html" class="sf-btn sf-btn-honey sf-btn-sm">Open Cart</a>
+        <a href="/cart.html" class="sf-btn sf-btn-honey sf-btn-sm">Redeem in Cart</a>
         <button type="button" id="profLogout" class="sf-btn sf-btn-outline sf-btn-sm" style="color:var(--sf-danger);border-color:#fecaca;">Logout</button>
       </div>
     </div>
@@ -53,24 +67,70 @@ const canonicalUrl = "https://honeybeelearning.co.in/profile.html";
   <script is:inline slot="scripts">
     (function () {
       var MOB_KEY = 'hbl_saved_mobile';
-      async function fetchPoints(mobile) {
-        var ptsEl = document.getElementById('profPts');
-        var metaEl = document.getElementById('profPtsMeta');
-        if (!/^[0-9]{10}$/.test(mobile)) {
-          ptsEl.textContent = '0 pts';
-          metaEl.textContent = 'Enter a valid 10-digit mobile number to check points.';
-          return;
-        }
-        var c = window.HBLAuth.getClient();
-        var r = await c.rpc('lookup_bee_points', { p_mobile: mobile });
-        var row = (!r.error && Array.isArray(r.data) && r.data[0]) ? r.data[0] : null;
-        if (row) {
-          ptsEl.textContent = Number(row.points).toLocaleString('en-IN') + ' pts';
-          metaEl.textContent = row.total_orders + ' orders · ₹' + Number(row.total_spent).toLocaleString('en-IN') + ' spent (worth ₹' + Math.round(row.points * 0.45) + ' off in Cart)';
+      var PT_VALUE_INR = 0.45; // Matches js/cart.js (100 Bee Points = ₹45)
+
+      function showBalance(points, metaText, canRedeem) {
+        var ptsNum = Math.max(0, Number(points || 0));
+        var savings = Math.floor(ptsNum * PT_VALUE_INR);
+        document.getElementById('profPts').textContent = ptsNum.toLocaleString('en-IN') + ' pts';
+        document.getElementById('profPtsMeta').textContent = metaText;
+        var badge = document.getElementById('profSavingsBadge');
+        var amt = document.getElementById('profSavingsAmt');
+        if (ptsNum > 0 && canRedeem) {
+          amt.textContent = 'Save ₹' + savings.toLocaleString('en-IN');
+          badge.style.display = 'block';
         } else {
-          ptsEl.textContent = '0 pts';
-          metaEl.textContent = 'No Bee Points account found yet for ' + mobile + '.';
+          badge.style.display = 'none';
         }
+      }
+
+      async function loadVerifiedPoints(user) {
+        var c = window.HBLAuth.getClient();
+        try {
+          var r = await c.rpc('get_my_bee_points');
+          var row = (!r.error && Array.isArray(r.data) && r.data[0]) ? r.data[0] : null;
+          if (row) {
+            var pts = Math.max(0, Number(row.points || 0));
+            var savings = Math.floor(pts * PT_VALUE_INR);
+            var ordersTxt = Number(row.total_orders || 0) + ' orders · ₹' + Number(row.total_spent || 0).toLocaleString('en-IN') + ' spent';
+            var saveTxt = pts > 0
+              ? ' — redeem directly in Cart to save up to ₹' + savings.toLocaleString('en-IN') + '!'
+              : ' — earn 10 points per ₹100 on your next order.';
+            showBalance(pts, ordersTxt + saveTxt, true);
+            if (row.mobile && !document.getElementById('profMobile').value) {
+              document.getElementById('profMobile').value = String(row.mobile).replace(/[^0-9]/g, '').slice(-10);
+            }
+            return true;
+          }
+        } catch (_) {}
+        var saved = '';
+        try { saved = localStorage.getItem(MOB_KEY) || ''; } catch (_) {}
+        if (/^[0-9]{10}$/.test(saved)) {
+          return fetchMobileFallback(saved, user);
+        }
+        showBalance(0, 'No Bee Points linked to ' + (user.email || 'your account') + ' yet. Place your first order to start earning!', false);
+        return false;
+      }
+
+      async function fetchMobileFallback(mobile, user) {
+        if (!/^[0-9]{10}$/.test(mobile)) return false;
+        try {
+          var c = window.HBLAuth.getClient();
+          var r = await c.rpc('lookup_bee_points', { p_mobile: mobile });
+          var row = (!r.error && Array.isArray(r.data) && r.data[0]) ? r.data[0] : null;
+          if (row && Number(row.points || 0) > 0) {
+            var pts = Number(row.points || 0);
+            var savings = Math.floor(pts * PT_VALUE_INR);
+            showBalance(
+              pts,
+              'Found under mobile ' + mobile + ' (worth ₹' + savings.toLocaleString('en-IN') + '). Sign in with the matching email or contact us to link it to ' + ((user && user.email) || 'this Google account') + ' before redeeming in Cart.',
+              false
+            );
+            return true;
+          }
+        } catch (_) {}
+        showBalance(0, 'No Bee Points linked to ' + ((user && user.email) || 'your account') + ' yet. You earn 10 pts per ₹100 spent!', false);
+        return false;
       }
 
       async function boot() {
@@ -88,10 +148,9 @@ const canonicalUrl = "https://honeybeelearning.co.in/profile.html";
 
         var saved = '';
         try { saved = localStorage.getItem(MOB_KEY) || ''; } catch (_) {}
-        if (saved) {
-          document.getElementById('profMobile').value = saved;
-          fetchPoints(saved);
-        }
+        if (saved) document.getElementById('profMobile').value = saved;
+
+        await loadVerifiedPoints(user);
 
         document.getElementById('profForm').addEventListener('submit', function (ev) {
           ev.preventDefault();
@@ -105,7 +164,7 @@ const canonicalUrl = "https://honeybeelearning.co.in/profile.html";
               window.HBLTracker.notifyTelegram('profile_updated', {});
             }
           }
-          fetchPoints(m);
+          loadVerifiedPoints(user);
         });
         document.getElementById('profLogout').addEventListener('click', function () {
           window.HBLAuth.signOut('index.html');

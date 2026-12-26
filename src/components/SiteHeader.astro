@@ -55,7 +55,6 @@ const isCollectionsActive = ["products.html", "theme-books.html", "divine-storie
       </li>
 
       <li><a href={withBase("/reviews.html")} class={activeNav === "reviews.html" ? "active" : ""}>Reviews</a></li>
-      <li><a href={withBase("/bee-points.html")} class={activeNav === "bee-points.html" ? "active" : ""}>Bee Points</a></li>
     </ul>
 
     <!-- Right: Cart + Sign In / Username Profile Dropdown -->
@@ -116,7 +115,6 @@ const isCollectionsActive = ["products.html", "theme-books.html", "divine-storie
     ))}
     <div class="hb-mobile-label">More</div>
     <a href={withBase("/reviews.html")}>⭐ Reviews</a>
-    <a href={withBase("/bee-points.html")}>🐝 Bee Points</a>
     <a href={withBase("/cart.html")}>🛒 Cart (<span id="hbMobileCartCount">0</span>)</a>
     <div class="hb-mobile-label">Account</div>
     <a href={withBase("/login.html")} id="hbDrawerAuthLink">
