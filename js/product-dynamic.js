@@ -423,6 +423,318 @@
     }, state.editionType === 'customized' ? state.photoFile : null);
   }
 
+  function renderDivineProduct() {
+    var p = state.product;
+    var attrs = p.attributes || {};
+    var vStd = findVar(null, null, 'standard');
+    var vCust = findVar(null, null, 'customized');
+    var stdPrice = vStd ? C.effectivePrice(vStd.price_inr, vStd.discount_price_inr) : C.effectivePrice(p.base_price, p.discount_price);
+    var custPrice = vCust ? C.effectivePrice(vCust.price_inr, vCust.discount_price_inr) : (stdPrice + 15);
+    if (!state.editionType) state.editionType = 'standard';
+
+    var gal = currentGallery();
+    var catInfo = CAT_LABELS[p.category_slug] || { label: 'Divine Stories', href: '/divine-stories.html' };
+    var highlights = Array.isArray(attrs.highlights) && attrs.highlights.length
+      ? attrs.highlights
+      : [
+          '7 gentle moral bedtime stories with soothing illustrations',
+          'Standard (₹' + Math.round(stdPrice) + ') or Customized (₹' + Math.round(custPrice) + ') with child\'s name',
+          'Photo upload is optional for Customized books — name only works too',
+          'Handcrafted in Chennai with pan-India delivery'
+        ];
+
+    // Keep per-book custom details array in sync with quantity
+    if (!Array.isArray(state.divineChildren)) state.divineChildren = [];
+
+    root.innerHTML =
+      '<nav class="pd-breadcrumb" aria-label="Breadcrumb">' +
+        '<a href="/">Home</a><span>/</span>' +
+        '<a href="' + esc(catInfo.href) + '">' + esc(catInfo.label) + '</a><span>/</span>' +
+        '<span aria-current="page" style="color:var(--sf-cocoa);">' + esc(p.name) + '</span>' +
+      '</nav>' +
+      '<div class="pd-grid pd-grid-divine">' +
+        '<div>' +
+          '<div class="pd-divine-gallery">' +
+            '<div class="pd-gallery-main pd-gallery-contain">' +
+              (gal.length
+                ? '<img id="pdMainImg" src="' + esc(gal[0].url) + '" alt="' + esc(p.name) + '" />'
+                : '<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:6rem;background:linear-gradient(135deg,#fff6d6,#ffe08a);">' + esc(p.fallback_emoji || '🪔') + '</div>') +
+            '</div>' +
+            '<div class="pd-thumbs pd-thumbs-contain" id="pdThumbsWrap" role="group" aria-label="Product gallery images" style="' + (gal.length > 1 ? '' : 'display:none;') + '"></div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="pd-info-card">' +
+          '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">' +
+            '<span class="sf-eyebrow" style="margin:0;">' + esc((attrs.deity_emoji || p.fallback_emoji || '🪔') + ' ' + (attrs.series_name ? (attrs.series_name + ' Series') : catInfo.label)) + '</span>' +
+            (attrs.age_group ? '<span class="sf-stock-badge" style="position:static;border:1px solid #cce8d6;">' + esc(attrs.age_group) + '</span>' : '') +
+            '<span class="sf-stock-badge" style="position:static;border:1px solid #cce8d6;">Available</span>' +
+          '</div>' +
+          '<h1 class="pd-title" style="margin-bottom:6px;">' + esc(p.name) + '</h1>' +
+          '<div id="pdDivineStartingPrice" style="font-size:1.3rem;font-weight:900;color:var(--sf-green);margin-bottom:14px;">From ' + fmtINR(Math.min(stdPrice, custPrice)) + ' <small style="font-size:0.78rem;color:var(--sf-muted);font-weight:700;">(Standard ' + fmtINR(stdPrice) + ' · Customized ' + fmtINR(custPrice) + ')</small></div>' +
+
+          '<form id="pdDivineForm" class="pd-form-card" style="margin-top:0;" novalidate>' +
+            '<div id="pdFormError" class="pd-alert-err" style="display:none;" role="alert"></div>' +
+
+            '<!-- 1. Product Options -->' +
+            '<div class="pd-step-block">' +
+              '<h2 class="pd-form-title">1. Product Options</h2>' +
+              '<p class="pd-form-sub">Choose Standard or Customized edition and how many books you need.</p>' +
+              '<div class="pd-field" style="margin-bottom:12px;">' +
+                '<div class="pd-type-toggle">' +
+                  '<button type="button" class="pd-type-opt" id="divOptStd" data-div-ed="standard">' +
+                    '<strong>Standard</strong>' +
+                    '<span>Without personalisation</span>' +
+                    '<small>' + fmtINR(stdPrice) + ' / book</small>' +
+                  '</button>' +
+                  '<button type="button" class="pd-type-opt" id="divOptCust" data-div-ed="customized">' +
+                    '<strong>Customized</strong>' +
+                    '<span>Child\'s name (+ optional photo)</span>' +
+                    '<small>' + fmtINR(custPrice) + ' / book</small>' +
+                  '</button>' +
+                '</div>' +
+              '</div>' +
+              '<div class="pd-field" style="max-width:160px;">' +
+                '<label for="divQty">Quantity *</label>' +
+                '<input id="divQty" type="number" min="1" max="50" value="' + Math.max(1, state.qty || 1) + '" class="pd-input" />' +
+              '</div>' +
+            '</div>' +
+
+            '<!-- 2. Upload & Other Options for Customized -->' +
+            '<div id="pdDivineCustomWrap" class="pd-step-block" style="display:none;background:#fdf2f8;border:1.5px solid #fbcfe8;border-radius:14px;padding:14px;margin-top:14px;">' +
+              '<h2 class="pd-form-title" style="font-size:1.05rem;">2. Custom Child Details</h2>' +
+              '<p class="pd-form-sub" style="margin-bottom:10px;">Enter each child\'s name below. Photo upload is <strong>optional</strong> — you can upload a photo or skip it and give the name only.</p>' +
+              '<div id="pdDivineChildrenList" style="display:flex;flex-direction:column;gap:12px;"></div>' +
+            '</div>' +
+
+            '<!-- 3. Product Overview -->' +
+            '<div class="pd-step-block pd-divine-overview" style="margin-top:16px;background:#fff;border:1.5px solid var(--sf-border);border-radius:14px;padding:14px 16px;">' +
+              '<h2 class="pd-form-title" style="font-size:1.05rem;margin-bottom:6px;">3. Product Overview</h2>' +
+              (attrs.learning_value ? '<p style="font-weight:800;color:var(--sf-cocoa);margin:0 0 6px;font-size:0.88rem;">' + esc((attrs.lesson_emoji || '✨') + ' Learning Value: ' + attrs.learning_value) + '</p>' : '') +
+              '<p class="pd-desc" style="font-size:0.9rem;margin:0 0 10px;">' + esc(p.description || p.short_description || '') + '</p>' +
+              '<ul class="pd-features" style="margin:0;">' +
+                highlights.map(function (h) { return '<li><span style="color:var(--sf-green);">✔</span><span>' + esc(h) + '</span></li>'; }).join('') +
+              '</ul>' +
+            '</div>' +
+
+            '<!-- 4. Add to Cart -->' +
+            '<div class="pd-step-block" style="margin-top:16px;">' +
+              '<div class="pd-price-box" aria-live="polite" style="margin-top:0;">' +
+                '<div class="pd-price-row"><span>Edition</span><strong id="divPbEd">—</strong></div>' +
+                '<div class="pd-price-row"><span>Unit Price</span><strong id="divPbUnit">—</strong></div>' +
+                '<div class="pd-price-row"><span>Quantity</span><strong id="divPbQty">1</strong></div>' +
+                '<div class="pd-price-row pd-price-total"><span>Total</span><span id="divPbTotal">—</span></div>' +
+              '</div>' +
+              '<button type="submit" id="pdDivineAddBtn" class="sf-btn sf-btn-primary sf-btn-block">Add to Cart 🛒</button>' +
+              '<p style="margin:8px 0 0;font-size:0.75rem;color:var(--sf-muted);text-align:center;font-weight:600;">No online payment now. Add multiple books — place your order from the Cart.</p>' +
+            '</div>' +
+          '</form>' +
+        '</div>' +
+      '</div>';
+
+    updateGalleryDom();
+
+    function ensureChildrenCount(qty) {
+      while (state.divineChildren.length < qty) {
+        state.divineChildren.push({ name: '', note: '', photoFile: null, previewUrl: '' });
+      }
+      if (state.divineChildren.length > qty) {
+        for (var i = qty; i < state.divineChildren.length; i++) {
+          if (state.divineChildren[i].previewUrl) {
+            try { URL.revokeObjectURL(state.divineChildren[i].previewUrl); } catch (_) {}
+          }
+        }
+        state.divineChildren.length = qty;
+      }
+    }
+
+    function renderChildInputs() {
+      var listEl = document.getElementById('pdDivineChildrenList');
+      if (!listEl) return;
+      var qty = Math.max(1, Math.min(50, parseInt(document.getElementById('divQty').value, 10) || 1));
+      ensureChildrenCount(qty);
+      listEl.innerHTML = state.divineChildren.map(function (ch, idx) {
+        var heading = qty > 1 ? ('Book ' + (idx + 1) + ' — Child Details') : 'Child Details';
+        return '<div class="pd-child-card" data-child-idx="' + idx + '">' +
+          '<div class="pd-child-card-head">' + esc(heading) + '</div>' +
+          '<div class="pd-field" style="margin-bottom:8px;">' +
+            '<label for="divChildName_' + idx + '">Child\'s Name *</label>' +
+            '<input id="divChildName_' + idx + '" data-child-name="' + idx + '" class="pd-input" maxlength="60" placeholder="Enter child\'s name" value="' + esc(ch.name) + '" />' +
+            '<span class="pd-field-err" id="errDivChild_' + idx + '"></span>' +
+          '</div>' +
+          '<div class="pd-field" style="margin-bottom:8px;">' +
+            '<label for="divChildPhoto_' + idx + '">Child\'s Photo <span style="font-weight:600;color:var(--sf-muted);">(Optional · JPEG, PNG, WebP · max 5 MB)</span></label>' +
+            '<input id="divChildPhoto_' + idx + '" data-child-photo="' + idx + '" type="file" class="pd-input" accept="image/jpeg,image/png,image/webp" />' +
+            (ch.previewUrl
+              ? '<div class="pd-photo-preview"><img src="' + esc(ch.previewUrl) + '" alt="Child photo preview" />' +
+                  '<div style="flex:1;min-width:0;"><strong style="font-size:0.78rem;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + esc(ch.photoFile ? ch.photoFile.name : 'Photo selected') + '</strong>' +
+                  '<button type="button" class="hbc-link-btn" data-child-photo-clear="' + idx + '" style="font-size:0.74rem;padding:2px 0;">Remove photo</button></div></div>'
+              : '') +
+            '<span class="pd-field-err" id="errDivPhoto_' + idx + '"></span>' +
+          '</div>' +
+          '<div class="pd-field">' +
+            '<label for="divChildNote_' + idx + '">Personalisation Note <span style="font-weight:600;color:var(--sf-muted);">(Optional)</span></label>' +
+            '<input id="divChildNote_' + idx + '" data-child-note="' + idx + '" class="pd-input" maxlength="160" placeholder="E.g. nickname, age, or dedication note" value="' + esc(ch.note) + '" />' +
+          '</div>' +
+        '</div>';
+      }).join('');
+
+      listEl.querySelectorAll('[data-child-name]').forEach(function (inp) {
+        inp.addEventListener('input', function () {
+          var i = Number(inp.getAttribute('data-child-name'));
+          state.divineChildren[i].name = inp.value;
+          var err = document.getElementById('errDivChild_' + i);
+          if (err) err.textContent = '';
+        });
+      });
+      listEl.querySelectorAll('[data-child-note]').forEach(function (inp) {
+        inp.addEventListener('input', function () {
+          var i = Number(inp.getAttribute('data-child-note'));
+          state.divineChildren[i].note = inp.value;
+        });
+      });
+      listEl.querySelectorAll('[data-child-photo]').forEach(function (inp) {
+        inp.addEventListener('change', function () {
+          var i = Number(inp.getAttribute('data-child-photo'));
+          var errEl = document.getElementById('errDivPhoto_' + i);
+          if (errEl) errEl.textContent = '';
+          var file = inp.files && inp.files[0];
+          if (!file) return;
+          if (ALLOWED.indexOf(file.type) === -1) {
+            if (errEl) errEl.textContent = 'Only JPEG, PNG, or WebP images allowed.';
+            inp.value = ''; return;
+          }
+          if (file.size > MAX_BYTES) {
+            if (errEl) errEl.textContent = 'Image must be under 5 MB.';
+            inp.value = ''; return;
+          }
+          if (state.divineChildren[i].previewUrl) {
+            try { URL.revokeObjectURL(state.divineChildren[i].previewUrl); } catch (_) {}
+          }
+          state.divineChildren[i].photoFile = file;
+          state.divineChildren[i].previewUrl = URL.createObjectURL(file);
+          renderChildInputs();
+        });
+      });
+      listEl.querySelectorAll('[data-child-photo-clear]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var i = Number(btn.getAttribute('data-child-photo-clear'));
+          if (state.divineChildren[i].previewUrl) {
+            try { URL.revokeObjectURL(state.divineChildren[i].previewUrl); } catch (_) {}
+          }
+          state.divineChildren[i].photoFile = null;
+          state.divineChildren[i].previewUrl = '';
+          renderChildInputs();
+        });
+      });
+    }
+
+    function syncDivineControls() {
+      var qtyEl = document.getElementById('divQty');
+      var qty = Math.max(1, Math.min(50, parseInt(qtyEl.value, 10) || 1));
+      state.qty = qty;
+      var isCust = state.editionType === 'customized';
+      var unit = isCust ? custPrice : stdPrice;
+
+      root.querySelectorAll('[data-div-ed]').forEach(function (b) {
+        b.classList.toggle('selected', b.getAttribute('data-div-ed') === state.editionType);
+      });
+      var custWrap = document.getElementById('pdDivineCustomWrap');
+      if (custWrap) {
+        custWrap.style.display = isCust ? 'block' : 'none';
+        if (isCust) renderChildInputs();
+      }
+      document.getElementById('divPbEd').textContent = isCust ? 'Customized' : 'Standard';
+      document.getElementById('divPbUnit').textContent = fmtINR(unit);
+      document.getElementById('divPbQty').textContent = String(qty);
+      document.getElementById('divPbTotal').textContent = fmtINR(unit * qty);
+    }
+
+    root.querySelectorAll('[data-div-ed]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        state.editionType = b.getAttribute('data-div-ed');
+        syncDivineControls();
+      });
+    });
+    document.getElementById('divQty').addEventListener('input', syncDivineControls);
+
+    document.getElementById('pdDivineForm').addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var errBox = document.getElementById('pdFormError');
+      errBox.style.display = 'none';
+      var qty = Math.max(1, Math.min(50, parseInt(document.getElementById('divQty').value, 10) || 1));
+      var chosenImg = (gal[0] && gal[0].url) || p.default_image_url || '';
+
+      if (state.editionType === 'standard') {
+        global.HBLCart.addItem({
+          item_kind: 'divine_stories',
+          product_id: p.id,
+          product_slug: p.slug,
+          variation_id: vStd ? vStd.id : null,
+          product_type: 'standard',
+          title: p.name,
+          unit_price: stdPrice,
+          quantity: qty,
+          min_qty: 1,
+          image_url: chosenImg,
+          selected_image_url: chosenImg,
+          emoji: p.fallback_emoji || '🪔',
+          child_name: null,
+          needs_photo: false,
+          photo_optional: false
+        });
+        return;
+      }
+
+      // Customized: require every child's name; photo is optional
+      ensureChildrenCount(qty);
+      var bad = false;
+      for (var i = 0; i < qty; i++) {
+        var nm = (state.divineChildren[i].name || '').trim();
+        var err = document.getElementById('errDivChild_' + i);
+        if (!nm) {
+          if (err) err.textContent = "Please enter the child's name for Book " + (i + 1) + '.';
+          bad = true;
+        } else if (err) {
+          err.textContent = '';
+        }
+      }
+      if (bad) {
+        errBox.textContent = "Please enter every child's name before adding to cart. Photo upload is optional.";
+        errBox.style.display = 'block';
+        return;
+      }
+
+      // Add each customized book as its own cart line (suppress drawer until last item)
+      for (var j = 0; j < qty; j++) {
+        var ch = state.divineChildren[j];
+        var tok = Date.now().toString(36) + '-' + j + '-' + Math.random().toString(36).slice(2, 6);
+        var customDetails = {};
+        if (ch.note && ch.note.trim()) customDetails.note = ch.note.trim();
+        global.HBLCart.addItem({
+          item_kind: 'divine_stories',
+          product_id: p.id,
+          product_slug: p.slug,
+          variation_id: vCust ? vCust.id : null,
+          product_type: 'customized',
+          title: p.name,
+          unit_price: custPrice,
+          quantity: 1,
+          min_qty: 1,
+          image_url: chosenImg,
+          selected_image_url: chosenImg,
+          emoji: p.fallback_emoji || '🪔',
+          child_name: ch.name.trim(),
+          customization_details: customDetails,
+          needs_photo: false,
+          photo_optional: true,
+          photo_token: tok
+        }, ch.photoFile || null, { skipOpen: j < qty - 1 });
+      }
+    });
+
+    syncDivineControls();
+  }
+
   function renderSimpleProduct() {
     var p = state.product;
     var attrs = p.attributes || {};
@@ -566,6 +878,7 @@
       });
     }
     if (p.category_slug === 'theme_books') renderThemeProduct();
+    else if (p.category_slug === 'divine_stories') renderDivineProduct();
     else renderSimpleProduct();
   }
 

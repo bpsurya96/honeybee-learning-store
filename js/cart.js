@@ -168,19 +168,21 @@
     if (item.item_kind === 'theme' || item.item_kind === 'theme_books') {
       return ['theme_books', item.product_slug || item.theme_slug, item.material || 'paper', item.age_group_slug || item.age_band || '', item.product_type || 'standard', item.child_name || '', item.photo_token || ''].join(':');
     }
-    return [item.item_kind, item.product_slug || item.legacy_item_id || item.product_id, item.child_name || ''].join(':');
+    return [item.item_kind, item.product_slug || item.legacy_item_id || item.product_id, item.product_type || 'standard', item.child_name || '', item.photo_token || ''].join(':');
   }
 
-  function addItem(item, photoFile) {
+  function addItem(item, photoFile, opts) {
+    opts = opts || {};
     var items = loadCart();
-    var minQty = item.item_kind === 'return_gift' ? 10 : 1;
+    var minQty = (item.item_kind === 'return_gift' || item.item_kind === 'return_gifts') ? 10 : 1;
     item.quantity = Math.max(minQty, parseInt(item.quantity, 10) || minQty);
     item.min_qty = minQty;
     item.cart_key = item.cart_key || makeCartKey(item);
-    item.needs_photo = Boolean(item.needs_photo || (item.item_kind === 'theme' && item.product_type === 'customized'));
+    item.photo_optional = Boolean(item.photo_optional);
+    item.needs_photo = !item.photo_optional && Boolean(item.needs_photo || ((item.item_kind === 'theme' || item.item_kind === 'theme_books') && item.product_type === 'customized'));
 
     var existingIdx = items.findIndex(function (x) { return x.cart_key === item.cart_key; });
-    if (existingIdx !== -1 && !photoFile && !item.needs_photo) {
+    if (existingIdx !== -1 && !photoFile && !item.needs_photo && !item.photo_token) {
       items[existingIdx].quantity = Math.min(500, items[existingIdx].quantity + item.quantity);
     } else {
       items.push(item);
@@ -202,7 +204,7 @@
       });
     }
     renderPage();
-    openDrawer();
+    if (!opts.skipOpen) openDrawer();
   }
 
   function removeItem(key) {
@@ -257,13 +259,23 @@
       customHtml += f
         ? '<div class="hbc-photo-ok">📎 Photo attached: ' + esc(f.name) + '</div>'
         : '<div class="hbc-photo-miss">⚠ Photo missing (re-select before placing order): <label class="hbc-reselect">Choose Photo<input type="file" accept="image/jpeg,image/png,image/webp" data-rephoto="' + esc(it.cart_key) + '" hidden /></label></div>';
+    } else if (it.photo_optional) {
+      var fo = _pendingFiles[it.cart_key];
+      customHtml += fo
+        ? '<div class="hbc-photo-ok">📎 Photo attached: ' + esc(fo.name) + '</div>'
+        : '<div class="hbc-item-meta">Photo: Optional (not added) · <label class="hbc-reselect">Add Photo<input type="file" accept="image/jpeg,image/png,image/webp" data-rephoto="' + esc(it.cart_key) + '" hidden /></label></div>';
+    }
+    if (it.customization_details && it.customization_details.note) {
+      customHtml += '<div class="hbc-item-meta">Note: ' + esc(it.customization_details.note) + '</div>';
     }
     if (it.customization_details && it.customization_details.party_date) {
       customHtml += '<div class="hbc-item-meta">Party Date: ' + esc(it.customization_details.party_date) + '</div>';
     }
 
+    var isPortraitThumb = it.item_kind === 'divine_stories' || it.item_kind === 'divine_story';
+    var thumbCls = 'hbc-thumb' + (isPortraitThumb ? ' hbc-thumb-contain' : '');
     var thumb = it.image_url
-      ? '<img class="hbc-thumb" src="' + esc(it.image_url.startsWith('http') || it.image_url.startsWith('/') ? it.image_url : basePath() + '/' + it.image_url) + '" alt="" onerror="this.src=\'' + basePath() + '/images/logo/logo.png\'" />'
+      ? '<img class="' + thumbCls + '" src="' + esc(it.image_url.startsWith('http') || it.image_url.startsWith('/') ? it.image_url : basePath() + '/' + it.image_url) + '" alt="" onerror="this.src=\'' + basePath() + '/images/logo/logo.png\'" />'
       : '<div class="hbc-thumb hbc-thumb-emoji">' + esc(it.emoji || '🎁') + '</div>';
 
     return '<div class="hbc-item">' +
@@ -761,8 +773,11 @@
           product_id: it.product_id || null,
           product_slug: it.product_slug || it.legacy_item_id || null,
           legacy_item_id: it.legacy_item_id || it.product_slug || null,
+          variation_id: it.variation_id || null,
+          product_type: it.product_type || (it.child_name ? 'customized' : 'standard'),
           child_name: it.child_name || null,
           selected_image_url: it.selected_image_url || it.image_url || null,
+          has_photo_attachment: Boolean(_pendingFiles[it.cart_key]),
           quantity: Number(it.quantity) || 1,
           customization_details: it.customization_details || {}
         };

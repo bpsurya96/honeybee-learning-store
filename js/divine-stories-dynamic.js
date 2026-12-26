@@ -50,15 +50,22 @@
       var color = attrs.series_color || '#5b21b6';
       var ge = attrs.deity_emoji || b.fallback_emoji || '🪔';
       var series = attrs.series_name || 'Divine';
-      var eff = C.effectivePrice(b.base_price, b.discount_price);
+      var vars = (b.product_variations || []).filter(function (v) { return v.is_active !== false; });
+      var vStd = vars.find(function (v) { return v.edition_type === 'standard'; });
+      var vCust = vars.find(function (v) { return v.edition_type === 'customized'; });
+      var stdPrice = vStd ? C.effectivePrice(vStd.price_inr, vStd.discount_price_inr) : C.effectivePrice(b.base_price, b.discount_price);
+      var custPrice = vCust ? C.effectivePrice(vCust.price_inr, vCust.discount_price_inr) : null;
+      var hasRange = custPrice != null && custPrice !== stdPrice;
       var href = C.productHref(b.slug);
       var img = b.default_thumbnail_url || b.default_image_url;
       var payload = esc(JSON.stringify({
         item_kind: 'divine_stories',
         product_id: b.id,
         product_slug: b.slug,
+        variation_id: vStd ? vStd.id : null,
+        product_type: 'standard',
         title: b.name,
-        unit_price: eff,
+        unit_price: stdPrice,
         quantity: 1,
         min_qty: 1,
         image_url: img || '',
@@ -72,15 +79,16 @@
             ? '<img src="' + esc(C.resolveAssetUrl(img)) + '" alt="' + esc(b.name) + '" loading="lazy" />'
             : '<div class="ds-card-placeholder">' + esc(ge) + '</div>') +
           '<span class="ds-series-badge" style="background:' + esc(color) + ';">' + esc(ge + ' ' + series) + '</span>' +
-          '<span class="ds-price-chip">' + fmtINR(eff) + '</span>' +
+          '<span class="ds-price-chip">' + (hasRange ? ('From ' + fmtINR(Math.min(stdPrice, custPrice))) : fmtINR(stdPrice)) + '</span>' +
         '</a>' +
         '<div class="ds-card-body">' +
           '<h3 class="ds-card-title">' + esc(b.name) + '</h3>' +
           '<p class="ds-card-desc">' + esc(b.short_description || b.description || '') + '</p>' +
           (attrs.learning_value ? '<div class="ds-lesson">' + esc((attrs.lesson_emoji || '✨') + ' Teaches: ' + attrs.learning_value) + '</div>' : '') +
+          '<div class="ds-edition-meta" style="font-size:0.74rem;font-weight:700;color:var(--sf-muted);">Std ' + fmtINR(stdPrice) + (hasRange ? (' · Cust ' + fmtINR(custPrice)) : '') + '</div>' +
           '<div class="ds-card-actions">' +
-            '<a href="' + esc(href) + '" class="sf-btn sf-btn-outline sf-btn-xs">Details</a>' +
-            '<button type="button" class="sf-btn sf-btn-primary sf-btn-xs" data-ds-add="' + payload + '">Add to Cart</button>' +
+            '<a href="' + esc(href) + '" class="sf-btn sf-btn-primary sf-btn-xs">' + (hasRange ? 'Choose Edition' : 'Details') + '</a>' +
+            '<button type="button" class="sf-btn sf-btn-outline sf-btn-xs" data-ds-add="' + payload + '">+ Std ' + fmtINR(stdPrice) + '</button>' +
           '</div>' +
         '</div>' +
       '</article>';

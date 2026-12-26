@@ -24,28 +24,33 @@
   function fmtINR(v) {
     return '₹' + Number(v || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 });
   }
+  function hasActiveVariations(p) {
+    return Array.isArray(p.product_variations) && p.product_variations.some(function (v) { return v.is_active !== false; });
+  }
   function productPrice(p) {
-    return p.category_slug === 'theme_books' ? C.themeMinPrice(p) : C.effectivePrice(p.base_price, p.discount_price);
+    return (p.category_slug === 'theme_books' || hasActiveVariations(p)) ? C.themeMinPrice(p) : C.effectivePrice(p.base_price, p.discount_price);
   }
 
   var state = { products: [], categories: [] };
 
   function renderCard(p) {
     var meta = CAT_META[p.category_slug] || { label: p.category_slug, icon: '📦', cls: 'badge-standard' };
+    var hasVars = hasActiveVariations(p);
     var eff = productPrice(p);
     var orig = Number(p.base_price || 0);
     var thumb = p.default_thumbnail_url || p.default_image_url;
     var href = C.productHref(p.slug);
     var attrs = p.attributes || {};
     var desc = p.short_description || p.description || '';
-    var hasDisc = p.category_slug !== 'theme_books' && eff < orig;
+    var hasDisc = !hasVars && eff < orig;
+    var isDivine = p.category_slug === 'divine_stories';
 
-    return '<article class="product-card" data-category="' + esc(p.category_slug) + '" data-price="' + eff + '" data-title="' + esc(p.name.toLowerCase()) + '" data-desc="' + esc(desc.toLowerCase()) + '">' +
-      '<a href="' + esc(href) + '" class="card-media-box" style="text-decoration:none;">' +
+    return '<article class="product-card' + (isDivine ? ' is-divine-card' : '') + '" data-category="' + esc(p.category_slug) + '" data-price="' + eff + '" data-title="' + esc(p.name.toLowerCase()) + '" data-desc="' + esc(desc.toLowerCase()) + '">' +
+      '<a href="' + esc(href) + '" class="card-media-box' + (isDivine ? ' is-contain' : '') + '" style="text-decoration:none;">' +
         '<span class="cat-badge ' + meta.cls + '">' + esc(meta.icon + ' ' + meta.label) + '</span>' +
         (hasDisc ? '<span class="discount-badge">' + Math.round(((orig - eff) / orig) * 100) + '% OFF</span>' : '') +
         (thumb
-          ? '<div class="product-img-wrap"><img src="' + esc(C.resolveAssetUrl(thumb)) + '" alt="' + esc(p.name) + '" loading="lazy" class="product-thumbnail" onerror="this.style.display=\'none\';" /></div>'
+          ? '<div class="product-img-wrap"><img src="' + esc(C.resolveAssetUrl(thumb)) + '" alt="' + esc(p.name) + '" loading="lazy" class="product-thumbnail' + (isDivine ? ' is-contain' : '') + '" onerror="this.style.display=\'none\';" /></div>'
           : '<div class="gift-art-cover"><span class="gift-art-emoji">' + esc(p.fallback_emoji || meta.icon) + '</span><span class="gift-art-text">' + esc(meta.label) + '</span></div>') +
       '</a>' +
       '<div class="card-details">' +
@@ -54,7 +59,7 @@
         '<p class="card-desc">' + esc(desc) + '</p>' +
         '<div class="card-price-row">' +
           '<div class="price-stack">' +
-            '<span class="price-current">' + (p.category_slug === 'theme_books' ? 'From ' : '') + fmtINR(eff) + '</span>' +
+            '<span class="price-current">' + (hasVars ? 'From ' : '') + fmtINR(eff) + '</span>' +
             (hasDisc ? '<span class="price-mrp">' + fmtINR(orig) + '</span>' : '') +
           '</div>' +
           (p.min_order_qty > 1 ? '<span class="pack-note">MOQ ' + p.min_order_qty + '</span>' : '') +

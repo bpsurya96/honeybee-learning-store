@@ -127,29 +127,38 @@
   function productCardHtml(p) {
     var attrs = p.attributes || {};
     var thumb = p.default_thumbnail_url || p.default_image_url;
-    var effPrice = C.effectivePrice(p.base_price, p.discount_price);
-    var hasDisc = effPrice < Number(p.base_price || 0);
+    var activeVars = (p.product_variations || []).filter(function (v) { return v.is_active !== false; });
+    var hasVars = activeVars.length > 0;
+    var effPrice = hasVars ? C.themeMinPrice(p) : C.effectivePrice(p.base_price, p.discount_price);
+    var hasDisc = !hasVars && effPrice < Number(p.base_price || 0);
     var moq = Math.max(1, Number(p.min_order_qty || 1));
+    var isDivine = p.category_slug === 'divine_stories';
     var sub = p.category_slug === 'return_gifts'
       ? ('Per set · MOQ ' + moq)
-      : (attrs.age_group || attrs.learning_value || p.badge || 'HoneyBee Learning');
+      : (isDivine ? ('Std & Customized · ' + (attrs.age_group || 'Ages 2–10')) : (attrs.age_group || attrs.learning_value || p.badge || 'HoneyBee Learning'));
 
-    var addLabel = p.category_slug === 'return_gifts' ? ('Add ' + moq) : 'Add to Cart';
-    var payload = esc(JSON.stringify({
-      item_kind: p.category_slug,
-      product_id: p.id,
-      product_slug: p.slug,
-      title: p.name,
-      unit_price: effPrice,
-      quantity: moq,
-      min_qty: moq,
-      image_url: thumb || '',
-      emoji: p.fallback_emoji || '🎁',
-      selected_image_url: p.default_image_url || thumb || ''
-    }));
+    var actionHtml;
+    if (isDivine && hasVars) {
+      actionHtml = '<a href="' + productHref(p.slug) + '" class="sf-btn sf-btn-outline sf-btn-xs">Options</a>';
+    } else {
+      var addLabel = p.category_slug === 'return_gifts' ? ('Add ' + moq) : 'Add to Cart';
+      var payload = esc(JSON.stringify({
+        item_kind: p.category_slug,
+        product_id: p.id,
+        product_slug: p.slug,
+        title: p.name,
+        unit_price: effPrice,
+        quantity: moq,
+        min_qty: moq,
+        image_url: thumb || '',
+        emoji: p.fallback_emoji || '🎁',
+        selected_image_url: p.default_image_url || thumb || ''
+      }));
+      actionHtml = '<button type="button" class="sf-btn sf-btn-primary sf-btn-xs" data-quick-add="' + payload + '">' + addLabel + '</button>';
+    }
 
-    return '<article class="sf-ccard">' +
-      '<a href="' + productHref(p.slug) + '" class="sf-ccard-img">' +
+    return '<article class="sf-ccard' + (isDivine ? ' sf-ccard-divine' : '') + '">' +
+      '<a href="' + productHref(p.slug) + '" class="sf-ccard-img' + (isDivine ? ' is-contain' : '') + '">' +
         (thumb
           ? '<img src="' + esc(assetUrl(thumb)) + '" alt="' + esc(p.name) + '" loading="lazy" onerror="this.src=\'' + esc(assetUrl('')) + '\'" />'
           : '<div class="sf-ccard-emoji">' + esc(p.fallback_emoji || '🎁') + '</div>') +
@@ -158,8 +167,8 @@
         '<a href="' + productHref(p.slug) + '" class="sf-ccard-title">' + esc(p.name) + '</a>' +
         '<div class="sf-ccard-sub">' + esc(sub) + '</div>' +
         '<div class="sf-ccard-foot">' +
-          '<strong class="sf-ccard-price">' + fmtINR(effPrice) + (hasDisc ? ' <s style="font-size:0.72rem;color:var(--sf-muted);font-weight:700;">' + fmtINR(p.base_price) + '</s>' : '') + '</strong>' +
-          '<button type="button" class="sf-btn sf-btn-primary sf-btn-xs" data-quick-add="' + payload + '">' + addLabel + '</button>' +
+          '<strong class="sf-ccard-price">' + (hasVars ? 'From ' : '') + fmtINR(effPrice) + (hasDisc ? ' <s style="font-size:0.72rem;color:var(--sf-muted);font-weight:700;">' + fmtINR(p.base_price) + '</s>' : '') + '</strong>' +
+          actionHtml +
         '</div>' +
       '</div>' +
     '</article>';

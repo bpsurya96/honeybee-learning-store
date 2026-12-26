@@ -7,15 +7,16 @@
     "godColor": "#1a6b3c",
     "lesson": "Joy & Friendship",
     "lessonEmoji": "🎶",
-    "price": 86,
+    "price": 75,
     "badge": "Best Seller",
     "badgeType": "hot",
     "fallbackEmoji": "🪈",
-    "image": "images/divine_kits/Krishna/IMG20260729084104~2.jpg",
+    "image": "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/ds-001/cover.webp",
     "images": [
-      "images/divine_kits/Krishna/IMG20260729084104~2.jpg",
-      "images/divine_kits/Krishna/IMG20260729084123~2.jpg",
-      "images/divine_kits/Krishna/IMG20260729084134~2.jpg"
+      "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/ds-001/cover.webp",
+      "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/ds-001/spread-01.webp",
+      "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/ds-001/spread-02.webp",
+      "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/shared/back-cover.webp"
     ],
     "shortDesc": "Lord Krishna plays his flute and calls your child by name, taking them on a joyful Vrindavan adventure full of friendship, music and magic.",
     "fullDesc": "Lord Krishna smiles and says: '[Child's Name], come — let us play together in Vrindavan!'\n\nIn this enchanting storybook, your child becomes Krishna's special friend. Together they dance with peacocks, float boats on the Yamuna, and learn that true friendship means lifting each other up.\n\nA timeless gift celebrating the divine bond between a child and Lord Krishna — personalised just for them!",
@@ -30,7 +31,9 @@
       "personalised krishna book",
       "vrindavan kids story",
       "lord krishna personalised gift"
-    ]
+    ],
+    "stdPrice": 75,
+    "custPrice": 90
   },
   {
     "id": "ds-002",
@@ -40,15 +43,16 @@
     "godColor": "#e67e22",
     "lesson": "Wisdom & New Beginnings",
     "lessonEmoji": "🌟",
-    "price": 86,
+    "price": 75,
     "badge": "Most Loved",
     "badgeType": "hot",
     "fallbackEmoji": "🐘",
-    "image": "images/divine_kits/Ganesha/IMG20260729084019~2.jpg",
+    "image": "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/ds-002/cover.webp",
     "images": [
-      "images/divine_kits/Ganesha/IMG20260729084019~2.jpg",
-      "images/divine_kits/Ganesha/IMG20260729084042~2.jpg",
-      "images/divine_kits/Ganesha/IMG20260729084056~2.jpg"
+      "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/ds-002/cover.webp",
+      "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/ds-002/spread-01.webp",
+      "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/ds-002/spread-02.webp",
+      "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/shared/back-cover.webp"
     ],
     "shortDesc": "Lord Ganesha taps your child's shoulder and speaks their name — reminding them that every new beginning is filled with possibilities and blessings.",
     "fullDesc": "With a warm smile, Lord Ganesha says: '[Child's Name], I am here — let us begin this journey together!'\n\nThis heartwarming storybook features Ganesha as your child's personal guide through every first — first day of school, first challenge, first success. Together, they learn that obstacles are just opportunities in disguise.\n\nA perfect gift for birthdays, Ganesh Chaturthi, or any new milestone in your child's life!",
@@ -63,7 +67,9 @@
       "personalised ganesh book",
       "ganesh chaturthi gift children",
       "lord ganesha personalised story"
-    ]
+    ],
+    "stdPrice": 75,
+    "custPrice": 90
   },
   {
     "id": "ds-003",
@@ -73,16 +79,16 @@
     "godColor": "#c0392b",
     "lesson": "Courage & Devotion",
     "lessonEmoji": "💪",
-    "price": 86,
+    "price": 75,
     "badge": "Popular",
     "badgeType": "default",
     "fallbackEmoji": "🙏",
-    "image": "images/divine_kits/Hanuman/IMG20260729084423~2.jpg",
+    "image": "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/ds-003/cover.webp",
     "images": [
-      "images/divine_kits/Hanuman/IMG20260729084423~2.jpg",
-      "images/divine_kits/Hanuman/IMG20260729084444~2.jpg",
-      "images/divine_kits/Hanuman/IMG20260729084453~2.jpg",
-      "images/divine_kits/Hanuman/IMG20260729084504~2.jpg"
+      "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/ds-003/cover.webp",
+      "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/ds-003/spread-01.webp",
+      "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/ds-003/spread-02.webp",
+      "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/shared/back-cover.webp"
     ],
     "shortDesc": "Hanuman stretches out his mighty hand and calls your child by name — filling them with courage, determination and the belief that they can overcome anything.",
     "fullDesc": "With a thunderous roar and a gentle heart, Hanuman says: '[Child's Name], with devotion and courage — nothing is impossible!'\n\nThis powerful storybook follows your child on a Ramayana-inspired adventure alongside Hanuman. They discover the strength that comes from love, faith, and never giving up.\n\nA wonderful gift for children who need a boost of confidence and courage!",
@@ -97,7 +103,9 @@
       "personalised hanuman book",
       "lord hanuman children story",
       "courage devotion book india"
-    ]
+    ],
+    "stdPrice": 75,
+    "custPrice": 90
   },
   {
     "id": "ds-004",
@@ -107,15 +115,16 @@
     "godColor": "#6a0dad",
     "lesson": "Fearlessness & Inner Power",
     "lessonEmoji": "⚡",
-    "price": 86,
+    "price": 75,
     "badge": "Navratri Special",
     "badgeType": "hot",
     "fallbackEmoji": "🌺",
-    "image": "images/divine_kits/Kali/IMG20260729084229~2.jpg",
+    "image": "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/ds-004/cover.webp",
     "images": [
-      "images/divine_kits/Kali/IMG20260729084229~2.jpg",
-      "images/divine_kits/Kali/IMG20260729084245_BURST000_COVER~2.jpg",
-      "images/divine_kits/Kali/IMG20260729084306~2.jpg"
+      "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/ds-004/cover.webp",
+      "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/ds-004/spread-01.webp",
+      "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/ds-004/spread-02.webp",
+      "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/shared/back-cover.webp"
     ],
     "shortDesc": "Maa Kali reaches out to your child by name, wrapping them in her divine protection and teaching them that inner strength and fearlessness conquer all fears.",
     "fullDesc": "Maa Kali says with fierce love: '[Child's Name], you are never alone — my strength is yours!'\n\nA powerful and comforting storybook that teaches children about fearlessness and the protective love of Maa Kali. Through a Navratri-inspired adventure, your child learns that courage and inner strength live in every heart.\n\nA beautiful Navratri or Dussehra gift for children!",
@@ -130,7 +139,9 @@
       "navratri gift children",
       "personalised kali book",
       "maa kali story personalised"
-    ]
+    ],
+    "stdPrice": 75,
+    "custPrice": 90
   },
   {
     "id": "ds-005",
@@ -140,15 +151,16 @@
     "godColor": "#8e44ad",
     "lesson": "Wisdom & Knowledge",
     "lessonEmoji": "📚",
-    "price": 86,
+    "price": 75,
     "badge": "Saraswathi Puja Special",
     "badgeType": "hot",
     "fallbackEmoji": "🎵",
-    "image": "images/divine_kits/Saraswati/IMG20260729083920~2.jpg",
+    "image": "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/ds-005/cover.webp",
     "images": [
-      "images/divine_kits/Saraswati/IMG20260729083920~2.jpg",
-      "images/divine_kits/Saraswati/IMG20260729083949~2.jpg",
-      "images/divine_kits/Saraswati/IMG20260729084009~2.jpg"
+      "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/ds-005/cover.webp",
+      "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/ds-005/spread-01.webp",
+      "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/ds-005/spread-02.webp",
+      "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/shared/back-cover.webp"
     ],
     "shortDesc": "Goddess Saraswati sits beside your child and whispers their name, sparking a love for learning, music and the gift of knowledge.",
     "fullDesc": "Goddess Saraswati smiles and says: 'Dear [Child's Name], you have the greatest gift — a curious mind!'\n\nThis beautiful storybook brings Saraswati Devi to life as your child's favourite teacher. Together they explore the wonders of music, art, and the joy of learning new things every day.\n\nIdeal before school starts or as a Saraswathi Puja gift!",
@@ -163,7 +175,9 @@
       "personalised goddess book",
       "saraswathi puja gift children",
       "learning wisdom book india"
-    ]
+    ],
+    "stdPrice": 75,
+    "custPrice": 90
   },
   {
     "id": "ds-006",
@@ -173,15 +187,16 @@
     "godColor": "#1a3a5c",
     "lesson": "Calm & Inner Peace",
     "lessonEmoji": "☮️",
-    "price": 86,
+    "price": 75,
     "badge": "Newly Launched",
     "badgeType": "new",
     "fallbackEmoji": "🕉️",
-    "image": "images/divine_kits/Siva/IMG20260729084343~2.jpg",
+    "image": "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/ds-006/cover.webp",
     "images": [
-      "images/divine_kits/Siva/IMG20260729084343~2.jpg",
-      "images/divine_kits/Siva/IMG20260729084402~3.jpg",
-      "images/divine_kits/Siva/IMG20260729084414~2.jpg"
+      "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/ds-006/cover.webp",
+      "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/ds-006/spread-01.webp",
+      "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/ds-006/spread-02.webp",
+      "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/shared/back-cover.webp"
     ],
     "shortDesc": "Lord Siva opens his eyes and calls your child's name, teaching them that true peace and power come from stillness, kindness, and a calm heart.",
     "fullDesc": "From the peaks of Kailash, Lord Siva opens his eyes and says: '[Child's Name], come — I have a story of stars and stillness for you…'\n\nThis magical storybook brings the gentle and powerful side of Siva to your child — teaching mindfulness, inner calm, and how to be kind even when things are hard.\n\nA unique, soothing bedtime story that children and parents will both love.",
@@ -196,7 +211,9 @@
       "personalised siva book",
       "lord siva children story",
       "calm mindfulness book kids india"
-    ]
+    ],
+    "stdPrice": 75,
+    "custPrice": 90
   },
   {
     "id": "ds-007",
@@ -206,15 +223,16 @@
     "godColor": "#d4a017",
     "lesson": "Gratitude & Generosity",
     "lessonEmoji": "✨",
-    "price": 86,
+    "price": 75,
     "badge": "Diwali Special",
     "badgeType": "hot",
     "fallbackEmoji": "🪷",
-    "image": "images/divine_kits/Lakshmi/IMG20260729084314~2.jpg",
+    "image": "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/ds-007/cover.webp",
     "images": [
-      "images/divine_kits/Lakshmi/IMG20260729084314~2.jpg",
-      "images/divine_kits/Lakshmi/IMG20260729084324~2.jpg",
-      "images/divine_kits/Lakshmi/IMG20260729084334~2.jpg"
+      "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/ds-007/cover.webp",
+      "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/ds-007/spread-01.webp",
+      "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/ds-007/spread-02.webp",
+      "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/shared/back-cover.webp"
     ],
     "shortDesc": "Goddess Lakshmi steps off her lotus and sprinkles golden blessings, teaching your child the magic of gratitude, sharing, and a giving heart.",
     "fullDesc": "Goddess Lakshmi smiles and says: 'Dear [Child's Name], the greatest wealth is a grateful heart!'\n\nThis golden storybook weaves Lakshmi Devi's blessings into a Diwali-inspired adventure. Your child learns why sharing is the biggest treasure of all — and how a thankful heart attracts all good things.\n\nA perfect Diwali gift and a treasure every child will return to again and again!",
@@ -229,7 +247,9 @@
       "diwali gift children",
       "personalised lakshmi book",
       "goddess lakshmi story personalised"
-    ]
+    ],
+    "stdPrice": 75,
+    "custPrice": 90
   },
   {
     "id": "ds-008",
@@ -239,15 +259,16 @@
     "godColor": "#FF9933",
     "lesson": "Determination & Victory",
     "lessonEmoji": "🏆",
-    "price": 86,
+    "price": 75,
     "badge": "Tamil Nadu Favourite",
     "badgeType": "hot",
     "fallbackEmoji": "⚡",
-    "image": "images/divine_kits/Murugan/IMG20260729083826~2.jpg",
+    "image": "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/ds-008/cover.webp",
     "images": [
-      "images/divine_kits/Murugan/IMG20260729083826~2.jpg",
-      "images/divine_kits/Murugan/IMG20260729083838~2.jpg",
-      "images/divine_kits/Murugan/IMG20260729083854~2.jpg"
+      "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/ds-008/cover.webp",
+      "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/ds-008/spread-01.webp",
+      "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/ds-008/spread-02.webp",
+      "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/shared/back-cover.webp"
     ],
     "shortDesc": "Lord Murugan rides his peacock and calls your child's name, taking them on a Tamil legend adventure filled with determination and the sweetness of victory.",
     "fullDesc": "With his vel raised, Lord Murugan says: '[Child's Name], you were born to win!'\n\nThis vibrant storybook celebrates Murugan — the eternal young God of Tamil Nadu. Your child joins him on an adventure where they learn that persistence, hard work and faith always lead to victory.\n\nA wonderful gift for families in Tamil Nadu — especially around Karthigai Deepam and Thai Pongal!",
@@ -262,7 +283,9 @@
       "personalised murugan book",
       "tamil lord murugan story",
       "murugan karthigai kids gift"
-    ]
+    ],
+    "stdPrice": 75,
+    "custPrice": 90
   },
   {
     "id": "ds-009",
@@ -272,15 +295,16 @@
     "godColor": "#1a3a7c",
     "lesson": "Protection & Dharma",
     "lessonEmoji": "⭐",
-    "price": 86,
+    "price": 75,
     "badge": "Newly Launched",
     "badgeType": "new",
     "fallbackEmoji": "💫",
-    "image": "images/divine_kits/Vishnu/IMG20260729084142~2.jpg",
+    "image": "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/ds-009/cover.webp",
     "images": [
-      "images/divine_kits/Vishnu/IMG20260729084142~2.jpg",
-      "images/divine_kits/Vishnu/IMG20260729084158~2.jpg",
-      "images/divine_kits/Vishnu/IMG20260729084222~2.jpg"
+      "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/ds-009/cover.webp",
+      "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/ds-009/spread-01.webp",
+      "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/ds-009/spread-02.webp",
+      "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/shared/back-cover.webp"
     ],
     "shortDesc": "Lord Vishnu descends from Vaikuntha and calls your child's name — teaching them that righteousness, kindness and truth always protect those with a good heart.",
     "fullDesc": "Lord Vishnu smiles from his lotus throne and says: '[Child's Name], dharma is your greatest shield!'\n\nSet in the cosmic world of the Puranas, this storybook brings Vishnu — the preserver of the universe — as your child's personal protector. They learn about doing what is right, being kind to all, and how truth always triumphs.\n\nA classic tale of divine love and protection, personalised just for your child.",
@@ -295,7 +319,9 @@
       "personalised vishnu book",
       "lord vishnu children story",
       "dharma protection book kids india"
-    ]
+    ],
+    "stdPrice": 75,
+    "custPrice": 90
   },
   {
     "id": "ds-010",
@@ -305,16 +331,16 @@
     "godColor": "#7f1d1d",
     "lesson": "Fairness, Listening & Courage",
     "lessonEmoji": "⚖️",
-    "price": 86,
+    "price": 75,
     "badge": "Newly Launched",
     "badgeType": "new",
     "fallbackEmoji": "🐎",
-    "image": "images/divine_kits/Karuppa/karuppa-cover.jpg",
+    "image": "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/ds-010/cover.webp",
     "images": [
-      "images/divine_kits/Karuppa/karuppa-cover.jpg",
-      "images/divine_kits/Karuppa/karuppa-page-1.jpg",
-      "images/divine_kits/Karuppa/karuppa-page-2.jpg",
-      "images/divine_kits/Karuppa/karuppa-page-3.jpg"
+      "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/ds-010/cover.webp",
+      "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/ds-010/spread-01.webp",
+      "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/ds-010/spread-02.webp",
+      "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/shared/back-cover.webp"
     ],
     "shortDesc": "Karuppasamy gently shares his name-woven bedtime tales with your child — teaching fairness, caring listening and brave hearts.",
     "fullDesc": "Karuppasamy smiles and says: '[Child's Name], always stand for what is right, listen with a caring heart, and walk safely with bravery!'\n\nFrom the chimes of his golden anklet teaching fairness and sharing, to the golden earring reminding children to listen patiently before helping others, this soothing Divine Bedtime Stories book ends with a comforting blessing and Karuppasamy mantra before sleep.\n\nA heartwarming keepsake rooted in South Indian heritage — personalised with your child's name!",
@@ -329,7 +355,9 @@
       "karuppasamy bedtime story book",
       "personalised karuppa book",
       "divine bedtime stories karuppa"
-    ]
+    ],
+    "stdPrice": 75,
+    "custPrice": 90
   },
   {
     "id": "ds-011",
@@ -339,15 +367,16 @@
     "godColor": "#b91c1c",
     "lesson": "Patience, Kindness & Hope",
     "lessonEmoji": "🎁",
-    "price": 86,
+    "price": 75,
     "badge": "Newly Launched",
     "badgeType": "new",
     "fallbackEmoji": "🎅",
-    "image": "images/divine_kits/Santa/santa-cover.jpg",
+    "image": "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/ds-011/cover.webp",
     "images": [
-      "images/divine_kits/Santa/santa-cover.jpg",
-      "images/divine_kits/Santa/santa-page-1.jpg",
-      "images/divine_kits/Santa/santa-page-2.jpg"
+      "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/ds-011/cover.webp",
+      "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/ds-011/spread-01.webp",
+      "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/ds-011/spread-02.webp",
+      "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/shared/back-cover.webp"
     ],
     "shortDesc": "Santa Claus calls your child by name with cosy festive bedtime stories — teaching patience, joy, courage and kindness all year round.",
     "fullDesc": "Santa laughs warmly and says: '[Child's Name], these little lessons can make every day brighter — not only Christmas!'\n\nThrough charming bedtime stories like 'The Velvet Toy Sack', where even an eager little toy puppy learns to wait patiently for its turn, this Divine Bedtime Stories book nurtures patience, joyful sharing, and a peaceful blessing from Numbers 6:24–26 before sweet dreams.\n\nA joyful Christmas or anytime bedtime gift — personalised just for your child!",
@@ -362,7 +391,9 @@
       "personalised santa bedtime book",
       "christmas story book children india",
       "divine bedtime stories santa"
-    ]
+    ],
+    "stdPrice": 75,
+    "custPrice": 90
   },
   {
     "id": "ds-012",
@@ -372,16 +403,16 @@
     "godColor": "#14532d",
     "lesson": "Kindness, Trust & Gratitude",
     "lessonEmoji": "🤲",
-    "price": 86,
+    "price": 75,
     "badge": "Newly Launched",
     "badgeType": "new",
     "fallbackEmoji": "🌙",
-    "image": "images/divine_kits/Allah/allah-cover.jpg",
+    "image": "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/ds-012/cover.webp",
     "images": [
-      "images/divine_kits/Allah/allah-cover.jpg",
-      "images/divine_kits/Allah/allah-page-1.jpg",
-      "images/divine_kits/Allah/allah-page-2.jpg",
-      "images/divine_kits/Allah/allah-page-3.jpg"
+      "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/ds-012/cover.webp",
+      "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/ds-012/spread-01.webp",
+      "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/ds-012/spread-02.webp",
+      "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/ds-012/spread-03.webp"
     ],
     "shortDesc": "Gentle bedtime stories woven with your child's name — inspiring kindness to neighbours, hopefulness, gratitude and trust in Allah.",
     "fullDesc": "Warm, comforting bedtime tales whisper a gentle reminder to [Child's Name]: 'Do your best, stay hopeful, help those around you, and trust Allah.'\n\nThrough sweet illustrated stories like 'The Helping Hand' — teaching everyday kindness — and reminders to stay positive and grateful, each book closes with a peaceful bedtime dua (Alhamdulillah) and Qur'an 13:28 ('Indeed, in the remembrance of Allah do hearts find rest').\n\nA cherished Eid or everyday bedtime keepsake, personalised for your child!",
@@ -396,7 +427,9 @@
       "islamic bedtime story book children",
       "personalised eid gift story book",
       "divine bedtime stories allah"
-    ]
+    ],
+    "stdPrice": 75,
+    "custPrice": 90
   },
   {
     "id": "ds-013",
@@ -406,15 +439,16 @@
     "godColor": "#8b2635",
     "lesson": "Wisdom, Kindness & Obedience",
     "lessonEmoji": "🕊️",
-    "price": 86,
+    "price": 75,
     "badge": "Newly Launched",
     "badgeType": "new",
     "fallbackEmoji": "✝️",
-    "image": "images/divine_kits/Jesus/jesus-cover.jpg",
+    "image": "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/ds-013/cover.webp",
     "images": [
-      "images/divine_kits/Jesus/jesus-cover.jpg",
-      "images/divine_kits/Jesus/jesus-page-1.jpg",
-      "images/divine_kits/Jesus/jesus-page-2.jpg"
+      "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/ds-013/cover.webp",
+      "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/ds-013/spread-01.webp",
+      "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/ds-013/spread-02.webp",
+      "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/shared/back-cover.webp"
     ],
     "shortDesc": "Jesus smiles and shares gentle parables with your child by name — nurturing wisdom, honesty, obedience and peaceful sleep.",
     "fullDesc": "Jesus smiles gently and says: '[Child's Name], you can give all your worries to God before you sleep and wake up ready for a beautiful new day.'\n\nInspired by beloved parables such as 'The Wise House Builders', this soothing Divine Bedtime Stories book teaches listening, strong choices, truthfulness, and love for others — closing with uplifting Bible verses from John 13:34, Colossians 3:20 and Proverbs 12:22.\n\nA comforting keepsake for birthdays, Christmas, or peaceful family bedtime reading!",
@@ -429,6 +463,43 @@
       "personalised bible bedtime book",
       "christian story book children india",
       "divine bedtime stories jesus"
+    ],
+    "stdPrice": 75,
+    "custPrice": 90
+  },
+  {
+    "id": "ds-014",
+    "title": "Ayyappa's Gentle Blessing — Peaceful Tales for Sweet Dreams",
+    "godCharacter": "Ayyappa",
+    "godEmoji": "🪔",
+    "godColor": "#b45309",
+    "lesson": "Purity, Courage & Inner Goodness",
+    "lessonEmoji": "✨",
+    "price": 75,
+    "stdPrice": 75,
+    "custPrice": 90,
+    "badge": "New Release",
+    "badgeType": "new",
+    "fallbackEmoji": "🪔",
+    "shortDesc": "Lord Ayyappa guides your child with peaceful bedtime stories like 'The Ghee Coconut' — inspiring purity, honesty, small brave steps and inner goodness.",
+    "fullDesc": "With a gentle smile beside his friendly tiger, Lord Ayyappa reminds your child to keep a pure, honest and caring heart.\n\nThrough soothing illustrated bedtime tales such as 'The Ghee Coconut' — teaching inner goodness — and climbing one step at a time with courage, this Divine Bedtime Stories book nurtures patience, kindness, and calm sleep.\n\nAvailable in Standard (₹75) and Customized (₹90, with your child's name and optional photo) editions!",
+    "tags": [
+      "🪔 Ayyappa Series",
+      "✨ Teaches: Purity & Courage",
+      "📖 Ages 2–10",
+      "🪷 Standard ₹75 · Customized ₹90"
+    ],
+    "keywords": [
+      "ayyappa story book kids",
+      "personalised ayyappan book",
+      "sabarimala kids bedtime story",
+      "divine bedtime stories ayyappa"
+    ],
+    "image": "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/ds-014/cover.webp",
+    "images": [
+      "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/ds-014/cover.webp",
+      "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/ds-014/spread-01.webp",
+      "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/ds-014/spread-02.webp"
     ]
   }
 ]

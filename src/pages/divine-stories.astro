@@ -3,7 +3,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 import storiesData from "../../data/products_stories.json";
 
 const title = "Divine Story Books — Personalised Bedtime Moral Tales for Kids | HoneyBee Learning";
-const description = "Personalised divine bedtime story books (₹86 each) where Krishna, Ganesha, Hanuman, Murugan, Siva, Saraswati, Lakshmi, Vishnu, Kali Maa, Jesus, Allah & Santa speak your child's name and teach good values.";
+const description = "Personalised divine bedtime story books (Standard ₹75 · Customized ₹90) where Krishna, Ganesha, Hanuman, Murugan, Siva, Saraswati, Lakshmi, Vishnu, Ayyappa, Karuppa, Santa, Allah & Jesus share gentle moral values with your child.";
 const canonicalUrl = "https://honeybeelearning.co.in/divine-stories.html";
 const activeNav = "divine-stories.html";
 
@@ -11,7 +11,7 @@ const GOD_COLORS: Record<string, string> = {
   Krishna: "#1a6b3c", Ganesha: "#e67e22", Hanuman: "#c0392b", Kali: "#6a0dad",
   Saraswati: "#8e44ad", Siva: "#1a3a5c", Shiva: "#1a3a5c", Lakshmi: "#d4a017",
   Murugan: "#ea580c", Vishnu: "#1a3a7c", Karuppa: "#7f1d1d", Santa: "#b91c1c",
-  Allah: "#14532d", Jesus: "#8b2635",
+  Allah: "#14532d", Jesus: "#8b2635", Ayyappa: "#b45309",
 };
 
 const fallbackStories = (storiesData as any[]).map((s) => ({
@@ -69,7 +69,7 @@ const divineSchema = {
     <meta property="og:url" content={canonicalUrl} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
-    <meta property="og:image" content="https://honeybeelearning.co.in/images/divine_kits/Krishna/IMG20260729084104~2.jpg" />
+    <meta property="og:image" content="https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/ds-001/cover.webp" />
   </Fragment>
 
   <main class="ds-page">
@@ -84,9 +84,9 @@ const divineSchema = {
           </p>
           <div class="ds-pills">
             <span>📚 {fallbackStories.length} Story Books</span>
-            <span>₹86 Each</span>
+            <span>Std ₹75 · Cust ₹90</span>
             <span>🎯 Ages 2–10 Years</span>
-            <span>✨ Name Personalised</span>
+            <span>✨ Optional Photo</span>
           </div>
           <div class="ds-hero-actions">
             <a href="#ds-catalog" class="sf-btn sf-btn-honey">Explore Stories ↓</a>
@@ -94,9 +94,9 @@ const divineSchema = {
           </div>
         </div>
         <div class="ds-hero-fan" aria-hidden="true">
-          <div class="ds-fan-card ds-fan-l"><img src="/images/divine_kits/Ganesha/IMG20260729084019~2.jpg" alt="" loading="eager" /></div>
-          <div class="ds-fan-card ds-fan-c"><img src="/images/divine_kits/Krishna/IMG20260729084104~2.jpg" alt="" loading="eager" /></div>
-          <div class="ds-fan-card ds-fan-r"><img src="/images/divine_kits/Murugan/IMG20260729083826~2.jpg" alt="" loading="eager" /></div>
+          <div class="ds-fan-card ds-fan-l"><img src="https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/ds-002/cover.webp" alt="" loading="eager" /></div>
+          <div class="ds-fan-card ds-fan-c"><img src="https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/ds-001/cover.webp" alt="" loading="eager" /></div>
+          <div class="ds-fan-card ds-fan-r"><img src="https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/ds-008/cover.webp" alt="" loading="eager" /></div>
         </div>
       </div>
     </section>
@@ -107,7 +107,7 @@ const divineSchema = {
         <div class="ds-strip-item"><span class="ds-strip-icon">✨</span><div><strong>Child's Name Inside</strong><small>Personalised story bonding</small></div></div>
         <div class="ds-strip-item"><span class="ds-strip-icon">💛</span><div><strong>Moral Values</strong><small>Courage, peace &amp; gratitude</small></div></div>
         <div class="ds-strip-item"><span class="ds-strip-icon">🌍</span><div><strong>All Traditions</strong><small>Inclusive family collection</small></div></div>
-        <div class="ds-strip-item"><span class="ds-strip-icon">🚚</span><div><strong>Only ₹86 per Book</strong><small>Pan-India delivery from Chennai</small></div></div>
+        <div class="ds-strip-item"><span class="ds-strip-icon">🚚</span><div><strong>From ₹75 per Book</strong><small>Std ₹75 · Cust ₹90</small></div></div>
       </div>
     </section>
 
@@ -187,9 +187,9 @@ const divineSchema = {
           {fallbackStories.map((b) => (
             <article class="ds-card" data-series={b.series}>
               <a href={`/products/detail.html?slug=${encodeURIComponent(b.slug)}`} class="ds-card-media">
-                <img src={`/${b.image}`} alt={b.name} loading="lazy" />
+                <img src={b.image.startsWith("http") ? b.image : `/${b.image}`} alt={b.name} loading="lazy" />
                 <span class="ds-series-badge" style={`background:${b.color};`}>{b.emoji} {b.series}</span>
-                <span class="ds-price-chip">₹{b.price}</span>
+                <span class="ds-price-chip">From ₹{b.price}</span>
               </a>
               <div class="ds-card-body">
                 <h3 class="ds-card-title">{b.name}</h3>
@@ -390,13 +390,16 @@ const divineSchema = {
     }
     .ds-card-media {
       position: relative;
-      display: block;
-      aspect-ratio: 4 / 3;
-      background: #f5efe0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      aspect-ratio: 4 / 4.2;
+      background: linear-gradient(145deg, #faf3e3 0%, #f3e7ce 100%);
+      padding: 10px;
       overflow: hidden;
       text-decoration: none;
     }
-    .ds-card-media img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.3s ease; }
+    .ds-card-media img { width: 100%; height: 100%; object-fit: contain; border-radius: 8px; display: block; transition: transform 0.3s ease; }
     .ds-card:hover .ds-card-media img { transform: scale(1.04); }
     .ds-card-placeholder { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 3rem; background: linear-gradient(135deg, #f3e8ff, #fef3c7); }
     .ds-series-badge {

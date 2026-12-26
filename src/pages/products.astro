@@ -132,7 +132,7 @@ const normalizedStories = productsStories.map((p: any) => ({
   id: String(p.id),
   title: p.title,
   price: Number(p.price) || 75,
-  mrp: Number(p.mrp) || 120,
+  mrp: Number(p.mrp) || 90,
   category: "divine-stories",
   canonicalCategory: "Story Books",
   categoryLabel: "Divine Stories",
@@ -143,7 +143,7 @@ const normalizedStories = productsStories.map((p: any) => ({
   fallbackEmoji: p.godEmoji || "\u2728",
   shortDesc: `${p.lessonEmoji || "\U0001F4A1"} Moral: ${p.lesson || "Wisdom & Devotion"}. Child's name woven into story.`,
   tags: p.tags && p.tags.length ? p.tags.slice(0, 3) : ["Divine Story", "Moral Values", "Personalised"],
-  link: `/products/${p.id}`,
+  link: `/products/detail.html?slug=${encodeURIComponent(String(p.id))}`,
   isGift: false,
 }));
 
@@ -364,7 +364,7 @@ const catalogSchema = {
               data-desc={p.shortDesc.toLowerCase()}
             >
               <!-- Card Visual / Media Box -->
-              <div class="card-media-box">
+              <div class={`card-media-box ${p.category === "divine-stories" ? "is-contain" : ""}`}>
                 <span class={`cat-badge ${p.badgeClass}`}>
                   {p.categoryIcon} {p.categoryLabel}
                 </span>
@@ -386,7 +386,7 @@ const catalogSchema = {
                       src={p.image}
                       alt={p.title}
                       loading="lazy"
-                      class="product-thumbnail"
+                      class={`product-thumbnail ${p.category === "divine-stories" ? "is-contain" : ""}`}
                       onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';"
                     />
                     <div class="product-img-fallback" style="display: none;">
@@ -889,6 +889,15 @@ const catalogSchema = {
     }
     .products-catalog-page .product-card:hover .product-thumbnail {
       transform: scale(1.04);
+    }
+
+    .products-catalog-page .card-media-box.is-contain {
+      background: linear-gradient(145deg, #faf3e3 0%, #f3e7ce 100%);
+      padding: 8px;
+    }
+    .product-thumbnail.is-contain {
+      object-fit: contain;
+      border-radius: 8px;
     }
 
     .product-img-fallback {
