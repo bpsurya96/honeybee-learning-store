@@ -1,72 +1,464 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
+
+const title = "Send an Enquiry — HoneyBee Learning | Custom Books, Combos & Bulk Orders";
+const description = "Questions about personalised activity books, Divine Story combos, 2027 Murugan devotional gifts, bulk birthday return gifts, or school orders? Send an enquiry to HoneyBee Learning.";
+const canonicalUrl = "https://honeybeelearning.co.in/enquiry.html";
+
+const topics = [
+  { value: "Theme Based Books", icon: "📚", label: "Theme Based Books", sub: "Paper & Reusable · Ages 2–12" },
+  { value: "Divine Stories", icon: "🪔", label: "Divine Stories & Combos", sub: "14 stories · 2027 Calendar & 48-Day Book" },
+  { value: "Return Gifts (Bulk)", icon: "🎁", label: "Birthday Return Gifts", sub: "Custom packs · MOQ 10 sets" },
+  { value: "Ocean Kits", icon: "🌊", label: "Ocean Learning Kits", sub: "Screen-free combos · Ages 3–12" },
+  { value: "School / Corporate Order", icon: "🏫", label: "School / Temple / Bulk", sub: "Custom branding · MOQ 15+" },
+  { value: "General Enquiry", icon: "💬", label: "General Question", sub: "Shipping, tracking or recommendations" },
+];
 ---
 <BaseLayout
-  title="Send an Enquiry — HoneyBee Learning"
-  description="Questions about customised activity books, bulk birthday return gifts, or school orders? Send an enquiry to the HoneyBee Learning team."
-  canonicalUrl="https://honeybeelearning.co.in/enquiry.html"
+  title={title}
+  description={description}
+  canonicalUrl={canonicalUrl}
 >
-  <main class="sf-container" style="max-width:720px;padding:42px 20px 64px;">
-    <h1 style="font-family:'Fredoka One',cursive;color:#4a2511;font-size:2rem;margin:0 0 8px;">Send an Enquiry</h1>
-    <p style="color:#6b5b4d;margin:0 0 24px;line-height:1.55;">
-      Need help choosing a theme, planning bulk birthday return gifts, or placing a custom school order?
-      Submit this form and our team will reply by email or phone.
-    </p>
+  <Fragment slot="head">
+    <meta name="robots" content="index, follow" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content="https://honeybeelearning.co.in/images/logo/logo.png" />
+  </Fragment>
 
-    <form id="enqForm" style="background:#fff;border:1px solid #efe4ce;border-radius:16px;padding:24px;display:grid;gap:14px;box-shadow:0 6px 20px rgba(74,37,17,0.06);">
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;">
-        <label style="display:grid;gap:5px;font-weight:700;font-size:0.88rem;color:#4a2511;">
-          Your Name *
-          <input type="text" id="enqName" required maxlength="120" class="pd-input" placeholder="Parent / Coordinator name" />
-        </label>
-        <label style="display:grid;gap:5px;font-weight:700;font-size:0.88rem;color:#4a2511;">
-          Product Interest
-          <select id="enqProduct" class="pd-input">
-            <option value="">General Enquiry</option>
-            <option value="Theme Based Books">Theme Based Books</option>
-            <option value="Ocean Kits">Ocean Learning Kits</option>
-            <option value="Divine Stories">Divine Story Books</option>
-            <option value="Return Gifts (Bulk)">Birthday Return Gifts (Bulk)</option>
-            <option value="School / Corporate Order">School / Corporate Order</option>
-          </select>
-        </label>
+  <main class="enq-page">
+    <!-- 1. HERO -->
+    <section class="enq-hero">
+      <div class="sf-container enq-hero-inner">
+        <span class="enq-eyebrow">✨ We're Happy to Help</span>
+        <h1 class="enq-title">Let's Plan Something Special</h1>
+        <p class="enq-sub">
+          Need help picking the right book, organising bulk birthday return gifts, ordering <strong>2027 Murugan devotional sets</strong>, or planning custom school &amp; temple gifting? Send us a quick note below.
+        </p>
+        <div class="enq-pills">
+          <span>⚡ Quick Email / Phone Reply</span>
+          <span>🎁 Custom Name &amp; Branding</span>
+          <span>📦 Pan-India Delivery</span>
+          <span>🏫 Bulk &amp; Temple Orders</span>
+        </div>
       </div>
+    </section>
 
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;">
-        <label style="display:grid;gap:5px;font-weight:700;font-size:0.88rem;color:#4a2511;">
-          Email Address
-          <input type="email" id="enqEmail" maxlength="160" class="pd-input" placeholder="you@example.com" />
-        </label>
-        <label style="display:grid;gap:5px;font-weight:700;font-size:0.88rem;color:#4a2511;">
-          Phone Number
-          <input type="tel" id="enqPhone" maxlength="15" inputmode="numeric" class="pd-input" placeholder="10-digit mobile number" />
-        </label>
+    <!-- 2. MAIN 2-COLUMN WORKSPACE -->
+    <section class="enq-main">
+      <div class="sf-container enq-grid">
+        <!-- Left Rail: Topics, Timeline & Direct Contact -->
+        <aside class="enq-side">
+          <div class="enq-panel">
+            <h2 class="enq-panel-title">What are you looking for?</h2>
+            <p class="enq-panel-sub">Tap a topic to pre-fill your enquiry.</p>
+            <div class="enq-topic-list" role="group" aria-label="Choose an enquiry topic">
+              {topics.map((t) => (
+                <button type="button" class="enq-topic-btn" data-topic-val={t.value}>
+                  <span class="enq-topic-icon" aria-hidden="true">{t.icon}</span>
+                  <span class="enq-topic-copy">
+                    <strong>{t.label}</strong>
+                    <small>{t.sub}</small>
+                  </span>
+                  <span class="enq-topic-arr" aria-hidden="true">›</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div class="enq-panel enq-steps-panel">
+            <h2 class="enq-panel-title">How It Works</h2>
+            <ol class="enq-steps">
+              <li>
+                <span class="enq-step-num">1</span>
+                <div><strong>Share your requirement</strong><small>Tell us product interest, quantity, age group, or event date.</small></div>
+              </li>
+              <li>
+                <span class="enq-step-num">2</span>
+                <div><strong>Receive options &amp; quote</strong><small>Our team replies with custom pricing, samples &amp; timeline.</small></div>
+              </li>
+              <li>
+                <span class="enq-step-num">3</span>
+                <div><strong>Confirm &amp; dispatch</strong><small>Handcrafted in Chennai and shipped safely across India.</small></div>
+              </li>
+            </ol>
+          </div>
+
+          <div class="enq-panel enq-contact-panel">
+            <h2 class="enq-panel-title">Direct Contact</h2>
+            <div class="enq-contact-item">
+              <span>📧</span>
+              <div><small>Email</small><a href="mailto:support@honeybeelearning.co.in">support@honeybeelearning.co.in</a></div>
+            </div>
+            <div class="enq-contact-item">
+              <span>📞</span>
+              <div><small>Phone</small><a href="tel:+918883624873">+91 88836 24873</a></div>
+            </div>
+            <div class="enq-contact-item">
+              <span>📍</span>
+              <div><small>Studio</small><strong>Medavakkam, Chennai – 600100</strong></div>
+            </div>
+          </div>
+        </aside>
+
+        <!-- Right Column: Elevated Enquiry Form -->
+        <div class="enq-form-card">
+          <div id="enqFormWrap">
+            <div class="enq-form-head">
+              <span class="enq-form-badge">Enquiry Form</span>
+              <h2>Send Us Your Details</h2>
+              <p>Fields marked <strong>*</strong> are required. Share either your email or mobile number so we can reach you.</p>
+            </div>
+
+            <form id="enqForm" class="enq-form" novalidate>
+              <div class="enq-row-2">
+                <label class="enq-field">
+                  <span>Your Name *</span>
+                  <input type="text" id="enqName" required maxlength="120" class="pd-input" placeholder="Parent / Coordinator name" autocomplete="name" />
+                </label>
+                <label class="enq-field">
+                  <span>Product Interest</span>
+                  <select id="enqProduct" class="pd-input">
+                    <option value="">General Enquiry</option>
+                    <option value="Theme Based Books">Theme Based Books</option>
+                    <option value="Ocean Kits">Ocean Learning Kits</option>
+                    <option value="Divine Stories">Divine Story Books &amp; Combos</option>
+                    <option value="Return Gifts (Bulk)">Birthday Return Gifts (Bulk)</option>
+                    <option value="School / Corporate Order">School / Corporate / Temple Order</option>
+                  </select>
+                </label>
+              </div>
+
+              <div class="enq-row-2">
+                <label class="enq-field">
+                  <span>Email Address</span>
+                  <input type="email" id="enqEmail" maxlength="160" class="pd-input" placeholder="you@example.com" autocomplete="email" />
+                </label>
+                <label class="enq-field">
+                  <span>Phone Number</span>
+                  <input type="tel" id="enqPhone" maxlength="15" inputmode="numeric" class="pd-input" placeholder="10-digit mobile number" autocomplete="tel" />
+                </label>
+              </div>
+
+              <label class="enq-field">
+                <span>Subject</span>
+                <input type="text" id="enqSubject" maxlength="160" class="pd-input" placeholder="e.g. 25 return gift packs for April birthday" />
+              </label>
+
+              <label class="enq-field">
+                <span class="enq-label-flex">
+                  <span>Message *</span>
+                  <small id="enqCharCount" class="enq-char">0 / 2500</small>
+                </span>
+                <textarea id="enqMessage" required maxlength="2500" rows="5" class="pd-textarea" placeholder="Share child's age group, quantity, preferred theme/edition, or event date…"></textarea>
+              </label>
+
+              <div id="enqErr" class="enq-alert enq-alert-err" style="display:none;" role="alert"></div>
+              <div id="enqOk" class="enq-alert enq-alert-ok" style="display:none;" role="status"></div>
+
+              <div class="enq-submit-row">
+                <button type="submit" id="enqSubmit" class="sf-btn sf-btn-primary enq-submit-btn">
+                  Submit Enquiry →
+                </button>
+                <small class="enq-privacy">🔒 Your details are used only to respond to your enquiry.</small>
+              </div>
+            </form>
+          </div>
+
+          <!-- Success State -->
+          <div id="enqSuccessView" class="enq-success" style="display:none;">
+            <div class="enq-success-ico">🎉</div>
+            <h2>Enquiry Received!</h2>
+            <p>Thank you for reaching out to HoneyBee Learning. Our team will review your message and get back to you by email or phone shortly.</p>
+            <div class="enq-success-actions">
+              <button type="button" id="enqResetBtn" class="sf-btn sf-btn-outline">Send Another Enquiry</button>
+              <a href="/products.html" class="sf-btn sf-btn-primary">Explore All Products →</a>
+            </div>
+          </div>
+        </div>
       </div>
+    </section>
 
-      <label style="display:grid;gap:5px;font-weight:700;font-size:0.88rem;color:#4a2511;">
-        Subject
-        <input type="text" id="enqSubject" maxlength="160" class="pd-input" placeholder="e.g. 25 return gift packs for April birthday" />
-      </label>
-
-      <label style="display:grid;gap:5px;font-weight:700;font-size:0.88rem;color:#4a2511;">
-        Message *
-        <textarea id="enqMessage" required maxlength="2500" rows="5" class="pd-textarea" placeholder="Share child's age group, quantity, preferred theme, or event date…"></textarea>
-      </label>
-
-      <div id="enqErr" style="display:none;color:#b91c1c;background:#fef2f2;border:1px solid #fecaca;padding:10px 12px;border-radius:10px;font-size:0.88rem;font-weight:600;"></div>
-      <div id="enqOk" style="display:none;color:#15803d;background:#ecfdf3;border:1px solid #bbf7d0;padding:12px 14px;border-radius:10px;font-size:0.9rem;font-weight:600;"></div>
-
-      <button type="submit" id="enqSubmit" class="sf-btn sf-btn-primary">Submit Enquiry →</button>
-    </form>
+    <!-- 3. QUICK FAQ -->
+    <section class="enq-faq">
+      <div class="sf-container" style="max-width:860px;">
+        <div class="enq-faq-head">
+          <h2>Quick Answers</h2>
+          <p>Common questions before sending a custom or bulk enquiry.</p>
+        </div>
+        <div class="sf-faq-list">
+          <details class="sf-faq-item">
+            <summary>What is the minimum order quantity for bulk &amp; return gifts?</summary>
+            <div class="sf-faq-body">Birthday return gift packs start at MOQ 10 sets. Custom devotional calendars and 48-day practice journals start at MOQ 15 units for bulk/temple/event orders.</div>
+          </details>
+          <details class="sf-faq-item">
+            <summary>Can we customise books or calendars with a family name, event, or school logo?</summary>
+            <div class="sf-faq-body">Yes! Mention your event name, custom text, quantity, and preferred delivery date in the message box and we will share customisation options and pricing.</div>
+          </details>
+          <details class="sf-faq-item">
+            <summary>Do you ship across India?</summary>
+            <div class="sf-faq-body">Yes! Everything is handcrafted in Medavakkam, Chennai and shipped across Chennai, Tamil Nadu, and all Indian states.</div>
+          </details>
+        </div>
+      </div>
+    </section>
   </main>
+
+  <style is:global>
+    .enq-page {
+      padding-top: 58px;
+      background: #fffdf7;
+      color: var(--sf-text);
+    }
+    .enq-hero {
+      background: linear-gradient(135deg, #4a2511 0%, #7c3f12 52%, #b45309 100%);
+      color: #fff;
+      padding: 46px 0 54px;
+      position: relative;
+      overflow: hidden;
+    }
+    .enq-hero::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 82% 20%, rgba(253, 224, 71, 0.22), transparent 48%);
+      pointer-events: none;
+    }
+    .enq-hero-inner { position: relative; z-index: 1; text-align: center; max-width: 760px; margin: 0 auto; }
+    .enq-eyebrow {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(253, 224, 71, 0.45);
+      color: #fde68a;
+      font-size: 0.78rem; font-weight: 800;
+      padding: 5px 14px; border-radius: 999px; margin-bottom: 14px;
+    }
+    .enq-title {
+      font-family: 'Fredoka One', cursive;
+      font-size: clamp(1.9rem, 4vw, 2.75rem);
+      margin: 0 0 12px; line-height: 1.12; color: #fff;
+    }
+    .enq-sub {
+      margin: 0 auto 20px; max-width: 640px;
+      font-size: 0.98rem; line-height: 1.6; color: rgba(255, 248, 232, 0.92); font-weight: 500;
+    }
+    .enq-pills { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+    .enq-pills span {
+      background: rgba(255, 255, 255, 0.13);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 999px; padding: 6px 13px;
+      font-size: 0.78rem; font-weight: 700; color: #fff;
+    }
+
+    .enq-main { padding: 36px 0 46px; }
+    .enq-grid {
+      display: grid;
+      grid-template-columns: 0.85fr 1.15fr;
+      gap: 28px;
+      align-items: start;
+    }
+    .enq-side { display: flex; flex-direction: column; gap: 18px; }
+    .enq-panel {
+      background: #fff;
+      border: 1.5px solid var(--sf-border);
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 8px 24px rgba(74, 44, 22, 0.05);
+    }
+    .enq-panel-title {
+      font-family: 'Fredoka One', cursive;
+      font-size: 1.1rem; color: var(--sf-cocoa);
+      margin: 0 0 4px;
+    }
+    .enq-panel-sub { margin: 0 0 12px; font-size: 0.82rem; color: var(--sf-muted); font-weight: 600; }
+
+    .enq-topic-list { display: flex; flex-direction: column; gap: 8px; }
+    .enq-topic-btn {
+      display: flex; align-items: center; gap: 11px;
+      width: 100%; text-align: left;
+      background: #fffdf7; border: 1.5px solid #efe4ce;
+      border-radius: 13px; padding: 10px 12px;
+      cursor: pointer; transition: all 0.16s ease;
+      font-family: inherit;
+    }
+    .enq-topic-btn:hover { border-color: var(--sf-honey); background: #fff8e6; transform: translateX(2px); }
+    .enq-topic-btn.is-selected { border-color: #d97706; background: #fef3c7; box-shadow: 0 4px 12px rgba(180, 83, 9, 0.12); }
+    .enq-topic-icon {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: #fff; border: 1px solid #f0e2c2;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 1.15rem; flex-shrink: 0;
+    }
+    .enq-topic-copy { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+    .enq-topic-copy strong { font-size: 0.86rem; color: var(--sf-cocoa); line-height: 1.25; }
+    .enq-topic-copy small { font-size: 0.74rem; color: var(--sf-muted); font-weight: 600; }
+    .enq-topic-arr { font-size: 1.2rem; color: #b45309; font-weight: 800; }
+
+    .enq-steps-panel { background: linear-gradient(145deg, #fffdf7 0%, #fff6e0 100%); border-color: #f3d89c; }
+    .enq-steps { list-style: none; padding: 0; margin: 12px 0 0; display: flex; flex-direction: column; gap: 12px; }
+    .enq-steps li { display: flex; gap: 11px; align-items: flex-start; }
+    .enq-step-num {
+      width: 26px; height: 26px; border-radius: 999px;
+      background: #b45309; color: #fff;
+      font-weight: 900; font-size: 0.8rem;
+      display: inline-flex; align-items: center; justify-content: center;
+      flex-shrink: 0; margin-top: 2px;
+    }
+    .enq-steps strong { display: block; font-size: 0.88rem; color: var(--sf-cocoa); }
+    .enq-steps small { display: block; font-size: 0.78rem; color: var(--sf-muted); font-weight: 600; line-height: 1.4; }
+
+    .enq-contact-panel { display: flex; flex-direction: column; gap: 12px; }
+    .enq-contact-item { display: flex; gap: 10px; align-items: center; font-size: 0.88rem; }
+    .enq-contact-item > span {
+      width: 34px; height: 34px; border-radius: 10px;
+      background: #faf3e3; border: 1px solid #ede0c4;
+      display: inline-flex; align-items: center; justify-content: center;
+      flex-shrink: 0; font-size: 1rem;
+    }
+    .enq-contact-item small { display: block; font-size: 0.72rem; color: var(--sf-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+    .enq-contact-item a { color: #9a3412; font-weight: 800; text-decoration: none; word-break: break-all; }
+    .enq-contact-item a:hover { text-decoration: underline; }
+    .enq-contact-item strong { color: var(--sf-cocoa); font-size: 0.86rem; }
+
+    .enq-form-card {
+      background: #fff;
+      border: 1.5px solid var(--sf-border-strong);
+      border-radius: 24px;
+      padding: 28px;
+      box-shadow: 0 14px 36px rgba(74, 44, 22, 0.08);
+    }
+    .enq-form-head { margin-bottom: 18px; }
+    .enq-form-badge {
+      display: inline-block; background: #fef3c7; color: #92400e;
+      font-size: 0.72rem; font-weight: 900; text-transform: uppercase; letter-spacing: 0.05em;
+      padding: 4px 10px; border-radius: 999px; margin-bottom: 8px;
+    }
+    .enq-form-head h2 { font-family: 'Fredoka One', cursive; font-size: 1.5rem; color: var(--sf-cocoa); margin: 0 0 6px; }
+    .enq-form-head p { margin: 0; font-size: 0.86rem; color: var(--sf-muted); font-weight: 600; line-height: 1.5; }
+
+    .enq-form { display: grid; gap: 15px; }
+    .enq-row-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .enq-field { display: grid; gap: 6px; font-weight: 800; font-size: 0.84rem; color: var(--sf-cocoa); }
+    .enq-label-flex { display: flex; justify-content: space-between; align-items: baseline; }
+    .enq-char { font-size: 0.74rem; color: var(--sf-muted); font-weight: 700; }
+    .enq-field .pd-input:focus, .enq-field .pd-textarea:focus {
+      outline: none;
+      border-color: #d97706;
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.18);
+    }
+
+    .enq-alert { padding: 11px 14px; border-radius: 12px; font-size: 0.88rem; font-weight: 700; }
+    .enq-alert-err { color: #b91c1c; background: #fef2f2; border: 1.5px solid #fecaca; }
+    .enq-alert-ok { color: #15803d; background: #ecfdf3; border: 1.5px solid #bbf7d0; }
+
+    .enq-submit-row { display: flex; flex-direction: column; gap: 10px; align-items: stretch; margin-top: 4px; }
+    .enq-submit-btn { padding: 14px 20px; font-size: 1rem; justify-content: center; }
+    .enq-privacy { text-align: center; font-size: 0.76rem; color: var(--sf-muted); font-weight: 600; }
+
+    .enq-success { text-align: center; padding: 36px 16px; }
+    .enq-success-ico { font-size: 3.2rem; margin-bottom: 10px; }
+    .enq-success h2 { font-family: 'Fredoka One', cursive; font-size: 1.7rem; color: var(--sf-green); margin: 0 0 8px; }
+    .enq-success p { margin: 0 auto 22px; max-width: 440px; font-size: 0.94rem; color: var(--sf-muted); font-weight: 600; line-height: 1.6; }
+    .enq-success-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+
+    .enq-faq { padding: 26px 0 58px; border-top: 1px solid var(--sf-border); background: #fff9eb; }
+    .enq-faq-head { text-align: center; margin-bottom: 20px; }
+    .enq-faq-head h2 { font-family: 'Fredoka One', cursive; font-size: 1.45rem; color: var(--sf-cocoa); margin: 0 0 4px; }
+    .enq-faq-head p { margin: 0; font-size: 0.88rem; color: var(--sf-muted); font-weight: 600; }
+
+    @media (max-width: 920px) {
+      .enq-grid { grid-template-columns: 1fr; }
+      .enq-side { order: 2; }
+      .enq-form-card { order: 1; padding: 22px 18px; }
+    }
+    @media (max-width: 600px) {
+      .enq-hero { padding: 32px 0 38px; }
+      .enq-row-2 { grid-template-columns: 1fr; }
+    }
+  </style>
 
   <script is:inline slot="scripts">
     (function () {
       var form = document.getElementById('enqForm');
+      var formWrap = document.getElementById('enqFormWrap');
+      var successView = document.getElementById('enqSuccessView');
+      var resetBtn = document.getElementById('enqResetBtn');
       var errEl = document.getElementById('enqErr');
       var okEl = document.getElementById('enqOk');
       var btn = document.getElementById('enqSubmit');
+      var prodSel = document.getElementById('enqProduct');
+      var subjInp = document.getElementById('enqSubject');
+      var msgInp = document.getElementById('enqMessage');
+      var charEl = document.getElementById('enqCharCount');
+      var topicBtns = document.querySelectorAll('[data-topic-val]');
       if (!form) return;
+
+      function syncTopicHighlight() {
+        var cur = prodSel ? prodSel.value : '';
+        topicBtns.forEach(function (b) {
+          var v = b.getAttribute('data-topic-val');
+          b.classList.toggle('is-selected', (v === cur) || (v === 'General Enquiry' && cur === ''));
+        });
+      }
+
+      topicBtns.forEach(function (b) {
+        b.addEventListener('click', function () {
+          var v = b.getAttribute('data-topic-val');
+          if (prodSel) prodSel.value = (v === 'General Enquiry') ? '' : v;
+          syncTopicHighlight();
+          if (formWrap && successView) {
+            formWrap.style.display = 'block';
+            successView.style.display = 'none';
+          }
+          var nameEl = document.getElementById('enqName');
+          if (nameEl) {
+            form.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            setTimeout(function () { nameEl.focus(); }, 250);
+          }
+        });
+      });
+
+      if (prodSel) prodSel.addEventListener('change', syncTopicHighlight);
+
+      if (msgInp && charEl) {
+        var updateChar = function () { charEl.textContent = msgInp.value.length + ' / 2500'; };
+        msgInp.addEventListener('input', updateChar);
+        updateChar();
+      }
+
+      // Prefill from query string (?product=...&subject=...)
+      try {
+        var qs = new URLSearchParams(window.location.search);
+        var qProd = qs.get('product') || qs.get('topic');
+        var qSubj = qs.get('subject');
+        if (qProd && prodSel) {
+          var map = {
+            theme_books: 'Theme Based Books',
+            ocean_kits: 'Ocean Kits',
+            divine_stories: 'Divine Stories',
+            return_gifts: 'Return Gifts (Bulk)',
+            bulk: 'School / Corporate Order'
+          };
+          prodSel.value = map[qProd] || qProd;
+        }
+        if (qSubj && subjInp && !subjInp.value) subjInp.value = qSubj;
+      } catch (_) {}
+      syncTopicHighlight();
+
+      if (resetBtn) {
+        resetBtn.addEventListener('click', function () {
+          form.reset();
+          if (charEl) charEl.textContent = '0 / 2500';
+          syncTopicHighlight();
+          successView.style.display = 'none';
+          formWrap.style.display = 'block';
+          errEl.style.display = 'none';
+          okEl.style.display = 'none';
+        });
+      }
+
       form.addEventListener('submit', async function (ev) {
         ev.preventDefault();
         errEl.style.display = 'none';
@@ -80,7 +472,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
         var name = document.getElementById('enqName').value.trim();
         var email = document.getElementById('enqEmail').value.trim();
         var phone = document.getElementById('enqPhone').value.trim();
-        var message = document.getElementById('enqMessage').value.trim();
+        var message = msgInp.value.trim();
         if (!name || !message || (!email && !phone)) {
           errEl.textContent = 'Please enter your name, message, and either an email address or phone number.';
           errEl.style.display = 'block';
@@ -93,8 +485,8 @@ import BaseLayout from "../layouts/BaseLayout.astro";
           p_name: name,
           p_email: email || null,
           p_phone: phone || null,
-          p_subject: document.getElementById('enqSubject').value.trim() || null,
-          p_product_interest: document.getElementById('enqProduct').value || null,
+          p_subject: subjInp.value.trim() || null,
+          p_product_interest: prodSel.value || null,
           p_message: message,
           p_attribution: {
             utm_source: attr.utm_source || '',
@@ -110,8 +502,15 @@ import BaseLayout from "../layouts/BaseLayout.astro";
           return;
         }
         form.reset();
+        if (charEl) charEl.textContent = '0 / 2500';
+        syncTopicHighlight();
         okEl.textContent = 'Thank you! Your enquiry has been received. Our team will reach out shortly.';
-        okEl.style.display = 'block';
+        if (formWrap && successView) {
+          formWrap.style.display = 'none';
+          successView.style.display = 'block';
+        } else {
+          okEl.style.display = 'block';
+        }
       });
     })();
   </script>

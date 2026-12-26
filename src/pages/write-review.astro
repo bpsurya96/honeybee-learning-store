@@ -1,1321 +1,697 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
 
-const title = "Write a Review — HoneyBee Learning";
-const description = "Share your experience with HoneyBee Learning personalised kids books, return gifts, and divine series. Help other parents discover screen-free learning.";
+const title = "Write a Review — HoneyBee Learning | Share Your Parent Experience";
+const description = "Share your honest review of HoneyBee Learning personalised activity books, Divine Stories, Ocean Kits, and birthday return gifts. Help other parents discover screen-free learning.";
 const canonicalUrl = "https://honeybeelearning.co.in/write-review.html";
 const activeNav = "reviews.html";
-const extraStylesheets = ['css/pages.css'];
+
+const categories = [
+  { key: "activity", icon: "📚", label: "Theme Activity Books", sub: "Paper personalised books" },
+  { key: "reusable", icon: "♻️", label: "Reusable Books", sub: "Wipe & learn workbooks" },
+  { key: "divine", icon: "🪔", label: "Divine Stories & Combos", sub: "Stories, 2027 Calendar & Journal" },
+  { key: "ocean", icon: "🌊", label: "Ocean Learning Kits", sub: "Marine activity combos" },
+  { key: "return-gift", icon: "🎁", label: "Birthday Return Gifts", sub: "Party favour packs" },
+];
+
+const highlightChips = [
+  "Great print quality",
+  "Loved by my child",
+  "Reduced screen time",
+  "Cute personalisation",
+  "Neat packaging",
+  "Fast delivery",
+  "Great value for money",
+  "Would gift again",
+];
 ---
 <BaseLayout
   title={title}
   description={description}
   canonicalUrl={canonicalUrl}
   activeNav={activeNav}
-  hideHeader={false}
-  hideFooter={false}
-  hideFab={false}
 >
   <Fragment slot="head">
-    <style is:global>
-    :root {
-      --hb-gold: #f59e0b;
-      --hb-amber: #d97706;
-      --hb-brown: #78350f;
-      --hb-dark: #292019;
-      --hb-cream: #fafaf7;
-      --hb-green: #15803d;
-      --honey: #f4a227;
-      --brown: #6b3a1f;
-      --text-soft: #7a6e65;
-    }
-
-    body {
-      background: #fafaf7;
-      font-family: 'Nunito', sans-serif;
-      color: #292524;
-      margin: 0;
-      padding: 0;
-    }
-
-    /* ── BREADCRUMB ── */
-    .breadcrumb {
-      max-width: 800px;
-      margin: 0 auto;
-      padding: 82px 20px 10px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 0.85rem;
-      color: #8c827a;
-    }
-    .breadcrumb a {
-      color: #8c827a;
-      text-decoration: none;
-    }
-    .breadcrumb a:hover {
-      color: var(--hb-brown);
-    }
-
-    /* ── PAGE HERO ── */
-    .page-hero {
-      background: linear-gradient(135deg, #f4a227 0%, #e67e22 100%);
-      padding: 36px 20px 42px;
-      text-align: center;
-      color: white;
-      border-radius: 0 0 32px 32px;
-      box-shadow: 0 8px 30px rgba(244, 162, 39, 0.22);
-    }
-
-    .page-hero-emoji {
-      font-size: 2.8rem;
-      display: block;
-      margin-bottom: 6px;
-    }
-
-    .page-hero h1 {
-      font-family: 'Fredoka One', cursive;
-      font-size: clamp(1.8rem, 4vw, 2.7rem);
-      margin: 0 0 8px;
-    }
-
-    .page-hero p {
-      max-width: 620px;
-      margin: 0 auto;
-      font-size: clamp(0.95rem, 2vw, 1.1rem);
-      font-weight: 600;
-      opacity: 0.95;
-    }
-
-    /* ── PROGRESS BAR ── */
-    .progress-wrap {
-      max-width: 680px;
-      margin: 28px auto 0;
-      padding: 0 20px;
-    }
-
-    .progress-label {
-      display: flex;
-      justify-content: space-between;
-      font-size: 0.85rem;
-      font-weight: 800;
-      color: var(--hb-brown);
-      margin-bottom: 8px;
-    }
-
-    .progress-bar-bg {
-      height: 9px;
-      background: #eee5d3;
-      border-radius: 10px;
-      overflow: hidden;
-    }
-
-    .progress-bar-fill {
-      height: 100%;
-      background: linear-gradient(90deg, #f59e0b, #15803d);
-      border-radius: 10px;
-      transition: width 0.35s ease;
-    }
-
-    /* ── MAIN REVIEW CARD CONTAINER ── */
-    .review-card-container {
-      max-width: 680px;
-      margin: 20px auto 80px;
-      padding: 0 16px;
-    }
-
-    .step-box {
-      background: white;
-      border-radius: 24px;
-      padding: 34px 28px 28px;
-      box-shadow: 0 12px 40px rgba(60, 40, 10, 0.08);
-      border: 1.5px solid #fde68a;
-      display: none;
-      animation: fadeInStep 0.25s ease forwards;
-    }
-
-    .step-box.active {
-      display: block;
-    }
-
-    @keyframes fadeInStep {
-      from { opacity: 0; transform: translateY(10px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    .step-badge {
-      display: inline-block;
-      font-size: 0.76rem;
-      font-weight: 900;
-      text-transform: uppercase;
-      letter-spacing: 0.6px;
-      color: #92400e;
-      background: #fef3c7;
-      padding: 4px 12px;
-      border-radius: 20px;
-      margin-bottom: 10px;
-    }
-
-    .step-title {
-      font-family: 'Fredoka One', cursive;
-      font-size: 1.55rem;
-      color: var(--hb-brown);
-      margin: 0 0 6px;
-      line-height: 1.3;
-    }
-
-    .step-desc {
-      color: #78716c;
-      font-size: 0.9rem;
-      font-weight: 600;
-      margin-bottom: 24px;
-      line-height: 1.5;
-    }
-
-    /* ── INPUTS ── */
-    .form-group {
-      margin-bottom: 18px;
-    }
-
-    .form-label {
-      display: block;
-      font-size: 0.88rem;
-      font-weight: 800;
-      color: #44403c;
-      margin-bottom: 6px;
-    }
-
-    .rev-input,
-    .rev-textarea {
-      width: 100%;
-      padding: 13px 16px;
-      border: 2px solid #e7dfd5;
-      border-radius: 12px;
-      font-family: inherit;
-      font-size: 0.96rem;
-      font-weight: 600;
-      color: #292524;
-      background: #ffffff;
-      transition: all 0.2s ease;
-      box-sizing: border-box;
-    }
-
-    .rev-input:focus,
-    .rev-textarea:focus {
-      outline: none;
-      border-color: #f59e0b;
-      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.15);
-    }
-
-    .rev-textarea {
-      min-height: 95px;
-      resize: vertical;
-    }
-
-    /* ── CATEGORY SELECTION CARDS (STEP 2) ── */
-    .cat-cards-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 14px;
-      margin-bottom: 24px;
-    }
-
-    .cat-card-option {
-      background: #ffffff;
-      border: 2px solid #e7dfd5;
-      border-radius: 16px;
-      padding: 18px 14px;
-      text-align: center;
-      cursor: pointer;
-      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .cat-card-option:hover {
-      border-color: #f59e0b;
-      transform: translateY(-2px);
-      box-shadow: 0 6px 16px rgba(245, 158, 11, 0.12);
-    }
-
-    .cat-card-option.selected {
-      border-color: #78350f;
-      background: #fefce8;
-      box-shadow: 0 8px 20px rgba(120, 53, 15, 0.16);
-    }
-
-    .cat-card-icon {
-      font-size: 2.2rem;
-    }
-
-    .cat-card-title {
-      font-family: 'Fredoka One', cursive;
-      font-size: 1.05rem;
-      color: #292524;
-      margin: 0;
-    }
-
-    .cat-card-subtitle {
-      font-size: 0.78rem;
-      color: #78716c;
-      font-weight: 600;
-      margin: 0;
-    }
-
-    /* ── QUESTION ITEM BOXES ── */
-    .question-card-item {
-      background: #fafaf8;
-      border: 1.5px solid #ede6da;
-      border-radius: 14px;
-      padding: 16px 18px;
-      margin-bottom: 16px;
-      transition: border-color 0.2s;
-    }
-
-    .question-card-item:hover, .question-card-item:focus-within {
-      border-color: #f59e0b;
-      background: #ffffff;
-    }
-
-    .q-title {
-      font-weight: 800;
-      font-size: 0.94rem;
-      color: #292524;
-      margin: 0 0 10px;
-      line-height: 1.45;
-    }
-
-    /* ── MINI STAR RATERS ── */
-    .star-rater-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .star-btn {
-      background: none;
-      border: none;
-      font-size: 1.85rem;
-      color: #d6d3d1;
-      cursor: pointer;
-      padding: 0;
-      line-height: 1;
-      transition: transform 0.15s, color 0.15s;
-    }
-
-    .star-btn.lit {
-      color: #f59e0b;
-    }
-
-    .star-btn:hover {
-      transform: scale(1.2);
-    }
-
-    .star-score-hint {
-      font-size: 0.82rem;
-      font-weight: 800;
-      color: #78716c;
-      margin-left: 8px;
-    }
-
-    /* ── CHOICE CHIPS ── */
-    .choice-chips-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-top: 6px;
-    }
-
-    .choice-chip {
-      background: #ffffff;
-      border: 1.5px solid #e7dfd5;
-      padding: 8px 14px;
-      border-radius: 50px;
-      font-weight: 700;
-      font-size: 0.85rem;
-      color: #57534e;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      transition: all 0.2s ease;
-      user-select: none;
-    }
-
-    .choice-chip:hover {
-      border-color: #f59e0b;
-      color: #78350f;
-    }
-
-    .choice-chip.selected {
-      background: #78350f;
-      color: #ffffff;
-      border-color: #78350f;
-      box-shadow: 0 3px 10px rgba(120, 53, 15, 0.2);
-    }
-
-    /* ── NAV BUTTONS ── */
-    .btn-row {
-      display: flex;
-      gap: 12px;
-      margin-top: 24px;
-    }
-
-    .btn-back {
-      flex: 1;
-      padding: 13px;
-      border: 2px solid #e7dfd5;
-      border-radius: 50px;
-      background: white;
-      font-weight: 800;
-      font-size: 0.95rem;
-      color: #78716c;
-      cursor: pointer;
-      transition: all 0.2s;
-    }
-
-    .btn-back:hover {
-      border-color: #f59e0b;
-      color: #78350f;
-    }
-
-    .btn-next {
-      flex: 2;
-      padding: 13px;
-      background: #15803d;
-      color: white;
-      border: none;
-      border-radius: 50px;
-      font-weight: 800;
-      font-size: 1rem;
-      cursor: pointer;
-      box-shadow: 0 4px 14px rgba(21, 128, 61, 0.25);
-      transition: all 0.2s;
-    }
-
-    .btn-next:hover {
-      background: #166534;
-      transform: translateY(-1px);
-    }
-
-    .btn-submit {
-      flex: 2;
-      padding: 13px;
-      background: #f59e0b;
-      color: #78350f;
-      border: none;
-      border-radius: 50px;
-      font-weight: 900;
-      font-size: 1.05rem;
-      cursor: pointer;
-      box-shadow: 0 4px 16px rgba(245, 158, 11, 0.35);
-      transition: all 0.2s;
-    }
-
-    .btn-submit:hover {
-      background: #fbbf24;
-      transform: translateY(-1px);
-    }
-
-    /* ── ERROR MESSAGE ── */
-    .err-msg {
-      color: #dc2626;
-      font-weight: 700;
-      font-size: 0.86rem;
-      margin-top: 10px;
-      display: none;
-    }
-
-    /* ── SUCCESS BOX ── */
-    .success-box {
-      background: white;
-      border-radius: 24px;
-      padding: 48px 24px 36px;
-      box-shadow: 0 12px 40px rgba(60, 40, 10, 0.08);
-      border: 2px solid #86efac;
-      text-align: center;
-      display: none;
-      animation: fadeInStep 0.3s ease forwards;
-    }
-
-    .success-box h2 {
-      font-family: 'Fredoka One', cursive;
-      color: #15803d;
-      font-size: 2.2rem;
-      margin: 16px 0 10px;
-    }
-
-    .success-box p {
-      font-weight: 600;
-      color: #57534e;
-      font-size: 1rem;
-      line-height: 1.6;
-      max-width: 500px;
-      margin: 0 auto 24px;
-    }
-
-    .wa-share-btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      background: #25D366;
-      color: #ffffff;
-      padding: 14px 28px;
-      border-radius: 50px;
-      font-weight: 800;
-      font-size: 1.05rem;
-      text-decoration: none;
-      box-shadow: 0 8px 24px rgba(37, 211, 102, 0.35);
-      transition: all 0.2s;
-      margin-bottom: 14px;
-    }
-
-    .wa-share-btn:hover {
-      background: #1eb956;
-      transform: translateY(-2px);
-    }
-
-    @media (max-width: 580px) {
-      .cat-cards-grid {
-        grid-template-columns: 1fr;
-      }
-      .step-box {
-        padding: 24px 18px 20px;
-      }
-    }
-  </style>
+    <meta name="robots" content="index, follow" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content="https://honeybeelearning.co.in/images/logo/logo.png" />
   </Fragment>
 
-  <!-- BREADCRUMB -->
-  <div class="breadcrumb">
-    <a href="index.html">🏠 Home</a>
-    <span>/</span>
-    <a href="reviews.html">Customer Reviews</a>
-    <span>/</span>
-    <strong style="color:var(--hb-brown);">⭐ Write a Review</strong>
-  </div>
-
-  <!-- HERO -->
-  <div class="page-hero">
-    <span class="page-hero-emoji">⭐</span>
-    <h1>Share Your Experience!</h1>
-    <p>Your honest parent review helps other families discover screen-free personalized learning 🍯</p>
-  </div>
-
-  <!-- PROGRESS -->
-  <div class="progress-wrap">
-    <div class="progress-label">
-      <span id="progressText">Step 1 of 4 · About You</span>
-      <span id="progressPct">25%</span>
-    </div>
-    <div class="progress-bar-bg">
-      <div class="progress-bar-fill" id="progressFill" style="width:25%"></div>
-    </div>
-  </div>
-
-  <!-- FORM CONTAINER -->
-  <div class="review-card-container">
-
-    <!-- ═══ STEP 1: ABOUT YOU ═══ -->
-    <div class="step-box active" id="step1">
-      <span class="step-badge">Step 1 of 4 · Basic Details</span>
-      <h2 class="step-title">Who's sharing this review? 👋</h2>
-      <p class="step-desc">We feature verified parent reviews on our website and community page.</p>
-
-      <div class="form-group">
-        <label for="revName" class="form-label">Your Full Name *</label>
-        <input type="text" id="revName" class="rev-input" placeholder="e.g. Sangavi, Kavitha Saravanan" autocomplete="name" />
-      </div>
-
-      <div class="form-group">
-        <label for="revLoc" class="form-label">Your City / Location *</label>
-        <input type="text" id="revLoc" class="rev-input" placeholder="e.g. Madurai, Medavakkam, Chennai, Bangalore" />
-      </div>
-
-      <div class="form-group">
-        <label for="revPhone" class="form-label">Mobile Number (Optional)</label>
-        <input type="tel" id="revPhone" class="rev-input" placeholder="10-digit number for verification &amp; order points" />
-      </div>
-
-      <div class="form-group">
-        <label for="revChild" class="form-label">Child's Name &amp; Age (Optional)</label>
-        <input type="text" id="revChild" class="rev-input" placeholder="e.g. Aarav, 4 years" />
-      </div>
-
-      <div class="err-msg" id="err1">⚠️ Please fill in your name and location to proceed.</div>
-
-      <div class="btn-row">
-        <button type="button" class="btn-next" onclick="goNext(1)">Next: Choose Category →</button>
-      </div>
-    </div>
-
-    <!-- ═══ STEP 2: CATEGORY SELECTION ═══ -->
-    <div class="step-box" id="step2">
-      <span class="step-badge">Step 2 of 4 · Select Product</span>
-      <h2 class="step-title">Which HoneyBee product did you order? 📦</h2>
-      <p class="step-desc">Select the category so we can show you specific, relevant questions:</p>
-
-      <div class="cat-cards-grid" id="catSelectionGrid">
-        <!-- Option 1: Reusable -->
-        <div class="cat-card-option" data-cat="reusable" onclick="selectCategory('reusable', this)">
-          <span class="cat-card-icon">♻️</span>
-          <h3 class="cat-card-title">Reusable Books</h3>
-          <p class="cat-card-subtitle">Write → Wipe → Reuse workbooks</p>
-        </div>
-
-        <!-- Option 2: Activity Books -->
-        <div class="cat-card-option" data-cat="activity" onclick="selectCategory('activity', this)">
-          <span class="cat-card-icon">🎨</span>
-          <h3 class="cat-card-title">Theme Activity Books</h3>
-          <p class="cat-card-subtitle">Personalised name activity books</p>
-        </div>
-
-        <!-- Option 3: Return Gifts -->
-        <div class="cat-card-option" data-cat="return-gift" onclick="selectCategory('return-gift', this)">
-          <span class="cat-card-icon">🎁</span>
-          <h3 class="cat-card-title">Return Gifts</h3>
-          <p class="cat-card-subtitle">Birthday &amp; party return gift packs</p>
-        </div>
-
-        <!-- Option 4: Divine Series -->
-        <div class="cat-card-option" data-cat="divine" onclick="selectCategory('divine', this)">
-          <span class="cat-card-icon">🪔</span>
-          <h3 class="cat-card-title">Divine Series</h3>
-          <p class="cat-card-subtitle">Personalised moral &amp; value storybooks</p>
+  <main class="wr-page">
+    <!-- 1. HERO -->
+    <section class="wr-hero">
+      <div class="sf-container wr-hero-inner">
+        <span class="wr-eyebrow">⭐ Parent Reviews</span>
+        <h1 class="wr-title">Share Your Experience</h1>
+        <p class="wr-sub">
+          Your honest review helps other parents choose the right screen-free learning books and helps our Chennai studio keep making them better.
+        </p>
+        <div class="wr-pills">
+          <span>⏱ Takes ~1 Minute</span>
+          <span>🛡️ Verified Before Publishing</span>
+          <span>💛 Real Parent Feedback</span>
         </div>
       </div>
+    </section>
 
-      <div class="err-msg" id="err2">⚠️ Please choose the product category you are reviewing.</div>
-
-      <div class="btn-row">
-        <button type="button" class="btn-back" onclick="goBack(2)">← Back</button>
-        <button type="button" class="btn-next" onclick="goNext(2)">Next: Product Experience →</button>
-      </div>
-    </div>
-
-    <!-- ═══ STEP 3: CATEGORY-SPECIFIC FEEDBACK ═══ -->
-    <div class="step-box" id="step3">
-      <span class="step-badge" id="step3Badge">Step 3 of 4 · Product Experience</span>
-      <h2 class="step-title" id="step3Title">Your Product Feedback</h2>
-      <p class="step-desc">Please share your honest ratings on this product category:</p>
-
-      <!-- 3A: REUSABLE BOOKS QUESTIONS -->
-      <div id="catBlock_reusable" class="cat-feedback-block" style="display:none;">
-        <div class="question-card-item">
-          <div class="q-title">1. How useful did you find the write → wipe → reuse feature?</div>
-          <div class="star-rater-row" data-qid="reusable_usefulness">
-            <button type="button" class="star-btn" data-val="1" onclick="rateStar('reusable_usefulness', 1)">★</button>
-            <button type="button" class="star-btn" data-val="2" onclick="rateStar('reusable_usefulness', 2)">★</button>
-            <button type="button" class="star-btn" data-val="3" onclick="rateStar('reusable_usefulness', 3)">★</button>
-            <button type="button" class="star-btn" data-val="4" onclick="rateStar('reusable_usefulness', 4)">★</button>
-            <button type="button" class="star-btn" data-val="5" onclick="rateStar('reusable_usefulness', 5)">★</button>
-            <span class="star-score-hint" id="hint_reusable_usefulness">Tap to rate</span>
+    <!-- 2. MAIN 2-COLUMN LAYOUT -->
+    <section class="wr-main">
+      <div class="sf-container wr-grid">
+        <!-- Left Rail -->
+        <aside class="wr-side">
+          <div class="wr-panel wr-guide-panel">
+            <h2 class="wr-panel-title">How Your Review Helps</h2>
+            <ol class="wr-steps">
+              <li>
+                <span class="wr-step-num">1</span>
+                <div><strong>Tell us what you ordered</strong><small>Pick the category and rate your overall experience.</small></div>
+              </li>
+              <li>
+                <span class="wr-step-num">2</span>
+                <div><strong>Share honest parent feedback</strong><small>A sentence or two is all other parents need to decide.</small></div>
+              </li>
+              <li>
+                <span class="wr-step-num">3</span>
+                <div><strong>Saved &amp; published cleanly</strong><small>Our team receives an email alert and publishes approved reviews on our website.</small></div>
+              </li>
+            </ol>
           </div>
-        </div>
 
-        <div class="question-card-item">
-          <div class="q-title">2. How many times has your child reused the book so far?</div>
-          <div class="choice-chips-row" data-qid="reusable_times">
-            <div class="choice-chip" onclick="pickSingleChoice('reusable_times', this, '1–5 times')">1–5 times</div>
-            <div class="choice-chip" onclick="pickSingleChoice('reusable_times', this, '5–10 times')">5–10 times</div>
-            <div class="choice-chip" onclick="pickSingleChoice('reusable_times', this, '10+ times')">10+ times</div>
-            <div class="choice-chip" onclick="pickSingleChoice('reusable_times', this, 'Regularly using it')">Regularly using it</div>
+          <div class="wr-panel">
+            <h2 class="wr-panel-title">Want to Read Reviews First?</h2>
+            <p class="wr-panel-sub">See what families across India say about HoneyBee Learning.</p>
+            <a href="/reviews.html" class="sf-btn sf-btn-outline sf-btn-block">Browse Customer Reviews →</a>
           </div>
-        </div>
+        </aside>
 
-        <div class="question-card-item">
-          <div class="q-title">3. How satisfied are you with the lamination / reusable quality?</div>
-          <div class="star-rater-row" data-qid="reusable_quality">
-            <button type="button" class="star-btn" data-val="1" onclick="rateStar('reusable_quality', 1)">★</button>
-            <button type="button" class="star-btn" data-val="2" onclick="rateStar('reusable_quality', 2)">★</button>
-            <button type="button" class="star-btn" data-val="3" onclick="rateStar('reusable_quality', 3)">★</button>
-            <button type="button" class="star-btn" data-val="4" onclick="rateStar('reusable_quality', 4)">★</button>
-            <button type="button" class="star-btn" data-val="5" onclick="rateStar('reusable_quality', 5)">★</button>
-            <span class="star-score-hint" id="hint_reusable_quality">Tap to rate</span>
+        <!-- Right Column: Clean Review Form Card -->
+        <div class="wr-card">
+          <div id="wrFormWrap">
+            <div class="wr-card-head">
+              <span class="wr-badge">Write a Review</span>
+              <h2>Tell Us What You Think</h2>
+              <p>Fields marked <strong>*</strong> are required. Your contact info stays private and is never shown publicly.</p>
+            </div>
+
+            <form id="wrForm" class="wr-form" novalidate>
+              <!-- Parent Info -->
+              <div class="wr-row-2">
+                <label class="wr-field">
+                  <span>Your Full Name *</span>
+                  <input type="text" id="revName" required maxlength="120" class="pd-input" placeholder="e.g. Kavitha Saravanan" autocomplete="name" />
+                </label>
+                <label class="wr-field">
+                  <span>City / Location *</span>
+                  <input type="text" id="revLoc" required maxlength="120" class="pd-input" placeholder="e.g. Chennai, Madurai, Bengaluru" />
+                </label>
+              </div>
+
+              <div class="wr-row-2">
+                <label class="wr-field">
+                  <span>Mobile / Email <small class="wr-opt">(Optional · private)</small></span>
+                  <input type="text" id="revPhone" maxlength="120" class="pd-input" placeholder="For order verification" />
+                </label>
+                <label class="wr-field">
+                  <span>Child's Name &amp; Age <small class="wr-opt">(Optional)</small></span>
+                  <input type="text" id="revChild" maxlength="100" class="pd-input" placeholder="e.g. Aarav, 4 years" />
+                </label>
+              </div>
+
+              <!-- Category Picker -->
+              <div class="wr-field">
+                <span>Which product did you order? *</span>
+                <div class="wr-cat-grid" id="wrCatGrid" role="radiogroup" aria-label="Product category">
+                  {categories.map((c) => (
+                    <button type="button" class="wr-cat-btn" data-cat-key={c.key} role="radio" aria-checked="false">
+                      <span class="wr-cat-ico" aria-hidden="true">{c.icon}</span>
+                      <span class="wr-cat-copy">
+                        <strong>{c.label}</strong>
+                        <small>{c.sub}</small>
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <label class="wr-field">
+                <span>Specific Product / Theme <small class="wr-opt">(Optional)</small></span>
+                <input type="text" id="revProductName" maxlength="140" class="pd-input" placeholder="e.g. Krishna Divine Story, Dino Book, 2027 Murugan Calendar" />
+              </label>
+
+              <!-- Overall Star Rating -->
+              <div class="wr-rating-box">
+                <div class="wr-rating-head">
+                  <strong>Overall Rating *</strong>
+                  <span id="wrOverallHint" class="wr-rating-hint">Tap a star</span>
+                </div>
+                <div class="wr-stars" id="wrOverallStars" role="radiogroup" aria-label="Overall star rating">
+                  {[1, 2, 3, 4, 5].map((n) => (
+                    <button type="button" class="wr-star" data-star={n} aria-label={`Rate ${n} out of 5`}>★</button>
+                  ))}
+                </div>
+              </div>
+
+              <!-- Compact Aspect Ratings (Optional) -->
+              <div class="wr-aspects">
+                <div class="wr-aspects-title">Quick Ratings <small class="wr-opt">(Optional)</small></div>
+                <div class="wr-aspects-grid">
+                  <div class="wr-aspect" data-aspect="print_quality">
+                    <span>Print &amp; Quality</span>
+                    <div class="wr-mini-stars">
+                      {[1, 2, 3, 4, 5].map((n) => (
+                        <button type="button" class="wr-mstar" data-ms={n} aria-label={`Print quality ${n}`}>★</button>
+                      ))}
+                    </div>
+                  </div>
+                  <div class="wr-aspect" data-aspect="child_engagement">
+                    <span>Child Engagement</span>
+                    <div class="wr-mini-stars">
+                      {[1, 2, 3, 4, 5].map((n) => (
+                        <button type="button" class="wr-mstar" data-ms={n} aria-label={`Child engagement ${n}`}>★</button>
+                      ))}
+                    </div>
+                  </div>
+                  <div class="wr-aspect" data-aspect="packaging_delivery">
+                    <span>Packaging &amp; Delivery</span>
+                    <div class="wr-mini-stars">
+                      {[1, 2, 3, 4, 5].map((n) => (
+                        <button type="button" class="wr-mstar" data-ms={n} aria-label={`Packaging and delivery ${n}`}>★</button>
+                      ))}
+                    </div>
+                  </div>
+                  <div class="wr-aspect" data-aspect="value_for_money">
+                    <span>Value for Money</span>
+                    <div class="wr-mini-stars">
+                      {[1, 2, 3, 4, 5].map((n) => (
+                        <button type="button" class="wr-mstar" data-ms={n} aria-label={`Value for money ${n}`}>★</button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Highlight Chips -->
+              <div class="wr-field">
+                <span>What stood out most? <small class="wr-opt">(Select any)</small></span>
+                <div class="wr-chips" id="wrHighlightChips">
+                  {highlightChips.map((chip) => (
+                    <button type="button" class="wr-chip" data-chip={chip}>{chip}</button>
+                  ))}
+                </div>
+              </div>
+
+              <!-- Written Review -->
+              <label class="wr-field">
+                <span class="wr-label-flex">
+                  <span>Your Review / Advice for Other Parents *</span>
+                  <small id="wrCharCount" class="wr-char">0 / 2500</small>
+                </span>
+                <textarea id="revQuote" required maxlength="2500" rows="4" class="pd-textarea" placeholder="Share how your child reacted, quality of the pages, or why you'd recommend it…"></textarea>
+              </label>
+
+              <label class="wr-field">
+                <span>Any suggestions or theme you'd love next? <small class="wr-opt">(Optional)</small></span>
+                <textarea id="revOpen" maxlength="1000" rows="2" class="pd-textarea" placeholder="Tell us a new theme, story, or feature you'd like us to create…"></textarea>
+              </label>
+
+              <label class="wr-field">
+                <span>Photo / Reel / Video Link <small class="wr-opt">(Optional)</small></span>
+                <input type="url" id="revMediaLink" maxlength="400" class="pd-input" placeholder="https://drive.google.com/… or Instagram link" />
+              </label>
+
+              <div id="wrErr" class="wr-alert wr-alert-err" style="display:none;" role="alert"></div>
+
+              <button type="submit" id="wrSubmitBtn" class="sf-btn sf-btn-primary wr-submit-btn">
+                Submit Review ⭐
+              </button>
+              <p class="wr-privacy">🔒 Your mobile/email is kept strictly private. Reviews appear publicly after a quick moderation check.</p>
+            </form>
           </div>
-        </div>
 
-        <div class="question-card-item">
-          <div class="q-title">4. How easy is it for your child to write and wipe the pages?</div>
-          <div class="choice-chips-row" data-qid="reusable_ease">
-            <div class="choice-chip" onclick="pickSingleChoice('reusable_ease', this, 'Very easy')">Very easy</div>
-            <div class="choice-chip" onclick="pickSingleChoice('reusable_ease', this, 'Easy')">Easy</div>
-            <div class="choice-chip" onclick="pickSingleChoice('reusable_ease', this, 'Needs some help')">Needs some help</div>
+          <!-- Success State -->
+          <div id="wrSuccessBox" class="wr-success" style="display:none;">
+            <div class="wr-success-ico">🎉</div>
+            <h2>Thank You for Your Review!</h2>
+            <div id="wrSuccessStars" class="wr-success-stars"></div>
+            <p id="wrSuccessText">Your review has been saved safely and emailed to our team. It will appear on our Customer Reviews page once approved.</p>
+            <div class="wr-success-actions">
+              <a href="/reviews.html" class="sf-btn sf-btn-primary">Read Customer Reviews →</a>
+              <a href="/products.html" class="sf-btn sf-btn-outline">Explore Products</a>
+              <button type="button" id="wrAnotherBtn" class="sf-btn sf-btn-outline">Write Another Review</button>
+            </div>
           </div>
-        </div>
-
-        <div class="question-card-item">
-          <div class="q-title">5. Did the reusable format make you feel the product was better value than a one-time-use worksheet/book?</div>
-          <div class="choice-chips-row" data-qid="reusable_value">
-            <div class="choice-chip" onclick="pickSingleChoice('reusable_value', this, 'Yes')">Yes, definitely</div>
-            <div class="choice-chip" onclick="pickSingleChoice('reusable_value', this, 'Somewhat')">Somewhat</div>
-            <div class="choice-chip" onclick="pickSingleChoice('reusable_value', this, 'Not sure')">Not sure</div>
-          </div>
-        </div>
-
-        <div class="question-card-item">
-          <div class="q-title">6. How satisfied are you with the overall durability and finish?</div>
-          <div class="star-rater-row" data-qid="reusable_durability">
-            <button type="button" class="star-btn" data-val="1" onclick="rateStar('reusable_durability', 1)">★</button>
-            <button type="button" class="star-btn" data-val="2" onclick="rateStar('reusable_durability', 2)">★</button>
-            <button type="button" class="star-btn" data-val="3" onclick="rateStar('reusable_durability', 3)">★</button>
-            <button type="button" class="star-btn" data-val="4" onclick="rateStar('reusable_durability', 4)">★</button>
-            <button type="button" class="star-btn" data-val="5" onclick="rateStar('reusable_durability', 5)">★</button>
-            <span class="star-score-hint" id="hint_reusable_durability">Tap to rate</span>
-          </div>
-        </div>
-
-        <div class="question-card-item">
-          <div class="q-title">7. Would you recommend Honeybee's reusable learning books to other parents?</div>
-          <div class="choice-chips-row" data-qid="reusable_recommend">
-            <div class="choice-chip" onclick="pickSingleChoice('reusable_recommend', this, 'Definitely')">Definitely!</div>
-            <div class="choice-chip" onclick="pickSingleChoice('reusable_recommend', this, 'Maybe')">Maybe</div>
-            <div class="choice-chip" onclick="pickSingleChoice('reusable_recommend', this, 'No')">No</div>
-          </div>
-        </div>
-
-        <div class="form-group" style="margin-top: 14px;">
-          <label for="q_reusable_open" class="form-label">What do you like most about the reusable format?</label>
-          <textarea id="q_reusable_open" class="rev-textarea" placeholder="e.g. My child can practise letters again and again without tearing or running out of sheets..."></textarea>
-        </div>
-      </div>
-
-      <!-- 3B: THEME ACTIVITY BOOKS QUESTIONS -->
-      <div id="catBlock_activity" class="cat-feedback-block" style="display:none;">
-        <div class="question-card-item">
-          <div class="q-title">1. How much did your child like their chosen theme?</div>
-          <div class="star-rater-row" data-qid="act_theme_like">
-            <button type="button" class="star-btn" data-val="1" onclick="rateStar('act_theme_like', 1)">★</button>
-            <button type="button" class="star-btn" data-val="2" onclick="rateStar('act_theme_like', 2)">★</button>
-            <button type="button" class="star-btn" data-val="3" onclick="rateStar('act_theme_like', 3)">★</button>
-            <button type="button" class="star-btn" data-val="4" onclick="rateStar('act_theme_like', 4)">★</button>
-            <button type="button" class="star-btn" data-val="5" onclick="rateStar('act_theme_like', 5)">★</button>
-            <span class="star-score-hint" id="hint_act_theme_like">Tap to rate</span>
-          </div>
-        </div>
-
-        <div class="question-card-item">
-          <div class="q-title">2. Did the familiar theme make your child more interested in doing the activities?</div>
-          <div class="choice-chips-row" data-qid="act_interest">
-            <div class="choice-chip" onclick="pickSingleChoice('act_interest', this, 'Yes, definitely')">Yes, definitely</div>
-            <div class="choice-chip" onclick="pickSingleChoice('act_interest', this, 'A little')">A little</div>
-            <div class="choice-chip" onclick="pickSingleChoice('act_interest', this, 'Not really')">Not really</div>
-          </div>
-        </div>
-
-        <div class="question-card-item">
-          <div class="q-title">3. How engaging were the activities?</div>
-          <div class="star-rater-row" data-qid="act_engaging">
-            <button type="button" class="star-btn" data-val="1" onclick="rateStar('act_engaging', 1)">★</button>
-            <button type="button" class="star-btn" data-val="2" onclick="rateStar('act_engaging', 2)">★</button>
-            <button type="button" class="star-btn" data-val="3" onclick="rateStar('act_engaging', 3)">★</button>
-            <button type="button" class="star-btn" data-val="4" onclick="rateStar('act_engaging', 4)">★</button>
-            <button type="button" class="star-btn" data-val="5" onclick="rateStar('act_engaging', 5)">★</button>
-            <span class="star-score-hint" id="hint_act_engaging">Tap to rate</span>
-          </div>
-        </div>
-
-        <div class="question-card-item">
-          <div class="q-title">4. Was the difficulty level appropriate for your child's age?</div>
-          <div class="choice-chips-row" data-qid="act_difficulty">
-            <div class="choice-chip" onclick="pickSingleChoice('act_difficulty', this, 'Too easy')">Too easy</div>
-            <div class="choice-chip" onclick="pickSingleChoice('act_difficulty', this, 'Just right')">Just right 🎯</div>
-            <div class="choice-chip" onclick="pickSingleChoice('act_difficulty', this, 'Slightly difficult')">Slightly difficult</div>
-            <div class="choice-chip" onclick="pickSingleChoice('act_difficulty', this, 'Too difficult')">Too difficult</div>
-          </div>
-        </div>
-
-        <div class="question-card-item">
-          <div class="q-title">5. How did you find the variety of activities?</div>
-          <div class="star-rater-row" data-qid="act_variety">
-            <button type="button" class="star-btn" data-val="1" onclick="rateStar('act_variety', 1)">★</button>
-            <button type="button" class="star-btn" data-val="2" onclick="rateStar('act_variety', 2)">★</button>
-            <button type="button" class="star-btn" data-val="3" onclick="rateStar('act_variety', 3)">★</button>
-            <button type="button" class="star-btn" data-val="4" onclick="rateStar('act_variety', 4)">★</button>
-            <button type="button" class="star-btn" data-val="5" onclick="rateStar('act_variety', 5)">★</button>
-            <span class="star-score-hint" id="hint_act_variety">Tap to rate</span>
-          </div>
-        </div>
-
-        <div class="question-card-item">
-          <div class="q-title">6. Would you like to purchase another Honeybee activity book in a different theme?</div>
-          <div class="choice-chips-row" data-qid="act_repeat">
-            <div class="choice-chip" onclick="pickSingleChoice('act_repeat', this, 'Definitely')">Definitely!</div>
-            <div class="choice-chip" onclick="pickSingleChoice('act_repeat', this, 'Maybe')">Maybe</div>
-            <div class="choice-chip" onclick="pickSingleChoice('act_repeat', this, 'No')">No</div>
-          </div>
-        </div>
-
-        <div class="form-group" style="margin-top: 14px;">
-          <label for="q_act_next_theme" class="form-label">7. Which theme would your child love next?</label>
-          <input type="text" id="q_act_next_theme" class="rev-input" placeholder="e.g. Space, Dinosaurs, Animals, Superheroes" />
-        </div>
-
-        <div class="form-group">
-          <label for="q_act_open" class="form-label">What activity did your child enjoy the most?</label>
-          <textarea id="q_act_open" class="rev-textarea" placeholder="e.g. Tracing their own name and matching the colorful stickers..."></textarea>
-        </div>
-      </div>
-
-      <!-- 3C: RETURN GIFTS QUESTIONS -->
-      <div id="catBlock_return-gift" class="cat-feedback-block" style="display:none;">
-        <div class="question-card-item">
-          <div class="q-title">1. How satisfied are you with the overall return-gift concept?</div>
-          <div class="star-rater-row" data-qid="rg_concept">
-            <button type="button" class="star-btn" data-val="1" onclick="rateStar('rg_concept', 1)">★</button>
-            <button type="button" class="star-btn" data-val="2" onclick="rateStar('rg_concept', 2)">★</button>
-            <button type="button" class="star-btn" data-val="3" onclick="rateStar('rg_concept', 3)">★</button>
-            <button type="button" class="star-btn" data-val="4" onclick="rateStar('rg_concept', 4)">★</button>
-            <button type="button" class="star-btn" data-val="5" onclick="rateStar('rg_concept', 5)">★</button>
-            <span class="star-score-hint" id="hint_rg_concept">Tap to rate</span>
-          </div>
-        </div>
-
-        <div class="question-card-item">
-          <div class="q-title">2. How did you like the personalisation?</div>
-          <div class="star-rater-row" data-qid="rg_personalisation">
-            <button type="button" class="star-btn" data-val="1" onclick="rateStar('rg_personalisation', 1)">★</button>
-            <button type="button" class="star-btn" data-val="2" onclick="rateStar('rg_personalisation', 2)">★</button>
-            <button type="button" class="star-btn" data-val="3" onclick="rateStar('rg_personalisation', 3)">★</button>
-            <button type="button" class="star-btn" data-val="4" onclick="rateStar('rg_personalisation', 4)">★</button>
-            <button type="button" class="star-btn" data-val="5" onclick="rateStar('rg_personalisation', 5)">★</button>
-            <span class="star-score-hint" id="hint_rg_personalisation">Tap to rate</span>
-          </div>
-        </div>
-
-        <div class="question-card-item">
-          <div class="q-title">3. How was the quality of the activity sheets/book and stationery items?</div>
-          <div class="star-rater-row" data-qid="rg_quality">
-            <button type="button" class="star-btn" data-val="1" onclick="rateStar('rg_quality', 1)">★</button>
-            <button type="button" class="star-btn" data-val="2" onclick="rateStar('rg_quality', 2)">★</button>
-            <button type="button" class="star-btn" data-val="3" onclick="rateStar('rg_quality', 3)">★</button>
-            <button type="button" class="star-btn" data-val="4" onclick="rateStar('rg_quality', 4)">★</button>
-            <button type="button" class="star-btn" data-val="5" onclick="rateStar('rg_quality', 5)">★</button>
-            <span class="star-score-hint" id="hint_rg_quality">Tap to rate</span>
-          </div>
-        </div>
-
-        <div class="question-card-item">
-          <div class="q-title">4. Did the return gifts feel useful and engaging compared with regular party return gifts?</div>
-          <div class="choice-chips-row" data-qid="rg_useful_compare">
-            <div class="choice-chip" onclick="pickSingleChoice('rg_useful_compare', this, 'Yes, definitely')">Yes, definitely</div>
-            <div class="choice-chip" onclick="pickSingleChoice('rg_useful_compare', this, 'Somewhat')">Somewhat</div>
-            <div class="choice-chip" onclick="pickSingleChoice('rg_useful_compare', this, 'Not really')">Not really</div>
-          </div>
-        </div>
-
-        <div class="question-card-item">
-          <div class="q-title">5. How was the packaging and presentation?</div>
-          <div class="star-rater-row" data-qid="rg_packaging">
-            <button type="button" class="star-btn" data-val="1" onclick="rateStar('rg_packaging', 1)">★</button>
-            <button type="button" class="star-btn" data-val="2" onclick="rateStar('rg_packaging', 2)">★</button>
-            <button type="button" class="star-btn" data-val="3" onclick="rateStar('rg_packaging', 3)">★</button>
-            <button type="button" class="star-btn" data-val="4" onclick="rateStar('rg_packaging', 4)">★</button>
-            <button type="button" class="star-btn" data-val="5" onclick="rateStar('rg_packaging', 5)">★</button>
-            <span class="star-score-hint" id="hint_rg_packaging">Tap to rate</span>
-          </div>
-        </div>
-
-        <div class="question-card-item">
-          <div class="q-title">6. How did the children react to the return gifts?</div>
-          <div class="choice-chips-row" data-qid="rg_reaction">
-            <div class="choice-chip" onclick="pickSingleChoice('rg_reaction', this, 'Loved them')">🥰 Loved them!</div>
-            <div class="choice-chip" onclick="pickSingleChoice('rg_reaction', this, 'Mostly loved them')">😊 Mostly loved them</div>
-            <div class="choice-chip" onclick="pickSingleChoice('rg_reaction', this, 'They were interested')">🙂 Interested</div>
-            <div class="choice-chip" onclick="pickSingleChoice('rg_reaction', this, 'Mixed response')">😐 Mixed response</div>
-          </div>
-        </div>
-
-        <div class="question-card-item">
-          <div class="q-title">7. Would you recommend Honeybee Learning for birthday / function / school return gifts?</div>
-          <div class="choice-chips-row" data-qid="rg_recommend">
-            <div class="choice-chip" onclick="pickSingleChoice('rg_recommend', this, 'Definitely')">Definitely!</div>
-            <div class="choice-chip" onclick="pickSingleChoice('rg_recommend', this, 'Maybe')">Maybe</div>
-            <div class="choice-chip" onclick="pickSingleChoice('rg_recommend', this, 'No')">No</div>
-          </div>
-        </div>
-
-        <div class="form-group" style="margin-top: 14px;">
-          <label for="q_rg_open" class="form-label">What did the children like most about the return gifts?</label>
-          <textarea id="q_rg_open" class="rev-textarea" placeholder="e.g. Seeing their own individual names on the sheets in the classroom..."></textarea>
         </div>
       </div>
+    </section>
+  </main>
 
-      <!-- 3D: DIVINE SERIES QUESTIONS -->
-      <div id="catBlock_divine" class="cat-feedback-block" style="display:none;">
-        <div class="question-card-item">
-          <div class="q-title">1. How did you like the story and learning concept of the Divine Series?</div>
-          <div class="star-rater-row" data-qid="divine_concept">
-            <button type="button" class="star-btn" data-val="1" onclick="rateStar('divine_concept', 1)">★</button>
-            <button type="button" class="star-btn" data-val="2" onclick="rateStar('divine_concept', 2)">★</button>
-            <button type="button" class="star-btn" data-val="3" onclick="rateStar('divine_concept', 3)">★</button>
-            <button type="button" class="star-btn" data-val="4" onclick="rateStar('divine_concept', 4)">★</button>
-            <button type="button" class="star-btn" data-val="5" onclick="rateStar('divine_concept', 5)">★</button>
-            <span class="star-score-hint" id="hint_divine_concept">Tap to rate</span>
-          </div>
-        </div>
-
-        <div class="question-card-item">
-          <div class="q-title">2. How well did your child connect with the theme/story and illustrations?</div>
-          <div class="star-rater-row" data-qid="divine_illustrations">
-            <button type="button" class="star-btn" data-val="1" onclick="rateStar('divine_illustrations', 1)">★</button>
-            <button type="button" class="star-btn" data-val="2" onclick="rateStar('divine_illustrations', 2)">★</button>
-            <button type="button" class="star-btn" data-val="3" onclick="rateStar('divine_illustrations', 3)">★</button>
-            <button type="button" class="star-btn" data-val="4" onclick="rateStar('divine_illustrations', 4)">★</button>
-            <button type="button" class="star-btn" data-val="5" onclick="rateStar('divine_illustrations', 5)">★</button>
-            <span class="star-score-hint" id="hint_divine_illustrations">Tap to rate</span>
-          </div>
-        </div>
-
-        <div class="question-card-item">
-          <div class="q-title">3. How did you like the personalisation with your child’s name/photo?</div>
-          <div class="star-rater-row" data-qid="divine_personalisation">
-            <button type="button" class="star-btn" data-val="1" onclick="rateStar('divine_personalisation', 1)">★</button>
-            <button type="button" class="star-btn" data-val="2" onclick="rateStar('divine_personalisation', 2)">★</button>
-            <button type="button" class="star-btn" data-val="3" onclick="rateStar('divine_personalisation', 3)">★</button>
-            <button type="button" class="star-btn" data-val="4" onclick="rateStar('divine_personalisation', 4)">★</button>
-            <button type="button" class="star-btn" data-val="5" onclick="rateStar('divine_personalisation', 5)">★</button>
-            <span class="star-score-hint" id="hint_divine_personalisation">Tap to rate</span>
-          </div>
-        </div>
-
-        <div class="question-card-item">
-          <div class="q-title">4. Did you feel the book helped introduce positive values such as kindness, gratitude, courage and helping others?</div>
-          <div class="choice-chips-row" data-qid="divine_values">
-            <div class="choice-chip" onclick="pickSingleChoice('divine_values', this, 'Yes, very much')">Yes, very much</div>
-            <div class="choice-chip" onclick="pickSingleChoice('divine_values', this, 'Somewhat')">Somewhat</div>
-            <div class="choice-chip" onclick="pickSingleChoice('divine_values', this, 'Not yet')">Not yet</div>
-          </div>
-        </div>
-
-        <div class="question-card-item">
-          <div class="q-title">5. How did your child respond to the book?</div>
-          <div class="choice-chips-row" data-qid="divine_response">
-            <div class="choice-chip" onclick="pickSingleChoice('divine_response', this, 'Loved it & read again')">Loved it &amp; wanted to read again</div>
-            <div class="choice-chip" onclick="pickSingleChoice('divine_response', this, 'Enjoyed it')">Enjoyed it</div>
-            <div class="choice-chip" onclick="pickSingleChoice('divine_response', this, 'Interested for a while')">Interested for a while</div>
-            <div class="choice-chip" onclick="pickSingleChoice('divine_response', this, 'Still exploring')">Still exploring it</div>
-          </div>
-        </div>
-
-        <div class="question-card-item">
-          <div class="q-title">6. Would you recommend the Divine Series to another parent looking for a meaningful personalised gift/book?</div>
-          <div class="choice-chips-row" data-qid="divine_recommend">
-            <div class="choice-chip" onclick="pickSingleChoice('divine_recommend', this, 'Definitely')">Definitely!</div>
-            <div class="choice-chip" onclick="pickSingleChoice('divine_recommend', this, 'Maybe')">Maybe</div>
-            <div class="choice-chip" onclick="pickSingleChoice('divine_recommend', this, 'Not sure')">Not sure</div>
-          </div>
-        </div>
-
-        <div class="form-group" style="margin-top: 14px;">
-          <label for="q_divine_open" class="form-label">What did you like most about your child's Divine book?</label>
-          <textarea id="q_divine_open" class="rev-textarea" placeholder="e.g. The illustrations and character morals taught my child gratitude and courage in a gentle way..."></textarea>
-        </div>
-      </div>
-
-      <div class="err-msg" id="err3">⚠️ Please rate at least one question above to proceed.</div>
-
-      <div class="btn-row">
-        <button type="button" class="btn-back" onclick="goBack(3)">← Back</button>
-        <button type="button" class="btn-next" onclick="goNext(3)">Next: Shopping Experience →</button>
-      </div>
-    </div>
-
-    <!-- ═══ STEP 4: COMMON SHOPPING & OVERALL EXPERIENCE ═══ -->
-    <div class="step-box" id="step4">
-      <span class="step-badge">Step 4 of 4 · Shopping &amp; Final Review</span>
-      <h2 class="step-title">Overall Shopping Experience 🛍️</h2>
-      <p class="step-desc">Help us make ordering and customisation even better for parents:</p>
-
-      <!-- Common 1: Ease of ordering -->
-      <div class="question-card-item">
-        <div class="q-title">1. How easy was it to understand the product and place your order?</div>
-        <div class="star-rater-row" data-qid="common_ordering_ease">
-          <button type="button" class="star-btn" data-val="1" onclick="rateStar('common_ordering_ease', 1)">★</button>
-          <button type="button" class="star-btn" data-val="2" onclick="rateStar('common_ordering_ease', 2)">★</button>
-          <button type="button" class="star-btn" data-val="3" onclick="rateStar('common_ordering_ease', 3)">★</button>
-          <button type="button" class="star-btn" data-val="4" onclick="rateStar('common_ordering_ease', 4)">★</button>
-          <button type="button" class="star-btn" data-val="5" onclick="rateStar('common_ordering_ease', 5)">★</button>
-          <span class="star-score-hint" id="hint_common_ordering_ease">Tap to rate</span>
-        </div>
-      </div>
-
-      <!-- Common 2: Communication -->
-      <div class="question-card-item">
-        <div class="q-title">2. How would you rate our communication during the ordering/customisation process?</div>
-        <div class="star-rater-row" data-qid="common_communication">
-          <button type="button" class="star-btn" data-val="1" onclick="rateStar('common_communication', 1)">★</button>
-          <button type="button" class="star-btn" data-val="2" onclick="rateStar('common_communication', 2)">★</button>
-          <button type="button" class="star-btn" data-val="3" onclick="rateStar('common_communication', 3)">★</button>
-          <button type="button" class="star-btn" data-val="4" onclick="rateStar('common_communication', 4)">★</button>
-          <button type="button" class="star-btn" data-val="5" onclick="rateStar('common_communication', 5)">★</button>
-          <span class="star-score-hint" id="hint_common_communication">Tap to rate</span>
-        </div>
-      </div>
-
-      <!-- Common 3: Response satisfaction -->
-      <div class="question-card-item">
-        <div class="q-title">3. How satisfied were you with the response to your questions or customisation requests?</div>
-        <div class="star-rater-row" data-qid="common_response">
-          <button type="button" class="star-btn" data-val="1" onclick="rateStar('common_response', 1)">★</button>
-          <button type="button" class="star-btn" data-val="2" onclick="rateStar('common_response', 2)">★</button>
-          <button type="button" class="star-btn" data-val="3" onclick="rateStar('common_response', 3)">★</button>
-          <button type="button" class="star-btn" data-val="4" onclick="rateStar('common_response', 4)">★</button>
-          <button type="button" class="star-btn" data-val="5" onclick="rateStar('common_response', 5)">★</button>
-          <span class="star-score-hint" id="hint_common_response">Tap to rate</span>
-        </div>
-      </div>
-
-      <!-- Common 4: Accuracy -->
-      <div class="question-card-item">
-        <div class="q-title">4. How satisfied are you with the accuracy of your personalised/customised product?</div>
-        <div class="star-rater-row" data-qid="common_accuracy">
-          <button type="button" class="star-btn" data-val="1" onclick="rateStar('common_accuracy', 1)">★</button>
-          <button type="button" class="star-btn" data-val="2" onclick="rateStar('common_accuracy', 2)">★</button>
-          <button type="button" class="star-btn" data-val="3" onclick="rateStar('common_accuracy', 3)">★</button>
-          <button type="button" class="star-btn" data-val="4" onclick="rateStar('common_accuracy', 4)">★</button>
-          <button type="button" class="star-btn" data-val="5" onclick="rateStar('common_accuracy', 5)">★</button>
-          <span class="star-score-hint" id="hint_common_accuracy">Tap to rate</span>
-        </div>
-      </div>
-
-      <!-- Common 5: Delivery -->
-      <div class="question-card-item">
-        <div class="q-title">5. How satisfied are you with the overall delivery experience?</div>
-        <div class="star-rater-row" data-qid="common_delivery">
-          <button type="button" class="star-btn" data-val="1" onclick="rateStar('common_delivery', 1)">★</button>
-          <button type="button" class="star-btn" data-val="2" onclick="rateStar('common_delivery', 2)">★</button>
-          <button type="button" class="star-btn" data-val="3" onclick="rateStar('common_delivery', 3)">★</button>
-          <button type="button" class="star-btn" data-val="4" onclick="rateStar('common_delivery', 4)">★</button>
-          <button type="button" class="star-btn" data-val="5" onclick="rateStar('common_delivery', 5)">★</button>
-          <span class="star-score-hint" id="hint_common_delivery">Tap to rate</span>
-        </div>
-      </div>
-
-      <!-- Common 6: Expectations -->
-      <div class="question-card-item">
-        <div class="q-title">Did the actual product meet your expectations based on what you saw online?</div>
-        <div class="choice-chips-row" data-qid="common_expectations">
-          <div class="choice-chip" onclick="pickSingleChoice('common_expectations', this, 'Much better than expected')">✨ Much better than expected</div>
-          <div class="choice-chip" onclick="pickSingleChoice('common_expectations', this, 'As expected')">👍 As expected</div>
-          <div class="choice-chip" onclick="pickSingleChoice('common_expectations', this, 'Slightly below expectations')">Slightly below</div>
-          <div class="choice-chip" onclick="pickSingleChoice('common_expectations', this, 'Below expectations')">Below expectations</div>
-        </div>
-      </div>
-
-      <!-- Common 7: Open-Ended Advice for Another Parent -->
-      <div class="form-group" style="margin-top: 18px;">
-        <label for="common_parent_quote" class="form-label">If you could tell another parent one thing about your Honeybee Learning experience, what would you say? *</label>
-        <textarea id="common_parent_quote" class="rev-textarea" placeholder="e.g. Don't hesitate! The books are genuinely durable, personalised with care, and kept my daughter away from mobile screens for hours..."></textarea>
-      </div>
-
-      <!-- Optional Media Link -->
-      <div class="form-group">
-        <label for="revMediaLink" class="form-label">Link to Unboxing Photo/Video (Optional)</label>
-        <input type="text" id="revMediaLink" class="rev-input" placeholder="Google Drive / Instagram / YouTube link (or send via our order form)" />
-      </div>
-
-      <div class="err-msg" id="err4">⚠️ Please share your message for other parents in the text box above.</div>
-
-      <div class="btn-row">
-        <button type="button" class="btn-back" onclick="goBack(4)">← Back</button>
-        <button type="button" class="btn-submit" id="submitBtn" onclick="submitReview()">Submit Review 🍯</button>
-      </div>
-    </div>
-
-    <!-- ═══ SUCCESS SCREEN ═══ -->
-    <div class="success-box" id="successBox">
-      <div style="font-size:3.5rem;">🎉</div>
-      <h2>Thank You So Much!</h2>
-      <p>We've received your detailed feedback. Your review will help other parents discover screen-free personalized learning for their little ones! 🍯</p>
-
-      <a id="waForwardBtn" href="/#themes" target="_blank" rel="noopener" class="wa-share-btn">
-        Browse Learning Themes
-      </a>
-      <br>
-      <div style="margin-top: 14px;">
-        <a href="reviews.html" style="color:var(--hb-brown); font-weight:800; text-decoration:underline;">← Back to Customer Reviews</a>
-      </div>
-    </div>
-
-  </div>
-
-  <script is:inline>
-    // ── SURVEY STATE STORE ──
-    let selectedCategory = '';
-    const ratingScores = {};
-    const singleChoices = {};
-
-    const categoryTitles = {
-      'reusable': '♻️ Reusable / Write-Wipe-Write Books',
-      'activity': '🎨 Theme-Based Activity Books',
-      'return-gift': '🎁 Personalised Return Gifts',
-      'divine': '🪔 Divine Series'
-    };
-
-    // Star Labels
-    const starLabels = ['', 'Poor 😞', 'Fair 😕', 'Good 🙂', 'Great 😊', 'Excellent 🥰'];
-
-    // ── STAR RATER HANDLER ──
-    function rateStar(qid, val) {
-      ratingScores[qid] = val;
-      const row = document.querySelector(`.star-rater-row[data-qid="${qid}"]`);
-      if (!row) return;
-
-      const btns = row.querySelectorAll('.star-btn');
-      btns.forEach((btn, idx) => {
-        btn.classList.toggle('lit', idx < val);
-      });
-
-      const hint = document.getElementById(`hint_${qid}`);
-      if (hint) {
-        hint.textContent = starLabels[val] || `${val} Stars`;
-        hint.style.color = '#f59e0b';
-      }
+  <style is:global>
+    .wr-page {
+      padding-top: 58px;
+      background: #fffdf7;
+      color: var(--sf-text);
+    }
+    .wr-hero {
+      background: linear-gradient(135deg, #78350f 0%, #b45309 52%, #d97706 100%);
+      color: #fff;
+      padding: 44px 0 50px;
+      position: relative;
+      overflow: hidden;
+    }
+    .wr-hero::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 80% 18%, rgba(254, 240, 138, 0.25), transparent 46%);
+      pointer-events: none;
+    }
+    .wr-hero-inner { position: relative; z-index: 1; text-align: center; max-width: 740px; margin: 0 auto; }
+    .wr-eyebrow {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(254, 240, 138, 0.5);
+      color: #fef08a; font-size: 0.78rem; font-weight: 800;
+      padding: 5px 14px; border-radius: 999px; margin-bottom: 14px;
+    }
+    .wr-title {
+      font-family: 'Fredoka One', cursive;
+      font-size: clamp(1.9rem, 4vw, 2.75rem);
+      margin: 0 0 10px; line-height: 1.12; color: #fff;
+    }
+    .wr-sub {
+      margin: 0 auto 18px; max-width: 600px;
+      font-size: 0.98rem; line-height: 1.6; color: rgba(255, 251, 235, 0.94); font-weight: 500;
+    }
+    .wr-pills { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+    .wr-pills span {
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 999px; padding: 6px 13px;
+      font-size: 0.78rem; font-weight: 700; color: #fff;
     }
 
-    // ── SINGLE CHOICE CHIPS ──
-    function pickSingleChoice(qid, element, value) {
-      singleChoices[qid] = value;
-      const container = document.querySelector(`.choice-chips-row[data-qid="${qid}"]`);
-      if (!container) return;
+    .wr-main { padding: 34px 0 60px; }
+    .wr-grid {
+      display: grid;
+      grid-template-columns: 0.78fr 1.22fr;
+      gap: 28px;
+      align-items: start;
+    }
+    .wr-side { display: flex; flex-direction: column; gap: 18px; }
+    .wr-panel {
+      background: #fff;
+      border: 1.5px solid var(--sf-border);
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 8px 24px rgba(74, 44, 22, 0.05);
+    }
+    .wr-guide-panel { background: linear-gradient(145deg, #fffdf7 0%, #fff6e0 100%); border-color: #f3d89c; }
+    .wr-panel-title { font-family: 'Fredoka One', cursive; font-size: 1.1rem; color: var(--sf-cocoa); margin: 0 0 6px; }
+    .wr-panel-sub { margin: 0 0 14px; font-size: 0.84rem; color: var(--sf-muted); font-weight: 600; line-height: 1.5; }
+    .wr-steps { list-style: none; padding: 0; margin: 12px 0 0; display: flex; flex-direction: column; gap: 12px; }
+    .wr-steps li { display: flex; gap: 11px; align-items: flex-start; }
+    .wr-step-num {
+      width: 26px; height: 26px; border-radius: 999px;
+      background: #b45309; color: #fff; font-weight: 900; font-size: 0.8rem;
+      display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 2px;
+    }
+    .wr-steps strong { display: block; font-size: 0.88rem; color: var(--sf-cocoa); }
+    .wr-steps small { display: block; font-size: 0.78rem; color: var(--sf-muted); font-weight: 600; line-height: 1.4; }
 
-      container.querySelectorAll('.choice-chip').forEach(c => c.classList.remove('selected'));
-      element.classList.add('selected');
+    .wr-card {
+      background: #fff;
+      border: 1.5px solid var(--sf-border-strong);
+      border-radius: 24px;
+      padding: 28px;
+      box-shadow: 0 14px 36px rgba(74, 44, 22, 0.08);
+    }
+    .wr-card-head { margin-bottom: 20px; }
+    .wr-badge {
+      display: inline-block; background: #fef3c7; color: #92400e;
+      font-size: 0.72rem; font-weight: 900; text-transform: uppercase; letter-spacing: 0.05em;
+      padding: 4px 10px; border-radius: 999px; margin-bottom: 8px;
+    }
+    .wr-card-head h2 { font-family: 'Fredoka One', cursive; font-size: 1.5rem; color: var(--sf-cocoa); margin: 0 0 6px; }
+    .wr-card-head p { margin: 0; font-size: 0.86rem; color: var(--sf-muted); font-weight: 600; line-height: 1.5; }
+
+    .wr-form { display: grid; gap: 16px; }
+    .wr-row-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .wr-field { display: grid; gap: 6px; font-weight: 800; font-size: 0.84rem; color: var(--sf-cocoa); }
+    .wr-opt { font-weight: 600; color: var(--sf-muted); font-size: 0.76rem; }
+    .wr-label-flex { display: flex; justify-content: space-between; align-items: baseline; }
+    .wr-char { font-size: 0.74rem; color: var(--sf-muted); font-weight: 700; }
+    .wr-field .pd-input:focus, .wr-field .pd-textarea:focus {
+      outline: none; border-color: #d97706; box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.18);
     }
 
-    // ── CATEGORY SELECTION (STEP 2) ──
-    function selectCategory(catKey, element) {
-      selectedCategory = catKey;
-      document.querySelectorAll('.cat-card-option').forEach(c => c.classList.remove('selected'));
-      element.classList.add('selected');
-      document.getElementById('err2').style.display = 'none';
-
-      // Setup Step 3
-      document.getElementById('step3Badge').textContent = `Step 3 of 4 · ${categoryTitles[catKey] || 'Product Experience'}`;
-      document.getElementById('step3Title').textContent = `${categoryTitles[catKey]} Experience`;
-
-      // Hide all category blocks and show selected
-      document.querySelectorAll('.cat-feedback-block').forEach(b => b.style.display = 'none');
-      const targetBlock = document.getElementById(`catBlock_${catKey}`);
-      if (targetBlock) targetBlock.style.display = 'block';
+    .wr-cat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+    .wr-cat-btn {
+      display: flex; align-items: center; gap: 10px; text-align: left;
+      background: #fffdf7; border: 1.5px solid #efe4ce;
+      border-radius: 13px; padding: 10px 12px;
+      cursor: pointer; font-family: inherit; transition: all 0.16s ease;
     }
-
-    // ── PROGRESS UPDATER ──
-    function updateProgress(step) {
-      const pct = Math.round((step / 4) * 100);
-      const stepNames = ['', 'About You', 'Product Category', 'Product Feedback', 'Shopping Experience'];
-      document.getElementById('progressText').textContent = `Step ${step} of 4 · ${stepNames[step] || ''}`;
-      document.getElementById('progressPct').textContent = `${pct}%`;
-      document.getElementById('progressFill').style.width = `${pct}%`;
+    .wr-cat-btn:hover { border-color: var(--sf-honey); background: #fff8e6; }
+    .wr-cat-btn.is-selected { border-color: #b45309; background: #fef3c7; box-shadow: 0 4px 12px rgba(180, 83, 9, 0.14); }
+    .wr-cat-ico {
+      width: 34px; height: 34px; border-radius: 10px;
+      background: #fff; border: 1px solid #f0e2c2;
+      display: inline-flex; align-items: center; justify-content: center; font-size: 1.15rem; flex-shrink: 0;
     }
+    .wr-cat-copy { display: flex; flex-direction: column; min-width: 0; }
+    .wr-cat-copy strong { font-size: 0.84rem; color: var(--sf-cocoa); line-height: 1.25; }
+    .wr-cat-copy small { font-size: 0.72rem; color: var(--sf-muted); font-weight: 600; }
 
-    // ── STEP VALIDATION ──
-    function validate(step) {
-      const hide = id => { const el = document.getElementById(id); if (el) el.style.display = 'none'; };
-      const show = id => { const el = document.getElementById(id); if (el) el.style.display = 'block'; };
-
-      if (step === 1) {
-        const name = document.getElementById('revName').value.trim();
-        const loc = document.getElementById('revLoc').value.trim();
-        if (!name || !loc) {
-          show('err1');
-          return false;
-        }
-        hide('err1');
-        return true;
-      }
-
-      if (step === 2) {
-        if (!selectedCategory) {
-          show('err2');
-          return false;
-        }
-        hide('err2');
-        return true;
-      }
-
-      if (step === 3) {
-        // Ensure at least one rating or choice is picked in the category
-        let hasAnyAnswer = false;
-        for (const k in ratingScores) {
-          if (ratingScores[k] > 0) { hasAnyAnswer = true; break; }
-        }
-        if (!hasAnyAnswer) {
-          for (const k in singleChoices) {
-            if (singleChoices[k]) { hasAnyAnswer = true; break; }
-          }
-        }
-
-        if (!hasAnyAnswer) {
-          show('err3');
-          return false;
-        }
-        hide('err3');
-        return true;
-      }
-
-      if (step === 4) {
-        const quote = document.getElementById('common_parent_quote').value.trim();
-        if (!quote) {
-          show('err4');
-          return false;
-        }
-        hide('err4');
-        return true;
-      }
-
-      return true;
+    .wr-rating-box {
+      background: linear-gradient(145deg, #fffdf5 0%, #fef3c7 100%);
+      border: 1.5px solid #fcd34d;
+      border-radius: 16px;
+      padding: 16px 18px;
     }
-
-    // ── NAVIGATION ──
-    function goNext(step) {
-      if (!validate(step)) return;
-      document.getElementById(`step${step}`).classList.remove('active');
-      const nextStep = step + 1;
-      document.getElementById(`step${nextStep}`).classList.add('active');
-      updateProgress(nextStep);
-      window.scrollTo({ top: 120, behavior: 'smooth' });
+    .wr-rating-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .wr-rating-head strong { font-size: 0.9rem; color: var(--sf-cocoa); }
+    .wr-rating-hint { font-size: 0.82rem; font-weight: 800; color: #92400e; }
+    .wr-stars { display: flex; gap: 8px; }
+    .wr-star {
+      background: none; border: none; padding: 0;
+      font-size: 2.3rem; line-height: 1;
+      color: #d6cfc2; cursor: pointer;
+      transition: transform 0.14s ease, color 0.14s ease;
     }
+    .wr-star:hover { transform: scale(1.14); }
+    .wr-star.is-lit { color: #f59e0b; }
 
-    function goBack(step) {
-      document.getElementById(`step${step}`).classList.remove('active');
-      const prevStep = step - 1;
-      document.getElementById(`step${prevStep}`).classList.add('active');
-      updateProgress(prevStep);
-      window.scrollTo({ top: 120, behavior: 'smooth' });
+    .wr-aspects {
+      background: #fafaf8; border: 1.5px solid #ede6da; border-radius: 16px; padding: 14px 16px;
     }
+    .wr-aspects-title { font-size: 0.84rem; font-weight: 800; color: var(--sf-cocoa); margin-bottom: 10px; }
+    .wr-aspects-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; }
+    .wr-aspect { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 0.82rem; font-weight: 700; color: #57534e; }
+    .wr-mini-stars { display: flex; gap: 2px; flex-shrink: 0; }
+    .wr-mstar { background: none; border: none; padding: 0; font-size: 1.25rem; line-height: 1; color: #d6d3d1; cursor: pointer; transition: color 0.12s; }
+    .wr-mstar.is-lit { color: #f59e0b; }
 
-    // ── SUBMISSION ──
-    async function submitReview() {
-      if (!validate(4)) return;
+    .wr-chips { display: flex; flex-wrap: wrap; gap: 7px; }
+    .wr-chip {
+      background: #fff; border: 1.5px solid #e7dfd5;
+      border-radius: 999px; padding: 6px 13px;
+      font-family: inherit; font-size: 0.8rem; font-weight: 700; color: #57534e;
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .wr-chip:hover { border-color: #f59e0b; color: #92400e; }
+    .wr-chip.is-selected { background: #78350f; border-color: #78350f; color: #fff; }
 
-      const btn = document.getElementById('submitBtn');
-      btn.disabled = true;
-      btn.textContent = '⏳ Submitting Your Review...';
+    .wr-alert { padding: 11px 14px; border-radius: 12px; font-size: 0.88rem; font-weight: 700; }
+    .wr-alert-err { color: #b91c1c; background: #fef2f2; border: 1.5px solid #fecaca; }
 
-      // 1. Basic Details
-      const name = document.getElementById('revName').value.trim();
-      const loc = document.getElementById('revLoc').value.trim();
-      const phone = document.getElementById('revPhone').value.trim();
-      const child = document.getElementById('revChild').value.trim();
+    .wr-submit-btn { padding: 14px 20px; font-size: 1rem; justify-content: center; }
+    .wr-privacy { margin: -4px 0 0; text-align: center; font-size: 0.76rem; color: var(--sf-muted); font-weight: 600; }
 
-      // 2. Open-ended answers
-      const catOpenKey = `q_${selectedCategory === 'return-gift' ? 'rg' : selectedCategory === 'activity' ? 'act' : selectedCategory}_open`;
-      const catOpenEl = document.getElementById(catOpenKey);
-      const catOpenAnswer = catOpenEl ? catOpenEl.value.trim() : '';
+    .wr-success { text-align: center; padding: 38px 16px; }
+    .wr-success-ico { font-size: 3.3rem; margin-bottom: 8px; }
+    .wr-success h2 { font-family: 'Fredoka One', cursive; font-size: 1.75rem; color: var(--sf-green); margin: 0 0 8px; }
+    .wr-success-stars { font-size: 1.6rem; color: #f59e0b; letter-spacing: 3px; margin-bottom: 12px; }
+    .wr-success p { margin: 0 auto 22px; max-width: 460px; font-size: 0.94rem; color: var(--sf-muted); font-weight: 600; line-height: 1.6; }
+    .wr-success-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
 
-      const actNextThemeEl = document.getElementById('q_act_next_theme');
-      const actNextTheme = actNextThemeEl ? actNextThemeEl.value.trim() : '';
+    @media (max-width: 920px) {
+      .wr-grid { grid-template-columns: 1fr; }
+      .wr-side { order: 2; }
+      .wr-card { order: 1; padding: 22px 18px; }
+    }
+    @media (max-width: 600px) {
+      .wr-hero { padding: 32px 0 38px; }
+      .wr-row-2, .wr-cat-grid, .wr-aspects-grid { grid-template-columns: 1fr; }
+    }
+  </style>
 
-      const parentQuote = document.getElementById('common_parent_quote').value.trim();
-      const mediaLink = document.getElementById('revMediaLink').value.trim();
-
-      // 3. Assemble complete payload
-      const payload = {
-        _subject: `⭐ HoneyBee Review from ${name} (${loc}) — [${categoryTitles[selectedCategory] || selectedCategory}]`,
-        Parent_Name: name,
-        Location: loc,
-        Email_Phone: phone || 'Not provided',
-        Child_Info: child || 'Not provided',
-        Category_Reviewed: categoryTitles[selectedCategory] || selectedCategory,
-
-        // Ratings & Choices Map
-        Ratings_Summary: JSON.stringify(ratingScores, null, 2),
-        Choices_Summary: JSON.stringify(singleChoices, null, 2),
-
-        // Open feedback
-        Category_Specific_Answer: catOpenAnswer || 'None',
-        Child_Next_Theme_Wish: actNextTheme || 'None',
-        Advice_For_Other_Parents: parentQuote,
-        Media_Or_Photo_Link: mediaLink || 'None'
+  <script is:inline slot="scripts">
+    (function () {
+      var EMAIL_ENDPOINT = 'https://formsubmit.co/ajax/support@honeybeelearning.co.in';
+      var STAR_LABELS = {
+        1: 'Needs improvement',
+        2: 'Okay',
+        3: 'Good',
+        4: 'Really liked it!',
+        5: 'Loved it! 😍'
+      };
+      var CAT_LABELS = {
+        activity: 'Theme Activity Books',
+        reusable: 'Reusable Wipe & Learn Books',
+        divine: 'Divine Stories & Combos',
+        ocean: 'Ocean Learning Kits',
+        'return-gift': 'Birthday Return Gifts'
       };
 
-      // Construct a clean Email forward message
-      let waMsg = `*🐝 HONEYBEE LEARNING REVIEW*\n`;
-      waMsg += `*Parent:* ${name} (${loc})\n`;
-      if (child) waMsg += `*Child:* ${child}\n`;
-      waMsg += `*Product:* ${categoryTitles[selectedCategory] || selectedCategory}\n\n`;
-      waMsg += `*Review / Advice for Parents:*\n"${parentQuote}"\n\n`;
-      if (catOpenAnswer) waMsg += `*What we liked most:* ${catOpenAnswer}\n`;
-      if (mediaLink) waMsg += `*Photos/Media:* ${mediaLink}\n`;
+      var state = {
+        category: '',
+        overall: 0,
+        aspects: {},
+        highlights: []
+      };
 
-      const waUrl = `/#themes`;
-      const waBtn = document.getElementById('waForwardBtn');
-      if (waBtn) waBtn.href = waUrl;
+      var form = document.getElementById('wrForm');
+      var formWrap = document.getElementById('wrFormWrap');
+      var successBox = document.getElementById('wrSuccessBox');
+      var errEl = document.getElementById('wrErr');
+      var btn = document.getElementById('wrSubmitBtn');
+      var quoteEl = document.getElementById('revQuote');
+      var charEl = document.getElementById('wrCharCount');
+      var hintEl = document.getElementById('wrOverallHint');
 
-      // Compute average star rating from survey answers
-      const ratingVals = Object.values(ratingScores).map(Number).filter(n => n >= 1 && n <= 5);
-      const overallRating = ratingVals.length
-        ? Number((ratingVals.reduce((a, b) => a + b, 0) / ratingVals.length).toFixed(2))
-        : 5;
+      if (!form) return;
 
-      // Persist structured review into Supabase customer_reviews (pending moderation)
-      const cfg = window.HBL_CONFIG || {};
-      const sbReviewPromise = (cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY)
-        ? fetch(`${cfg.SUPABASE_URL}/rest/v1/customer_reviews`, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'apikey': cfg.SUPABASE_ANON_KEY,
-              'Authorization': `Bearer ${cfg.SUPABASE_ANON_KEY}`,
-              'Prefer': 'return=minimal'
-            },
-            body: JSON.stringify({
-              name,
-              location: loc,
-              phone: phone || null,
-              child_info: child || null,
-              category: selectedCategory,
-              overall_rating: overallRating,
-              ratings_json: ratingScores,
-              choices_json: singleChoices,
-              open_feedback: catOpenAnswer || null,
-              parent_quote: parentQuote,
-              media_link: mediaLink || null,
-              status: 'pending'
-            })
-          }).catch(() => null)
-        : Promise.resolve(null);
+      // Category buttons
+      var catBtns = document.querySelectorAll('[data-cat-key]');
+      catBtns.forEach(function (b) {
+        b.addEventListener('click', function () {
+          state.category = b.getAttribute('data-cat-key');
+          catBtns.forEach(function (x) {
+            var active = x === b;
+            x.classList.toggle('is-selected', active);
+            x.setAttribute('aria-checked', active ? 'true' : 'false');
+          });
+        });
+      });
 
-      if (window.HBLTracker) {
-        window.HBLTracker.track('review_submitted', {
-          productCategory: selectedCategory,
-          dedupeKey: 'review_submitted_' + Date.now(),
-          metadata: { overall_rating: overallRating, category: selectedCategory }
+      // Overall stars
+      var overallBtns = document.querySelectorAll('#wrOverallStars .wr-star');
+      function paintOverall(val) {
+        overallBtns.forEach(function (b) {
+          b.classList.toggle('is-lit', Number(b.getAttribute('data-star')) <= val);
+        });
+        if (hintEl) hintEl.textContent = val ? (val + ' / 5 · ' + STAR_LABELS[val]) : 'Tap a star';
+      }
+      overallBtns.forEach(function (b) {
+        b.addEventListener('click', function () {
+          state.overall = Number(b.getAttribute('data-star'));
+          paintOverall(state.overall);
+        });
+      });
+
+      // Aspect mini stars
+      document.querySelectorAll('.wr-aspect').forEach(function (row) {
+        var key = row.getAttribute('data-aspect');
+        var stars = row.querySelectorAll('.wr-mstar');
+        stars.forEach(function (s) {
+          s.addEventListener('click', function () {
+            var val = Number(s.getAttribute('data-ms'));
+            state.aspects[key] = val;
+            stars.forEach(function (x) {
+              x.classList.toggle('is-lit', Number(x.getAttribute('data-ms')) <= val);
+            });
+          });
+        });
+      });
+
+      // Highlight chips
+      document.querySelectorAll('#wrHighlightChips .wr-chip').forEach(function (chip) {
+        chip.addEventListener('click', function () {
+          var v = chip.getAttribute('data-chip');
+          var idx = state.highlights.indexOf(v);
+          if (idx === -1) state.highlights.push(v);
+          else state.highlights.splice(idx, 1);
+          chip.classList.toggle('is-selected', idx === -1);
+        });
+      });
+
+      // Character counter
+      if (quoteEl && charEl) {
+        var updateCount = function () { charEl.textContent = quoteEl.value.length + ' / 2500'; };
+        quoteEl.addEventListener('input', updateCount);
+        updateCount();
+      }
+
+      // Query param prefill (?category=divine&product=...)
+      try {
+        var qs = new URLSearchParams(window.location.search);
+        var qCat = qs.get('category');
+        var qProd = qs.get('product');
+        if (qCat) {
+          var mapped = { theme_books: 'activity', divine_stories: 'divine', ocean_kits: 'ocean', return_gifts: 'return-gift' }[qCat] || qCat;
+          var targetBtn = document.querySelector('[data-cat-key="' + mapped + '"]');
+          if (targetBtn) targetBtn.click();
+        }
+        if (qProd) {
+          var pn = document.getElementById('revProductName');
+          if (pn) pn.value = qProd;
+        }
+      } catch (_) {}
+
+      // Reset button
+      var anotherBtn = document.getElementById('wrAnotherBtn');
+      if (anotherBtn) {
+        anotherBtn.addEventListener('click', function () {
+          form.reset();
+          state = { category: '', overall: 0, aspects: {}, highlights: [] };
+          catBtns.forEach(function (x) { x.classList.remove('is-selected'); x.setAttribute('aria-checked', 'false'); });
+          paintOverall(0);
+          document.querySelectorAll('.wr-mstar').forEach(function (x) { x.classList.remove('is-lit'); });
+          document.querySelectorAll('.wr-chip').forEach(function (x) { x.classList.remove('is-selected'); });
+          if (charEl) charEl.textContent = '0 / 2500';
+          errEl.style.display = 'none';
+          successBox.style.display = 'none';
+          formWrap.style.display = 'block';
         });
       }
 
-      try {
-        await Promise.allSettled([
-          sbReviewPromise,
-          fetch('https://formsubmit.co/ajax/support@honeybeelearning.co.in', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-            body: JSON.stringify(payload),
-          })
-        ]);
-
-        // Show Success
-        document.getElementById('step4').classList.remove('active');
-        document.querySelector('.progress-wrap').style.display = 'none';
-        const suc = document.getElementById('successBox');
-        suc.style.display = 'block';
-        window.scrollTo({ top: 120, behavior: 'smooth' });
-
-      } catch (err) {
-        console.error('Submission error:', err);
-        // Even if network or FormSubmit fails, allow parent to send via our order form directly!
-        document.getElementById('step4').classList.remove('active');
-        document.querySelector('.progress-wrap').style.display = 'none';
-        const suc = document.getElementById('successBox');
-        suc.style.display = 'block';
-        window.scrollTo({ top: 120, behavior: 'smooth' });
+      function showErr(msg) {
+        errEl.textContent = msg;
+        errEl.style.display = 'block';
+        errEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }
-    }
-  </script>
 
+      form.addEventListener('submit', async function (ev) {
+        ev.preventDefault();
+        errEl.style.display = 'none';
+
+        var name = document.getElementById('revName').value.trim();
+        var loc = document.getElementById('revLoc').value.trim();
+        var phone = document.getElementById('revPhone').value.trim();
+        var child = document.getElementById('revChild').value.trim();
+        var productName = document.getElementById('revProductName').value.trim();
+        var parentQuote = quoteEl.value.trim();
+        var openFeedback = document.getElementById('revOpen').value.trim();
+        var mediaLink = document.getElementById('revMediaLink').value.trim();
+
+        if (!name || !loc) { showErr('Please enter your name and city/location.'); return; }
+        if (!state.category) { showErr('Please select which product category you ordered.'); return; }
+        if (!state.overall) { showErr('Please tap an overall star rating (1 to 5).'); return; }
+        if (!parentQuote) { showErr('Please share a few words about your experience.'); return; }
+
+        btn.disabled = true;
+        btn.textContent = 'Saving Review…';
+
+        var ratingsJson = Object.assign({ overall: state.overall }, state.aspects);
+        var choicesJson = { highlights: state.highlights.slice() };
+        var dbPayload = {
+          name: name,
+          location: loc,
+          phone: phone || null,
+          child_info: child || null,
+          category: state.category,
+          product_name: productName || null,
+          overall_rating: state.overall,
+          ratings_json: ratingsJson,
+          choices_json: choicesJson,
+          open_feedback: openFeedback || null,
+          parent_quote: parentQuote,
+          media_link: mediaLink || null,
+          status: 'pending'
+        };
+
+        // 1. Save to Supabase public.customer_reviews (must succeed — no silent failure!)
+        var savedOk = false;
+        var saveErrMsg = '';
+        try {
+          var client = window.HBLAuth ? window.HBLAuth.getClient() : null;
+          if (client) {
+            var dbRes = await client.from('customer_reviews').insert(dbPayload);
+            if (!dbRes.error) savedOk = true;
+            else saveErrMsg = dbRes.error.message || 'Database insert failed.';
+          } else {
+            var cfg = window.HBL_CONFIG || {};
+            if (!cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY) {
+              throw new Error('Review service is temporarily unavailable.');
+            }
+            var rawRes = await fetch(cfg.SUPABASE_URL + '/rest/v1/customer_reviews', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                apikey: cfg.SUPABASE_ANON_KEY,
+                Authorization: 'Bearer ' + cfg.SUPABASE_ANON_KEY,
+                Prefer: 'return=minimal'
+              },
+              body: JSON.stringify(dbPayload)
+            });
+            if (rawRes.ok) savedOk = true;
+            else saveErrMsg = 'Could not save review (' + rawRes.status + ').';
+          }
+        } catch (err) {
+          saveErrMsg = (err && err.message) || 'Network error while saving review.';
+        }
+
+        if (!savedOk) {
+          btn.disabled = false;
+          btn.textContent = 'Submit Review ⭐';
+          showErr(saveErrMsg || 'Could not save your review. Please try again.');
+          return;
+        }
+
+        // 2. Send email notification to support@honeybeelearning.co.in (non-blocking for saved review)
+        var emailSent = false;
+        var emailPayload = {
+          _subject: '⭐ New HoneyBee Review (' + state.overall + '/5) from ' + name + ' — ' + (CAT_LABELS[state.category] || state.category),
+          _template: 'table',
+          ParentName: name,
+          Location: loc,
+          Contact: phone || 'Not provided',
+          ChildInfo: child || 'Not provided',
+          Category: CAT_LABELS[state.category] || state.category,
+          Product: productName || 'Not specified',
+          OverallRating: state.overall + ' / 5 (' + STAR_LABELS[state.overall] + ')',
+          AspectRatings: Object.keys(state.aspects).length
+            ? Object.keys(state.aspects).map(function (k) { return k.replace(/_/g, ' ') + ': ' + state.aspects[k] + '/5'; }).join(' | ')
+            : 'None',
+          Highlights: state.highlights.length ? state.highlights.join(', ') : 'None',
+          Review: parentQuote,
+          Suggestions: openFeedback || 'None',
+          MediaLink: mediaLink || 'None'
+        };
+        try {
+          var emRes = await fetch(EMAIL_ENDPOINT, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify(emailPayload)
+          });
+          emailSent = emRes.ok;
+        } catch (_) {}
+
+        if (window.HBLTracker) {
+          window.HBLTracker.track('review_submitted', {
+            productCategory: state.category,
+            dedupeKey: 'review_submitted_' + Date.now(),
+            metadata: { overall_rating: state.overall, category: state.category, email_sent: emailSent }
+          });
+        }
+
+        btn.disabled = false;
+        btn.textContent = 'Submit Review ⭐';
+        var starsEl = document.getElementById('wrSuccessStars');
+        if (starsEl) starsEl.textContent = '★'.repeat(state.overall) + '☆'.repeat(5 - state.overall);
+        var txtEl = document.getElementById('wrSuccessText');
+        if (txtEl) {
+          txtEl.textContent = emailSent
+            ? 'Your review has been saved safely and emailed to our team. It will appear on our Customer Reviews page once approved.'
+            : 'Your review has been saved safely in our system for moderation. (Email notification could not be sent right now, but your review is NOT lost!)';
+        }
+        formWrap.style.display = 'none';
+        successBox.style.display = 'block';
+        window.scrollTo({ top: 100, behavior: 'smooth' });
+      });
+    })();
+  </script>
 </BaseLayout>
