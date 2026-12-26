@@ -762,6 +762,20 @@
 
     var customOpts = Array.isArray(attrs.custom_name_options) ? attrs.custom_name_options : [];
 
+    var isDivineSpecial = p.category_slug === 'divine_stories' && (attrs.sub_type === 'devotional_special' || attrs.sub_type === 'devotional_combo');
+    var highlights = Array.isArray(attrs.highlights) && attrs.highlights.length ? attrs.highlights : [];
+    var mediaHtml = isDivineSpecial
+      ? '<div class="pd-divine-gallery">' +
+          '<div class="pd-gallery-main pd-gallery-contain">' +
+            (gal.length
+              ? '<img id="pdMainImg" src="' + esc(gal[0].url) + '" alt="' + esc(p.name) + '" />'
+              : '<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:6rem;background:linear-gradient(135deg,#fff6d6,#ffe08a);">' + esc(p.fallback_emoji || '🪔') + '</div>') +
+          '</div>' +
+          '<div class="pd-thumbs pd-thumbs-contain" id="pdThumbsWrap" role="group" aria-label="Product gallery images" style="' + (gal.length > 1 ? '' : 'display:none;') + '"></div>' +
+        '</div>'
+      : book3dHtml(p, gal, catInfo.label + ' · Handcrafted in Chennai') +
+        '<div class="pd-thumbs" id="pdThumbsWrap" role="group" style="' + (gal.length > 1 ? '' : 'display:none;') + '"></div>';
+
     root.innerHTML =
       '<nav class="pd-breadcrumb" aria-label="Breadcrumb">' +
         '<a href="/">Home</a><span>/</span>' +
@@ -770,19 +784,21 @@
       '</nav>' +
       '<div class="pd-grid">' +
         '<div>' +
-          book3dHtml(p, gal, catInfo.label + ' · Handcrafted in Chennai') +
-          '<div class="pd-thumbs" id="pdThumbsWrap" role="group" style="' + (gal.length > 1 ? '' : 'display:none;') + '"></div>' +
+          mediaHtml +
           includedHtml +
         '</div>' +
         '<div class="pd-info-card">' +
           '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
             '<span class="sf-eyebrow" style="margin:0;">' + esc(attrs.series_name ? (attrs.series_name + ' Series') : catInfo.label) + '</span>' +
             (attrs.age_group ? '<span class="sf-stock-badge" style="position:static;border:1px solid #cce8d6;">' + esc(attrs.age_group) + '</span>' : '') +
+            (p.badge ? '<span class="sf-stock-badge" style="position:static;border:1px solid #f5d88d;color:#b45309;">' + esc(p.badge) + '</span>' : '') +
             (minQty > 1 ? '<span class="sf-stock-badge" style="position:static;border:1px solid #f5d88d;color:#b45309;">MOQ: ' + minQty + ' sets</span>' : '') +
           '</div>' +
           '<h1 class="pd-title">' + esc(p.name) + '</h1>' +
-          (attrs.learning_value ? '<p style="font-weight:800;color:var(--sf-cocoa);margin:0 0 8px;">' + esc((attrs.lesson_emoji || '✨') + ' Learning Value: ' + attrs.learning_value) + '</p>' : '') +
-          '<p class="pd-desc">' + esc(p.description || p.short_description || '') + '</p>' +
+          (attrs.learning_value ? '<p style="font-weight:800;color:var(--sf-cocoa);margin:0 0 8px;">' + esc((attrs.lesson_emoji || '✨') + ' ' + attrs.learning_value) + '</p>' : '') +
+          '<p class="pd-desc" style="white-space:pre-line;">' + esc(p.description || p.short_description || '') + '</p>' +
+          (highlights.length ? '<ul class="pd-features" style="margin:0 0 14px;">' + highlights.map(function (h) { return '<li><span style="color:var(--sf-green);">✔</span><span>' + esc(h) + '</span></li>'; }).join('') + '</ul>' : '') +
+          (attrs.bulk_moq ? '<div style="margin:0 0 14px;background:#fff8e6;border:1.5px solid #f5d88d;border-radius:12px;padding:10px 12px;font-size:0.84rem;font-weight:700;color:#78350f;">🎉 Bulk / Custom Festive Gifting (MOQ: ' + Number(attrs.bulk_moq) + '): <a href="/enquiry" style="color:#9a3412;text-decoration:underline;">Send an Enquiry →</a></div>' : '') +
           '<div style="font-size:1.4rem;font-weight:900;color:var(--sf-green);margin-bottom:8px;">' + fmtINR(effPrice) +
             (hasDisc ? ' <s style="font-size:0.95rem;color:var(--sf-muted);font-weight:700;">' + fmtINR(p.base_price) + '</s>' : '') +
             (p.category_slug === 'return_gifts' ? ' <small style="font-size:0.8rem;color:var(--sf-muted);font-weight:700;">/ set</small>' : '') +
@@ -877,8 +893,9 @@
         dedupeKey: 'pv_prod_' + p.slug
       });
     }
+    var pSubType = (p.attributes || {}).sub_type || '';
     if (p.category_slug === 'theme_books') renderThemeProduct();
-    else if (p.category_slug === 'divine_stories') renderDivineProduct();
+    else if (p.category_slug === 'divine_stories' && pSubType !== 'devotional_special' && pSubType !== 'devotional_combo') renderDivineProduct();
     else renderSimpleProduct();
   }
 

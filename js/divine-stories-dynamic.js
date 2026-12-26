@@ -14,7 +14,7 @@
     return '₹' + Number(v || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 });
   }
 
-  var state = { books: [], series: 'all' };
+  var state = { books: [], specials: [], combos: [], series: 'all' };
 
   function renderFilters() {
     var wrap = document.getElementById('dsSeriesFilters');
@@ -123,16 +123,115 @@
     }
   }
 
+  function renderSpecialsAndCombos() {
+    var sGrid = document.getElementById('dsSpecialsGrid');
+    var cGrid = document.getElementById('dsCombosGrid');
+
+    function cardFor(p, isCombo) {
+      var attrs = p.attributes || {};
+      var eff = C.effectivePrice(p.base_price, p.discount_price);
+      var orig = Number(p.base_price || 0);
+      var hasDisc = eff < orig;
+      var href = C.productHref(p.slug);
+      var img = p.default_thumbnail_url || p.default_image_url;
+      var inc = (p.product_included_items || []).slice().sort(function (a, b) { return (a.sort_order || 0) - (b.sort_order || 0); });
+      var payload = esc(JSON.stringify({
+        item_kind: 'divine_stories',
+        product_id: p.id,
+        product_slug: p.slug,
+        product_type: 'standard',
+        title: p.name,
+        unit_price: eff,
+        quantity: 1,
+        min_qty: 1,
+        image_url: img || '',
+        emoji: p.fallback_emoji || '🎁',
+        selected_image_url: p.default_image_url || img || ''
+      }));
+
+      return '<article class="ds-special-card' + (isCombo ? ' is-combo' : '') + '">' +
+        (!isCombo && img
+          ? '<a href="' + esc(href) + '" class="ds-special-media"><img src="' + esc(C.resolveAssetUrl(img)) + '" alt="' + esc(p.name) + '" loading="lazy" />' +
+              (p.badge ? '<span class="ds-series-badge" style="background:' + esc(attrs.series_color || '#b45309') + ';">' + esc(p.badge) + '</span>' : '') +
+            '</a>'
+          : '') +
+        '<div class="ds-special-body">' +
+          (isCombo && p.badge ? '<span class="ds-combo-pill">' + esc(p.badge) + '</span>' : '') +
+          '<h3 class="ds-special-title">' + esc(p.name) + '</h3>' +
+          '<p class="ds-special-desc">' + esc(p.short_description || '') + '</p>' +
+          (inc.length
+            ? '<ul class="ds-special-inc">' + inc.map(function (it) {
+                return '<li><span style="color:var(--sf-green);">✔</span><span>' + esc(it.name) + '</span></li>';
+              }).join('') + '</ul>'
+            : '') +
+          '<div class="ds-special-price-row">' +
+            '<strong class="ds-special-price">' + fmtINR(eff) + '</strong>' +
+            (hasDisc ? '<s class="ds-special-mrp">MRP ' + fmtINR(orig) + '</s>' : '') +
+            (attrs.bulk_moq ? '<span class="ds-moq-note">Bulk MOQ ' + Number(attrs.bulk_moq) + '</span>' : '') +
+          '</div>' +
+          '<div class="ds-card-actions">' +
+            '<a href="' + esc(href) + '" class="sf-btn sf-btn-outline sf-btn-xs">View Details</a>' +
+            '<button type="button" class="sf-btn sf-btn-primary sf-btn-xs" data-ds-add="' + payload + '">Add to Cart</button>' +
+          '</div>' +
+        '</div>' +
+      '</article>';
+    }
+
+    function bindAdds(root) {
+      root.querySelectorAll('[data-ds-add]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          try { if (global.HBLCart) global.HBLCart.addItem(JSON.parse(btn.getAttribute('data-ds-add'))); } catch (_) {}
+        });
+      });
+    }
+
+    if (sGrid && state.specials.length) {
+      sGrid.innerHTML = state.specials.map(function (p) { return cardFor(p, false); }).join('');
+      bindAdds(sGrid);
+    }
+    if (cGrid && state.combos.length) {
+      cGrid.innerHTML = state.combos.map(function (p) { return cardFor(p, true); }).join('');
+      bindAdds(cGrid);
+    }
+  }
+
+  function bindComboTabs() {
+    var tabs = document.querySelectorAll('[data-combo-tab]');
+    var stdTbl = document.getElementById('dsComboTableStd');
+    var custTbl = document.getElementById('dsComboTableCust');
+    if (!tabs.length || !stdTbl || !custTbl) return;
+    tabs.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var mode = btn.getAttribute('data-combo-tab');
+        tabs.forEach(function (t) {
+          var active = t === btn;
+          t.classList.toggle('is-active', active);
+          t.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+        stdTbl.style.display = mode === 'std' ? 'block' : 'none';
+        custTbl.style.display = mode === 'cust' ? 'block' : 'none';
+      });
+    });
+  }
+
   async function init() {
+    bindComboTabs();
     var grid = document.getElementById('divineGrid');
     if (!grid) return;
 
     try {
       var res = await C.fetchProducts({ categorySlug: 'divine_stories' });
       if (res.error || !Array.isArray(res.data) || !res.data.length) return;
-      state.books = res.data;
+      state.books = res.data.filter(function (p) {
+        var st = (p.attributes || {}).sub_type || '';
+        return st !== 'devotional_special' && st !== 'devotional_combo';
+      });
+      state.specials = res.data.filter(function (p) { return (p.attributes || {}).sub_type === 'devotional_special'; });
+      state.combos = res.data.filter(function (p) { return (p.attributes || {}).sub_type === 'devotional_combo'; });
       renderFilters();
       renderGrid();
+      renderSpecialsAndCombos();
+      renderGallery();
     } catch (_) {}
   }
 
