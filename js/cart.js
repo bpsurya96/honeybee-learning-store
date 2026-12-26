@@ -25,6 +25,94 @@
   var _submitting = false;
   var _idempotencyKey = makeIdemKey();
 
+  // Combo / bundle pricing rules loaded dynamically from public.bundle_pricing_rules
+  var _bundleRules = [];
+  var NON_STORY_DIVINE_SLUGS = { 'murugan-calendar-2027': 1, 'om-saravana-bhava-48-days': 1, 'murugan-combo-parents': 1, 'murugan-combo-family': 1 };
+
+  function isQualifyingDivineStory(it) {
+    if (!it) return false;
+    var kind = String(it.item_kind || '');
+    if (kind !== 'divine_stories' && kind !== 'divine_story') return false;
+    var st = String(it.sub_type || '');
+    if (st === 'devotional_special' || st === 'devotional_combo') return false;
+    var slug = String(it.product_slug || it.legacy_item_id || '');
+    if (NON_STORY_DIVINE_SLUGS[slug]) return false;
+    return true;
+  }
+
+  function computeComboForGroup(rules, categorySlug, editionType, totalQty, regularSubtotal) {
+    var rem = Math.max(0, parseInt(totalQty, 10) || 0);
+    if (rem < 2 || regularSubtotal <= 0 || !Array.isArray(rules) || !rules.length) {
+      return { discount: 0, parts: [], nextRule: null };
+    }
+    var avgUnit = regularSubtotal / rem;
+    var matching = rules
+      .filter(function (r) {
+        return r.is_active !== false && r.category_slug === categorySlug && (r.edition_type === editionType || r.edition_type === 'any');
+      })
+      .sort(function (a, b) {
+        return (Number(b.min_qty) - Number(a.min_qty)) || (Number(a.combo_price) - Number(b.combo_price));
+      });
+
+    var nextRule = null;
+    matching.slice().sort(function (a, b) { return Number(a.min_qty) - Number(b.min_qty); }).forEach(function (r) {
+      if (!nextRule && Number(r.min_qty) > totalQty) nextRule = r;
+    });
+
+    var discount = 0;
+    var parts = [];
+    for (var i = 0; i < matching.length; i++) {
+      var rule = matching[i];
+      var rq = Number(rule.min_qty) || 0;
+      if (rq >= 2 && rem >= rq) {
+        var packs = Math.floor(rem / rq);
+        var packDisc = Math.max(0, Math.round(((avgUnit * rq) - Number(rule.combo_price || 0)) * 100) / 100);
+        if (packDisc > 0) {
+          discount += packDisc * packs;
+          parts.push(packs + '× ' + rule.label);
+        }
+        rem = rem % rq;
+      }
+    }
+    return { discount: Math.min(regularSubtotal, Math.round(discount * 100) / 100), parts: parts, nextRule: nextRule };
+  }
+
+  function computeDivineComboDiscount(items) {
+    var stdQty = 0, stdSub = 0, custQty = 0, custSub = 0;
+    (items || []).forEach(function (it) {
+      if (!isQualifyingDivineStory(it)) return;
+      var q = Number(it.quantity) || 1;
+      var sub = (Number(it.unit_price) || 0) * q;
+      if (it.product_type === 'customized') { custQty += q; custSub += sub; }
+      else { stdQty += q; stdSub += sub; }
+    });
+    var stdRes = computeComboForGroup(_bundleRules, 'divine_stories', 'standard', stdQty, stdSub);
+    var custRes = computeComboForGroup(_bundleRules, 'divine_stories', 'customized', custQty, custSub);
+    var totalDisc = Math.round((stdRes.discount + custRes.discount) * 100) / 100;
+    var parts = stdRes.parts.concat(custRes.parts);
+    var hint = '';
+    if (stdQty > 0 && stdRes.nextRule) {
+      var sn = Number(stdRes.nextRule.min_qty) - stdQty;
+      hint = 'Add ' + sn + ' more Standard Divine Story' + (sn === 1 ? '' : ' books') + ' for ' + stdRes.nextRule.label + (stdRes.nextRule.savings_hint ? (' (save ₹' + Number(stdRes.nextRule.savings_hint) + ')') : '') + '!';
+    } else if (custQty > 0 && custRes.nextRule) {
+      var cn = Number(custRes.nextRule.min_qty) - custQty;
+      hint = 'Add ' + cn + ' more Customized Divine Story' + (cn === 1 ? '' : ' books') + ' for ' + custRes.nextRule.label + (custRes.nextRule.savings_hint ? (' (save ₹' + Number(custRes.nextRule.savings_hint) + ')') : '') + '!';
+    }
+    return { discount: totalDisc, summary: parts.join(' + '), hint: hint };
+  }
+
+  async function loadBundleRules() {
+    var client = global.HBLAuth ? global.HBLAuth.getClient() : null;
+    if (!client) return;
+    try {
+      var res = await client.from('bundle_pricing_rules').select('*').eq('is_active', true).order('min_qty', { ascending: true });
+      if (!res.error && Array.isArray(res.data)) {
+        _bundleRules = res.data;
+        renderAll();
+      }
+    } catch (_) {}
+  }
+
   // Coupon & Bee Points state (shared across full cart page)
   var _coupon = null;      // { code, description, discount_type, discount_value, discount_amount }
   var _couponMsg = '';
@@ -134,19 +222,26 @@
 
   function computeTotals(items) {
     var sub = subtotalAmount(items);
+    var combo = computeDivineComboDiscount(items);
+    var comboDisc = Math.min(sub, Number(combo.discount || 0));
+    var afterCombo = Math.max(0, sub - comboDisc);
     var couponDisc = 0;
     if (_coupon && _coupon.code) {
-      couponDisc = Math.min(sub, Number(_coupon.discount_amount || 0));
+      couponDisc = Math.min(afterCombo, Number(_coupon.discount_amount || 0));
     }
-    var afterCoupon = Math.max(0, sub - couponDisc);
+    var afterCoupon = Math.max(0, afterCombo - couponDisc);
     var maxPtsByBalance = _bpCustomer ? Math.max(0, parseInt(_bpCustomer.points, 10) || 0) : 0;
     var maxPtsByOrder = Math.floor(afterCoupon / PT_VALUE_INR);
     var maxUsablePts = Math.min(maxPtsByBalance, maxPtsByOrder);
     var usedPts = Math.max(0, Math.min(parseInt(_redeemPts, 10) || 0, maxUsablePts));
     var ptsDisc = Math.min(afterCoupon, Math.round(usedPts * PT_VALUE_INR * 100) / 100);
-    var grandTotal = Math.max(0, Math.round((sub - couponDisc - ptsDisc) * 100) / 100);
+    var grandTotal = Math.max(0, Math.round((afterCombo - couponDisc - ptsDisc) * 100) / 100);
     return {
       subtotal: sub,
+      comboDisc: comboDisc,
+      comboSummary: combo.summary,
+      comboHint: combo.hint,
+      afterCombo: afterCombo,
       couponDisc: couponDisc,
       maxUsablePts: maxUsablePts,
       usedPts: usedPts,
@@ -494,7 +589,11 @@
 
     var totals = computeTotals(items);
     foot.innerHTML =
-      '<div class="hbc-total"><span>Subtotal</span><strong>' + fmtINR(totals.subtotal) + '</strong></div>' +
+      (totals.comboDisc > 0
+        ? '<div class="hbc-total" style="font-size:0.86rem;color:var(--sf-green);margin-bottom:4px;"><span>🎉 Combo (' + esc(totals.comboSummary || 'Bundle') + ')</span><strong>−' + fmtINR(totals.comboDisc) + '</strong></div>'
+        : '') +
+      '<div class="hbc-total"><span>' + (totals.comboDisc > 0 ? 'Total (after combo)' : 'Subtotal') + '</span><strong>' + fmtINR(totals.afterCombo) + '</strong></div>' +
+      (totals.comboHint ? '<p class="hbc-note" style="color:#6b21a8;font-weight:700;">💡 ' + esc(totals.comboHint) + '</p>' : '') +
       '<p class="hbc-note">Apply coupon codes &amp; redeem Bee Points on the full Cart page.</p>' +
       '<a href="' + basePath() + '/cart.html" class="sf-btn sf-btn-primary sf-btn-block">View Cart, Coupons &amp; Checkout →</a>' +
       '<button type="button" class="sf-btn sf-btn-outline sf-btn-sm sf-btn-block" id="hbcKeepShopping" style="margin-top:8px;">Continue Shopping</button>';
@@ -575,10 +674,12 @@
             '<h3 class="hbc-side-title">Order Summary</h3>' +
             '<div class="pd-price-box" style="margin:0 0 14px;">' +
               '<div class="pd-price-row"><span>Subtotal</span><strong>' + fmtINR(totals.subtotal) + '</strong></div>' +
+              (totals.comboDisc > 0 ? '<div class="pd-price-row" style="color:var(--sf-green);"><span>🎉 Combo Offer (' + esc(totals.comboSummary || 'Bundle') + ')</span><strong>−' + fmtINR(totals.comboDisc) + '</strong></div>' : '') +
               (totals.couponDisc > 0 ? '<div class="pd-price-row" style="color:var(--sf-green);"><span>Coupon (' + esc(_coupon.code) + ')</span><strong>−' + fmtINR(totals.couponDisc) + '</strong></div>' : '') +
               (totals.ptsDisc > 0 ? '<div class="pd-price-row" style="color:var(--sf-green);"><span>Bee Points (' + totals.usedPts + ' pts)</span><strong>−' + fmtINR(totals.ptsDisc) + '</strong></div>' : '') +
               '<div class="pd-price-row pd-price-total"><span>Total Payable</span><strong>' + fmtINR(totals.total) + '</strong></div>' +
             '</div>' +
+            (totals.comboHint ? '<div class="hbc-feedback ok" style="margin:0 0 10px;background:#faf5ff;border-color:#e9d5ff;color:#6b21a8;">💡 ' + esc(totals.comboHint) + '</div>' : '') +
             '<form id="hbcPageOrderForm" class="hbc-form" novalidate>' +
               '<input type="text" id="hbcPageName" class="pd-input" placeholder="Parent / Customer Name *" value="' + esc(_formDraft.name) + '" required />' +
               '<input type="tel" id="hbcPagePhone" class="pd-input" placeholder="10-digit Mobile Number *" maxlength="12" inputmode="numeric" value="' + esc(_formDraft.phone || _bpMobile) + '" required />' +
@@ -860,6 +961,7 @@
   async function boot() {
     ensureDrawerDom();
     updateBadge();
+    loadBundleRules();
 
     if (document.getElementById('hbcPageRoot')) {
       var savedMob = loadSavedMobile();

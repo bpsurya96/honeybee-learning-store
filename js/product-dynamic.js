@@ -848,6 +848,7 @@
         item_kind: p.category_slug,
         product_id: p.id,
         product_slug: p.slug,
+        sub_type: attrs.sub_type || null,
         title: p.name,
         unit_price: effPrice,
         quantity: q,

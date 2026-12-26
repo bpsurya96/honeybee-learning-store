@@ -14,6 +14,7 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
 
   <div class="hba-tabs" role="tablist">
     <button type="button" class="hba-tab active" data-mkt-tab="coupons">Coupons</button>
+    <button type="button" class="hba-tab" data-mkt-tab="combos">Combo Rules</button>
     <button type="button" class="hba-tab" data-mkt-tab="campaigns">Campaigns</button>
     <button type="button" class="hba-tab" data-mkt-tab="referrals">Referrals</button>
     <button type="button" class="hba-tab" data-mkt-tab="carts">Abandoned Carts</button>
@@ -29,6 +30,17 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
       <button type="button" id="mktAddCouponBtn" class="hba-btn hba-btn-honey">+ Create Coupon</button>
     </div>
     <div id="mktCouponsTable" class="hba-table-wrap"><div class="hba-loading">Loading coupons…</div></div>
+  </section>
+
+  <section id="mktViewCombos" class="hba-card" style="display:none;">
+    <div class="hba-card-head">
+      <div>
+        <h2 class="hba-card-title">Divine Stories &amp; Bundle Combo Rules</h2>
+        <p class="hba-card-sub">Automatically applied in the Cart &amp; server-side inside <code>create_store_order</code> (and synced to the Divine Stories combo table).</p>
+      </div>
+      <button type="button" id="mktAddComboBtn" class="hba-btn hba-btn-honey">+ Add Combo Rule</button>
+    </div>
+    <div id="mktCombosTable" class="hba-table-wrap"><div class="hba-loading">Loading combo rules…</div></div>
   </section>
 
   <section id="mktViewCampaigns" class="hba-card" style="display:none;">

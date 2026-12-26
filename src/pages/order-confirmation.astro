@@ -88,6 +88,7 @@ const canonicalUrl = "https://honeybeelearning.co.in/order-confirmation";
             '<div class="oc-row"><span>Mobile</span><strong>' + esc(stored.customer_phone) + '</strong></div>' +
             (stored.customer_notes ? '<div class="oc-row"><span>Notes</span><strong>' + esc(stored.customer_notes) + '</strong></div>' : '') +
             '<div class="oc-row"><span>Subtotal</span><strong>' + fmtINR(stored.subtotal_amount || stored.total_amount) + '</strong></div>' +
+            (Number(stored.combo_discount || 0) > 0 ? '<div class="oc-row" style="color:var(--sf-green);"><span>Combo Offer (' + esc(stored.combo_summary || 'Bundle') + ')</span><strong>−' + fmtINR(stored.combo_discount) + '</strong></div>' : '') +
             (Number(stored.coupon_discount || 0) > 0 ? '<div class="oc-row" style="color:var(--sf-green);"><span>Coupon (' + esc(stored.coupon_code || '') + ')</span><strong>−' + fmtINR(stored.coupon_discount) + '</strong></div>' : '') +
             (Number(stored.points_discount || 0) > 0 ? '<div class="oc-row" style="color:var(--sf-green);"><span>Bee Points (' + esc(stored.points_redeemed || 0) + ' pts)</span><strong>−' + fmtINR(stored.points_discount) + '</strong></div>' : '') +
             '<div class="oc-row"><span>Order Total</span><strong style="color:var(--sf-green);font-size:1.05rem;">' + fmtINR(stored.total_amount) + '</strong></div>' +

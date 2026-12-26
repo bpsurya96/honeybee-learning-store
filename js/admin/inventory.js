@@ -197,9 +197,19 @@
   function priceCellHtml(p) {
     var base = Number(p.base_price || 0);
     var disc = p.discount_price != null ? Number(p.discount_price) : null;
-    if (p.category_slug === 'theme_books' && (p.product_variations || []).length) {
+    var vars = p.product_variations || [];
+    if (p.category_slug === 'theme_books' && vars.length) {
       var minP = C.themeMinPrice(p);
-      return '<strong>From ' + A.fmtINR(minP) + '</strong><div class="hba-cell-sub">' + p.product_variations.length + ' variation(s)</div>';
+      return '<strong>From ' + A.fmtINR(minP) + '</strong><div class="hba-cell-sub">' + vars.length + ' variation(s)</div>';
+    }
+    if (p.category_slug === 'divine_stories' && vars.length) {
+      var vStd = vars.find(function (v) { return v.edition_type === 'standard'; });
+      var vCust = vars.find(function (v) { return v.edition_type === 'customized'; });
+      if (vStd || vCust) {
+        var sp = vStd ? C.effectivePrice(vStd.price_inr, vStd.discount_price_inr) : base;
+        var cp = vCust ? C.effectivePrice(vCust.price_inr, vCust.discount_price_inr) : null;
+        return '<strong>Std ' + A.fmtINR(sp) + '</strong>' + (cp != null ? '<div class="hba-cell-sub">Cust ' + A.fmtINR(cp) + '</div>' : '');
+      }
     }
     if (disc !== null && disc < base) {
       return '<strong>' + A.fmtINR(disc) + '</strong> <span class="hba-cell-sub" style="text-decoration:line-through;">' + A.fmtINR(base) + '</span>';
@@ -656,7 +666,7 @@
       slug: '',
       short_description: '',
       description: '',
-      base_price: categorySlug === 'divine_stories' ? 86 : (categorySlug === 'return_gifts' ? 49 : (categorySlug === 'ocean_kits' ? 440 : 299)),
+      base_price: categorySlug === 'divine_stories' ? 75 : (categorySlug === 'return_gifts' ? 49 : (categorySlug === 'ocean_kits' ? 440 : 299)),
       discount_price: '',
       badge: '',
       fallback_emoji: categorySlug === 'ocean_kits' ? '🌊' : (categorySlug === 'divine_stories' ? '🪔' : (categorySlug === 'return_gifts' ? '🎁' : '📚')),
@@ -695,6 +705,10 @@
       base.included_items = [{ id: tempId('it'), isNew: true, name: 'A5 Reusable Laminated Lesson Book', quantity: 1, image_url: '', thumbnail_url: '', image_path: '' }];
     } else if (categorySlug === 'divine_stories') {
       base.attributes = { series_name: '', deity_emoji: '🪔', series_color: '#7c2d12', learning_value: '', lesson_emoji: '✨', age_group: 'Ages 2–10' };
+      base.variations = [
+        { id: tempId('v'), isNew: true, age_group_id: null, material: 'standard', edition_type: 'standard', price_inr: 75, discount_price_inr: '', stock_qty: 9999, low_stock_threshold: 0, requires_name: false, requires_photo: false, sku: '', is_active: true },
+        { id: tempId('v'), isNew: true, age_group_id: null, material: 'standard', edition_type: 'customized', price_inr: 90, discount_price_inr: '', stock_qty: 9999, low_stock_threshold: 0, requires_name: true, requires_photo: false, sku: '', is_active: true }
+      ];
     } else if (categorySlug === 'return_gifts') {
       base.attributes = { price_tier: 'under100', print_type: 'Colour', is_premium: false, custom_tag_available: true, custom_name_options: ['Birthday Child Name', 'Custom Thank-You Card'] };
       base.included_items = [{ id: tempId('it'), isNew: true, name: 'Personalised activity sheets/book', quantity: 1, image_url: '', thumbnail_url: '', image_path: '' }];
@@ -850,11 +864,26 @@
         '<div class="hba-field hba-form-full"><label>Custom Name / Tag Options (one per line)</label><textarea id="edCustomOpts" class="hba-textarea" placeholder="Birthday Child Name&#10;Guest Name List&#10;Custom Thank-You Card">' + A.esc((attrs.custom_name_options || []).join('\n')) + '</textarea></div>';
     }
 
+    var isDivBook = d.category_slug === 'divine_stories' && attrs.sub_type !== 'devotional_special' && attrs.sub_type !== 'devotional_combo';
+    var priceFieldsHtml;
+    if (isDivBook) {
+      var divStdVar = (d.variations || []).find(function (v) { return v.edition_type === 'standard'; });
+      var divCustVar = (d.variations || []).find(function (v) { return v.edition_type === 'customized'; });
+      var divStdPrice = divStdVar ? divStdVar.price_inr : (d.base_price || 75);
+      var divCustPrice = divCustVar ? divCustVar.price_inr : 90;
+      priceFieldsHtml =
+        '<div class="hba-field"><label>Standard Edition Price (₹) *</label><input type="number" min="1" step="1" id="edDivStdPrice" class="hba-input" value="' + A.esc(divStdPrice) + '" required /><div class="hba-cell-sub">Without personalisation (default ₹75).</div></div>' +
+        '<div class="hba-field"><label>Customized Edition Price (₹) *</label><input type="number" min="1" step="1" id="edDivCustPrice" class="hba-input" value="' + A.esc(divCustPrice) + '" required /><div class="hba-cell-sub">Child name required · Photo upload optional (default ₹90).</div></div>';
+    } else {
+      priceFieldsHtml =
+        '<div class="hba-field"><label>Price (₹) *</label><input type="number" min="0" step="1" id="edPrice" class="hba-input" value="' + A.esc(d.base_price) + '" required /></div>' +
+        '<div class="hba-field"><label>Discounted Price (₹ optional)</label><input type="number" min="0" step="1" id="edDiscPrice" class="hba-input" value="' + A.esc(d.discount_price) + '" placeholder="Leave blank if no discount" /></div>';
+    }
+
     return '<div class="hba-form-grid">' +
       '<div class="hba-field"><label>Product Name *</label><input id="edName" class="hba-input" value="' + A.esc(d.name) + '" placeholder="Enter product name" required /></div>' +
       '<div class="hba-field"><label>URL Slug *</label><input id="edSlug" class="hba-input" value="' + A.esc(d.slug) + '" placeholder="auto-generated-slug" ' + (!d.isNew ? 'readonly' : '') + ' /></div>' +
-      '<div class="hba-field"><label>Price (₹) *</label><input type="number" min="0" step="1" id="edPrice" class="hba-input" value="' + A.esc(d.base_price) + '" required /></div>' +
-      '<div class="hba-field"><label>Discounted Price (₹ optional)</label><input type="number" min="0" step="1" id="edDiscPrice" class="hba-input" value="' + A.esc(d.discount_price) + '" placeholder="Leave blank if no discount" /></div>' +
+      priceFieldsHtml +
       '<div class="hba-field"><label>Badge / Label</label><input id="edBadge" class="hba-input" value="' + A.esc(d.badge || '') + '" placeholder="Popular, New, Best Value…" /></div>' +
       '<div class="hba-field"><label>Display Order</label><input type="number" id="edSort" class="hba-input" value="' + Number(d.sort_order || 100) + '" /></div>' +
       '<div class="hba-field"><label>Fallback Emoji</label><input id="edEmoji" class="hba-input" value="' + A.esc(d.fallback_emoji || '') + '" maxlength="6" /></div>' +
@@ -1009,6 +1038,18 @@
     if (val('edSeriesName') !== undefined) d.attributes.series_name = val('edSeriesName').trim();
     if (val('edLearningValue') !== undefined) d.attributes.learning_value = val('edLearningValue').trim();
     if (val('edSeriesColor') !== undefined) d.attributes.series_color = val('edSeriesColor');
+    if (val('edDivStdPrice') !== undefined || val('edDivCustPrice') !== undefined) {
+      d.variations = d.variations || [];
+      var spVal = Math.max(1, Number(val('edDivStdPrice') || d.base_price || 75));
+      var cpVal = Math.max(1, Number(val('edDivCustPrice') || 90));
+      d.base_price = spVal;
+      var sVar = d.variations.find(function (v) { return v.edition_type === 'standard'; });
+      if (sVar) sVar.price_inr = spVal;
+      else d.variations.push({ id: tempId('v'), isNew: true, age_group_id: null, material: 'standard', edition_type: 'standard', price_inr: spVal, discount_price_inr: '', stock_qty: 9999, low_stock_threshold: 0, requires_name: false, requires_photo: false, sku: '', is_active: true });
+      var cVar = d.variations.find(function (v) { return v.edition_type === 'customized'; });
+      if (cVar) cVar.price_inr = cpVal;
+      else d.variations.push({ id: tempId('v'), isNew: true, age_group_id: null, material: 'standard', edition_type: 'customized', price_inr: cpVal, discount_price_inr: '', stock_qty: 9999, low_stock_threshold: 0, requires_name: true, requires_photo: false, sku: '', is_active: true });
+    }
     if (val('edMinQty') !== undefined) d.min_order_qty = Math.max(1, parseInt(val('edMinQty'), 10) || 10);
     if (val('edPriceTier') !== undefined) d.attributes.price_tier = val('edPriceTier');
     if (val('edPrintType') !== undefined) d.attributes.print_type = val('edPrintType');
@@ -1502,8 +1543,40 @@
         }
       }
 
-      // 3. Sync Variations
-      if (d.category_slug === 'theme_books') {
+      // 3. Sync Variations (Theme Books + Divine Stories Standard/Customized)
+      if (d.category_slug === 'divine_stories' && d.attributes.sub_type !== 'devotional_special' && d.attributes.sub_type !== 'devotional_combo' && d.variations.length) {
+        for (var dj = 0; dj < d.variations.length; dj++) {
+          var dv = d.variations[dj];
+          var dEd = dv.edition_type === 'customized' ? 'customized' : 'standard';
+          var dSku = (dv.sku && dv.sku.trim())
+            ? dv.sku.trim().toUpperCase()
+            : (slug + '-' + (dEd === 'customized' ? 'CST' : 'STD')).toUpperCase();
+          var dvPayload = {
+            product_id: prodId,
+            age_group_id: null,
+            sku: dSku,
+            material: dv.material || 'standard',
+            edition_type: dEd,
+            age_label: d.attributes.age_group || 'Ages 2–10',
+            label: dEd === 'customized' ? 'Customized Edition' : 'Standard Edition',
+            price_inr: Math.max(1, Number(dv.price_inr || (dEd === 'customized' ? 90 : d.base_price || 75))),
+            discount_price_inr: dv.discount_price_inr === '' || dv.discount_price_inr == null ? null : Number(dv.discount_price_inr),
+            stock_qty: dv.stock_qty != null ? Math.max(0, parseInt(dv.stock_qty, 10) || 0) : 9999,
+            low_stock_threshold: dv.low_stock_threshold != null ? Math.max(0, parseInt(dv.low_stock_threshold, 10) || 0) : 0,
+            requires_name: dEd === 'customized',
+            requires_photo: false,
+            is_active: dv.is_active !== false,
+            sort_order: dEd === 'customized' ? 20 : 10
+          };
+          if (isRealUuid(dv.id)) {
+            var uDv = await c.from('product_variations').update(dvPayload).eq('id', dv.id);
+            if (uDv.error) throw uDv.error;
+          } else {
+            var iDv = await c.from('product_variations').insert(dvPayload);
+            if (iDv.error) throw iDv.error;
+          }
+        }
+      } else if (d.category_slug === 'theme_books') {
         var keepVarIds = d.variations.filter(function (v) { return isRealUuid(v.id); }).map(function (v) { return v.id; });
         var curVarRes = await c.from('product_variations').select('id').eq('product_id', prodId);
         var toDelVar = (curVarRes.data || []).map(function (r) { return r.id; }).filter(function (id) { return keepVarIds.indexOf(id) === -1; });

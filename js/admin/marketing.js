@@ -3,16 +3,17 @@
   'use strict';
   var A = global.HBLAdmin;
 
-  var state = { tab: 'coupons', coupons: [], usages: [], campaigns: [], referrals: [], carts: [], rules: [], logs: [], search: '' };
+  var state = { tab: 'coupons', coupons: [], combos: [], usages: [], campaigns: [], referrals: [], carts: [], rules: [], logs: [], search: '' };
 
   function setTabFromHash() {
     var h = (global.location.hash || '').replace(/^#/, '');
-    var allowed = ['coupons', 'campaigns', 'referrals', 'carts', 'automation'];
+    var allowed = ['coupons', 'combos', 'campaigns', 'referrals', 'carts', 'automation'];
     state.tab = allowed.indexOf(h) !== -1 ? h : 'coupons';
     document.querySelectorAll('[data-mkt-tab]').forEach(function (b) {
       b.classList.toggle('active', b.getAttribute('data-mkt-tab') === state.tab);
     });
     document.getElementById('mktViewCoupons').style.display = state.tab === 'coupons' ? 'block' : 'none';
+    document.getElementById('mktViewCombos').style.display = state.tab === 'combos' ? 'block' : 'none';
     document.getElementById('mktViewCampaigns').style.display = state.tab === 'campaigns' ? 'block' : 'none';
     document.getElementById('mktViewReferrals').style.display = state.tab === 'referrals' ? 'block' : 'none';
     document.getElementById('mktViewCarts').style.display = state.tab === 'carts' ? 'block' : 'none';
@@ -21,8 +22,9 @@
 
   async function loadAll() {
     var c = A.client();
-    var [cp, us, cm, rf, ct, rl, lg] = await Promise.all([
+    var [cp, cb, us, cm, rf, ct, rl, lg] = await Promise.all([
       c.from('coupons').select('*').order('created_at', { ascending: false }),
+      c.from('bundle_pricing_rules').select('*').order('category_slug', { ascending: true }).order('edition_type', { ascending: true }).order('min_qty', { ascending: true }),
       c.from('coupon_usages').select('*').order('created_at', { ascending: false }).limit(500),
       c.from('marketing_campaigns').select('*').order('created_at', { ascending: false }),
       c.from('referral_codes').select('*').order('created_at', { ascending: false }),
@@ -31,6 +33,7 @@
       c.from('automation_logs').select('*').order('created_at', { ascending: false }).limit(50)
     ]);
     state.coupons = cp.data || [];
+    state.combos = (!cb.error && cb.data) ? cb.data : [];
     state.usages = (!us.error && us.data) ? us.data : [];
     state.campaigns = (!cm.error && cm.data) ? cm.data : [];
     state.referrals = (!rf.error && rf.data) ? rf.data : [];
@@ -40,6 +43,7 @@
 
     renderStats();
     renderCoupons();
+    renderCombos();
     renderCampaigns();
     renderReferrals();
     renderCarts();
@@ -55,6 +59,7 @@
 
     document.getElementById('mktStats').innerHTML =
       '<div class="hba-kpi"><div class="hba-kpi-label">Active Coupons</div><div class="hba-kpi-val">' + state.coupons.filter(function (c) { return c.is_active; }).length + '</div><div class="hba-kpi-sub">Discounts given: ' + A.fmtINR(totalDisc) + '</div></div>' +
+      '<div class="hba-kpi"><div class="hba-kpi-label">Combo Rules</div><div class="hba-kpi-val">' + state.combos.filter(function (c) { return c.is_active; }).length + '</div><div class="hba-kpi-sub">Active bundle tiers</div></div>' +
       '<div class="hba-kpi"><div class="hba-kpi-label">Active Campaigns</div><div class="hba-kpi-val">' + state.campaigns.filter(function (c) { return c.status === 'active'; }).length + '</div></div>' +
       '<div class="hba-kpi"><div class="hba-kpi-label">Referral Codes</div><div class="hba-kpi-val">' + state.referrals.filter(function (r) { return r.is_active; }).length + '</div></div>' +
       '<div class="hba-kpi ' + (openCarts.length > 0 ? 'is-warn' : '') + '"><div class="hba-kpi-label">Open Abandoned Carts</div><div class="hba-kpi-val">' + openCarts.length + '</div><div class="hba-kpi-sub">Value: ' + A.fmtINR(openVal) + '</div></div>' +
@@ -219,6 +224,87 @@
       : '<div class="hba-empty"><strong>No automation deliveries logged yet</strong></div>';
   }
 
+  function renderCombos() {
+    var wrap = document.getElementById('mktCombosTable');
+    if (!wrap) return;
+    if (!state.combos.length) {
+      wrap.innerHTML = '<div class="hba-empty"><strong>No combo rules loaded</strong>Apply migration <code>20261226000001_divine_combo_pricing_rules.sql</code> or click "+ Add Combo Rule".</div>';
+      return;
+    }
+    wrap.innerHTML = '<table class="hba-table"><thead><tr><th>Label</th><th>Category</th><th>Edition</th><th>Pack Qty</th><th>Combo Price</th><th>Savings Hint</th><th>Status</th><th>Actions</th></tr></thead><tbody>' +
+      state.combos.map(function (r) {
+        return '<tr>' +
+          '<td class="hba-cell-main">' + A.esc(r.label) + '<div class="hba-cell-sub">' + A.esc(r.notes || '') + '</div></td>' +
+          '<td>' + A.esc(r.category_slug) + '</td>' +
+          '<td><span class="hba-badge">' + A.esc(r.edition_type) + '</span></td>' +
+          '<td><strong>' + Number(r.min_qty) + ' books</strong></td>' +
+          '<td><strong>' + A.fmtINR(r.combo_price) + '</strong></td>' +
+          '<td>' + (r.savings_hint != null ? A.fmtINR(r.savings_hint) : 'Auto') + '</td>' +
+          '<td>' + (r.is_active ? '<span class="hba-badge green">Active</span>' : '<span class="hba-badge red">Off</span>') + '</td>' +
+          '<td><div style="display:flex;gap:6px;"><button type="button" class="hba-btn hba-btn-sm" data-cb-edit="' + A.esc(r.id) + '">Edit</button><button type="button" class="hba-btn hba-btn-sm hba-btn-danger" data-cb-del="' + A.esc(r.id) + '">Delete</button></div></td>' +
+        '</tr>';
+      }).join('') + '</tbody></table>';
+
+    wrap.querySelectorAll('[data-cb-edit]').forEach(function (b) {
+      b.onclick = function () { openComboDrawer(state.combos.find(function (x) { return x.id === b.getAttribute('data-cb-edit'); })); };
+    });
+    wrap.querySelectorAll('[data-cb-del]').forEach(function (b) {
+      b.onclick = async function () {
+        var r = state.combos.find(function (x) { return x.id === b.getAttribute('data-cb-del'); });
+        if (!r) return;
+        var ok = await A.confirm({ title: 'Delete "' + r.label + '"?', message: 'Removes this combo rule from Cart and checkout immediately.', confirmText: 'Delete' });
+        if (!ok) return;
+        var res = await A.client().from('bundle_pricing_rules').delete().eq('id', r.id);
+        if (res.error) { A.toast(res.error.message, 'err'); return; }
+        A.toast('Combo rule deleted', 'ok');
+        loadAll();
+      };
+    });
+  }
+
+  function openComboDrawer(existing) {
+    var r = existing || { category_slug: 'divine_stories', edition_type: 'standard', label: '', min_qty: 3, combo_price: 215, savings_hint: '', notes: '', sort_order: 10, is_active: true };
+    A.openDrawer({
+      title: existing ? ('Edit Combo Rule: ' + r.label) : 'Add Combo Rule',
+      subtitle: 'Server-enforced inside create_store_order and live in Cart & Divine Stories page.',
+      bodyHtml:
+        '<form id="cbForm" class="hba-form-grid">' +
+          '<div class="hba-field hba-form-full"><label>Rule Label *</label><input id="cbfLabel" class="hba-input" value="' + A.esc(r.label) + '" placeholder="e.g. 14 Books Complete Set Combo" required /></div>' +
+          '<div class="hba-field"><label>Category</label><select id="cbfCat" class="hba-select"><option value="divine_stories"' + (r.category_slug === 'divine_stories' ? ' selected' : '') + '>Divine Stories</option><option value="theme_books"' + (r.category_slug === 'theme_books' ? ' selected' : '') + '>Theme Based Books</option><option value="ocean_kits"' + (r.category_slug === 'ocean_kits' ? ' selected' : '') + '>Ocean Kits</option><option value="return_gifts"' + (r.category_slug === 'return_gifts' ? ' selected' : '') + '>Return Gifts</option></select></div>' +
+          '<div class="hba-field"><label>Edition</label><select id="cbfEd" class="hba-select"><option value="standard"' + (r.edition_type === 'standard' ? ' selected' : '') + '>Standard</option><option value="customized"' + (r.edition_type === 'customized' ? ' selected' : '') + '>Customized</option><option value="any"' + (r.edition_type === 'any' ? ' selected' : '') + '>Any Edition</option></select></div>' +
+          '<div class="hba-field"><label>Pack Qty (min_qty) *</label><input id="cbfQty" type="number" min="2" max="100" class="hba-input" value="' + Number(r.min_qty || 3) + '" required /></div>' +
+          '<div class="hba-field"><label>Combo Price (₹) *</label><input id="cbfPrice" type="number" min="0" step="0.01" class="hba-input" value="' + Number(r.combo_price || 0) + '" required /></div>' +
+          '<div class="hba-field"><label>Savings Hint (₹, optional)</label><input id="cbfSave" type="number" min="0" step="0.01" class="hba-input" value="' + (r.savings_hint != null ? r.savings_hint : '') + '" /></div>' +
+          '<div class="hba-field"><label>Sort Order</label><input id="cbfSort" type="number" class="hba-input" value="' + Number(r.sort_order || 10) + '" /></div>' +
+          '<div class="hba-field hba-form-full"><label>Notes</label><input id="cbfNotes" class="hba-input" value="' + A.esc(r.notes || '') + '" placeholder="e.g. 3 × ₹75 = ₹225 → ₹215 (Save ₹10)" /></div>' +
+          '<div class="hba-field"><label class="hba-check"><input type="checkbox" id="cbfActive" ' + (r.is_active !== false ? 'checked' : '') + ' /> Active</label></div>' +
+          '<div class="hba-form-full"><button type="submit" class="hba-btn hba-btn-honey">Save Combo Rule</button></div>' +
+        '</form>'
+    });
+    document.getElementById('cbForm').onsubmit = async function (ev) {
+      ev.preventDefault();
+      var saveRaw = document.getElementById('cbfSave').value;
+      var payload = {
+        category_slug: document.getElementById('cbfCat').value,
+        edition_type: document.getElementById('cbfEd').value,
+        label: document.getElementById('cbfLabel').value.trim(),
+        min_qty: Math.max(2, parseInt(document.getElementById('cbfQty').value, 10) || 2),
+        combo_price: Math.max(0, Number(document.getElementById('cbfPrice').value || 0)),
+        savings_hint: saveRaw === '' ? null : Math.max(0, Number(saveRaw)),
+        notes: document.getElementById('cbfNotes').value.trim() || null,
+        sort_order: parseInt(document.getElementById('cbfSort').value, 10) || 10,
+        is_active: document.getElementById('cbfActive').checked
+      };
+      var res = existing
+        ? await A.client().from('bundle_pricing_rules').update(payload).eq('id', existing.id)
+        : await A.client().from('bundle_pricing_rules').insert(payload);
+      if (res.error) { A.toast(res.error.message, 'err'); return; }
+      A.closeDrawer();
+      A.toast('Combo rule saved!', 'ok');
+      loadAll();
+    };
+  }
+
   A.onReady(function () {
     document.querySelectorAll('[data-mkt-tab]').forEach(function (b) {
       b.addEventListener('click', function () { global.location.hash = b.getAttribute('data-mkt-tab'); });
@@ -226,6 +312,7 @@
     global.addEventListener('hashchange', setTabFromHash);
     setTabFromHash();
     document.getElementById('mktAddCouponBtn').addEventListener('click', function () { openCouponDrawer(null); });
+    document.getElementById('mktAddComboBtn').addEventListener('click', function () { openComboDrawer(null); });
     document.getElementById('mktAddCampBtn').addEventListener('click', openCampaignDrawer);
     document.getElementById('mktAddRefBtn').addEventListener('click', openReferralDrawer);
     document.getElementById('mktExportCartsBtn').addEventListener('click', function () {

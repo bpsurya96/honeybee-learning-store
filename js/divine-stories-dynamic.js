@@ -139,6 +139,7 @@
         item_kind: 'divine_stories',
         product_id: p.id,
         product_slug: p.slug,
+        sub_type: attrs.sub_type || null,
         product_type: 'standard',
         title: p.name,
         unit_price: eff,
@@ -214,8 +215,46 @@
     });
   }
 
+  async function renderDynamicComboTables() {
+    var c = global.HBLAuth ? global.HBLAuth.getClient() : null;
+    if (!c) return;
+    try {
+      var res = await c.from('bundle_pricing_rules')
+        .select('*')
+        .eq('category_slug', 'divine_stories')
+        .eq('is_active', true)
+        .order('min_qty', { ascending: true });
+      if (res.error || !Array.isArray(res.data) || !res.data.length) return;
+
+      function buildTable(rules, unitFallback) {
+        if (!rules.length) return '';
+        var rows = rules.map(function (r, idx) {
+          var q = Number(r.min_qty);
+          var cp = Number(r.combo_price);
+          var save = r.savings_hint != null ? Number(r.savings_hint) : Math.max(0, Math.round(unitFallback * q - cp));
+          var hl = idx === rules.length - 1 ? ' class="is-highlight"' : '';
+          return '<tr' + hl + '><td><strong>' + q + ' Books</strong></td><td><strong>' + fmtINR(cp) + '</strong></td>' +
+            '<td><span class="ds-save-pill">Save ' + fmtINR(save) + '</span></td>' +
+            '<td>' + fmtINR(cp + 60) + '</td><td>' + fmtINR(cp + 99) + '</td><td>' + fmtINR(cp + 120) + '</td></tr>';
+        }).join('');
+        return '<table class="ds-combo-table"><thead><tr>' +
+          '<th>Pack Size</th><th>Combo Price</th><th>Savings</th>' +
+          '<th>Chennai (+₹60)</th><th>Rest of TN (+₹99)</th><th>Other States (+₹120)</th>' +
+          '</tr></thead><tbody>' + rows + '</tbody></table>';
+      }
+
+      var stdRules = res.data.filter(function (r) { return r.edition_type === 'standard'; });
+      var custRules = res.data.filter(function (r) { return r.edition_type === 'customized'; });
+      var stdWrap = document.getElementById('dsComboTableStd');
+      var custWrap = document.getElementById('dsComboTableCust');
+      if (stdWrap && stdRules.length) stdWrap.innerHTML = buildTable(stdRules, 75);
+      if (custWrap && custRules.length) custWrap.innerHTML = buildTable(custRules, 90);
+    } catch (_) {}
+  }
+
   async function init() {
     bindComboTabs();
+    renderDynamicComboTables();
     var grid = document.getElementById('divineGrid');
     if (!grid) return;
 
