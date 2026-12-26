@@ -58,6 +58,7 @@ npm run preview  # Preview dist/
 
 ## Documentation
 
+- **[Admin Operations Manual (Word `.docx` — Corporate SOPs, Field Reference & Appendices)](docs/HoneyBee_Learning_Admin_Operations_Manual.docx)** — Single consolidated manual for non-technical business operators
 - [Implementation Roadmap](docs/IMPLEMENTATION_ROADMAP.md) & [Progress Tracker](docs/IMPLEMENTATION_PROGRESS.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Database Schema & Migrations](docs/DATABASE.md) | [Migrations & Rollback](docs/database-migrations.md)
