@@ -160,11 +160,11 @@ const normalizedReturnGifts = returnGifts.map((g: any) => ({
   categoryIcon: g.emoji || "\U0001F381",
   badge: `\U0001F381 ${g.mrpLabel || "Return Gift"}`,
   badgeClass: "badge-gift",
-  image: "",
+  image: g.thumbnail || g.image || "",
   fallbackEmoji: g.emoji || "\U0001F381",
   shortDesc: Array.isArray(g.items) ? g.items.slice(0, 3).join(" \u2022 ") : "Personalised birthday return gift combo pack.",
   tags: ["Return Gift", "Birthday Combo", "Bulk Ready"],
-  link: `/products/${g.id}`,
+  link: `/products/detail.html?slug=${encodeURIComponent(String(g.id))}`,
   isGift: true,
 }));
 
@@ -364,7 +364,7 @@ const catalogSchema = {
               data-desc={p.shortDesc.toLowerCase()}
             >
               <!-- Card Visual / Media Box -->
-              <div class={`card-media-box ${p.category === "divine-stories" ? "is-contain" : ""}`}>
+              <div class={`card-media-box ${(p.category === "divine-stories" || p.category === "return-gifts") ? "is-contain" : ""}`}>
                 <span class={`cat-badge ${p.badgeClass}`}>
                   {p.categoryIcon} {p.categoryLabel}
                 </span>
@@ -375,7 +375,7 @@ const catalogSchema = {
                   </span>
                 )}
 
-                {p.isGift ? (
+                {p.isGift && !p.image ? (
                   <div class="gift-art-cover">
                     <span class="gift-art-emoji" aria-hidden="true">{p.fallbackEmoji}</span>
                     <span class="gift-art-text">Birthday Pack</span>
@@ -386,7 +386,7 @@ const catalogSchema = {
                       src={p.image}
                       alt={p.title}
                       loading="lazy"
-                      class={`product-thumbnail ${p.category === "divine-stories" ? "is-contain" : ""}`}
+                      class={`product-thumbnail ${(p.category === "divine-stories" || p.category === "return-gifts") ? "is-contain" : ""}`}
                       onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';"
                     />
                     <div class="product-img-fallback" style="display: none;">

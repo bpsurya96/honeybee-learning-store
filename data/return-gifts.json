@@ -2,9 +2,9 @@
     {
         "id": "honeybee-mini-fun-pack",
         "name": "HoneyBee Mini Fun Pack",
-        "emoji": "\ud83d\udc1d",
+        "emoji": "🐝",
         "price": 39,
-        "mrpLabel": "Under \u20b950",
+        "mrpLabel": "Under ₹50",
         "category": "under50",
         "items": [
             "3 A4 B/W personalised activity sheets",
@@ -12,14 +12,16 @@
             "Eraser",
             "Thank-you card",
             "Neatly packed as a ready-to-gift set"
-        ]
+        ],
+        "image": "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/return-gifts/honeybee-mini-fun-pack/main.webp",
+        "thumbnail": "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/return-gifts/honeybee-mini-fun-pack/main_thumb.webp"
     },
     {
         "id": "honeybee-colour-fun-pack",
         "name": "HoneyBee Colour Fun Pack",
-        "emoji": "\ud83c\udf08",
+        "emoji": "🌈",
         "price": 49,
-        "mrpLabel": "Under \u20b950",
+        "mrpLabel": "Under ₹50",
         "category": "under50",
         "items": [
             "3 A4 Colour personalised activity sheets",
@@ -27,42 +29,48 @@
             "Eraser",
             "Thank-you card",
             "Neatly packed as a ready-to-gift set"
-        ]
+        ],
+        "image": "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/return-gifts/honeybee-colour-fun-pack/main.webp",
+        "thumbnail": "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/return-gifts/honeybee-colour-fun-pack/main_thumb.webp"
     },
     {
         "id": "honeybee-creative-pack",
         "name": "HoneyBee Creative Pack",
-        "emoji": "\ud83c\udfa8",
+        "emoji": "🎨",
         "price": 59,
-        "mrpLabel": "Under \u20b975",
+        "mrpLabel": "Under ₹75",
         "category": "under50",
         "items": [
             "5 A4 B/W personalised activity sheets",
             "Pencil + eraser + sharpener",
             "Thank-you card",
             "Neatly packed as a ready-to-gift set"
-        ]
+        ],
+        "image": "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/return-gifts/honeybee-creative-pack/main.webp",
+        "thumbnail": "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/return-gifts/honeybee-creative-pack/main_thumb.webp"
     },
     {
         "id": "honeybee-creative-fun-pack",
         "name": "HoneyBee Creative Fun Pack",
-        "emoji": "\ud83c\udfa8",
+        "emoji": "🎨",
         "price": 69,
-        "mrpLabel": "Under \u20b975",
+        "mrpLabel": "Under ₹75",
         "category": "under100",
         "items": [
             "5 A4 Colour personalised activity sheets",
             "Pencil + eraser + sharpener",
             "Thank-you card",
             "Neatly packed as a ready-to-gift set"
-        ]
+        ],
+        "image": "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/return-gifts/honeybee-creative-fun-pack/main.webp",
+        "thumbnail": "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/return-gifts/honeybee-creative-fun-pack/main_thumb.webp"
     },
     {
         "id": "honeybee-mini-practice-pack",
         "name": "HoneyBee Mini Practice Pack",
-        "emoji": "\u270f\ufe0f",
+        "emoji": "✏️",
         "price": 79,
-        "mrpLabel": "Under \u20b9100",
+        "mrpLabel": "Under ₹100",
         "category": "under100",
         "items": [
             "20-page A5 B/W personalised activity book",
@@ -70,14 +78,16 @@
             "10-crayon set",
             "Thank-you card",
             "Neatly packed as a ready-to-gift set"
-        ]
+        ],
+        "image": "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/return-gifts/honeybee-mini-practice-pack/main.webp",
+        "thumbnail": "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/return-gifts/honeybee-mini-practice-pack/main_thumb.webp"
     },
     {
         "id": "honeybee-mini-activity-pack",
         "name": "HoneyBee Mini Activity Pack",
-        "emoji": "\ud83c\udf08",
+        "emoji": "🌈",
         "price": 99,
-        "mrpLabel": "Under \u20b9100",
+        "mrpLabel": "Under ₹100",
         "category": "under100",
         "items": [
             "20-page A5 Colour personalised activity book",
@@ -85,14 +95,16 @@
             "10-crayon set",
             "Thank-you card",
             "Neatly packed as a ready-to-gift set"
-        ]
+        ],
+        "image": "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/return-gifts/honeybee-mini-activity-pack/main.webp",
+        "thumbnail": "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/return-gifts/honeybee-mini-activity-pack/main_thumb.webp"
     },
     {
         "id": "honeybee-little-learner-pack",
         "name": "HoneyBee Little Learner Pack",
-        "emoji": "\u270f\ufe0f",
+        "emoji": "✏️",
         "price": 99,
-        "mrpLabel": "Under \u20b9100",
+        "mrpLabel": "Under ₹100",
         "category": "under100",
         "items": [
             "24-page A5 B/W personalised activity book",
@@ -100,14 +112,16 @@
             "10-crayon set",
             "Thank-you card",
             "Neatly packed as a ready-to-gift set"
-        ]
+        ],
+        "image": "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/return-gifts/honeybee-little-learner-pack/main.webp",
+        "thumbnail": "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/return-gifts/honeybee-little-learner-pack/main_thumb.webp"
     },
     {
         "id": "honeybee-little-learner-fun-pack",
         "name": "HoneyBee Little Learner Fun Pack",
-        "emoji": "\u270f\ufe0f",
+        "emoji": "✏️",
         "price": 109,
-        "mrpLabel": "Under \u20b9100",
+        "mrpLabel": "Under ₹100",
         "category": "under100",
         "items": [
             "24-page A5 Colour personalised activity book",
@@ -115,54 +129,62 @@
             "10-crayon set",
             "Thank-you card",
             "Neatly packed as a ready-to-gift set"
-        ]
+        ],
+        "image": "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/return-gifts/honeybee-little-learner-fun-pack/main.webp",
+        "thumbnail": "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/return-gifts/honeybee-little-learner-fun-pack/main_thumb.webp"
     },
     {
         "id": "honeybee-learning-gift-pack",
         "name": "HoneyBee Learning Gift Pack",
-        "emoji": "\ud83d\udc1d",
+        "emoji": "🐝",
         "price": 125,
-        "mrpLabel": "Under \u20b9150",
+        "mrpLabel": "Under ₹150",
         "category": "under200",
         "items": [
             "30-page B/W personalised activity book",
             "Pencil + eraser + sharpener + crayons",
             "Thank-you card",
             "Neatly packed as a ready-to-gift set"
-        ]
+        ],
+        "image": "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/return-gifts/honeybee-learning-gift-pack/main.webp",
+        "thumbnail": "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/return-gifts/honeybee-learning-gift-pack/main_thumb.webp"
     },
     {
         "id": "honeybee-creative-gift-pack",
         "name": "HoneyBee Creative Gift Pack",
-        "emoji": "\ud83c\udfa8",
+        "emoji": "🎨",
         "price": 150,
-        "mrpLabel": "Under \u20b9150",
+        "mrpLabel": "Under ₹150",
         "category": "under200",
         "items": [
             "30-page Colour personalised activity book",
             "Pencil + eraser + sharpener + crayons",
             "Thank-you card",
             "Neatly packed as a ready-to-gift set"
-        ]
+        ],
+        "image": "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/return-gifts/honeybee-creative-gift-pack/main.webp",
+        "thumbnail": "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/return-gifts/honeybee-creative-gift-pack/main_thumb.webp"
     },
     {
         "id": "honeybee-celebration-pack",
         "name": "HoneyBee Celebration Pack",
-        "emoji": "\ud83c\udf81",
+        "emoji": "🎁",
         "price": 175,
-        "mrpLabel": "Under \u20b9200",
+        "mrpLabel": "Under ₹200",
         "category": "under200",
         "items": [
             "35-page B/W personalised activity book",
             "Pencil + eraser + sharpener + scale + crayons",
             "Thank-you card",
             "Neatly packed as a ready-to-gift set"
-        ]
+        ],
+        "image": "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/return-gifts/honeybee-celebration-pack/main.webp",
+        "thumbnail": "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/return-gifts/honeybee-celebration-pack/main_thumb.webp"
     },
     {
         "id": "honeybee-premium-celebration-pack",
         "name": "HoneyBee Premium Celebration Pack",
-        "emoji": "\ud83c\udf08",
+        "emoji": "🌈",
         "price": 250,
         "mrpLabel": "Best Value",
         "category": "premium",
@@ -172,6 +194,8 @@
             "Pencil + eraser + sharpener + scale + crayons",
             "Thank-you card",
             "Neatly packed as a ready-to-gift set"
-        ]
+        ],
+        "image": "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/return-gifts/honeybee-premium-celebration-pack/main.webp",
+        "thumbnail": "https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/return-gifts/honeybee-premium-celebration-pack/main_thumb.webp"
     }
 ]

@@ -368,7 +368,8 @@
     }
 
     var isPortraitThumb = it.item_kind === 'divine_stories' || it.item_kind === 'divine_story';
-    var thumbCls = 'hbc-thumb' + (isPortraitThumb ? ' hbc-thumb-contain' : '');
+    var isContainThumb = isPortraitThumb || it.item_kind === 'return_gifts' || it.item_kind === 'return_gift';
+    var thumbCls = 'hbc-thumb' + (isPortraitThumb ? ' hbc-thumb-contain' : (isContainThumb ? ' hbc-thumb-square-contain' : ''));
     var thumb = it.image_url
       ? '<img class="' + thumbCls + '" src="' + esc(it.image_url.startsWith('http') || it.image_url.startsWith('/') ? it.image_url : basePath() + '/' + it.image_url) + '" alt="" onerror="this.src=\'' + basePath() + '/images/logo/logo.png\'" />'
       : '<div class="hbc-thumb hbc-thumb-emoji">' + esc(it.emoji || '🎁') + '</div>';

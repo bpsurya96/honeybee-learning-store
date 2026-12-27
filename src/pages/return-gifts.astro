@@ -13,6 +13,7 @@ const fallbackGifts = (returnGiftsData as any[]).map((g) => ({
   price: Number(g.price || 39),
   badge: String(g.mrpLabel || "Party Pack"),
   emoji: String(g.emoji || "🎁"),
+  image: String(g.thumbnail || g.image || ""),
   tier: String(g.category || "all"),
   printType: String(g.printType || (JSON.stringify(g.items || []).toLowerCase().includes("colour") ? "Colour" : "B/W")),
   isPremium: Boolean(g.isPremium || Number(g.price || 0) >= 200),
@@ -107,7 +108,7 @@ const returnGiftsFaqSchema = {
     <meta property="og:url" content={canonicalUrl} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
-    <meta property="og:image" content="https://honeybeelearning.co.in/images/logo/logo.png" />
+    <meta property="og:image" content="https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/return-gifts/honeybee-premium-celebration-pack/main.webp" />
   </Fragment>
 
   <main class="rg-page">
@@ -283,7 +284,11 @@ const returnGiftsFaqSchema = {
                 <span class="rg-3d-glare" aria-hidden="true"></span>
                 <span class="rg-tier-badge">{g.badge}</span>
                 <span class={`rg-print-badge ${g.printType === "Colour" ? "is-col" : ""}`}>{g.printType}</span>
-                <span class="rg-emoji">{g.emoji}</span>
+                {g.image ? (
+                  <img src={g.image} alt={g.name} loading="lazy" />
+                ) : (
+                  <span class="rg-emoji">{g.emoji}</span>
+                )}
               </div>
               <div class="rg-card-body">
                 <h3 class="rg-card-title">{g.name}</h3>
@@ -802,8 +807,9 @@ const returnGiftsFaqSchema = {
 
     .rg-card-media {
       position: relative;
-      aspect-ratio: 4 / 3;
-      background: linear-gradient(135deg, #fdf2f8 0%, #fef3c7 100%);
+      aspect-ratio: 1 / 1;
+      background: linear-gradient(135deg, #fbf1d4 0%, #f5e6bd 100%);
+      padding: 8px;
       display: flex; align-items: center; justify-content: center;
       overflow: hidden;
       perspective: 700px;
@@ -811,10 +817,10 @@ const returnGiftsFaqSchema = {
     }
     .rg-card-media.is-gold { background: linear-gradient(135deg, #fff4d6 0%, #fde68a 100%); }
     .rg-card-media img {
-      width: 100%; height: 100%; object-fit: cover; display: block;
+      width: 100%; height: 100%; object-fit: contain; border-radius: 10px; display: block;
       transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
     }
-    .rg-card:hover .rg-card-media img { transform: scale(1.06); }
+    .rg-card:hover .rg-card-media img { transform: scale(1.03); }
     .rg-emoji {
       font-size: 3rem;
       filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.12));

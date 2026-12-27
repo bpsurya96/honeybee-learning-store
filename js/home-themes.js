@@ -133,6 +133,7 @@
     var hasDisc = !hasVars && effPrice < Number(p.base_price || 0);
     var moq = Math.max(1, Number(p.min_order_qty || 1));
     var isDivine = p.category_slug === 'divine_stories';
+    var isContain = isDivine || p.category_slug === 'return_gifts';
     var sub = p.category_slug === 'return_gifts'
       ? ('Per set · MOQ ' + moq)
       : (isDivine ? ('Std & Customized · ' + (attrs.age_group || 'Ages 2–10')) : (attrs.age_group || attrs.learning_value || p.badge || 'HoneyBee Learning'));
@@ -158,7 +159,7 @@
     }
 
     return '<article class="sf-ccard' + (isDivine ? ' sf-ccard-divine' : '') + '">' +
-      '<a href="' + productHref(p.slug) + '" class="sf-ccard-img' + (isDivine ? ' is-contain' : '') + '">' +
+      '<a href="' + productHref(p.slug) + '" class="sf-ccard-img' + (isContain ? ' is-contain' : '') + '">' +
         (thumb
           ? '<img src="' + esc(assetUrl(thumb)) + '" alt="' + esc(p.name) + '" loading="lazy" onerror="this.src=\'' + esc(assetUrl('')) + '\'" />'
           : '<div class="sf-ccard-emoji">' + esc(p.fallback_emoji || '🎁') + '</div>') +

@@ -44,13 +44,14 @@
     var desc = p.short_description || p.description || '';
     var hasDisc = !hasVars && eff < orig;
     var isDivine = p.category_slug === 'divine_stories';
+    var isContain = isDivine || p.category_slug === 'return_gifts';
 
     return '<article class="product-card' + (isDivine ? ' is-divine-card' : '') + '" data-category="' + esc(p.category_slug) + '" data-price="' + eff + '" data-title="' + esc(p.name.toLowerCase()) + '" data-desc="' + esc(desc.toLowerCase()) + '">' +
-      '<a href="' + esc(href) + '" class="card-media-box' + (isDivine ? ' is-contain' : '') + '" style="text-decoration:none;">' +
+      '<a href="' + esc(href) + '" class="card-media-box' + (isContain ? ' is-contain' : '') + '" style="text-decoration:none;">' +
         '<span class="cat-badge ' + meta.cls + '">' + esc(meta.icon + ' ' + meta.label) + '</span>' +
         (hasDisc ? '<span class="discount-badge">' + Math.round(((orig - eff) / orig) * 100) + '% OFF</span>' : '') +
         (thumb
-          ? '<div class="product-img-wrap"><img src="' + esc(C.resolveAssetUrl(thumb)) + '" alt="' + esc(p.name) + '" loading="lazy" class="product-thumbnail' + (isDivine ? ' is-contain' : '') + '" onerror="this.style.display=\'none\';" /></div>'
+          ? '<div class="product-img-wrap"><img src="' + esc(C.resolveAssetUrl(thumb)) + '" alt="' + esc(p.name) + '" loading="lazy" class="product-thumbnail' + (isContain ? ' is-contain' : '') + '" onerror="this.style.display=\'none\';" /></div>'
           : '<div class="gift-art-cover"><span class="gift-art-emoji">' + esc(p.fallback_emoji || meta.icon) + '</span><span class="gift-art-text">' + esc(meta.label) + '</span></div>') +
       '</a>' +
       '<div class="card-details">' +

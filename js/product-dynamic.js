@@ -763,13 +763,14 @@
     var customOpts = Array.isArray(attrs.custom_name_options) ? attrs.custom_name_options : [];
 
     var isDivineSpecial = p.category_slug === 'divine_stories' && (attrs.sub_type === 'devotional_special' || attrs.sub_type === 'devotional_combo');
+    var useContainGallery = isDivineSpecial || p.category_slug === 'return_gifts';
     var highlights = Array.isArray(attrs.highlights) && attrs.highlights.length ? attrs.highlights : [];
-    var mediaHtml = isDivineSpecial
+    var mediaHtml = useContainGallery
       ? '<div class="pd-divine-gallery">' +
           '<div class="pd-gallery-main pd-gallery-contain">' +
             (gal.length
               ? '<img id="pdMainImg" src="' + esc(gal[0].url) + '" alt="' + esc(p.name) + '" />'
-              : '<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:6rem;background:linear-gradient(135deg,#fff6d6,#ffe08a);">' + esc(p.fallback_emoji || '🪔') + '</div>') +
+              : '<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:6rem;background:linear-gradient(135deg,#fff6d6,#ffe08a);">' + esc(p.fallback_emoji || '🎁') + '</div>') +
           '</div>' +
           '<div class="pd-thumbs pd-thumbs-contain" id="pdThumbsWrap" role="group" aria-label="Product gallery images" style="' + (gal.length > 1 ? '' : 'display:none;') + '"></div>' +
         '</div>'
