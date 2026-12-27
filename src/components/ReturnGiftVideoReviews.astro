@@ -1,0 +1,308 @@
+---
+interface Props {
+  heading?: string;
+  subheading?: string;
+  id?: string;
+  compact?: boolean;
+}
+
+const {
+  heading = "🎁 Return Gift Customer Video Reviews",
+  subheading = "Watch 11 real unboxing & party review Shorts shared by happy parents.",
+  id = "rgVideoReviews",
+  compact = false,
+} = Astro.props;
+
+const shorts = [
+  { id: "0aZpP4gTHiE", label: "Return Gift Review #1" },
+  { id: "2VoBebNqPpc", label: "Return Gift Review #2" },
+  { id: "kgNsK4Y71eY", label: "Return Gift Review #3" },
+  { id: "zCsOVpstmk4", label: "Return Gift Review #4" },
+  { id: "yvRJl-nvv-g", label: "Return Gift Review #5" },
+  { id: "O-8jGe9vynk", label: "Return Gift Review #6" },
+  { id: "dH9_ns0CLjk", label: "Return Gift Review #7" },
+  { id: "my8oIZYbmOw", label: "Return Gift Review #8" },
+  { id: "l6y6VHFkfHY", label: "Return Gift Review #9" },
+  { id: "xx4IcJCMcec", label: "Return Gift Review #10" },
+  { id: "IXmmV0lTXj0", label: "Return Gift Review #11" },
+];
+---
+<section class={`rgv-sec ${compact ? "is-compact" : ""}`} id={id} data-rgv-root>
+  <div class={compact ? "" : "sf-container"}>
+    <div class="rgv-head">
+      <div>
+        <span class="rgv-eyebrow">▶ Real YouTube Shorts</span>
+        <h2 class="rgv-title">{heading}</h2>
+        <p class="rgv-sub">{subheading}</p>
+      </div>
+      <div class="rgv-nav" aria-label="Scroll video reviews">
+        <button type="button" class="rgv-arrow" data-rgv-prev aria-label="Previous videos">‹</button>
+        <button type="button" class="rgv-arrow" data-rgv-next aria-label="Next videos">›</button>
+      </div>
+    </div>
+
+    <div class="rgv-track" data-rgv-track>
+      {shorts.map((s) => (
+        <article
+          class="rgv-card review-item"
+          data-type="videos"
+          data-category="return-gift"
+          data-stars="5"
+          data-name="happy parent"
+          data-loc="india"
+          data-text={`return gift customer video review youtube short ${s.label.toLowerCase()}`}
+        >
+          <div class="rgv-frame" data-yt-id={s.id} data-yt-title={s.label}>
+            <button type="button" class="rgv-poster" data-yt-play aria-label={`Play ${s.label}`}>
+              <img
+                src={`https://i.ytimg.com/vi/${s.id}/hqdefault.jpg`}
+                alt={s.label}
+                loading="lazy"
+                decoding="async"
+              />
+              <span class="rgv-play" aria-hidden="true">
+                <svg viewBox="0 0 68 48" width="54" height="38" focusable="false">
+                  <path d="M66.52 7.74c-.78-2.93-2.49-5.41-5.42-6.19C55.79.13 34 0 34 0S12.21.13 6.9 1.55c-2.93.78-4.63 3.26-5.42 6.19C.06 13.05 0 24 0 24s.06 10.95 1.48 16.26c.78 2.93 2.49 5.41 5.42 6.19C12.21 47.87 34 48 34 48s21.79-.13 27.1-1.55c2.93-.78 4.64-3.26 5.42-6.19C67.94 34.95 68 24 68 24s-.06-10.95-1.48-16.26z" fill="#dc2626" />
+                  <path d="M45 24 27 14v20" fill="#fff" />
+                </svg>
+              </span>
+              <span class="rgv-badge">🎁 Return Gift</span>
+            </button>
+          </div>
+          <div class="rgv-meta">
+            <strong>{s.label}</strong>
+            <a
+              href={`https://www.youtube.com/shorts/${s.id}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="rgv-ext"
+            >YouTube ↗</a>
+          </div>
+        </article>
+      ))}
+    </div>
+  </div>
+</section>
+
+<style is:global>
+  .rgv-sec {
+    padding: 36px 0 42px;
+    background: linear-gradient(180deg, #fffdf7 0%, #fff4f8 100%);
+    border-top: 1px solid #f5dce6;
+  }
+  .rgv-sec.is-compact {
+    padding: 26px 0 6px;
+    background: transparent;
+    border-top: 1px dashed #e6dac3;
+    margin-top: 24px;
+  }
+  .rgv-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 18px;
+    flex-wrap: wrap;
+  }
+  .rgv-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    color: #b91c1c;
+    font-size: 0.72rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 4px 10px;
+    border-radius: 999px;
+    margin-bottom: 6px;
+  }
+  .rgv-title {
+    font-family: 'Fredoka One', cursive;
+    font-size: clamp(1.35rem, 2.6vw, 1.85rem);
+    color: var(--sf-cocoa);
+    margin: 0 0 4px;
+    line-height: 1.18;
+  }
+  .rgv-sub {
+    margin: 0;
+    font-size: 0.9rem;
+    color: var(--sf-muted);
+    font-weight: 600;
+  }
+  .rgv-nav { display: flex; gap: 8px; }
+  .rgv-arrow {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: 1.5px solid var(--sf-border-strong);
+    background: #fff;
+    color: var(--sf-cocoa);
+    font-size: 1.45rem;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(74, 44, 22, 0.08);
+    transition: all 0.15s ease;
+  }
+  .rgv-arrow:hover { background: #fef3c7; border-color: var(--sf-honey); }
+
+  .rgv-track {
+    display: flex;
+    gap: 14px;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scroll-behavior: smooth;
+    -webkit-overflow-scrolling: touch;
+    padding: 4px 2px 12px;
+    scrollbar-width: thin;
+    scrollbar-color: #decba2 transparent;
+  }
+  .rgv-track::-webkit-scrollbar { height: 6px; }
+  .rgv-track::-webkit-scrollbar-thumb { background: #decba2; border-radius: 999px; }
+
+  .rgv-card {
+    flex: 0 0 218px;
+    width: 218px;
+    scroll-snap-align: start;
+    background: #fff;
+    border: 1.5px solid #efe0e6;
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: 0 8px 22px rgba(112, 26, 60, 0.07);
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+  }
+  .rgv-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 14px 28px rgba(112, 26, 60, 0.13);
+  }
+  .rgv-frame {
+    position: relative;
+    aspect-ratio: 9 / 16;
+    background: #1c1917;
+    overflow: hidden;
+  }
+  .rgv-frame iframe {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    display: block;
+  }
+  .rgv-poster {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    padding: 0;
+    background: #1c1917;
+    cursor: pointer;
+    display: block;
+  }
+  .rgv-poster img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    opacity: 0.92;
+    transition: transform 0.25s ease, opacity 0.2s ease;
+  }
+  .rgv-poster:hover img { transform: scale(1.04); opacity: 1; }
+  .rgv-play {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.45));
+    transition: transform 0.18s ease;
+  }
+  .rgv-poster:hover .rgv-play { transform: translate(-50%, -50%) scale(1.09); }
+  .rgv-badge {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    background: rgba(255, 255, 255, 0.94);
+    color: #9d174d;
+    font-size: 0.7rem;
+    font-weight: 800;
+    padding: 3px 9px;
+    border-radius: 999px;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.18);
+  }
+  .rgv-meta {
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 0.78rem;
+  }
+  .rgv-meta strong { color: var(--sf-cocoa); font-weight: 800; }
+  .rgv-ext {
+    color: #b91c1c;
+    font-weight: 800;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .rgv-ext:hover { text-decoration: underline; }
+
+  @media (max-width: 640px) {
+    .rgv-nav { display: none; }
+    .rgv-card { flex: 0 0 186px; width: 186px; }
+  }
+</style>
+
+<script is:inline>
+  (function () {
+    document.querySelectorAll('[data-rgv-root]').forEach(function (root) {
+      if (root.dataset.rgvBound) return;
+      root.dataset.rgvBound = '1';
+      var track = root.querySelector('[data-rgv-track]');
+      var prev = root.querySelector('[data-rgv-prev]');
+      var next = root.querySelector('[data-rgv-next]');
+      if (prev && track) {
+        prev.addEventListener('click', function () {
+          track.scrollBy({ left: -Math.max(240, Math.round(track.clientWidth * 0.75)), behavior: 'smooth' });
+        });
+      }
+      if (next && track) {
+        next.addEventListener('click', function () {
+          track.scrollBy({ left: Math.max(240, Math.round(track.clientWidth * 0.75)), behavior: 'smooth' });
+        });
+      }
+
+      root.querySelectorAll('[data-yt-play]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var frame = btn.closest('.rgv-frame');
+          if (!frame) return;
+          var vid = frame.getAttribute('data-yt-id');
+          var title = frame.getAttribute('data-yt-title') || 'Customer review video';
+          // Restore any other playing card to its poster so audio never overlaps
+          document.querySelectorAll('.rgv-frame[data-playing="1"]').forEach(function (other) {
+            if (other === frame) return;
+            var oldBtn = other._posterNode;
+            if (oldBtn) {
+              other.innerHTML = '';
+              other.appendChild(oldBtn);
+              delete other.dataset.playing;
+            }
+          });
+          frame._posterNode = btn;
+          frame.dataset.playing = '1';
+          var ifr = document.createElement('iframe');
+          ifr.src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(vid) + '?autoplay=1&rel=0&playsinline=1';
+          ifr.title = title;
+          ifr.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+          ifr.allowFullscreen = true;
+          frame.innerHTML = '';
+          frame.appendChild(ifr);
+        });
+      });
+    });
+  })();
+</script>

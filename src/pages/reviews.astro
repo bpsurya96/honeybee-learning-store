@@ -1,5 +1,6 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
+import ReturnGiftVideoReviews from "../components/ReturnGiftVideoReviews.astro";
 import reviewsData from "../../data/reviews.json";
 
 const title = "Customer Reviews & Video Ratings — HoneyBee Learning";
@@ -266,6 +267,13 @@ function catMeta(cat: string) {
             );
           })}
         </div>
+
+        <ReturnGiftVideoReviews
+          id="reviewsRgShorts"
+          compact={true}
+          heading="🎁 Return Gift Unboxing & Review Shorts"
+          subheading="11 quick YouTube Shorts from real parents unboxing our birthday return gift packs."
+        />
 
         {instaReels.length > 0 && (
           <div class="rv-reels-bar">
