@@ -8,12 +8,13 @@ const withBase = (p: string) => `${base}${p.startsWith("/") ? p : "/" + p}`;
 
 const collectionLinks = [
   { href: withBase("/theme-books.html"), label: "Theme Based Books", desc: "Paper & reusable (ages 2–12)", icon: "📚" },
-  { href: withBase("/divine-stories.html"), label: "Divine Stories", desc: "Personalised moral tales — ₹86", icon: "🪔" },
+  { href: withBase("/divine-stories.html"), label: "Divine Stories", desc: "Std ₹75 · Cust ₹90 & 2027 Combos", icon: "🪔" },
   { href: withBase("/ocean-kits.html"), label: "Ocean Learning Kits", desc: "Screen-free combo kits", icon: "🌊" },
+  { href: withBase("/charts.html"), label: "Reusable Charts", desc: "18 wipe-clean charts — ₹60", icon: "📋" },
   { href: withBase("/return-gifts.html"), label: "Return Gifts", desc: "12 party packs from ₹39 (MOQ 10)", icon: "🎁" },
   { href: withBase("/products.html"), label: "All Products", desc: "Full catalog", icon: "🛍️" },
 ];
-const isCollectionsActive = ["products.html", "theme-books.html", "divine-stories.html", "ocean-kits.html", "return-gifts.html"].includes(activeNav);
+const isCollectionsActive = ["products.html", "theme-books.html", "divine-stories.html", "ocean-kits.html", "charts.html", "return-gifts.html"].includes(activeNav);
 ---
 <header class="hb-top-header">
   <nav class="hb-top-nav" aria-label="Main navigation">

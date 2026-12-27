@@ -13,7 +13,8 @@
     theme_books:    { label: 'Theme Books', icon: '📚', cls: 'badge-custom' },
     ocean_kits:     { label: 'Ocean Kits', icon: '🌊', cls: 'badge-reusable' },
     divine_stories: { label: 'Divine Stories', icon: '🪔', cls: 'badge-divine' },
-    return_gifts:   { label: 'Return Gifts', icon: '🎁', cls: 'badge-gift' }
+    return_gifts:   { label: 'Return Gifts', icon: '🎁', cls: 'badge-gift' },
+    charts:         { label: 'Reusable Charts', icon: '📋', cls: 'badge-reusable' }
   };
 
   function esc(s) {
@@ -44,7 +45,7 @@
     var desc = p.short_description || p.description || '';
     var hasDisc = !hasVars && eff < orig;
     var isDivine = p.category_slug === 'divine_stories';
-    var isContain = isDivine || p.category_slug === 'return_gifts';
+    var isContain = isDivine || p.category_slug === 'return_gifts' || p.category_slug === 'charts';
 
     return '<article class="product-card' + (isDivine ? ' is-divine-card' : '') + '" data-category="' + esc(p.category_slug) + '" data-price="' + eff + '" data-title="' + esc(p.name.toLowerCase()) + '" data-desc="' + esc(desc.toLowerCase()) + '">' +
       '<a href="' + esc(href) + '" class="card-media-box' + (isContain ? ' is-contain' : '') + '" style="text-decoration:none;">' +

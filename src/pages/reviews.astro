@@ -135,11 +135,18 @@ function catMeta(cat: string) {
     <!-- 3. STICKY FILTER BAR -->
     <div class="sf-container rv-main">
       <div class="rv-toolbar" aria-label="Filter customer reviews">
-        <div class="rv-format-tabs" role="tablist" aria-label="Review format">
-          <button type="button" class="rv-tab is-active" data-rv-format="all">All</button>
-          <button type="button" class="rv-tab" data-rv-format="written">💬 Written</button>
-          <button type="button" class="rv-tab" data-rv-format="videos">🎥 Videos</button>
-          <button type="button" class="rv-tab" data-rv-format="photos">📸 Photos</button>
+        <div class="rv-toolbar-top">
+          <div class="rv-format-tabs" role="tablist" aria-label="Review format">
+            <button type="button" class="rv-tab is-active" data-rv-format="all">All</button>
+            <button type="button" class="rv-tab" data-rv-format="written">💬 Written</button>
+            <button type="button" class="rv-tab" data-rv-format="videos">🎥 Videos</button>
+            <button type="button" class="rv-tab" data-rv-format="photos">📸 Photos</button>
+          </div>
+
+          <div class="rv-meta">
+            <span>Verified parent reviews<span id="visibleCount" hidden>{totalCount}</span></span>
+            <span class="rv-trust-pill">✓ Genuine Parent Feedback</span>
+          </div>
         </div>
 
         <div class="rv-controls">
@@ -171,11 +178,6 @@ function catMeta(cat: string) {
         </div>
 
         <div class="rv-chips" id="reviewFilterChips"></div>
-
-        <div class="rv-meta">
-          <span>Verified parent reviews<span id="visibleCount" hidden>{totalCount}</span></span>
-          <span class="rv-trust-pill">✓ Genuine Parent Feedback</span>
-        </div>
       </div>
 
       <!-- 4. WRITTEN REVIEWS -->
@@ -226,9 +228,15 @@ function catMeta(cat: string) {
 
       <!-- 5. VIDEO TESTIMONIALS -->
       <section class="rv-section" id="videoBlock" data-section="videos">
-        <div class="rv-sec-head">
-          <h2>🎥 Video Testimonials</h2>
-          <p>Hear directly from happy parents sharing their kids’ favourite HoneyBee books.</p>
+        <div class="rv-sec-head rv-sec-head-row">
+          <div>
+            <h2>🎥 Video Testimonials</h2>
+            <p>Hear directly from happy parents sharing their kids’ favourite HoneyBee books.</p>
+          </div>
+          <div class="rv-rail-nav" aria-label="Scroll video testimonials">
+            <button type="button" class="rv-rail-arrow" id="ytPrevBtn" aria-label="Previous video testimonials">‹</button>
+            <button type="button" class="rv-rail-arrow" id="ytNextBtn" aria-label="Next video testimonials">›</button>
+          </div>
         </div>
 
         <div class="rv-video-grid" id="ytVideosGrid">
@@ -385,16 +393,25 @@ function catMeta(cat: string) {
       color: var(--sf-text);
     }
 
+    /* Override legacy global `section { padding: 68px 5% / 80px 7% / 90px 10% }` */
+    .rv-page section {
+      padding: 0;
+      margin-left: 0;
+      margin-right: 0;
+      width: auto;
+      max-width: none;
+    }
+
     /* Hero */
-    .rv-hero {
+    .rv-page .rv-hero {
       background: linear-gradient(145deg, #fff7df 0%, #fffbef 52%, #fef2d2 100%);
       border-bottom: 1px solid #f4dfa6;
-      padding: 34px 0 38px;
+      padding: 24px 0 26px;
     }
     .rv-hero-grid {
       display: grid;
-      grid-template-columns: 1.1fr 0.9fr;
-      gap: 28px;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 24px;
       align-items: center;
     }
     .rv-eyebrow {
@@ -452,13 +469,13 @@ function catMeta(cat: string) {
     .rv-bar-fill { height: 100%; background: linear-gradient(90deg, #f59e0b, #d97706); border-radius: 999px; }
 
     /* Strip */
-    .rv-strip { background: #3b2511; color: #fff; padding: 16px 0; }
-    .rv-strip-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+    .rv-page .rv-strip { background: #3b2511; color: #fff; padding: 13px 0; }
+    .rv-strip-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
     .rv-strip-item { display: flex; align-items: center; gap: 10px; }
     .rv-strip-icon {
-      font-size: 1.2rem;
-      width: 36px;
-      height: 36px;
+      font-size: 1.15rem;
+      width: 34px;
+      height: 34px;
       border-radius: 10px;
       background: rgba(244, 162, 39, 0.18);
       display: inline-flex;
@@ -466,28 +483,35 @@ function catMeta(cat: string) {
       justify-content: center;
       flex-shrink: 0;
     }
-    .rv-strip-item strong { display: block; font-size: 0.85rem; }
+    .rv-strip-item strong { display: block; font-size: 0.84rem; }
     .rv-strip-item small { display: block; font-size: 0.72rem; color: #f6e1ad; font-weight: 600; }
 
     /* Main */
-    .rv-main { padding: 26px 16px 56px; }
+    .rv-main { padding: 18px 20px 38px; }
 
     /* Toolbar */
     .rv-toolbar {
       position: sticky;
-      top: 66px;
+      top: 64px;
       z-index: 60;
       background: rgba(255, 253, 247, 0.96);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
       border: 1.5px solid #edd9a6;
-      border-radius: 16px;
-      padding: 12px 14px;
-      box-shadow: 0 8px 24px rgba(59, 37, 17, 0.06);
-      margin-bottom: 28px;
+      border-radius: 14px;
+      padding: 10px 12px;
+      box-shadow: 0 6px 18px rgba(59, 37, 17, 0.06);
+      margin-bottom: 22px;
       display: flex;
       flex-direction: column;
+      gap: 8px;
+    }
+    .rv-toolbar-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
       gap: 10px;
+      flex-wrap: wrap;
     }
     .rv-format-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
     .rv-tab {
@@ -582,49 +606,80 @@ function catMeta(cat: string) {
     }
 
     /* Sections */
-    .rv-section { margin-bottom: 40px; }
-    .rv-sec-head { margin-bottom: 18px; }
-    .rv-sec-head h2 { font-family: 'Fredoka One', cursive; font-size: 1.55rem; color: var(--sf-cocoa); margin: 0 0 4px; }
-    .rv-sec-head p { margin: 0; font-size: 0.88rem; color: #6b5a46; font-weight: 600; }
+    .rv-page .rv-section { padding: 0; margin-bottom: 30px; }
+    .rv-sec-head { margin-bottom: 14px; }
+    .rv-sec-head-row {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .rv-sec-head h2 { font-family: 'Fredoka One', cursive; font-size: 1.48rem; color: var(--sf-cocoa); margin: 0 0 3px; }
+    .rv-sec-head p { margin: 0; font-size: 0.86rem; color: #6b5a46; font-weight: 600; }
 
-    /* Written Reviews Grid */
+    .rv-rail-nav { display: flex; gap: 8px; flex-shrink: 0; }
+    .rv-rail-arrow {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1.5px solid var(--sf-border-strong);
+      background: #fff;
+      color: var(--sf-cocoa);
+      font-size: 1.4rem;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(74, 44, 22, 0.07);
+      transition: all 0.15s ease;
+    }
+    .rv-rail-arrow:hover { background: #fef3c7; border-color: var(--sf-honey); }
+
+    /* Written Reviews — Masonry layout eliminates tall/short card whitespace & trailing orphan gaps */
     .rv-text-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 16px;
+      columns: 3;
+      column-gap: 14px;
     }
     .rv-card {
       background: #fff;
       border: 1.5px solid #eee2c4;
-      border-radius: 16px;
-      padding: 16px;
-      display: flex;
+      border-radius: 15px;
+      padding: 14px 15px;
+      display: inline-flex;
+      width: 100%;
       flex-direction: column;
-      gap: 10px;
-      box-shadow: 0 4px 16px rgba(59, 37, 17, 0.04);
+      gap: 8px;
+      vertical-align: top;
+      box-sizing: border-box;
+      break-inside: avoid;
+      -webkit-column-break-inside: avoid;
+      margin-bottom: 14px;
+      box-shadow: 0 4px 14px rgba(59, 37, 17, 0.04);
       transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
     }
-    .rv-card:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(59, 37, 17, 0.09); border-color: #f0ca68; }
+    .rv-card:hover { transform: translateY(-2px); box-shadow: 0 10px 22px rgba(59, 37, 17, 0.08); border-color: #f0ca68; }
     .rv-card-head { display: flex; align-items: center; gap: 10px; }
     .rv-avatar {
-      width: 38px;
-      height: 38px;
+      width: 36px;
+      height: 36px;
       border-radius: 50%;
       background: linear-gradient(135deg, #fef3c7, #fde68a);
       border: 1.5px solid #f4ca5e;
       color: var(--sf-cocoa);
       font-family: 'Fredoka One', cursive;
-      font-size: 1.08rem;
+      font-size: 1.02rem;
       display: flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
     }
     .rv-author { flex: 1; min-width: 0; }
-    .rv-author h3 { margin: 0; font-size: 0.94rem; font-weight: 800; color: var(--sf-cocoa); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .rv-author span { font-size: 0.74rem; color: #78716c; font-weight: 600; }
+    .rv-author h3 { margin: 0; font-size: 0.92rem; font-weight: 800; color: var(--sf-cocoa); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .rv-author span { font-size: 0.73rem; color: #78716c; font-weight: 600; }
     .rv-verified {
-      font-size: 0.67rem;
+      font-size: 0.66rem;
       font-weight: 800;
       color: #15803d;
       background: #ecfdf3;
@@ -634,58 +689,79 @@ function catMeta(cat: string) {
       flex-shrink: 0;
     }
     .rv-tag-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-    .rv-stars { color: #f59e0b; font-size: 0.9rem; letter-spacing: 1.5px; }
-    .rv-pill { font-size: 0.68rem; font-weight: 800; padding: 3px 8px; border-radius: 999px; }
+    .rv-stars { color: #f59e0b; font-size: 0.88rem; letter-spacing: 1.5px; }
+    .rv-pill { font-size: 0.67rem; font-weight: 800; padding: 2px 8px; border-radius: 999px; }
     .rv-pill.is-activity { background: #ecfdf3; color: #15803d; border: 1px solid #bbf7d0; }
     .rv-pill.is-return { background: #fff7df; color: #9a5b08; border: 1px solid #f2d384; }
     .rv-pill.is-divine { background: #f5f3ff; color: #6d28d9; border: 1px solid #ddd6fe; }
-    .rv-quote { margin: 0; font-size: 0.86rem; line-height: 1.55; color: #44403c; font-weight: 600; flex: 1; }
+    .rv-quote { margin: 0; font-size: 0.85rem; line-height: 1.5; color: #44403c; font-weight: 600; }
     .rv-card-foot {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding-top: 8px;
+      padding-top: 7px;
       border-top: 1px solid #f4ecd7;
-      font-size: 0.72rem;
+      font-size: 0.71rem;
       color: #9a8d7e;
       font-weight: 700;
     }
     .rv-rec { color: var(--sf-green); }
 
-    /* Videos Grid */
+    /* Videos Rail — Smooth horizontal carousel prevents orphan blank columns */
     .rv-video-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 16px;
+      display: flex;
+      gap: 14px;
+      overflow-x: auto;
+      scroll-snap-type: x proximity;
+      scroll-behavior: smooth;
+      -webkit-overflow-scrolling: touch;
+      padding: 2px 2px 10px;
+      scrollbar-width: thin;
+      scrollbar-color: #decba2 transparent;
     }
+    .rv-video-grid::-webkit-scrollbar { height: 6px; }
+    .rv-video-grid::-webkit-scrollbar-thumb { background: #decba2; border-radius: 999px; }
     .rv-video-card {
+      flex: 0 0 340px;
+      width: 340px;
+      scroll-snap-align: start;
       background: #fff;
       border: 1.5px solid #eee2c4;
-      border-radius: 16px;
+      border-radius: 15px;
       overflow: hidden;
       display: flex;
       flex-direction: column;
-      box-shadow: 0 4px 16px rgba(59, 37, 17, 0.04);
+      box-shadow: 0 4px 14px rgba(59, 37, 17, 0.04);
       transition: transform 0.16s ease, box-shadow 0.16s ease;
     }
-    .rv-video-card:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(59, 37, 17, 0.09); border-color: #f0ca68; }
+    .rv-video-card:hover { transform: translateY(-2px); box-shadow: 0 10px 22px rgba(59, 37, 17, 0.09); border-color: #f0ca68; }
     .rv-yt-wrap { aspect-ratio: 16 / 9; background: #000; }
     .rv-yt-wrap iframe { width: 100%; height: 100%; border: none; display: block; }
-    .rv-video-body { padding: 14px; display: flex; flex-direction: column; gap: 7px; flex: 1; }
-    .rv-video-body h3 { margin: 0; font-size: 0.94rem; font-weight: 800; color: var(--sf-cocoa); }
-    .rv-video-body small { color: #78716c; font-weight: 600; font-size: 0.78rem; }
-    .rv-video-body p { margin: 0; font-size: 0.82rem; color: #57534e; line-height: 1.5; font-style: italic; font-weight: 600; }
+    .rv-video-body { padding: 12px 13px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+    .rv-video-body h3 { margin: 0; font-size: 0.92rem; font-weight: 800; color: var(--sf-cocoa); }
+    .rv-video-body small { color: #78716c; font-weight: 600; font-size: 0.77rem; }
+    .rv-video-body p { margin: 0; font-size: 0.81rem; color: #57534e; line-height: 1.48; font-style: italic; font-weight: 600; }
+
+    /* Tighten embedded Return Gift Shorts & Reels bar inside Reviews */
+    .rv-page .rgv-sec.is-compact {
+      padding: 18px 0 0;
+      margin-top: 16px;
+      background: transparent;
+      border-top: 1px dashed #e6dac3;
+    }
+    .rv-page .rgv-head { margin-bottom: 12px; }
+    .rv-page .sf-faq-list { max-width: 100%; margin: 0; gap: 10px; }
 
     .rv-reels-bar {
-      margin-top: 16px;
+      margin-top: 12px;
       background: #fff8e6;
       border: 1px solid #f0dca6;
-      border-radius: 14px;
-      padding: 12px 14px;
+      border-radius: 13px;
+      padding: 10px 13px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 10px;
+      gap: 8px 10px;
     }
     .rv-reels-title { font-size: 0.8rem; font-weight: 800; color: var(--sf-cocoa); }
     .rv-reels-links { display: flex; flex-wrap: wrap; gap: 7px; }
@@ -706,7 +782,7 @@ function catMeta(cat: string) {
     .rv-photo-grid {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 14px;
+      gap: 12px;
     }
     .rv-photo-card {
       background: #fff;
@@ -753,13 +829,13 @@ function catMeta(cat: string) {
     .rv-empty p { margin: 0 0 14px; font-size: 0.88rem; color: #78716c; font-weight: 600; }
 
     /* CTA */
-    .rv-cta-card {
+    .rv-page .rv-cta-card {
       background: linear-gradient(135deg, #3b2511 0%, #5c3814 100%);
       color: #fff;
-      border-radius: 22px;
-      padding: 34px 24px;
+      border-radius: 20px;
+      padding: 28px 22px;
       text-align: center;
-      box-shadow: 0 14px 36px rgba(59, 37, 17, 0.18);
+      box-shadow: 0 12px 30px rgba(59, 37, 17, 0.16);
     }
     .rv-cta-card h2 { font-family: 'Fredoka One', cursive; font-size: clamp(1.45rem, 3vw, 2rem); margin: 0 0 8px; }
     .rv-cta-card p { max-width: 540px; margin: 0 auto 18px; color: #f6e1ad; font-size: 0.92rem; font-weight: 600; }
@@ -799,7 +875,7 @@ function catMeta(cat: string) {
     }
 
     @media (max-width: 1024px) {
-      .rv-text-grid, .rv-video-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .rv-text-grid { columns: 2; }
       .rv-photo-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     }
     @media (max-width: 860px) {
@@ -807,11 +883,14 @@ function catMeta(cat: string) {
       .rv-strip-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
     @media (max-width: 620px) {
-      .rv-hero { padding: 26px 0 30px; }
+      .rv-page .rv-hero { padding: 20px 0 22px; }
+      .rv-main { padding: 14px 14px 30px; }
       .rv-summary-card { grid-template-columns: 1fr; gap: 14px; }
       .rv-score-col { border-right: none; border-bottom: 1px solid #f2e4bc; padding-right: 0; padding-bottom: 12px; }
       .rv-toolbar { position: static; }
-      .rv-text-grid, .rv-video-grid { grid-template-columns: 1fr; }
+      .rv-text-grid { columns: 1; }
+      .rv-rail-nav { display: none; }
+      .rv-video-card { flex: 0 0 84vw; width: 84vw; max-width: 310px; }
       .rv-photo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
       .rv-select { flex: 1 1 calc(50% - 4px); }
       .rv-reset { width: 100%; }
@@ -862,7 +941,11 @@ function catMeta(cat: string) {
           var okQ = !q || n.indexOf(q) !== -1 || l.indexOf(q) !== -1 || tx.indexOf(q) !== -1 || c.indexOf(q) !== -1;
 
           var show = okF && okC && okR && okQ;
-          el.style.display = show ? '' : 'none';
+          if (el.classList.contains('rv-card')) {
+            el.style.display = show ? 'inline-flex' : 'none';
+          } else {
+            el.style.display = show ? '' : 'none';
+          }
           if (show) {
             visAll++;
             if (t === 'written') visW++;
@@ -937,6 +1020,21 @@ function catMeta(cat: string) {
           if (k === 'cat' && categorySelect) categorySelect.value = 'all';
           if (k === 'rating' && ratingSelect) ratingSelect.value = 'all';
           applyFilters();
+        });
+      }
+
+      // Video testimonials horizontal rail arrows
+      var ytTrack = document.getElementById('ytVideosGrid');
+      var ytPrev = document.getElementById('ytPrevBtn');
+      var ytNext = document.getElementById('ytNextBtn');
+      if (ytPrev && ytTrack) {
+        ytPrev.addEventListener('click', function () {
+          ytTrack.scrollBy({ left: -Math.max(320, Math.round(ytTrack.clientWidth * 0.72)), behavior: 'smooth' });
+        });
+      }
+      if (ytNext && ytTrack) {
+        ytNext.addEventListener('click', function () {
+          ytTrack.scrollBy({ left: Math.max(320, Math.round(ytTrack.clientWidth * 0.72)), behavior: 'smooth' });
         });
       }
 

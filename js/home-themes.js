@@ -133,7 +133,7 @@
     var hasDisc = !hasVars && effPrice < Number(p.base_price || 0);
     var moq = Math.max(1, Number(p.min_order_qty || 1));
     var isDivine = p.category_slug === 'divine_stories';
-    var isContain = isDivine || p.category_slug === 'return_gifts';
+    var isContain = isDivine || p.category_slug === 'return_gifts' || p.category_slug === 'charts';
     var sub = p.category_slug === 'return_gifts'
       ? ('Per set · MOQ ' + moq)
       : (isDivine ? ('Std & Customized · ' + (attrs.age_group || 'Ages 2–10')) : (attrs.age_group || attrs.learning_value || p.badge || 'HoneyBee Learning'));
@@ -283,6 +283,7 @@
     var dGrid = document.getElementById('sfDivineGrid');
     var oGrid = document.getElementById('sfOceanGrid');
     var gGrid = document.getElementById('sfGiftsGrid');
+    var chGrid = document.getElementById('sfChartsGrid');
 
     var pRes = await C.fetchProducts();
     if (!pRes.error && Array.isArray(pRes.data) && pRes.data.length) {
@@ -295,6 +296,11 @@
       renderManualRows(dGrid, byCat('divine_stories'), productCardHtml);
       renderManualRows(oGrid, byCat('ocean_kits'), productCardHtml);
       renderManualRows(gGrid, byCat('return_gifts'), productCardHtml);
+      if (chGrid) {
+        var chItems = byCat('charts');
+        if (chItems.length) renderManualRows(chGrid, chItems, productCardHtml);
+        else { var chSec = document.getElementById('charts'); if (chSec) chSec.style.display = 'none'; }
+      }
     } else {
       if (tGrid) tGrid.innerHTML = '<div class="sf-container"><p class="sf-cload">Catalog setup pending. Apply the Supabase migration to view live products.</p></div>';
     }

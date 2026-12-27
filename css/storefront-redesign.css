@@ -381,6 +381,15 @@ nav.pd-breadcrumb,
   justify-content: center;
 }
 .pd-gallery-main.pd-gallery-contain img { object-fit: contain; border-radius: 12px; }
+.pd-gallery-main.pd-gallery-landscape {
+  aspect-ratio: 3 / 2;
+  background: linear-gradient(145deg, #faf3e3 0%, #f3e7ce 100%);
+  padding: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.pd-gallery-main.pd-gallery-landscape img { object-fit: contain; border-radius: 12px; }
 .pd-thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 10px; margin-top: 12px; }
 .pd-thumb {
   border: 2px solid var(--sf-border);

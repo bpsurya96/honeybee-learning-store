@@ -1,0 +1,228 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+
+const title = "Reusable Wipe-Clean Learning Charts — ₹60 Each w/ Free Marker | HoneyBee Learning";
+const description = "18 double-sided laminated reusable wipe-clean learning charts for English Alphabets, Math Numbers 1–50, and Tamil Uyir & Mei letters. Only ₹60 each with 1 FREE whiteboard marker. Bulk MOQ 15 for return gifts & schools.";
+const canonicalUrl = "https://honeybeelearning.co.in/charts.html";
+const activeNav = "charts.html";
+---
+<BaseLayout
+  title={title}
+  description={description}
+  canonicalUrl={canonicalUrl}
+  activeNav={activeNav}
+>
+  <Fragment slot="head">
+    <meta name="robots" content="index, follow" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content="https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/charts/chart-english-ocean-alphabet/main.webp" />
+  </Fragment>
+
+  <main class="ch-page">
+    <!-- 1. HERO -->
+    <section class="ch-hero">
+      <div class="sf-container ch-hero-grid">
+        <div class="ch-hero-copy">
+          <span class="ch-eyebrow">📋 Reusable Wipe &amp; Clean</span>
+          <h1 class="ch-title">Reusable Learning Charts</h1>
+          <p class="ch-sub">
+            Write, wipe &amp; practice over and over again! Durable <strong>double-sided laminated charts</strong> across English Alphabets, Numbers 1–50, and Tamil letters — each includes <strong>1 FREE Whiteboard Marker</strong>.
+          </p>
+          <div class="ch-pills">
+            <span>📚 18 Designs</span>
+            <span>₹60 Each</span>
+            <span>🖊️ Free Marker</span>
+            <span>🎁 Bulk MOQ 15</span>
+          </div>
+          <div class="ch-hero-actions">
+            <a href="#ch-catalog" class="sf-btn sf-btn-honey">Explore Charts ↓</a>
+            <a href="/enquiry.html?product=School%20%2F%20Corporate%20Order&subject=Bulk%20Reusable%20Charts%20(MOQ%2015)" class="ch-btn-ghost">Bulk / School Quote</a>
+          </div>
+        </div>
+        <div class="ch-hero-preview">
+          <img
+            src="https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/charts/chart-english-ocean-alphabet/main.webp"
+            alt="Double-sided reusable laminated Ocean Alphabet Tracing Chart with free whiteboard marker"
+            loading="eager"
+          />
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. VALUE STRIP -->
+    <section class="ch-strip">
+      <div class="sf-container ch-strip-grid">
+        <div class="ch-strip-item"><span>♻️</span><div><strong>Write, Wipe &amp; Reuse</strong><small>Smooth gloss lamination</small></div></div>
+        <div class="ch-strip-item"><span>🖊️</span><div><strong>Free Marker Included</strong><small>Ready straight out of pack</small></div></div>
+        <div class="ch-strip-item"><span>📄</span><div><strong>Double-Sided Print</strong><small>Compact &amp; travel-friendly</small></div></div>
+        <div class="ch-strip-item"><span>🎉</span><div><strong>₹60 · Return Gift Ready</strong><small>Mix &amp; match (MOQ 15 bulk)</small></div></div>
+      </div>
+    </section>
+
+    <!-- 3. CATALOG GRID -->
+    <section class="sf-csec ch-section" id="ch-catalog">
+      <div class="sf-container">
+        <div class="ch-head">
+          <span class="sf-eyebrow">🌟 Browse by Subject</span>
+          <h2 class="sf-section-title">Choose Your Learning Chart</h2>
+          <p class="sf-section-sub">Filter between English Alphabets, Math Numbers 1–50, and Tamil Uyir &amp; Mei charts.</p>
+        </div>
+
+        <div id="chSubjectFilters" class="ch-filters" role="tablist" aria-label="Filter charts by subject">
+          <button type="button" class="ch-chip is-active" data-subject="all">All Charts (18)</button>
+          <button type="button" class="ch-chip" data-subject="English">English (7)</button>
+          <button type="button" class="ch-chip" data-subject="Math">Math (6)</button>
+          <button type="button" class="ch-chip" data-subject="Tamil">Tamil (5)</button>
+        </div>
+
+        <div id="chGrid" class="ch-grid">
+          <div style="grid-column:1/-1;text-align:center;padding:40px 20px;color:var(--sf-muted);font-weight:700;">
+            Loading reusable charts…
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. BULK / CUSTOM BANNER -->
+    <section class="ch-bulk-sec">
+      <div class="sf-container">
+        <div class="ch-bulk-card">
+          <div>
+            <span class="ch-eyebrow" style="background:#fef3c7;color:#92400e;border-color:#fcd34d;">🎉 Bulk Return Gifts &amp; Schools</span>
+            <h2>Need 15+ Charts or Custom School Branding?</h2>
+            <p>Mix and match across English, Math &amp; Tamil topics — or request custom child names, school logos, or custom themes for bulk gifting.</p>
+          </div>
+          <a href="/enquiry.html?product=School%20%2F%20Corporate%20Order&subject=Bulk%20or%20Custom%20Reusable%20Charts" class="sf-btn sf-btn-primary">Send Bulk Enquiry →</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. FAQ -->
+    <section class="sf-csec ch-section">
+      <div class="sf-container" style="max-width:860px;">
+        <div class="ch-head"><h2 class="sf-section-title">Frequently Asked Questions</h2></div>
+        <div class="sf-faq-list">
+          <details class="sf-faq-item">
+            <summary>Does every chart come with a whiteboard marker?</summary>
+            <div class="sf-faq-body">Yes! Every ₹60 chart includes 1 whiteboard marker FREE so your child can start tracing right away.</div>
+          </details>
+          <details class="sf-faq-item">
+            <summary>Are the charts double-sided and waterproof?</summary>
+            <div class="sf-faq-body">Yes! Each chart is double-sided printed with durable glossy wipe-clean lamination and kid-safe rounded corners. Wipe clean with a dry cloth or tissue.</div>
+          </details>
+          <details class="sf-faq-item">
+            <summary>Can I mix &amp; match topics for birthday return gifts?</summary>
+            <div class="sf-faq-body">Absolutely! You can mix English, Math, and Tamil charts. For bulk orders (MOQ 15+) or custom names/school logos, send us an enquiry for custom pricing.</div>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <style is:global>
+    .ch-page { padding-top: 58px; background: #fffdf7; color: var(--sf-text); }
+    .ch-hero {
+      background: linear-gradient(135deg, #0f3d5e 0%, #0369a1 52%, #0d9488 100%);
+      color: #fff; padding: 42px 0 46px;
+    }
+    .ch-hero-grid { display: grid; grid-template-columns: 1.02fr 0.98fr; gap: 32px; align-items: center; }
+    .ch-eyebrow {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(255, 255, 255, 0.14); border: 1px solid rgba(253, 224, 71, 0.45);
+      color: #fde68a; font-size: 0.76rem; font-weight: 800;
+      padding: 5px 13px; border-radius: 999px; margin-bottom: 12px;
+    }
+    .ch-title { font-family: 'Fredoka One', cursive; font-size: clamp(1.9rem, 4vw, 2.75rem); margin: 0 0 10px; line-height: 1.12; color: #fff; }
+    .ch-sub { margin: 0 0 18px; font-size: 0.98rem; line-height: 1.6; color: rgba(255, 255, 255, 0.92); font-weight: 500; }
+    .ch-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+    .ch-pills span {
+      background: rgba(255, 255, 255, 0.14); border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 999px; padding: 6px 12px; font-size: 0.78rem; font-weight: 700; color: #fff;
+    }
+    .ch-hero-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .ch-btn-ghost {
+      display: inline-flex; align-items: center; padding: 11px 20px; border-radius: 999px;
+      border: 1.5px solid rgba(255, 255, 255, 0.45); color: #fff; text-decoration: none;
+      font-weight: 800; font-size: 0.9rem; background: rgba(255, 255, 255, 0.08);
+    }
+    .ch-btn-ghost:hover { background: rgba(255, 255, 255, 0.18); }
+    .ch-hero-preview {
+      background: #fff; border-radius: 20px; padding: 8px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.24);
+    }
+    .ch-hero-preview img { width: 100%; aspect-ratio: 3 / 2; object-fit: contain; display: block; border-radius: 13px; background: #faf3e3; }
+
+    .ch-strip { background: #fff; border-bottom: 1px solid var(--sf-border); padding: 18px 0; }
+    .ch-strip-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+    .ch-strip-item { display: flex; gap: 10px; align-items: center; }
+    .ch-strip-item > span { font-size: 1.65rem; flex-shrink: 0; }
+    .ch-strip-item strong { display: block; font-size: 0.88rem; color: var(--sf-cocoa); }
+    .ch-strip-item small { display: block; font-size: 0.76rem; color: var(--sf-muted); font-weight: 600; }
+
+    .ch-section { padding: 38px 0; }
+    .ch-head { text-align: center; max-width: 680px; margin: 0 auto 20px; }
+    .ch-filters { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin-bottom: 22px; }
+    .ch-chip {
+      padding: 8px 16px; border-radius: 999px; border: 1.5px solid #dfd3ba;
+      background: #fff; color: var(--sf-cocoa); font-family: inherit;
+      font-size: 0.84rem; font-weight: 800; cursor: pointer; transition: all 0.15s ease;
+    }
+    .ch-chip:hover { border-color: #0369a1; color: #0369a1; }
+    .ch-chip.is-active { background: #0369a1; border-color: #0369a1; color: #fff; }
+
+    .ch-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+    .ch-card {
+      background: #fff; border: 1.5px solid var(--sf-border); border-radius: 18px;
+      overflow: hidden; display: flex; flex-direction: column;
+      box-shadow: 0 8px 22px rgba(3, 105, 161, 0.06);
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+    .ch-card:hover { transform: translateY(-4px); border-color: #7dd3fc; box-shadow: 0 14px 30px rgba(3, 105, 161, 0.12); }
+    .ch-card-media {
+      position: relative; display: flex; align-items: center; justify-content: center;
+      aspect-ratio: 3 / 2; background: linear-gradient(145deg, #f7f1e3 0%, #ede3cf 100%);
+      padding: 8px; overflow: hidden; text-decoration: none;
+    }
+    .ch-card-media img { width: 100%; height: 100%; object-fit: contain; border-radius: 8px; display: block; transition: transform 0.25s ease; }
+    .ch-card:hover .ch-card-media img { transform: scale(1.03); }
+    .ch-subj-badge {
+      position: absolute; top: 9px; left: 9px; color: #fff;
+      font-size: 0.7rem; font-weight: 800; padding: 3px 9px; border-radius: 999px;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.16);
+    }
+    .ch-price-chip {
+      position: absolute; top: 9px; right: 9px; background: rgba(255, 255, 255, 0.96);
+      color: var(--sf-green); font-size: 0.78rem; font-weight: 900;
+      padding: 3px 9px; border-radius: 999px; box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12);
+    }
+    .ch-card-body { padding: 14px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+    .ch-card-title { margin: 0; font-size: 0.96rem; font-weight: 800; color: var(--sf-cocoa); line-height: 1.3; }
+    .ch-card-topic { font-size: 0.78rem; font-weight: 700; color: #0369a1; }
+    .ch-card-desc { margin: 0; font-size: 0.82rem; color: var(--sf-muted); font-weight: 600; line-height: 1.45; }
+    .ch-card-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: auto; padding-top: 8px; }
+
+    .ch-bulk-sec { padding: 12px 0 34px; }
+    .ch-bulk-card {
+      background: linear-gradient(135deg, #fff8e6 0%, #e0f2fe 100%);
+      border: 1.5px solid #bae6fd; border-radius: 22px; padding: 26px 28px;
+      display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+    }
+    .ch-bulk-card h2 { font-family: 'Fredoka One', cursive; font-size: 1.4rem; color: var(--sf-cocoa); margin: 4px 0 6px; }
+    .ch-bulk-card p { margin: 0; max-width: 600px; font-size: 0.9rem; color: #3f3a34; font-weight: 600; line-height: 1.5; }
+
+    @media (max-width: 980px) {
+      .ch-hero-grid { grid-template-columns: 1fr; }
+      .ch-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .ch-strip-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 600px) {
+      .ch-grid, .ch-strip-grid { grid-template-columns: 1fr; }
+      .ch-hero { padding: 28px 0 34px; }
+    }
+  </style>
+
+  <script is:inline src="/js/charts-dynamic.js" slot="scripts"></script>
+</BaseLayout>
