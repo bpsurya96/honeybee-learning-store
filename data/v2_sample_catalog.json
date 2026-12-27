@@ -159,7 +159,7 @@
     {
       "id": "sample-theme-thomas",
       "slug": "thomas",
-      "name": "Thomas & Friends (Reusable)",
+      "name": "Thomas & Friends",
       "short_desc": "Laminated waterproof wipe-and-learn book for 100+ practice sessions.",
       "category": "reusable",
       "badge": "Reusable",
@@ -171,7 +171,7 @@
     {
       "id": "sample-theme-batman",
       "slug": "batman",
-      "name": "Batman (Reusable)",
+      "name": "Batman",
       "short_desc": "Superhero laminated wipe-and-learn workbook with marker included.",
       "category": "reusable",
       "badge": "Reusable",
@@ -183,7 +183,7 @@
     {
       "id": "sample-theme-cars",
       "slug": "cars",
-      "name": "Roads & Cars (Reusable)",
+      "name": "Roads & Cars",
       "short_desc": "Vehicle-themed waterproof wipe-clean tracing workbook.",
       "category": "reusable",
       "badge": "Reusable",
@@ -195,7 +195,7 @@
     {
       "id": "sample-theme-cocomelon",
       "slug": "cocomelon",
-      "name": "Cocomelon (Reusable)",
+      "name": "Cocomelon",
       "short_desc": "Playful laminated wipe-and-learn tracing & numbers workbook.",
       "category": "reusable",
       "badge": "Reusable",
@@ -207,7 +207,7 @@
     {
       "id": "sample-theme-hulk",
       "slug": "hulk",
-      "name": "Hulk (Reusable)",
+      "name": "Hulk",
       "short_desc": "Strong superhero laminated wipe-and-learn writing workbook.",
       "category": "reusable",
       "badge": "Reusable",
@@ -219,7 +219,7 @@
     {
       "id": "sample-theme-spiderman",
       "slug": "spiderman",
-      "name": "Spiderman (Reusable)",
+      "name": "Spiderman",
       "short_desc": "Web-slinging laminated wipe-and-learn tracing workbook.",
       "category": "reusable",
       "badge": "Reusable",
@@ -231,7 +231,7 @@
     {
       "id": "sample-theme-vir-robot",
       "slug": "vir-robot",
-      "name": "Vir The Robot Boy (Reusable)",
+      "name": "Vir The Robot Boy",
       "short_desc": "15 laminated reusable pages for repeated marker practice.",
       "category": "reusable",
       "badge": "Reusable",

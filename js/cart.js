@@ -360,6 +360,12 @@
         ? '<div class="hbc-photo-ok">📎 Photo attached: ' + esc(fo.name) + '</div>'
         : '<div class="hbc-item-meta">Photo: Optional (not added) · <label class="hbc-reselect">Add Photo<input type="file" accept="image/jpeg,image/png,image/webp" data-rephoto="' + esc(it.cart_key) + '" hidden /></label></div>';
     }
+    if (it.customization_details && it.customization_details.custom_summary) {
+      customHtml += '<div class="hbc-item-meta" style="color:#9a3412;">' + esc(it.customization_details.custom_summary) + '</div>';
+    }
+    if (it.customization_details && Number(it.customization_details.estimated_addon_charges || 0) > 0) {
+      customHtml += '<div class="hbc-item-meta" style="color:#b45309;font-weight:800;">Est. customisation add-ons: +' + fmtINR(it.customization_details.estimated_addon_charges) + ' (confirmed before payment)</div>';
+    }
     if (it.customization_details && it.customization_details.note) {
       customHtml += '<div class="hbc-item-meta">Note: ' + esc(it.customization_details.note) + '</div>';
     }

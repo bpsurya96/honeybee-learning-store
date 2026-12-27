@@ -302,7 +302,6 @@
   async function init() {
     if (!document.getElementById('rgGrid')) return;
     bindFilters();
-    bindCalculator();
     bind3DInteractions();
     try {
       var res = await C.fetchProducts({ categorySlug: 'return_gifts' });
@@ -312,7 +311,6 @@
       if (allBtn) allBtn.textContent = 'All Packs (' + state.gifts.length + ')';
       renderGrid();
       renderTable();
-      updateCalculator();
     } catch (_) {}
   }
 

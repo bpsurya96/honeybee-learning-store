@@ -433,6 +433,7 @@ const topics = [
         var qs = new URLSearchParams(window.location.search);
         var qProd = qs.get('product') || qs.get('topic');
         var qSubj = qs.get('subject');
+        var qMsg = qs.get('message');
         if (qProd && prodSel) {
           var map = {
             theme_books: 'Theme Based Books',
@@ -444,6 +445,10 @@ const topics = [
           prodSel.value = map[qProd] || qProd;
         }
         if (qSubj && subjInp && !subjInp.value) subjInp.value = qSubj;
+        if (qMsg && msgInp && !msgInp.value) {
+          msgInp.value = qMsg.slice(0, 2500);
+          if (charEl) charEl.textContent = msgInp.value.length + ' / 2500';
+        }
       } catch (_) {}
       syncTopicHighlight();
 

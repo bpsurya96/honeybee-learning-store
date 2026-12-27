@@ -1,5 +1,6 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
+import ReturnGiftCustomBuilder from "../components/ReturnGiftCustomBuilder.astro";
 import ReturnGiftVideoReviews from "../components/ReturnGiftVideoReviews.astro";
 import returnGiftsData from "../../data/return-gifts.json";
 
@@ -213,52 +214,8 @@ const returnGiftsFaqSchema = {
       </div>
     </section>
 
-    <!-- 2.5 INTERACTIVE PARTY BUDGET CALCULATOR -->
-    <section class="rgc-section" id="rgBudgetCalc" aria-label="Return gift budget calculator">
-      <div class="sf-container">
-        <div class="rgc-card">
-          <div class="rgc-left">
-            <span class="sf-eyebrow" style="margin-bottom:8px;">🧮 Interactive Party Calculator</span>
-            <h2 class="rgc-title">Find the Best Pack for Your Budget</h2>
-            <p class="rgc-sub">Slide or enter your budget per child and number of guests — see instant total cost and add directly to cart.</p>
-
-            <div class="rgc-field">
-              <div class="rgc-label-row">
-                <label for="rgCalcBudget">Budget per child</label>
-                <strong id="rgCalcBudgetLabel">₹100</strong>
-              </div>
-              <input type="range" id="rgCalcRange" min="39" max="250" step="1" value="100" class="rgc-range" aria-label="Budget per child slider" />
-              <div class="rgc-presets" role="group" aria-label="Quick budget presets">
-                <button type="button" class="rgc-chip" data-rg-preset="50">₹50</button>
-                <button type="button" class="rgc-chip is-active" data-rg-preset="100">₹100</button>
-                <button type="button" class="rgc-chip" data-rg-preset="150">₹150</button>
-                <button type="button" class="rgc-chip" data-rg-preset="200">₹200</button>
-                <button type="button" class="rgc-chip" data-rg-preset="250">₹250</button>
-              </div>
-            </div>
-
-            <div class="rgc-input-pair">
-              <div class="rgc-input-box">
-                <label for="rgCalcBudget">Exact ₹ / child</label>
-                <input type="number" id="rgCalcBudget" min="1" max="1000" step="1" value="100" inputmode="numeric" />
-              </div>
-              <div class="rgc-input-box">
-                <label for="rgCalcQty">No. of kids (MOQ 10)</label>
-                <div class="rgc-stepper">
-                  <button type="button" id="rgQtyDec" aria-label="Decrease kids count">−</button>
-                  <input type="number" id="rgCalcQty" min="10" max="500" step="1" value="20" inputmode="numeric" />
-                  <button type="button" id="rgQtyInc" aria-label="Increase kids count">+</button>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="rgc-right" id="rgCalcResult" aria-live="polite">
-            <p class="rgc-empty">Loading best pack recommendations…</p>
-          </div>
-        </div>
-      </div>
-    </section>
+    <!-- 2.5 BUILD YOUR OWN RETURN GIFT PACK (Interactive Suggester & Add-on Pricing) -->
+    <ReturnGiftCustomBuilder />
 
     <!-- 3. PACKS GRID -->
     <section class="sf-csec rg-section" id="rg-packs">

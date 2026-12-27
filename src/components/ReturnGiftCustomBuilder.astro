@@ -1,0 +1,538 @@
+---
+import returnGiftsData from "../../data/return-gifts.json";
+
+const themes = [
+  "Dino", "Unicorn", "Krishna", "Space", "Jungle", "Princess",
+  "Ocean", "Cars", "Batman", "Cocomelon", "Dora", "Butterfly",
+  "Murugan", "Custom / Other"
+];
+
+const ageGroups = [
+  { key: "2-5", label: "2–5 yrs" },
+  { key: "5-8", label: "5–8 yrs" },
+  { key: "8-12", label: "8–12 yrs" },
+];
+
+const packsJson = JSON.stringify(returnGiftsData);
+---
+<section class="rgb-sec" id="rgCustomBuilder" aria-label="Build your custom return gift pack">
+  <div class="sf-container">
+    <div class="rgb-head">
+      <span class="rgb-eyebrow">🛠️ Confused What to Choose?</span>
+      <h2 class="sf-section-title">Build Your Own Return Gift Pack</h2>
+      <p class="sf-section-sub">Pick format, print type, themes &amp; customisations from scratch — we'll instantly suggest the best matching combo and show transparent pricing.</p>
+    </div>
+
+    <div class="rgb-grid">
+      <!-- Left: Interactive Customizer Form -->
+      <div class="rgb-form-card">
+        <div class="rgb-block">
+          <h3 class="rgb-block-title"><span class="rgb-num">1</span> Pack Basics</h3>
+          <div class="rgb-row-2">
+            <label class="rgb-field">
+              <span>Activity Format</span>
+              <select id="rgbFormat" class="pd-input">
+                <option value="a4-3">A4 Activity Sheets (3 sheets)</option>
+                <option value="a4-5">A4 Activity Sheets (5 sheets)</option>
+                <option value="a5-20" selected>A5 Activity Book (20 pages)</option>
+                <option value="a5-24">A5 Activity Book (24 pages)</option>
+                <option value="book-30">Full Activity Book (30 pages)</option>
+                <option value="book-35">Full Activity Book (35 pages)</option>
+                <option value="book-40">Full Activity Book (40 pages)</option>
+              </select>
+            </label>
+            <label class="rgb-field">
+              <span>Print Type</span>
+              <select id="rgbPrint" class="pd-input">
+                <option value="BW">Black &amp; White (B/W)</option>
+                <option value="Colour" selected>Full Colour</option>
+              </select>
+            </label>
+          </div>
+          <div class="rgb-row-2" style="margin-top:12px;">
+            <label class="rgb-field">
+              <span>Stationery Preference</span>
+              <select id="rgbStationery" class="pd-input">
+                <option value="basic">Pencil + Eraser</option>
+                <option value="plus">Pencil + Eraser + Sharpener</option>
+                <option value="crayons" selected>+ 10-Crayon Set</option>
+                <option value="deluxe">+ Scale &amp; Crayons (Deluxe)</option>
+              </select>
+            </label>
+            <label class="rgb-field">
+              <span>Number of Packs (MOQ 10)</span>
+              <input id="rgbQty" type="number" min="10" max="500" value="15" class="pd-input" inputmode="numeric" />
+            </label>
+          </div>
+        </div>
+
+        <div class="rgb-block">
+          <div class="rgb-title-flex">
+            <h3 class="rgb-block-title"><span class="rgb-num">2</span> Themes &amp; Age Groups</h3>
+            <span class="rgb-hint-tag">1 theme &amp; 1 age group = ₹0</span>
+          </div>
+
+          <div class="rgb-field">
+            <span>Select Theme(s) <small class="rgb-rule-note">(1 included free · +₹100 per extra theme)</small></span>
+            <div class="rgb-chips" id="rgbThemes">
+              {themes.map((t, i) => (
+                <button type="button" class={`rgb-chip ${i === 0 ? "is-selected" : ""}`} data-rgb-theme={t}>{t}</button>
+              ))}
+            </div>
+          </div>
+
+          <div class="rgb-field" style="margin-top:12px;">
+            <span>Select Age Group(s) <small class="rgb-rule-note">(1 included free · +₹100 flat for 2+ age groups)</small></span>
+            <div class="rgb-chips" id="rgbAges">
+              {ageGroups.map((a, i) => (
+                <button type="button" class={`rgb-chip ${i === 0 ? "is-selected" : ""}`} data-rgb-age={a.label}>{a.label}</button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div class="rgb-block" style="margin-bottom:0;border-bottom:none;padding-bottom:0;">
+          <h3 class="rgb-block-title"><span class="rgb-num">3</span> Customisation Options</h3>
+
+          <div class="rgb-tier-box is-free">
+            <div class="rgb-tier-head">
+              <strong>Included Free</strong>
+              <span class="rgb-free-pill">₹0 EXTRA</span>
+            </div>
+            <label class="rgb-field" style="margin-bottom:8px;">
+              <span>Birthday Kid's Name (printed in book/sheets)</span>
+              <input id="rgbBdayName" type="text" maxlength="60" class="pd-input" placeholder="e.g. Aarav turns 5!" />
+            </label>
+            <div class="rgb-checks">
+              <label class="rgb-check">
+                <input type="checkbox" id="rgbBdayPhoto" />
+                <span>Include birthday kid's photo <small>(optional — share after ordering)</small></span>
+              </label>
+              <label class="rgb-check">
+                <input type="checkbox" id="rgbThankYou" checked />
+                <span>Customised thank-you card <small>(included free)</small></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="rgb-tier-box is-paid">
+            <div class="rgb-tier-head">
+              <strong>Optional Add-on Charge</strong>
+              <span class="rgb-paid-pill">+₹25 / BOOK</span>
+            </div>
+            <label class="rgb-check">
+              <input type="checkbox" id="rgbReceiverNames" />
+              <span>Add each <strong>receiver kid's name</strong> on every book/pack <small>(+₹25 per book)</small></span>
+            </label>
+            <label class="rgb-field" style="margin-top:8px;">
+              <span>Party Date / Notes <small style="font-weight:600;color:var(--sf-muted);">(optional)</small></span>
+              <input id="rgbNote" type="text" maxlength="160" class="pd-input" placeholder="e.g. Party on 18th May, pastel theme thank-you card" />
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Live Suggested Combo & Transparent Pricing -->
+      <aside class="rgb-result-card" aria-live="polite">
+        <div class="rgb-res-badge">✨ Best Matching Combo</div>
+        <div id="rgbMatchCard" class="rgb-match-card"></div>
+
+        <div class="rgb-breakdown">
+          <div class="rgb-bd-title">Estimated Pricing Breakdown</div>
+          <div id="rgbBreakdownRows"></div>
+          <div class="rgb-bd-total">
+            <span>Estimated Order Total</span>
+            <strong id="rgbGrandTotal">₹0</strong>
+          </div>
+          <div id="rgbPerSetMeta" class="rgb-bd-sub"></div>
+        </div>
+
+        <p class="rgb-disclaimer">
+          ℹ️ Base pack price goes into your Cart; any extra customisation charges (receiver names, extra themes, or 2+ age groups) are confirmed in your final quote before payment.
+        </p>
+
+        <div class="rgb-actions">
+          <button type="button" id="rgbAddCartBtn" class="sf-btn sf-btn-primary sf-btn-block">Add Suggested Pack to Cart 🛒</button>
+          <a id="rgbEnquiryBtn" href="/enquiry.html?product=Return%20Gifts%20(Bulk)" class="sf-btn sf-btn-outline sf-btn-block">Share Requirements / Custom Quote →</a>
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<style is:global>
+  .rgb-sec {
+    padding: 36px 0 42px;
+    background: linear-gradient(180deg, #fffdf7 0%, #fff7e6 100%);
+    border-top: 1px solid #f2dfc0;
+    border-bottom: 1px solid #f2dfc0;
+  }
+  .rgb-head { text-align: center; max-width: 720px; margin: 0 auto 24px; }
+  .rgb-eyebrow {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: #fef3c7; border: 1px solid #fcd34d; color: #92400e;
+    font-size: 0.74rem; font-weight: 900; text-transform: uppercase; letter-spacing: 0.05em;
+    padding: 4px 12px; border-radius: 999px; margin-bottom: 8px;
+  }
+  .rgb-grid {
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 24px;
+    align-items: start;
+  }
+  .rgb-form-card, .rgb-result-card {
+    background: #fff;
+    border: 1.5px solid var(--sf-border-strong);
+    border-radius: 22px;
+    padding: 24px;
+    box-shadow: 0 12px 30px rgba(74, 44, 22, 0.07);
+  }
+  .rgb-result-card {
+    position: sticky;
+    top: 76px;
+    background: linear-gradient(160deg, #fffdf8 0%, #fff7e2 100%);
+    border-color: #f3ce7e;
+  }
+  .rgb-block {
+    padding-bottom: 18px;
+    margin-bottom: 18px;
+    border-bottom: 1px dashed #eadcc2;
+  }
+  .rgb-title-flex { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+  .rgb-block-title {
+    display: flex; align-items: center; gap: 9px;
+    font-family: 'Fredoka One', cursive; font-size: 1.08rem; color: var(--sf-cocoa);
+    margin: 0 0 10px;
+  }
+  .rgb-title-flex .rgb-block-title { margin-bottom: 0; }
+  .rgb-num {
+    width: 24px; height: 24px; border-radius: 999px;
+    background: #b45309; color: #fff; font-family: inherit; font-weight: 900; font-size: 0.78rem;
+    display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .rgb-hint-tag {
+    font-size: 0.72rem; font-weight: 800; color: #166534;
+    background: #dcfce7; padding: 3px 9px; border-radius: 999px;
+  }
+  .rgb-row-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .rgb-field { display: grid; gap: 5px; font-size: 0.82rem; font-weight: 800; color: var(--sf-cocoa); }
+  .rgb-rule-note { font-weight: 600; color: var(--sf-muted); font-size: 0.74rem; }
+
+  .rgb-chips { display: flex; flex-wrap: wrap; gap: 7px; }
+  .rgb-chip {
+    background: #fffdf7; border: 1.5px solid #e7dac0;
+    border-radius: 999px; padding: 6px 12px;
+    font-family: inherit; font-size: 0.78rem; font-weight: 700; color: #57534e;
+    cursor: pointer; transition: all 0.14s ease;
+  }
+  .rgb-chip:hover { border-color: #f59e0b; color: #92400e; }
+  .rgb-chip.is-selected { background: #78350f; border-color: #78350f; color: #fff; }
+
+  .rgb-tier-box { border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; }
+  .rgb-tier-box.is-free { background: #f0fdf4; border: 1.5px solid #bbf7d0; }
+  .rgb-tier-box.is-paid { background: #fffbeb; border: 1.5px solid #fde68a; margin-bottom: 0; }
+  .rgb-tier-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 0.86rem; color: var(--sf-cocoa); }
+  .rgb-free-pill { background: #16a34a; color: #fff; font-size: 0.68rem; font-weight: 900; padding: 2px 8px; border-radius: 999px; }
+  .rgb-paid-pill { background: #d97706; color: #fff; font-size: 0.68rem; font-weight: 900; padding: 2px 8px; border-radius: 999px; }
+  .rgb-checks { display: grid; gap: 7px; }
+  .rgb-check { display: flex; align-items: flex-start; gap: 8px; font-size: 0.82rem; font-weight: 700; color: #3f3a34; cursor: pointer; }
+  .rgb-check input { margin-top: 2px; flex-shrink: 0; accent-color: #b45309; }
+  .rgb-check small { color: var(--sf-muted); font-weight: 600; }
+
+  .rgb-res-badge {
+    display: inline-block; background: #9a3412; color: #fff;
+    font-size: 0.72rem; font-weight: 900; text-transform: uppercase; letter-spacing: 0.05em;
+    padding: 4px 10px; border-radius: 999px; margin-bottom: 10px;
+  }
+  .rgb-match-card {
+    display: flex; gap: 12px; align-items: center;
+    background: #fff; border: 1.5px solid #eedcb4; border-radius: 16px;
+    padding: 12px; margin-bottom: 14px;
+  }
+  .rgb-match-thumb {
+    width: 84px; height: 84px; border-radius: 12px;
+    background: #faf0d1; border: 1px solid #eadab2;
+    object-fit: contain; padding: 4px; flex-shrink: 0;
+  }
+  .rgb-match-info { min-width: 0; flex: 1; }
+  .rgb-match-info h4 { margin: 0 0 3px; font-family: 'Fredoka One', cursive; font-size: 1.02rem; color: var(--sf-cocoa); }
+  .rgb-match-info p { margin: 0 0 4px; font-size: 0.76rem; color: var(--sf-muted); font-weight: 600; line-height: 1.35; }
+  .rgb-match-price { font-size: 1.05rem; font-weight: 900; color: var(--sf-green); }
+
+  .rgb-breakdown {
+    background: #fff; border: 1.5px solid #eedcb4; border-radius: 14px;
+    padding: 12px 14px; margin-bottom: 12px;
+  }
+  .rgb-bd-title { font-size: 0.76rem; font-weight: 900; text-transform: uppercase; letter-spacing: 0.04em; color: #92400e; margin-bottom: 8px; }
+  .rgb-bd-row { display: flex; justify-content: space-between; gap: 8px; font-size: 0.82rem; font-weight: 700; color: #44403c; padding: 4px 0; border-bottom: 1px solid #f4ebd8; }
+  .rgb-bd-row:last-child { border-bottom: none; }
+  .rgb-bd-row.is-free strong { color: #15803d; }
+  .rgb-bd-row.is-addon strong { color: #b45309; }
+  .rgb-bd-total { display: flex; justify-content: space-between; align-items: baseline; padding-top: 10px; margin-top: 6px; border-top: 2px solid #e7d5ac; font-weight: 900; color: var(--sf-cocoa); font-size: 0.96rem; }
+  .rgb-bd-total strong { font-size: 1.25rem; color: var(--sf-green); }
+  .rgb-bd-sub { font-size: 0.74rem; color: var(--sf-muted); font-weight: 700; text-align: right; margin-top: 2px; }
+  .rgb-disclaimer { font-size: 0.74rem; color: #78350f; font-weight: 600; line-height: 1.45; margin: 0 0 12px; background: rgba(254, 243, 199, 0.65); padding: 8px 10px; border-radius: 10px; }
+  .rgb-actions { display: grid; gap: 8px; }
+
+  @media (max-width: 920px) {
+    .rgb-grid { grid-template-columns: 1fr; }
+    .rgb-result-card { position: static; }
+  }
+  @media (max-width: 600px) {
+    .rgb-row-2 { grid-template-columns: 1fr; }
+    .rgb-form-card, .rgb-result-card { padding: 18px 15px; }
+  }
+</style>
+
+<script is:inline define:vars={{ fallbackPacksRaw: packsJson }}>
+  (function () {
+    var fallbackPacks = [];
+    try { fallbackPacks = JSON.parse(fallbackPacksRaw || '[]'); } catch (_) {}
+
+    // Pack metadata matrix mapped to real HoneyBee Return Gift slugs
+    var PACK_META = {
+      'honeybee-mini-fun-pack':            { fmt: 'a4-3',    print: 'BW',     stat: 'basic' },
+      'honeybee-colour-fun-pack':          { fmt: 'a4-3',    print: 'Colour', stat: 'basic' },
+      'honeybee-creative-pack':            { fmt: 'a4-5',    print: 'BW',     stat: 'plus' },
+      'honeybee-creative-fun-pack':        { fmt: 'a4-5',    print: 'Colour', stat: 'plus' },
+      'honeybee-mini-practice-pack':       { fmt: 'a5-20',   print: 'BW',     stat: 'crayons' },
+      'honeybee-mini-activity-pack':       { fmt: 'a5-20',   print: 'Colour', stat: 'crayons' },
+      'honeybee-little-learner-pack':      { fmt: 'a5-24',   print: 'BW',     stat: 'crayons' },
+      'honeybee-little-learner-fun-pack':  { fmt: 'a5-24',   print: 'Colour', stat: 'crayons' },
+      'honeybee-learning-gift-pack':       { fmt: 'book-30', print: 'BW',     stat: 'crayons' },
+      'honeybee-creative-gift-pack':       { fmt: 'book-30', print: 'Colour', stat: 'crayons' },
+      'honeybee-celebration-pack':         { fmt: 'book-35', print: 'BW',     stat: 'deluxe' },
+      'honeybee-premium-celebration-pack': { fmt: 'book-40', print: 'Colour', stat: 'deluxe' }
+    };
+    var FMT_ORDER = ['a4-3', 'a4-5', 'a5-20', 'a5-24', 'book-30', 'book-35', 'book-40'];
+    var FMT_LABELS = {
+      'a4-3': 'A4 Sheets (3 sheets)',
+      'a4-5': 'A4 Sheets (5 sheets)',
+      'a5-20': 'A5 Book (20 pages)',
+      'a5-24': 'A5 Book (24 pages)',
+      'book-30': 'Activity Book (30 pages)',
+      'book-35': 'Activity Book (35 pages)',
+      'book-40': 'Activity Book (40 pages)'
+    };
+
+    var livePacks = fallbackPacks.map(function (g) {
+      return {
+        id: null,
+        slug: g.id,
+        name: g.name,
+        price: Number(g.price || 39),
+        image: g.thumbnail || g.image || '',
+        emoji: g.emoji || '🎁',
+        items: Array.isArray(g.items) ? g.items : []
+      };
+    });
+
+    var state = {
+      themes: ['Dino'],
+      ages: ['2–5 yrs'],
+      bestPack: livePacks[0] || null
+    };
+
+    function fmtINR(v) { return '₹' + Number(v || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 }); }
+    function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+
+    function findBestPack(fmt, print, stat) {
+      var targetIdx = FMT_ORDER.indexOf(fmt);
+      var statOrder = ['basic', 'plus', 'crayons', 'deluxe'];
+      var statIdx = statOrder.indexOf(stat);
+
+      var best = livePacks[0];
+      var bestScore = -9999;
+      livePacks.forEach(function (p) {
+        var m = PACK_META[p.slug];
+        if (!m) return;
+        var score = 0;
+        if (m.fmt === fmt) score += 100;
+        else score -= Math.abs(FMT_ORDER.indexOf(m.fmt) - targetIdx) * 18;
+        if (m.print === print) score += 50;
+        if (m.stat === stat) score += 20;
+        else score -= Math.abs(statOrder.indexOf(m.stat) - statIdx) * 6;
+        if (score > bestScore) { bestScore = score; best = p; }
+      });
+      return best;
+    }
+
+    function updateBuilder() {
+      var fmt = document.getElementById('rgbFormat').value;
+      var print = document.getElementById('rgbPrint').value;
+      var stat = document.getElementById('rgbStationery').value;
+      var qty = Math.max(10, Math.min(500, parseInt(document.getElementById('rgbQty').value, 10) || 10));
+      var bdayName = (document.getElementById('rgbBdayName').value || '').trim();
+      var bdayPhoto = document.getElementById('rgbBdayPhoto').checked;
+      var thankYou = document.getElementById('rgbThankYou').checked;
+      var receiverNames = document.getElementById('rgbReceiverNames').checked;
+      var note = (document.getElementById('rgbNote').value || '').trim();
+
+      var pack = findBestPack(fmt, print, stat);
+      state.bestPack = pack;
+      if (!pack) return;
+
+      var baseTotal = pack.price * qty;
+      var extraThemesCount = Math.max(0, state.themes.length - 1);
+      var extraThemeFee = extraThemesCount * 100;
+      var multiAgeFee = state.ages.length >= 2 ? 100 : 0;
+      var receiverFee = receiverNames ? (qty * 25) : 0;
+      var addonTotal = extraThemeFee + multiAgeFee + receiverFee;
+      var grandTotal = baseTotal + addonTotal;
+
+      // Render best match card
+      var mc = document.getElementById('rgbMatchCard');
+      if (mc) {
+        mc.innerHTML =
+          (pack.image
+            ? '<img class="rgb-match-thumb" src="' + esc(pack.image) + '" alt="' + esc(pack.name) + '" loading="lazy" />'
+            : '<div class="rgb-match-thumb" style="display:flex;align-items:center;justify-content:center;font-size:2.2rem;">' + esc(pack.emoji) + '</div>') +
+          '<div class="rgb-match-info">' +
+            '<h4>' + esc(pack.name) + '</h4>' +
+            '<p>' + esc(pack.items.slice(0, 3).join(' · ')) + '</p>' +
+            '<div class="rgb-match-price">' + fmtINR(pack.price) + ' <small style="font-size:0.74rem;color:var(--sf-muted);font-weight:700;">/ set · MOQ 10</small></div>' +
+          '</div>';
+      }
+
+      // Render breakdown
+      var rows = [
+        '<div class="rgb-bd-row"><span>' + esc(pack.name) + ' (' + qty + ' × ' + fmtINR(pack.price) + ')</span><strong>' + fmtINR(baseTotal) + '</strong></div>',
+        '<div class="rgb-bd-row is-free"><span>Birthday kid name / photo / thank-you card</span><strong>FREE (₹0)</strong></div>'
+      ];
+      if (receiverFee > 0) {
+        rows.push('<div class="rgb-bd-row is-addon"><span>Receiver kid name (' + qty + ' × ₹25)</span><strong>+' + fmtINR(receiverFee) + '</strong></div>');
+      }
+      if (extraThemeFee > 0) {
+        rows.push('<div class="rgb-bd-row is-addon"><span>' + extraThemesCount + ' extra theme(s) (× ₹100)</span><strong>+' + fmtINR(extraThemeFee) + '</strong></div>');
+      }
+      if (multiAgeFee > 0) {
+        rows.push('<div class="rgb-bd-row is-addon"><span>2+ age groups (' + state.ages.length + ' selected)</span><strong>+₹100</strong></div>');
+      }
+      document.getElementById('rgbBreakdownRows').innerHTML = rows.join('');
+      document.getElementById('rgbGrandTotal').textContent = fmtINR(grandTotal);
+      document.getElementById('rgbPerSetMeta').textContent = '≈ ' + fmtINR(Math.round(grandTotal / qty)) + ' per pack (incl. selected add-ons)';
+
+      // Update pre-filled Enquiry URL
+      var msgLines = [
+        'Custom Return Gift Pack Request:',
+        'Suggested Pack: ' + pack.name + ' (₹' + pack.price + '/set)',
+        'Quantity: ' + qty + ' packs',
+        'Format: ' + (FMT_LABELS[fmt] || fmt) + ' · Print: ' + print,
+        'Themes (' + state.themes.length + '): ' + (state.themes.join(', ') || 'TBD'),
+        'Age Groups (' + state.ages.length + '): ' + (state.ages.join(', ') || 'TBD'),
+        'Birthday Kid Name: ' + (bdayName || 'To be shared'),
+        'Birthday Kid Photo: ' + (bdayPhoto ? 'Yes (will share)' : 'No'),
+        'Customised Thank-You Card: ' + (thankYou ? 'Yes (free)' : 'No'),
+        'Receiver Kid Name per Book (+₹25/book): ' + (receiverNames ? 'Yes (+₹' + receiverFee + ')' : 'No'),
+        'Extra Themes Fee: ₹' + extraThemeFee + ' | Multi Age Group Fee: ₹' + multiAgeFee,
+        'Estimated Order Total: ₹' + grandTotal
+      ];
+      if (note) msgLines.push('Notes: ' + note);
+      var enqBtn = document.getElementById('rgbEnquiryBtn');
+      if (enqBtn) {
+        enqBtn.href = '/enquiry.html?product=' + encodeURIComponent('Return Gifts (Bulk)') +
+          '&subject=' + encodeURIComponent(qty + ' Custom Return Gifts — ' + pack.name) +
+          '&message=' + encodeURIComponent(msgLines.join('\n'));
+      }
+    }
+
+    // Bind chip toggles (at least 1 selected)
+    document.querySelectorAll('[data-rgb-theme]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var t = btn.getAttribute('data-rgb-theme');
+        var idx = state.themes.indexOf(t);
+        if (idx === -1) state.themes.push(t);
+        else if (state.themes.length > 1) state.themes.splice(idx, 1);
+        btn.classList.toggle('is-selected', state.themes.indexOf(t) !== -1);
+        updateBuilder();
+      });
+    });
+    document.querySelectorAll('[data-rgb-age]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var a = btn.getAttribute('data-rgb-age');
+        var idx = state.ages.indexOf(a);
+        if (idx === -1) state.ages.push(a);
+        else if (state.ages.length > 1) state.ages.splice(idx, 1);
+        btn.classList.toggle('is-selected', state.ages.indexOf(a) !== -1);
+        updateBuilder();
+      });
+    });
+
+    ['rgbFormat', 'rgbPrint', 'rgbStationery', 'rgbQty', 'rgbBdayName', 'rgbBdayPhoto', 'rgbThankYou', 'rgbReceiverNames', 'rgbNote'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.addEventListener(el.tagName === 'SELECT' || el.type === 'checkbox' ? 'change' : 'input', updateBuilder);
+    });
+
+    var addBtn = document.getElementById('rgbAddCartBtn');
+    if (addBtn) {
+      addBtn.addEventListener('click', function () {
+        var p = state.bestPack;
+        if (!p || !window.HBLCart) return;
+        var qty = Math.max(10, Math.min(500, parseInt(document.getElementById('rgbQty').value, 10) || 10));
+        var bdayName = (document.getElementById('rgbBdayName').value || '').trim();
+        var bdayPhoto = document.getElementById('rgbBdayPhoto').checked;
+        var thankYou = document.getElementById('rgbThankYou').checked;
+        var receiverNames = document.getElementById('rgbReceiverNames').checked;
+        var note = (document.getElementById('rgbNote').value || '').trim();
+
+        var extraThemesCount = Math.max(0, state.themes.length - 1);
+        var addonTotal = (extraThemesCount * 100) + (state.ages.length >= 2 ? 100 : 0) + (receiverNames ? qty * 25 : 0);
+        var summaryParts = [
+          'Themes: ' + state.themes.join(', '),
+          'Ages: ' + state.ages.join(', ')
+        ];
+        if (bdayPhoto) summaryParts.push('Bday photo requested');
+        if (thankYou) summaryParts.push('Thank-you card');
+        if (receiverNames) summaryParts.push('Receiver names (+₹25/book)');
+        if (addonTotal > 0) summaryParts.push('Est. add-ons: +₹' + addonTotal);
+
+        window.HBLCart.addItem({
+          item_kind: 'return_gifts',
+          product_id: p.id || null,
+          product_slug: p.slug,
+          title: p.name,
+          unit_price: p.price,
+          quantity: qty,
+          min_qty: 10,
+          image_url: p.image || '',
+          selected_image_url: p.image || '',
+          emoji: p.emoji || '🎁',
+          child_name: bdayName || null,
+          product_type: 'customized',
+          photo_token: 'rg-' + Date.now().toString(36),
+          customization_details: {
+            custom_summary: summaryParts.join(' · '),
+            themes: state.themes.join(', '),
+            age_groups: state.ages.join(', '),
+            bday_photo_requested: bdayPhoto ? 'Yes' : 'No',
+            thank_you_card: thankYou ? 'Yes (free)' : 'No',
+            receiver_names_per_book: receiverNames ? 'Yes (+₹25/book)' : 'No',
+            estimated_addon_charges: addonTotal,
+            note: note || undefined
+          }
+        });
+      });
+    }
+
+    // Hydrate live Supabase IDs, prices & WebP images cleanly
+    if (window.HBLCatalog && window.HBLCatalog.fetchProducts) {
+      window.HBLCatalog.fetchProducts({ categorySlug: 'return_gifts' }).then(function (res) {
+        if (res.error || !Array.isArray(res.data) || !res.data.length) return;
+        livePacks = res.data.map(function (g) {
+          return {
+            id: g.id,
+            slug: g.slug,
+            name: g.name,
+            price: window.HBLCatalog.effectivePrice(g.base_price, g.discount_price),
+            image: g.default_thumbnail_url || g.default_image_url || '',
+            emoji: g.fallback_emoji || '🎁',
+            items: (g.product_included_items || []).map(function (it) { return it.name; })
+          };
+        });
+        updateBuilder();
+      }).catch(function () {});
+    }
+
+    updateBuilder();
+  })();
+</script>
