@@ -1474,6 +1474,13 @@ section.sf-reviews-home {
   }
 }
 
+/* Hide floating toast while Cart Drawer is open so mobile drawer CTAs remain unobstructed */
+body:has(#hbCartDrawer.open) .hb-toast-wrap {
+  opacity: 0;
+  pointer-events: none;
+  visibility: hidden;
+}
+
 /* ─── Print Safety (never hide reveal sections) ─── */
 @media print {
   .hb-reveal {

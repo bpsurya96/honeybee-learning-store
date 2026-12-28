@@ -46,6 +46,25 @@
     });
   }
 
+  function priceTier(price) {
+    var eff = Number(price || 0);
+    if (eff < 50) return 'under50';
+    if (eff < 100) return 'under100';
+    if (eff < 200) return 'under200';
+    return 'premium';
+  }
+
+  function filterFallbackCards() {
+    var grid = document.getElementById('rgGrid');
+    if (!grid) return;
+    grid.querySelectorAll('.rg-card').forEach(function (card) {
+      var p = Number(card.getAttribute('data-price') || 0);
+      var cardTier = p > 0 ? priceTier(p) : (card.getAttribute('data-tier') || 'all');
+      var show = state.tier === 'all' || cardTier === state.tier;
+      card.style.display = show ? '' : 'none';
+    });
+  }
+
   function bindFilters() {
     var wrap = document.getElementById('rgFilters');
     if (!wrap) return;
@@ -53,9 +72,12 @@
       btn.addEventListener('click', function () {
         state.tier = btn.getAttribute('data-tier');
         wrap.querySelectorAll('[data-tier]').forEach(function (b) {
-          b.classList.toggle('is-active', b === btn);
+          var active = b === btn;
+          b.classList.toggle('is-active', active);
+          b.setAttribute('aria-selected', active ? 'true' : 'false');
         });
-        renderGrid();
+        if (state.gifts.length) renderGrid();
+        else filterFallbackCards();
       });
     });
   }
@@ -66,14 +88,8 @@
     var filtered = state.tier === 'all'
       ? state.gifts
       : state.gifts.filter(function (g) {
-          var attrs = g.attributes || {};
           var eff = C.effectivePrice(g.base_price, g.discount_price);
-          if (attrs.price_tier) return attrs.price_tier === state.tier;
-          if (state.tier === 'under50') return eff <= 50;
-          if (state.tier === 'under100') return eff > 50 && eff <= 100;
-          if (state.tier === 'under200') return eff > 100 && eff < 200;
-          if (state.tier === 'premium') return eff >= 200;
-          return true;
+          return priceTier(eff) === state.tier;
         });
 
     if (!filtered.length) {
@@ -84,6 +100,7 @@
     grid.innerHTML = filtered.map(function (g) {
       var attrs = g.attributes || {};
       var eff = C.effectivePrice(g.base_price, g.discount_price);
+      var tier = priceTier(eff);
       var moq = Math.max(10, Number(g.min_order_qty || 10));
       var isPremium = Boolean(attrs.is_premium || eff >= 200);
       var printType = attrs.print_type || 'Colour';
@@ -91,7 +108,7 @@
       var thumb = g.default_thumbnail_url || g.default_image_url;
       var href = C.productHref(g.slug);
 
-      return '<article class="rg-card' + (isPremium ? ' is-premium' : '') + '" data-tier="' + esc(attrs.price_tier || 'all') + '" data-rg-tilt>' +
+      return '<article class="rg-card' + (isPremium ? ' is-premium' : '') + '" data-tier="' + esc(tier) + '" data-price="' + esc(eff) + '" data-rg-tilt>' +
         '<a href="' + esc(href) + '" class="rg-card-media' + (isPremium ? ' is-gold' : '') + '" style="text-decoration:none;">' +
           '<span class="rg-3d-lid" aria-hidden="true"><span class="rg-3d-ribbon"></span></span>' +
           '<span class="rg-3d-glare" aria-hidden="true"></span>' +

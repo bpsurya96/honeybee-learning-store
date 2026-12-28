@@ -462,6 +462,14 @@ const packsJson = JSON.stringify(returnGiftsData);
       var el = document.getElementById(id);
       if (el) el.addEventListener(el.tagName === 'SELECT' || el.type === 'checkbox' ? 'change' : 'input', updateBuilder);
     });
+    var qtyEl = document.getElementById('rgbQty');
+    if (qtyEl) {
+      qtyEl.addEventListener('change', function () {
+        var clamped = Math.max(10, Math.min(500, parseInt(qtyEl.value, 10) || 10));
+        qtyEl.value = String(clamped);
+        updateBuilder();
+      });
+    }
 
     var addBtn = document.getElementById('rgbAddCartBtn');
     if (addBtn) {

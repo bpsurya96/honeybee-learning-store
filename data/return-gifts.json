@@ -39,7 +39,7 @@
         "emoji": "🎨",
         "price": 59,
         "mrpLabel": "Under ₹75",
-        "category": "under50",
+        "category": "under100",
         "items": [
             "5 A4 B/W personalised activity sheets",
             "Pencil + eraser + sharpener",
@@ -121,8 +121,8 @@
         "name": "HoneyBee Little Learner Fun Pack",
         "emoji": "✏️",
         "price": 109,
-        "mrpLabel": "Under ₹100",
-        "category": "under100",
+        "mrpLabel": "Under ₹150",
+        "category": "under200",
         "items": [
             "24-page A5 Colour personalised activity book",
             "Pencil + eraser + sharpener",
@@ -154,7 +154,7 @@
         "name": "HoneyBee Creative Gift Pack",
         "emoji": "🎨",
         "price": 150,
-        "mrpLabel": "Under ₹150",
+        "mrpLabel": "Under ₹200",
         "category": "under200",
         "items": [
             "30-page Colour personalised activity book",

@@ -227,16 +227,16 @@ const returnGiftsFaqSchema = {
         </div>
 
         <div id="rgFilters" class="rg-filters" role="tablist" aria-label="Filter return gifts by price tier">
-          <button type="button" class="rg-chip is-active" data-tier="all">All Packs ({fallbackGifts.length})</button>
-          <button type="button" class="rg-chip" data-tier="under50">Under ₹50</button>
-          <button type="button" class="rg-chip" data-tier="under100">Under ₹100</button>
-          <button type="button" class="rg-chip" data-tier="under200">Under ₹200</button>
-          <button type="button" class="rg-chip" data-tier="premium">Premium (₹200+)</button>
+          <button type="button" class="rg-chip is-active" role="tab" aria-selected="true" data-tier="all">All Packs ({fallbackGifts.length})</button>
+          <button type="button" class="rg-chip" role="tab" aria-selected="false" data-tier="under50">Under ₹50</button>
+          <button type="button" class="rg-chip" role="tab" aria-selected="false" data-tier="under100">Under ₹100</button>
+          <button type="button" class="rg-chip" role="tab" aria-selected="false" data-tier="under200">Under ₹200</button>
+          <button type="button" class="rg-chip" role="tab" aria-selected="false" data-tier="premium">Premium (₹200+)</button>
         </div>
 
         <div id="rgGrid" class="rg-grid">
           {fallbackGifts.map((g) => (
-            <article class={`rg-card ${g.isPremium ? "is-premium" : ""}`} data-tier={g.tier} data-rg-tilt>
+            <article class={`rg-card ${g.isPremium ? "is-premium" : ""}`} data-tier={g.tier} data-price={g.price} data-rg-tilt>
               <div class={`rg-card-media ${g.isPremium ? "is-gold" : ""}`}>
                 <span class="rg-3d-lid" aria-hidden="true"><span class="rg-3d-ribbon"></span></span>
                 <span class="rg-3d-glare" aria-hidden="true"></span>
