@@ -1343,4 +1343,19 @@ section.sf-reviews-home {
     padding-left: 8px;
     margin-left: 2px;
   }
+  .products-catalog-page .eyebrow-dot {
+    flex-shrink: 0;
+  }
+  .products-catalog-page .cat-badge {
+    font-size: 0.62rem !important;
+    padding: 2px 5px !important;
+    max-width: calc(100% - 62px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .products-catalog-page .discount-badge {
+    font-size: 0.6rem !important;
+    padding: 2px 5px !important;
+  }
 }
