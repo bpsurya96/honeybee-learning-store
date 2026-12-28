@@ -53,7 +53,7 @@ const withBase = (p: string) => `${base}${p.startsWith("/") ? p : "/" + p}`;
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Fredoka+One&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 
   {!skipCoreStyles && (
     <Fragment>
@@ -61,6 +61,7 @@ const withBase = (p: string) => `${base}${p.startsWith("/") ? p : "/" + p}`;
       <link rel="stylesheet" href={withBase("/css/responsive.css")}>
       <link rel="stylesheet" href={withBase("/css/modern-responsive-fixes.css")}>
       <link rel="stylesheet" href={withBase("/css/storefront-redesign.css")}>
+      <link rel="stylesheet" href={withBase("/css/design-system.css")}>
     </Fragment>
   )}
   {extraStylesheets.map((sheet) => (
@@ -112,6 +113,7 @@ const withBase = (p: string) => `${base}${p.startsWith("/") ? p : "/" + p}`;
   <script is:inline src={withBase("/js/auth.js")}></script>
   <script is:inline src={withBase("/js/catalog-api.js")}></script>
   {!skipCoreStyles && <script is:inline src={withBase("/js/cart.js")} defer></script>}
+  {!skipCoreStyles && <script is:inline src={withBase("/js/ui-enhancements.js")} defer></script>}
   {!disableTracking && <script is:inline src={withBase("/js/tracker.js")} defer></script>}
   <slot name="scripts" />
 </body>
