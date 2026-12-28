@@ -1,7 +1,8 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
+import BeeMascot from "../components/BeeMascot.astro";
 
-const title = "My Profile — HoneyBee Learning";
+const title = "My Profile & Bee Points — HoneyBee Learning";
 const description = "Manage your saved mobile number, check your HoneyBee Bee Points balance, and view your orders.";
 const canonicalUrl = "https://honeybeelearning.co.in/profile.html";
 ---
@@ -10,59 +11,356 @@ const canonicalUrl = "https://honeybeelearning.co.in/profile.html";
     <meta name="robots" content="noindex, nofollow" />
   </Fragment>
 
-  <main class="oc-wrap" style="max-width:640px;">
-    <div id="profGate" class="oc-card" style="text-align:center;display:none;">
-      <div style="font-size:2.4rem;">🔑</div>
-      <h1 style="font-family:'Fredoka One',cursive;color:var(--sf-cocoa);margin:8px 0;">Sign in to view your Profile</h1>
-      <p style="color:var(--sf-muted);font-weight:600;margin:0 0 18px;">Save your mobile number to auto-fetch Bee Points in the Cart.</p>
-      <a href="/login.html?next=profile.html" class="sf-btn sf-btn-primary">Continue with Google</a>
-    </div>
-
-    <div id="profCard" class="oc-card" style="display:none;">
-      <div style="display:flex;align-items:center;gap:14px;margin-bottom:20px;">
-        <div id="profAvatar" style="width:54px;height:54px;border-radius:50%;background:var(--sf-honey-soft);border:2px solid var(--sf-honey);display:flex;align-items:center;justify-content:center;font-family:'Fredoka One',cursive;font-size:1.5rem;color:var(--sf-cocoa);">U</div>
+  <main class="pf-page">
+    <!-- Hero -->
+    <section class="pf-hero">
+      <div class="sf-container pf-hero-inner">
         <div>
-          <h1 id="profName" style="font-family:'Fredoka One',cursive;font-size:1.5rem;color:var(--sf-cocoa);margin:0;">—</h1>
-          <div id="profEmail" style="font-size:0.86rem;color:var(--sf-muted);font-weight:600;">—</div>
+          <span class="pf-eyebrow">Account &amp; Rewards</span>
+          <h1 class="pf-hero-title">My Profile &amp; Bee Points</h1>
+          <p class="pf-hero-sub">Manage your saved mobile number, check your rewards balance, and jump to your orders.</p>
+        </div>
+        <div class="pf-hero-mascot" aria-hidden="true">
+          <BeeMascot size={84} variant="hero" />
         </div>
       </div>
+    </section>
 
-      <div class="oc-box" style="background:linear-gradient(135deg,#fff7df 0%,#fef3c7 100%);border-color:#f5d691;">
-        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;">
-          <div>
-            <div style="font-size:0.76rem;font-weight:800;text-transform:uppercase;color:#78350f;">🐝 My Bee Points</div>
-            <div id="profPts" style="font-family:'Fredoka One',cursive;font-size:2.1rem;color:var(--sf-cocoa);margin:4px 0;">—</div>
-          </div>
-          <div id="profSavingsBadge" style="display:none;background:#1f6e43;color:#fff;padding:8px 14px;border-radius:12px;text-align:right;box-shadow:0 4px 12px rgba(31,110,67,0.18);">
-            <div style="font-size:0.68rem;font-weight:800;text-transform:uppercase;letter-spacing:0.04em;opacity:0.9;">Direct Cart Savings</div>
-            <div id="profSavingsAmt" style="font-family:'Fredoka One',cursive;font-size:1.35rem;line-height:1.15;">₹0</div>
-          </div>
+    <div class="sf-container pf-body">
+      <!-- Signed-out Gate -->
+      <div id="profGate" class="pf-gate" style="display:none;">
+        <div class="pf-gate-mascot" aria-hidden="true">
+          <BeeMascot size={82} variant="empty" />
         </div>
-        <div id="profPtsMeta" style="font-size:0.84rem;color:#78350f;font-weight:600;margin-top:4px;">Checking your verified Bee Points balance…</div>
-        <div style="margin-top:12px;padding-top:10px;border-top:1px dashed rgba(120,53,15,0.28);display:flex;flex-wrap:wrap;gap:6px 14px;font-size:0.78rem;font-weight:700;color:#78350f;">
-          <span>🛍️ Earn 10 pts / ₹100</span>
-          <span>💸 1 pt = ₹0.45 off</span>
-          <span>🛒 Redeem directly in Cart</span>
-          <span>♾️ Never expire</span>
-        </div>
+        <h2>Sign in to view your Profile</h2>
+        <p>Save your mobile number for quick checkout and automatically fetch your HoneyBee Bee Points in the Cart.</p>
+        <a href="/login.html?next=profile.html" class="sf-btn sf-btn-primary">Continue with Google →</a>
       </div>
 
-      <form id="profForm" class="oc-box" style="margin-top:14px;">
-        <div class="pd-field" style="margin-bottom:10px;">
-          <label for="profMobile">Saved Mobile Number (for quick checkout)</label>
-          <input id="profMobile" type="tel" maxlength="10" inputmode="numeric" class="pd-input" placeholder="10-digit mobile number" required />
+      <!-- Authenticated Profile Card -->
+      <div id="profCard" class="pf-card" style="display:none;">
+        <div class="pf-user-row">
+          <div id="profAvatar" class="pf-avatar">U</div>
+          <div class="pf-user-meta">
+            <h2 id="profName">—</h2>
+            <div id="profEmail" class="pf-email">—</div>
+          </div>
+          <button type="button" id="profLogout" class="pf-logout-btn">Logout</button>
         </div>
-        <button type="submit" class="sf-btn sf-btn-primary sf-btn-sm">Save Mobile Number</button>
-        <span id="profMsg" style="margin-left:10px;font-size:0.82rem;font-weight:700;color:var(--sf-green);"></span>
-      </form>
 
-      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;">
-        <a href="/my-orders.html" class="sf-btn sf-btn-outline sf-btn-sm">My Orders</a>
-        <a href="/cart.html" class="sf-btn sf-btn-honey sf-btn-sm">Redeem in Cart</a>
-        <button type="button" id="profLogout" class="sf-btn sf-btn-outline sf-btn-sm" style="color:var(--sf-danger);border-color:#fecaca;">Logout</button>
+        <!-- Bee Points Wallet -->
+        <div class="pf-wallet">
+          <div class="pf-wallet-top">
+            <div>
+              <span class="pf-wallet-label">My Bee Points Balance</span>
+              <div id="profPts" class="pf-pts-val">—</div>
+            </div>
+            <div id="profSavingsBadge" class="pf-savings-badge" style="display:none;">
+              <small>Direct Cart Savings</small>
+              <strong id="profSavingsAmt">₹0</strong>
+            </div>
+          </div>
+          <div id="profPtsMeta" class="pf-pts-meta">Checking your verified Bee Points balance…</div>
+          <div class="pf-perks">
+            <span>Earn 10 pts / ₹100</span>
+            <span>1 pt = ₹0.45 off</span>
+            <span>Redeem directly in Cart</span>
+            <span>Never expire</span>
+          </div>
+        </div>
+
+        <!-- Saved Mobile Form -->
+        <form id="profForm" class="pf-section-box">
+          <div class="pf-form-head">
+            <h3>Saved Mobile Number</h3>
+            <p>Used for quick checkout and matching existing Bee Points.</p>
+          </div>
+          <div class="pf-mobile-row">
+            <input id="profMobile" type="tel" maxlength="10" inputmode="numeric" class="pd-input" placeholder="10-digit mobile number" aria-label="Saved mobile number" required />
+            <button type="submit" class="sf-btn sf-btn-primary">Save Number</button>
+          </div>
+          <span id="profMsg" class="pf-save-msg" role="status"></span>
+        </form>
+
+        <!-- Quick Actions -->
+        <div class="pf-actions">
+          <a href="/my-orders.html" class="pf-action-card">
+            <strong>My Orders</strong>
+            <small>Track printing, shipping &amp; order history</small>
+            <span>View Orders →</span>
+          </a>
+          <a href="/cart.html" class="pf-action-card is-honey">
+            <strong>Redeem in Cart</strong>
+            <small>Apply Bee Points directly to your order</small>
+            <span>Go to Cart →</span>
+          </a>
+        </div>
       </div>
     </div>
   </main>
+
+  <style is:global>
+    .pf-page {
+      padding-top: 58px;
+      min-height: calc(100vh - 120px);
+      background: #fff8e8;
+      color: #263238;
+    }
+    .pf-hero {
+      background-color: #fff8e8;
+      background-image:
+        var(--hb-hex-pattern),
+        linear-gradient(135deg, #fffdf6 0%, #ffe9a8 76%, #ffdc78 100%);
+      border-bottom: 1px solid #ede3cb;
+      padding: clamp(24px, 3.6vw, 38px) 0;
+    }
+    .pf-hero-inner {
+      max-width: 740px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+    .pf-eyebrow {
+      display: inline-flex;
+      background: #ffffff;
+      border: 1.5px solid #f4d375;
+      color: #263238;
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 4px 12px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 10px;
+    }
+    .pf-hero-title {
+      font-family: var(--hb-font-display);
+      font-size: clamp(1.7rem, 3.6vw, 2.35rem);
+      color: #263238;
+      margin: 0 0 6px;
+      line-height: 1.1;
+    }
+    .pf-hero-sub {
+      margin: 0;
+      font-size: 0.92rem;
+      color: #455a64;
+      font-weight: 600;
+      max-width: 480px;
+    }
+    .pf-hero-mascot { flex-shrink: 0; }
+
+    .pf-body {
+      max-width: 740px;
+      padding: 28px 16px 64px;
+    }
+
+    /* Gate */
+    .pf-gate {
+      background: #ffffff;
+      border: 1.5px solid #ede3cb;
+      border-radius: 22px;
+      padding: 42px 24px;
+      text-align: center;
+      box-shadow: 0 10px 28px rgba(38, 50, 56, 0.06);
+    }
+    .pf-gate-mascot { display: flex; justify-content: center; margin-bottom: 10px; }
+    .pf-gate h2 { font-family: var(--hb-font-display); font-size: 1.5rem; color: #263238; margin: 0 0 8px; }
+    .pf-gate p { color: #455a64; font-weight: 600; font-size: 0.92rem; max-width: 420px; margin: 0 auto 20px; line-height: 1.55; }
+
+    /* Main Card */
+    .pf-card {
+      background: #ffffff;
+      border: 1.5px solid #ede3cb;
+      border-radius: 24px;
+      padding: clamp(20px, 3vw, 28px);
+      box-shadow: 0 12px 32px rgba(38, 50, 56, 0.07);
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .pf-user-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .pf-avatar {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: #ffe9a8;
+      border: 2.5px solid #ffc83d;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--hb-font-display);
+      font-size: 1.5rem;
+      color: #263238;
+      flex-shrink: 0;
+    }
+    .pf-user-meta { flex: 1; min-width: 180px; }
+    .pf-user-meta h2 { font-family: var(--hb-font-display); font-size: 1.4rem; color: #263238; margin: 0; line-height: 1.2; }
+    .pf-email { font-size: 0.85rem; color: #60727a; font-weight: 600; word-break: break-word; }
+    .pf-logout-btn {
+      padding: 8px 16px;
+      border-radius: 999px;
+      border: 1.5px solid #fecaca;
+      background: #fef2f2;
+      color: #b91c1c;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: background 150ms ease;
+    }
+    .pf-logout-btn:hover { background: #fee2e2; }
+
+    /* Bee Points Wallet */
+    .pf-wallet {
+      background-color: #ffe9a8;
+      background-image:
+        var(--hb-hex-pattern),
+        linear-gradient(135deg, #fffdf0 0%, #ffe9a8 65%, #ffd970 100%);
+      border: 1.5px solid #f4d375;
+      border-radius: 18px;
+      padding: 20px;
+    }
+    .pf-wallet-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .pf-wallet-label {
+      display: block;
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #455a64;
+    }
+    .pf-pts-val {
+      font-family: var(--hb-font-display);
+      font-size: clamp(1.85rem, 4vw, 2.3rem);
+      color: #263238;
+      line-height: 1.1;
+      margin: 4px 0;
+    }
+    .pf-savings-badge {
+      background: #0f766e;
+      color: #ffffff;
+      padding: 8px 14px;
+      border-radius: 14px;
+      text-align: right;
+      box-shadow: 0 6px 16px rgba(15, 118, 110, 0.22);
+    }
+    .pf-savings-badge small {
+      display: block;
+      font-size: 0.66rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      opacity: 0.9;
+    }
+    .pf-savings-badge strong {
+      font-family: var(--hb-font-display);
+      font-size: 1.32rem;
+      line-height: 1.15;
+    }
+    .pf-pts-meta {
+      font-size: 0.85rem;
+      color: #37474f;
+      font-weight: 700;
+      margin-top: 6px;
+      line-height: 1.48;
+    }
+    .pf-perks {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px dashed rgba(38, 50, 56, 0.22);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 10px;
+    }
+    .pf-perks span {
+      background: rgba(255, 255, 255, 0.72);
+      color: #263238;
+      font-size: 0.74rem;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    /* Saved Mobile Form */
+    .pf-section-box {
+      background: #fffdf6;
+      border: 1.5px solid #ede3cb;
+      border-radius: 16px;
+      padding: 18px;
+    }
+    .pf-form-head h3 { font-family: var(--hb-font-display); font-size: 1.08rem; color: #263238; margin: 0 0 2px; }
+    .pf-form-head p { margin: 0 0 12px; font-size: 0.82rem; color: #60727a; font-weight: 600; }
+    .pf-mobile-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .pf-mobile-row .pd-input { flex: 1; min-width: 190px; }
+    .pf-mobile-row .pd-input:focus {
+      outline: none;
+      border-color: #0f766e;
+      box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.16);
+    }
+    .pf-save-msg {
+      display: inline-block;
+      margin-top: 8px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: #0f766e;
+    }
+
+    /* Quick Action Cards */
+    .pf-actions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .pf-action-card {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 16px 18px;
+      border-radius: 16px;
+      background: #e6f6f4;
+      border: 1.5px solid #b3e2dd;
+      text-decoration: none;
+      color: #263238;
+      transition: transform 180ms ease, box-shadow 180ms ease;
+    }
+    .pf-action-card.is-honey {
+      background: #fff4cc;
+      border-color: #f4d375;
+    }
+    .pf-action-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(38, 50, 56, 0.08);
+    }
+    .pf-action-card strong { font-family: var(--hb-font-display); font-size: 1.05rem; color: #263238; }
+    .pf-action-card small { font-size: 0.78rem; color: #455a64; font-weight: 600; flex: 1; }
+    .pf-action-card span { margin-top: 6px; font-size: 0.82rem; font-weight: 900; color: #0f766e; }
+    .pf-action-card.is-honey span { color: #263238; }
+
+    @media (max-width: 560px) {
+      .pf-hero-inner { flex-direction: column-reverse; align-items: flex-start; gap: 10px; }
+      .pf-hero-mascot .hbm-wrap { width: 68px !important; height: 68px !important; }
+      .pf-actions { grid-template-columns: 1fr; }
+      .pf-mobile-row { flex-direction: column; align-items: stretch; }
+      .pf-mobile-row .sf-btn { width: 100%; justify-content: center; }
+    }
+  </style>
 
   <script is:inline slot="scripts">
     (function () {
@@ -139,7 +437,7 @@ const canonicalUrl = "https://honeybeelearning.co.in/profile.html";
           document.getElementById('profGate').style.display = 'block';
           return;
         }
-        document.getElementById('profCard').style.display = 'block';
+        document.getElementById('profCard').style.display = 'flex';
         var meta = user.user_metadata || {};
         var name = meta.full_name || meta.name || user.email.split('@')[0];
         document.getElementById('profName').textContent = name;

@@ -1,5 +1,6 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
+import BeeMascot from "../components/BeeMascot.astro";
 
 const title = "Write a Review — HoneyBee Learning | Share Your Parent Experience";
 const description = "Share your honest review of HoneyBee Learning personalised activity books, Divine Stories, Ocean Kits, and birthday return gifts. Help other parents discover screen-free learning.";
@@ -44,15 +45,18 @@ const highlightChips = [
     <!-- 1. HERO -->
     <section class="wr-hero">
       <div class="sf-container wr-hero-inner">
-        <span class="wr-eyebrow">⭐ Parent Reviews</span>
+        <div class="wr-hero-mascot" aria-hidden="true">
+          <BeeMascot size={92} variant="hero" />
+        </div>
+        <span class="wr-eyebrow">Parent Reviews</span>
         <h1 class="wr-title">Share Your Experience</h1>
         <p class="wr-sub">
           Your honest review helps other parents choose the right screen-free learning books and helps our Chennai studio keep making them better.
         </p>
         <div class="wr-pills">
-          <span>⏱ Takes ~1 Minute</span>
-          <span>🛡️ Verified Before Publishing</span>
-          <span>💛 Real Parent Feedback</span>
+          <span>Takes ~1 Minute</span>
+          <span>Verified Before Publishing</span>
+          <span>Real Parent Feedback</span>
         </div>
       </div>
     </section>
@@ -233,7 +237,7 @@ const highlightChips = [
 
           <!-- Success State -->
           <div id="wrSuccessBox" class="wr-success" style="display:none;">
-            <div class="wr-success-ico">🎉</div>
+            <div class="wr-success-ico"><BeeMascot size={82} variant="inline" /></div>
             <h2>Thank You for Your Review!</h2>
             <div id="wrSuccessStars" class="wr-success-stars"></div>
             <p id="wrSuccessText">Your review has been saved safely and emailed to our team. It will appear on our Customer Reviews page once approved.</p>
@@ -251,46 +255,45 @@ const highlightChips = [
   <style is:global>
     .wr-page {
       padding-top: 58px;
-      background: #fffdf7;
-      color: var(--sf-text);
+      background: #fff8e8;
+      color: #263238;
     }
     .wr-hero {
-      background: linear-gradient(135deg, #78350f 0%, #b45309 52%, #d97706 100%);
-      color: #fff;
-      padding: 44px 0 50px;
+      background-color: #fff8e8;
+      background-image:
+        var(--hb-hex-pattern),
+        linear-gradient(135deg, #fffdf6 0%, #ffe9a8 76%, #ffdc78 100%);
+      border-bottom: 1px solid #ede3cb;
+      color: #263238;
+      padding: clamp(28px, 4.2vw, 44px) 0 clamp(30px, 4.2vw, 46px);
       position: relative;
       overflow: hidden;
     }
-    .wr-hero::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background: radial-gradient(circle at 80% 18%, rgba(254, 240, 138, 0.25), transparent 46%);
-      pointer-events: none;
-    }
-    .wr-hero-inner { position: relative; z-index: 1; text-align: center; max-width: 740px; margin: 0 auto; }
+    .wr-hero-inner { position: relative; z-index: 1; text-align: center; max-width: 780px; margin: 0 auto; }
+    .wr-hero-mascot { display: flex; justify-content: center; margin-bottom: 6px; }
     .wr-eyebrow {
       display: inline-flex; align-items: center; gap: 6px;
-      background: rgba(255, 255, 255, 0.16);
-      border: 1px solid rgba(254, 240, 138, 0.5);
-      color: #fef08a; font-size: 0.78rem; font-weight: 800;
-      padding: 5px 14px; border-radius: 999px; margin-bottom: 14px;
+      background: #ffffff;
+      border: 1.5px solid #f4d375;
+      color: #263238; font-size: 0.74rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em;
+      padding: 5px 14px; border-radius: 999px; margin-bottom: 12px;
     }
     .wr-title {
-      font-family: 'Fredoka One', cursive;
-      font-size: clamp(1.9rem, 4vw, 2.75rem);
-      margin: 0 0 10px; line-height: 1.12; color: #fff;
+      font-family: var(--hb-font-display);
+      font-size: clamp(1.85rem, 4vw, 2.75rem);
+      margin: 0 0 10px; line-height: 1.1; color: #263238;
     }
     .wr-sub {
       margin: 0 auto 18px; max-width: 600px;
-      font-size: 0.98rem; line-height: 1.6; color: rgba(255, 251, 235, 0.94); font-weight: 500;
+      font-size: 0.96rem; line-height: 1.58; color: #455a64; font-weight: 600;
     }
-    .wr-pills { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+    .wr-pills { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px 8px; }
     .wr-pills span {
-      background: rgba(255, 255, 255, 0.14);
-      border: 1px solid rgba(255, 255, 255, 0.25);
-      border-radius: 999px; padding: 6px 13px;
-      font-size: 0.78rem; font-weight: 700; color: #fff;
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid #e6d5ab;
+      border-radius: 999px; padding: 5px 12px;
+      font-size: 0.75rem; font-weight: 800; color: #263238;
+      white-space: nowrap;
     }
 
     .wr-main { padding: 34px 0 60px; }
@@ -308,18 +311,18 @@ const highlightChips = [
       padding: 20px;
       box-shadow: 0 8px 24px rgba(74, 44, 22, 0.05);
     }
-    .wr-guide-panel { background: linear-gradient(145deg, #fffdf7 0%, #fff6e0 100%); border-color: #f3d89c; }
-    .wr-panel-title { font-family: 'Fredoka One', cursive; font-size: 1.1rem; color: var(--sf-cocoa); margin: 0 0 6px; }
-    .wr-panel-sub { margin: 0 0 14px; font-size: 0.84rem; color: var(--sf-muted); font-weight: 600; line-height: 1.5; }
+    .wr-guide-panel { background: linear-gradient(145deg, #fffdf6 0%, #fff4cc 100%); border-color: #f4d375; }
+    .wr-panel-title { font-family: var(--hb-font-display); font-size: 1.15rem; color: #263238; margin: 0 0 6px; }
+    .wr-panel-sub { margin: 0 0 14px; font-size: 0.84rem; color: #455a64; font-weight: 600; line-height: 1.5; }
     .wr-steps { list-style: none; padding: 0; margin: 12px 0 0; display: flex; flex-direction: column; gap: 12px; }
     .wr-steps li { display: flex; gap: 11px; align-items: flex-start; }
     .wr-step-num {
       width: 26px; height: 26px; border-radius: 999px;
-      background: #b45309; color: #fff; font-weight: 900; font-size: 0.8rem;
+      background: #ffc83d; color: #263238; font-weight: 900; font-size: 0.8rem;
       display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 2px;
     }
-    .wr-steps strong { display: block; font-size: 0.88rem; color: var(--sf-cocoa); }
-    .wr-steps small { display: block; font-size: 0.78rem; color: var(--sf-muted); font-weight: 600; line-height: 1.4; }
+    .wr-steps strong { display: block; font-size: 0.88rem; color: #263238; }
+    .wr-steps small { display: block; font-size: 0.78rem; color: #455a64; font-weight: 600; line-height: 1.4; }
 
     .wr-card {
       background: #fff;
@@ -330,32 +333,33 @@ const highlightChips = [
     }
     .wr-card-head { margin-bottom: 20px; }
     .wr-badge {
-      display: inline-block; background: #fef3c7; color: #92400e;
+      display: inline-block; background: #ffe9a8; color: #263238;
       font-size: 0.72rem; font-weight: 900; text-transform: uppercase; letter-spacing: 0.05em;
       padding: 4px 10px; border-radius: 999px; margin-bottom: 8px;
     }
-    .wr-card-head h2 { font-family: 'Fredoka One', cursive; font-size: 1.5rem; color: var(--sf-cocoa); margin: 0 0 6px; }
-    .wr-card-head p { margin: 0; font-size: 0.86rem; color: var(--sf-muted); font-weight: 600; line-height: 1.5; }
+    .wr-card-head h2 { font-family: var(--hb-font-display); font-size: 1.5rem; color: #263238; margin: 0 0 6px; }
+    .wr-card-head p { margin: 0; font-size: 0.86rem; color: #455a64; font-weight: 600; line-height: 1.5; }
 
     .wr-form { display: grid; gap: 16px; }
     .wr-row-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-    .wr-field { display: grid; gap: 6px; font-weight: 800; font-size: 0.84rem; color: var(--sf-cocoa); }
-    .wr-opt { font-weight: 600; color: var(--sf-muted); font-size: 0.76rem; }
+    .wr-field { display: grid; gap: 6px; font-weight: 800; font-size: 0.84rem; color: #263238; }
+    .wr-opt { font-weight: 600; color: #60727a; font-size: 0.76rem; }
     .wr-label-flex { display: flex; justify-content: space-between; align-items: baseline; }
-    .wr-char { font-size: 0.74rem; color: var(--sf-muted); font-weight: 700; }
+    .wr-char { font-size: 0.74rem; color: #60727a; font-weight: 700; }
     .wr-field .pd-input:focus, .wr-field .pd-textarea:focus {
-      outline: none; border-color: #d97706; box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.18);
+      outline: none; border-color: #0f766e; box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.16);
     }
 
     .wr-cat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
     .wr-cat-btn {
       display: flex; align-items: center; gap: 10px; text-align: left;
-      background: #fffdf7; border: 1.5px solid #efe4ce;
+      background: #fffdf6; border: 1.5px solid #ede3cb;
       border-radius: 13px; padding: 10px 12px;
       cursor: pointer; font-family: inherit; transition: all 0.16s ease;
     }
-    .wr-cat-btn:hover { border-color: var(--sf-honey); background: #fff8e6; }
-    .wr-cat-btn.is-selected { border-color: #b45309; background: #fef3c7; box-shadow: 0 4px 12px rgba(180, 83, 9, 0.14); }
+    .wr-cat-btn:last-child { grid-column: 1 / -1; }
+    .wr-cat-btn:hover { border-color: #ffc83d; background: #fff8e8; }
+    .wr-cat-btn.is-selected { border-color: #0f766e; background: #e6f6f4; box-shadow: 0 4px 12px rgba(15, 118, 110, 0.12); }
     .wr-cat-ico {
       width: 34px; height: 34px; border-radius: 10px;
       background: #fff; border: 1px solid #f0e2c2;
@@ -401,18 +405,18 @@ const highlightChips = [
       font-family: inherit; font-size: 0.8rem; font-weight: 700; color: #57534e;
       cursor: pointer; transition: all 0.15s ease;
     }
-    .wr-chip:hover { border-color: #f59e0b; color: #92400e; }
-    .wr-chip.is-selected { background: #78350f; border-color: #78350f; color: #fff; }
+    .wr-chip:hover { border-color: #0f766e; color: #0d5c56; background: #e6f6f4; }
+    .wr-chip.is-selected { background: #263238; border-color: #263238; color: #fff; }
 
     .wr-alert { padding: 11px 14px; border-radius: 12px; font-size: 0.88rem; font-weight: 700; }
     .wr-alert-err { color: #b91c1c; background: #fef2f2; border: 1.5px solid #fecaca; }
 
     .wr-submit-btn { padding: 14px 20px; font-size: 1rem; justify-content: center; }
-    .wr-privacy { margin: -4px 0 0; text-align: center; font-size: 0.76rem; color: var(--sf-muted); font-weight: 600; }
+    .wr-privacy { margin: -4px 0 0; text-align: center; font-size: 0.76rem; color: #60727a; font-weight: 600; }
 
     .wr-success { text-align: center; padding: 38px 16px; }
-    .wr-success-ico { font-size: 3.3rem; margin-bottom: 8px; }
-    .wr-success h2 { font-family: 'Fredoka One', cursive; font-size: 1.75rem; color: var(--sf-green); margin: 0 0 8px; }
+    .wr-success-ico { display: flex; justify-content: center; margin-bottom: 10px; }
+    .wr-success h2 { font-family: var(--hb-font-display); font-size: 1.75rem; color: #0f766e; margin: 0 0 8px; }
     .wr-success-stars { font-size: 1.6rem; color: #f59e0b; letter-spacing: 3px; margin-bottom: 12px; }
     .wr-success p { margin: 0 auto 22px; max-width: 460px; font-size: 0.94rem; color: var(--sf-muted); font-weight: 600; line-height: 1.6; }
     .wr-success-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
@@ -423,8 +427,12 @@ const highlightChips = [
       .wr-card { order: 1; padding: 22px 18px; }
     }
     @media (max-width: 600px) {
-      .wr-hero { padding: 32px 0 38px; }
+      .wr-hero { padding: 26px 0 30px; }
+      .wr-hero-mascot .hbm-wrap { width: 72px !important; height: 72px !important; }
+      .wr-pills { gap: 6px; }
+      .wr-pills span { font-size: 0.7rem; padding: 4px 10px; }
       .wr-row-2, .wr-cat-grid, .wr-aspects-grid { grid-template-columns: 1fr; }
+      .wr-cat-btn:last-child { grid-column: auto; }
     }
   </style>
 

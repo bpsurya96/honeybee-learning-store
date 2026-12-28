@@ -1,5 +1,6 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
+import BeeMascot from "../components/BeeMascot.astro";
 
 const title = "Send an Enquiry — HoneyBee Learning | Custom Books, Combos & Bulk Orders";
 const description = "Questions about personalised activity books, Divine Story combos, 2027 Murugan devotional gifts, bulk birthday return gifts, or school orders? Send an enquiry to HoneyBee Learning.";
@@ -32,16 +33,19 @@ const topics = [
     <!-- 1. HERO -->
     <section class="enq-hero">
       <div class="sf-container enq-hero-inner">
-        <span class="enq-eyebrow">✨ We're Happy to Help</span>
+        <div class="enq-hero-mascot" aria-hidden="true">
+          <BeeMascot size={92} variant="hero" />
+        </div>
+        <span class="enq-eyebrow">We're Happy to Help</span>
         <h1 class="enq-title">Let's Plan Something Special</h1>
         <p class="enq-sub">
           Need help picking the right book, organising bulk birthday return gifts, ordering <strong>2027 Murugan devotional sets</strong>, or planning custom school &amp; temple gifting? Send us a quick note below.
         </p>
         <div class="enq-pills">
-          <span>⚡ Quick Email / Phone Reply</span>
-          <span>🎁 Custom Name &amp; Branding</span>
-          <span>📦 Pan-India Delivery</span>
-          <span>🏫 Bulk &amp; Temple Orders</span>
+          <span>Quick Email / Phone Reply</span>
+          <span>Custom Name &amp; Branding</span>
+          <span>Pan-India Delivery</span>
+          <span>Bulk &amp; Temple Orders</span>
         </div>
       </div>
     </section>
@@ -169,7 +173,7 @@ const topics = [
 
           <!-- Success State -->
           <div id="enqSuccessView" class="enq-success" style="display:none;">
-            <div class="enq-success-ico">🎉</div>
+            <div class="enq-success-ico"><BeeMascot size={82} variant="inline" /></div>
             <h2>Enquiry Received!</h2>
             <p>Thank you for reaching out to HoneyBee Learning. Our team will review your message and get back to you by email or phone shortly.</p>
             <div class="enq-success-actions">
@@ -209,47 +213,46 @@ const topics = [
   <style is:global>
     .enq-page {
       padding-top: 58px;
-      background: #fffdf7;
-      color: var(--sf-text);
+      background: #fff8e8;
+      color: #263238;
     }
     .enq-hero {
-      background: linear-gradient(135deg, #4a2511 0%, #7c3f12 52%, #b45309 100%);
-      color: #fff;
-      padding: 46px 0 54px;
+      background-color: #fff8e8;
+      background-image:
+        var(--hb-hex-pattern),
+        linear-gradient(135deg, #fffdf6 0%, #ffe9a8 76%, #ffdc78 100%);
+      border-bottom: 1px solid #ede3cb;
+      color: #263238;
+      padding: clamp(28px, 4.2vw, 46px) 0 clamp(30px, 4.2vw, 48px);
       position: relative;
       overflow: hidden;
     }
-    .enq-hero::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background: radial-gradient(circle at 82% 20%, rgba(253, 224, 71, 0.22), transparent 48%);
-      pointer-events: none;
-    }
-    .enq-hero-inner { position: relative; z-index: 1; text-align: center; max-width: 760px; margin: 0 auto; }
+    .enq-hero-inner { position: relative; z-index: 1; text-align: center; max-width: 820px; margin: 0 auto; }
+    .enq-hero-mascot { display: flex; justify-content: center; margin-bottom: 6px; }
     .enq-eyebrow {
       display: inline-flex; align-items: center; gap: 6px;
-      background: rgba(255, 255, 255, 0.14);
-      border: 1px solid rgba(253, 224, 71, 0.45);
-      color: #fde68a;
-      font-size: 0.78rem; font-weight: 800;
-      padding: 5px 14px; border-radius: 999px; margin-bottom: 14px;
+      background: #ffffff;
+      border: 1.5px solid #f4d375;
+      color: #263238;
+      font-size: 0.74rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em;
+      padding: 5px 14px; border-radius: 999px; margin-bottom: 12px;
     }
     .enq-title {
-      font-family: 'Fredoka One', cursive;
-      font-size: clamp(1.9rem, 4vw, 2.75rem);
-      margin: 0 0 12px; line-height: 1.12; color: #fff;
+      font-family: var(--hb-font-display);
+      font-size: clamp(1.85rem, 4vw, 2.75rem);
+      margin: 0 0 10px; line-height: 1.1; color: #263238;
     }
     .enq-sub {
-      margin: 0 auto 20px; max-width: 640px;
-      font-size: 0.98rem; line-height: 1.6; color: rgba(255, 248, 232, 0.92); font-weight: 500;
+      margin: 0 auto 18px; max-width: 640px;
+      font-size: 0.96rem; line-height: 1.58; color: #455a64; font-weight: 600;
     }
-    .enq-pills { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+    .enq-pills { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px 8px; }
     .enq-pills span {
-      background: rgba(255, 255, 255, 0.13);
-      border: 1px solid rgba(255, 255, 255, 0.22);
-      border-radius: 999px; padding: 6px 13px;
-      font-size: 0.78rem; font-weight: 700; color: #fff;
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid #e6d5ab;
+      border-radius: 999px; padding: 5px 12px;
+      font-size: 0.75rem; font-weight: 800; color: #263238;
+      white-space: nowrap;
     }
 
     .enq-main { padding: 36px 0 46px; }
@@ -283,44 +286,44 @@ const topics = [
       cursor: pointer; transition: all 0.16s ease;
       font-family: inherit;
     }
-    .enq-topic-btn:hover { border-color: var(--sf-honey); background: #fff8e6; transform: translateX(2px); }
-    .enq-topic-btn.is-selected { border-color: #d97706; background: #fef3c7; box-shadow: 0 4px 12px rgba(180, 83, 9, 0.12); }
+    .enq-topic-btn:hover { border-color: #ffc83d; background: #fff8e8; transform: translateX(2px); }
+    .enq-topic-btn.is-selected { border-color: #0f766e; background: #e6f6f4; box-shadow: 0 4px 12px rgba(15, 118, 110, 0.12); }
     .enq-topic-icon {
       width: 36px; height: 36px; border-radius: 10px;
-      background: #fff; border: 1px solid #f0e2c2;
+      background: #fff; border: 1px solid #ede3cb;
       display: inline-flex; align-items: center; justify-content: center;
       font-size: 1.15rem; flex-shrink: 0;
     }
     .enq-topic-copy { display: flex; flex-direction: column; flex: 1; min-width: 0; }
-    .enq-topic-copy strong { font-size: 0.86rem; color: var(--sf-cocoa); line-height: 1.25; }
-    .enq-topic-copy small { font-size: 0.74rem; color: var(--sf-muted); font-weight: 600; }
-    .enq-topic-arr { font-size: 1.2rem; color: #b45309; font-weight: 800; }
+    .enq-topic-copy strong { font-size: 0.86rem; color: #263238; line-height: 1.25; }
+    .enq-topic-copy small { font-size: 0.74rem; color: #60727a; font-weight: 600; }
+    .enq-topic-arr { font-size: 1.2rem; color: #0f766e; font-weight: 800; }
 
-    .enq-steps-panel { background: linear-gradient(145deg, #fffdf7 0%, #fff6e0 100%); border-color: #f3d89c; }
+    .enq-steps-panel { background: linear-gradient(145deg, #fffdf6 0%, #fff4cc 100%); border-color: #f4d375; }
     .enq-steps { list-style: none; padding: 0; margin: 12px 0 0; display: flex; flex-direction: column; gap: 12px; }
     .enq-steps li { display: flex; gap: 11px; align-items: flex-start; }
     .enq-step-num {
       width: 26px; height: 26px; border-radius: 999px;
-      background: #b45309; color: #fff;
+      background: #ffc83d; color: #263238;
       font-weight: 900; font-size: 0.8rem;
       display: inline-flex; align-items: center; justify-content: center;
       flex-shrink: 0; margin-top: 2px;
     }
-    .enq-steps strong { display: block; font-size: 0.88rem; color: var(--sf-cocoa); }
-    .enq-steps small { display: block; font-size: 0.78rem; color: var(--sf-muted); font-weight: 600; line-height: 1.4; }
+    .enq-steps strong { display: block; font-size: 0.88rem; color: #263238; }
+    .enq-steps small { display: block; font-size: 0.78rem; color: #455a64; font-weight: 600; line-height: 1.4; }
 
     .enq-contact-panel { display: flex; flex-direction: column; gap: 12px; }
     .enq-contact-item { display: flex; gap: 10px; align-items: center; font-size: 0.88rem; }
     .enq-contact-item > span {
       width: 34px; height: 34px; border-radius: 10px;
-      background: #faf3e3; border: 1px solid #ede0c4;
+      background: #fff4cc; border: 1px solid #ede3cb;
       display: inline-flex; align-items: center; justify-content: center;
       flex-shrink: 0; font-size: 1rem;
     }
-    .enq-contact-item small { display: block; font-size: 0.72rem; color: var(--sf-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
-    .enq-contact-item a { color: #9a3412; font-weight: 800; text-decoration: none; word-break: break-all; }
+    .enq-contact-item small { display: block; font-size: 0.72rem; color: #60727a; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+    .enq-contact-item a { color: #0f766e; font-weight: 800; text-decoration: none; word-break: break-all; }
     .enq-contact-item a:hover { text-decoration: underline; }
-    .enq-contact-item strong { color: var(--sf-cocoa); font-size: 0.86rem; }
+    .enq-contact-item strong { color: #263238; font-size: 0.86rem; }
 
     .enq-form-card {
       background: #fff;
@@ -331,22 +334,22 @@ const topics = [
     }
     .enq-form-head { margin-bottom: 18px; }
     .enq-form-badge {
-      display: inline-block; background: #fef3c7; color: #92400e;
+      display: inline-block; background: #ffe9a8; color: #263238;
       font-size: 0.72rem; font-weight: 900; text-transform: uppercase; letter-spacing: 0.05em;
       padding: 4px 10px; border-radius: 999px; margin-bottom: 8px;
     }
-    .enq-form-head h2 { font-family: 'Fredoka One', cursive; font-size: 1.5rem; color: var(--sf-cocoa); margin: 0 0 6px; }
-    .enq-form-head p { margin: 0; font-size: 0.86rem; color: var(--sf-muted); font-weight: 600; line-height: 1.5; }
+    .enq-form-head h2 { font-family: var(--hb-font-display); font-size: 1.5rem; color: #263238; margin: 0 0 6px; }
+    .enq-form-head p { margin: 0; font-size: 0.86rem; color: #455a64; font-weight: 600; line-height: 1.5; }
 
     .enq-form { display: grid; gap: 15px; }
     .enq-row-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-    .enq-field { display: grid; gap: 6px; font-weight: 800; font-size: 0.84rem; color: var(--sf-cocoa); }
+    .enq-field { display: grid; gap: 6px; font-weight: 800; font-size: 0.84rem; color: #263238; }
     .enq-label-flex { display: flex; justify-content: space-between; align-items: baseline; }
-    .enq-char { font-size: 0.74rem; color: var(--sf-muted); font-weight: 700; }
+    .enq-char { font-size: 0.74rem; color: #60727a; font-weight: 700; }
     .enq-field .pd-input:focus, .enq-field .pd-textarea:focus {
       outline: none;
-      border-color: #d97706;
-      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.18);
+      border-color: #0f766e;
+      box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.16);
     }
 
     .enq-alert { padding: 11px 14px; border-radius: 12px; font-size: 0.88rem; font-weight: 700; }
@@ -358,12 +361,12 @@ const topics = [
     .enq-privacy { text-align: center; font-size: 0.76rem; color: var(--sf-muted); font-weight: 600; }
 
     .enq-success { text-align: center; padding: 36px 16px; }
-    .enq-success-ico { font-size: 3.2rem; margin-bottom: 10px; }
-    .enq-success h2 { font-family: 'Fredoka One', cursive; font-size: 1.7rem; color: var(--sf-green); margin: 0 0 8px; }
-    .enq-success p { margin: 0 auto 22px; max-width: 440px; font-size: 0.94rem; color: var(--sf-muted); font-weight: 600; line-height: 1.6; }
+    .enq-success-ico { display: flex; justify-content: center; margin-bottom: 10px; }
+    .enq-success h2 { font-family: var(--hb-font-display); font-size: 1.7rem; color: #0f766e; margin: 0 0 8px; }
+    .enq-success p { margin: 0 auto 22px; max-width: 440px; font-size: 0.94rem; color: #455a64; font-weight: 600; line-height: 1.6; }
     .enq-success-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
 
-    .enq-faq { padding: 26px 0 58px; border-top: 1px solid var(--sf-border); background: #fff9eb; }
+    .enq-faq { padding: 34px 0 58px; border-top: 1px solid #ede3cb; background: #ffffff; }
     .enq-faq-head { text-align: center; margin-bottom: 20px; }
     .enq-faq-head h2 { font-family: 'Fredoka One', cursive; font-size: 1.45rem; color: var(--sf-cocoa); margin: 0 0 4px; }
     .enq-faq-head p { margin: 0; font-size: 0.88rem; color: var(--sf-muted); font-weight: 600; }
@@ -374,7 +377,10 @@ const topics = [
       .enq-form-card { order: 1; padding: 22px 18px; }
     }
     @media (max-width: 600px) {
-      .enq-hero { padding: 32px 0 38px; }
+      .enq-hero { padding: 26px 0 30px; }
+      .enq-hero-mascot .hbm-wrap { width: 72px !important; height: 72px !important; }
+      .enq-pills { gap: 6px; }
+      .enq-pills span { font-size: 0.7rem; padding: 4px 10px; }
       .enq-row-2 { grid-template-columns: 1fr; }
     }
   </style>
