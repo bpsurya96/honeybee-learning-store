@@ -1,440 +1,924 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
+import BeeMascot from "../components/BeeMascot.astro";
 
 const title = "FAQ — HoneyBee Learning | Delivery, Return Gifts & Personalised Books";
 const description = "Got questions about HoneyBee Learning personalised kids books or birthday return gifts? Find clear answers on delivery times, minimum order (10 sets), previews, payment, ages 0–12, and Pan-India shipping.";
 const canonicalUrl = "https://honeybeelearning.co.in/faq.html";
 const activeNav = "faq.html";
-const extraStylesheets = ['css/pages.css'];
+
+interface FaqItem {
+  id: string;
+  q: string;
+  a: string;
+  keywords?: string;
+}
+interface FaqCategory {
+  id: string;
+  label: string;
+  title: string;
+  tone: string;
+  ico: string;
+  items: FaqItem[];
+}
+
+const categories: FaqCategory[] = [
+  {
+    id: "delivery",
+    label: "Delivery",
+    title: "Delivery & Timelines",
+    tone: "is-sky",
+    ico: '<rect x="1" y="3" width="15" height="13" rx="2"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/>',
+    items: [
+      {
+        id: "delivery-time",
+        q: "How long does delivery take?",
+        a: "We typically design, print, and pack your personalised order within 2–3 days. Delivery within Chennai takes another 1–2 days, and outside Chennai takes 3–5 days. If you have an urgent birthday party, please contact us via our order form directly!",
+      },
+      {
+        id: "ship-outside",
+        q: "Do you ship outside Chennai?",
+        a: "Yes! We deliver all across Tamil Nadu and India. Standard shipping charges apply based on your location and order weight. Free pickup is always available at our studio in Medavakkam, Chennai.",
+      },
+      {
+        id: "delivery-cost",
+        q: "How much does delivery cost?",
+        a: "Delivery charges vary based on your location and order weight. We will share the exact shipping cost when you email us before confirming the order. Free pickup is available at our studio in Medavakkam, Chennai.",
+      },
+    ],
+  },
+  {
+    id: "personalisation",
+    label: "Personalisation",
+    title: "Personalisation & Previews",
+    tone: "is-lavender",
+    ico: '<path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5Z"/>',
+    items: [
+      {
+        id: "preview",
+        q: "Do I get to see a preview before printing?",
+        a: "Yes! Once you confirm your order and make the payment via our order form, we will share a digital preview of the cover page with your child's name. Only after your approval do we proceed to printing. Your satisfaction is guaranteed before we press print!",
+      },
+      {
+        id: "change-name",
+        q: "Can I change the child's name after ordering?",
+        a: "Yes — but only before you approve the preview and we begin printing. Once you have approved the cover design via our order form, we cannot change the name. So please double-check the spelling carefully when we share the preview!",
+      },
+      {
+        id: "multiple-names",
+        q: "Can I personalise with multiple children's names?",
+        a: "For return gift sets, each set is personalised with a different child's name — that's what makes them extra special! For personal learning books, we personalise with one child's name per book. Do mention in your order notes if you need multiple names.",
+      },
+      {
+        id: "age-groups",
+        q: "What age groups are HoneyBee Learning books suitable for?",
+        a: "Our range covers babies and kids aged 0–12 years: visual laminated books for 0–1 year, personalised activity & reusable wipe-and-clean books for ages 2–8, Ocean learning kits for ages 3–9, and divine bedtime story books for young children.",
+      },
+    ],
+  },
+  {
+    id: "orders",
+    label: "Orders & MOQ",
+    title: "Orders & Minimum Quantities",
+    tone: "is-honey",
+    ico: '<path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>',
+    items: [
+      {
+        id: "moq",
+        q: "What's the minimum order quantity for return gifts?",
+        a: "Our return gift combos start from a minimum of 10 sets (priced from ₹39 to ₹250 per set). For individual activity books, divine story books, flashcards, or reusable books, you can order just 1 piece!",
+        keywords: "moq minimum bulk 10 sets birthday return gifts",
+      },
+      {
+        id: "custom-theme",
+        q: "Can I customise a theme that's not listed?",
+        a: "Absolutely! We create custom personalised books for any theme — Marvel, Doraemon, Tamil alphabet, regional festivals, and more. Just email us with your idea and we'll create something unique for your child.",
+      },
+      {
+        id: "returns",
+        q: "Can I return or cancel my order?",
+        a: "Since all our products are personalised specifically for your child, we do not accept returns after printing begins. You can cancel before approving the preview. This is why we always share a preview first — so you're 100% happy before we print!",
+      },
+    ],
+  },
+  {
+    id: "payment",
+    label: "Payment",
+    title: "Payment & Security",
+    tone: "is-teal",
+    ico: '<rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/>',
+    items: [
+      {
+        id: "how-to-pay",
+        q: "How do I pay?",
+        a: "We accept UPI, GPay, PhonePe, and bank transfer. Payment is confirmed before we begin the personalisation and printing process. No advance without a preview — you see your child's name in the design first!",
+      },
+      {
+        id: "payment-secure",
+        q: "Is my payment secure?",
+        a: "Yes. We use standard UPI / bank transfer — the same systems trusted across India. We never ask for card details. Payments are only made after you approve the preview and confirm the order via our order form.",
+      },
+    ],
+  },
+];
+
+const totalCount = categories.reduce((sum, c) => sum + c.items.length, 0);
+
+const quickFacts = [
+  { label: "Prep & Print", value: "2–3 Days", sub: "1–2d Chennai · 3–5d India" },
+  { label: "Digital Preview", value: "Before Print", sub: "Approved by you first" },
+  { label: "Return Gifts MOQ", value: "10 Sets", sub: "1 pc for single books" },
+  { label: "Studio Pickup", value: "Free", sub: "Medavakkam, Chennai" },
+];
 ---
 <BaseLayout
   title={title}
   description={description}
   canonicalUrl={canonicalUrl}
   activeNav={activeNav}
-  extraStylesheets={extraStylesheets}
-  hideHeader={false}
-  hideFooter={false}
-  hideFab={false}
 >
   <Fragment slot="head">
-    <style is:global>
-    body {
-      background: #fafaf7;
+    <script is:inline type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "How long does delivery take?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "We design, print, and pack your personalised order within 2–3 days. Delivery within Chennai takes 1–2 days, and outside Chennai takes 3–5 days."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Do I get to see a preview before printing?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes! Once you confirm your order and make the payment via our order form, we share a digital preview of the cover page with your child's name. We proceed to printing only after your approval."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What is the minimum order quantity for return gifts?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Our return gift combos start from a minimum of 10 sets (priced from ₹39 to ₹250 per set). For individual activity books, divine story books, or flashcards, you can order just 1 piece."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What age groups are HoneyBee Learning books suitable for?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Our range covers babies and kids aged 0–12 years: visual laminated books for 0–1 year, personalised activity & reusable wipe-and-clean books for ages 2–8, Ocean learning kits for ages 3–9, and divine bedtime story books for young children."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Do you ship outside Chennai?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes, we deliver all across Tamil Nadu and India. Standard shipping charges apply based on your location and order weight. Free pickup is available in Medavakkam, Chennai."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How do I pay?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "We accept UPI, GPay, PhonePe, and bank transfer. Payment is confirmed before we begin personalisation and printing. No printing happens without your approval of the digital preview."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can I change the child's name after ordering?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes, before you approve the preview. Once you approve the cover design via our order form, we cannot change the name, so please double-check the spelling when we share the preview."
+            }
+          }
+        ]
+      }
+    </script>
+    <meta name="keywords" content="HoneyBee Learning FAQ, personalised kids books questions, birthday return gifts FAQ Chennai, delivery personalised books India, how to order personalised books, useful birthday gifts for kids, activity books FAQ, return gifts ordering India" />
+    <meta name="robots" content="index, follow" />
+    <meta name="author" content="Shanmugi, HoneyBee Learning" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:title" content="FAQ — HoneyBee Learning | Common Questions Answered" />
+    <meta property="og:description" content="Got questions about personalised kids books or birthday return gifts? Find answers about delivery, payment, minimum orders, age groups, and previews." />
+    <meta property="og:site_name" content="HoneyBee Learning" />
+  </Fragment>
+
+  <main class="fq-page">
+    <!-- 1. HERO -->
+    <section class="fq-hero">
+      <div class="sf-container fq-hero-inner">
+        <nav class="fq-crumb" aria-label="Breadcrumb">
+          <a href="/">Home</a>
+          <span aria-hidden="true">/</span>
+          <span aria-current="page">FAQ</span>
+        </nav>
+
+        <div class="fq-hero-row">
+          <div class="fq-hero-copy">
+            <span class="fq-eyebrow">Help Centre · HoneyBee Learning</span>
+            <h1 class="fq-title">Frequently Asked Questions</h1>
+            <p class="fq-sub">
+              Clear answers on delivery, previews, minimum orders, age groups, and payment for our handcrafted personalised learning books and birthday return gifts.
+            </p>
+          </div>
+          <div class="fq-hero-mascot" aria-hidden="true">
+            <BeeMascot size={112} variant="hero" />
+          </div>
+        </div>
+
+        <!-- Search Bar -->
+        <div class="fq-search-wrap">
+          <label for="fqSearch" class="fq-sr-only">Search frequently asked questions</label>
+          <svg class="fq-search-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input
+            type="search"
+            id="fqSearch"
+            class="fq-search-input"
+            placeholder="Search delivery, preview, MOQ, UPI…"
+            autocomplete="off"
+          />
+          <button type="button" id="fqSearchClear" class="fq-search-clear" aria-label="Clear search" hidden>×</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. QUICK FACTS STRIP -->
+    <section class="fq-facts" aria-label="At-a-glance order details">
+      <div class="sf-container fq-facts-grid">
+        {quickFacts.map((f) => (
+          <div class="fq-fact">
+            <span class="fq-fact-label">{f.label}</span>
+            <strong>{f.value}</strong>
+            <small>{f.sub}</small>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <!-- 3. FAQ CONTENT -->
+    <section class="fq-main">
+      <div class="sf-container fq-container">
+        <!-- Brand Note -->
+        <div class="fq-note-banner">
+          <span class="fq-note-dot" aria-hidden="true">🇮🇳</span>
+          <p>HoneyBee Learning crafts personalised activity books and return gifts in Medavakkam, Chennai — with each child's name woven into the experience.</p>
+        </div>
+
+        <!-- Category Filter Pills -->
+        <div class="fq-tabs" role="tablist" aria-label="Filter FAQ by topic">
+          <button type="button" class="fq-tab is-active" role="tab" aria-selected="true" data-fq-filter="all">
+            All Topics <span class="fq-tab-count">{totalCount}</span>
+          </button>
+          {categories.map((c) => (
+            <button type="button" class={`fq-tab ${c.tone}`} role="tab" aria-selected="false" data-fq-filter={c.id}>
+              {c.label} <span class="fq-tab-count">{c.items.length}</span>
+            </button>
+          ))}
+        </div>
+
+        <!-- Accordion Categories -->
+        <div id="fqList">
+          {categories.map((cat) => (
+            <div class="fq-group" data-fq-group={cat.id}>
+              <div class={`fq-group-head ${cat.tone}`}>
+                <span class="fq-group-ico" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" set:html={cat.ico} />
+                </span>
+                <h2>{cat.title}</h2>
+                <span class="fq-group-line" aria-hidden="true"></span>
+              </div>
+
+              <div class="fq-items">
+                {cat.items.map((item) => (
+                  <article class="fq-item" data-fq-item data-search={`${item.q} ${item.a} ${cat.title} ${cat.label} ${item.keywords || ""}`.toLowerCase()}>
+                    <h3 class="fq-q-heading">
+                      <button
+                        type="button"
+                        class="fq-q-btn"
+                        id={`q-${item.id}`}
+                        aria-expanded="false"
+                        aria-controls={`a-${item.id}`}
+                      >
+                        <span>{item.q}</span>
+                        <span class="fq-plus" aria-hidden="true">
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+                            <line x1="12" y1="5" x2="12" y2="19"></line>
+                            <line x1="5" y1="12" x2="19" y2="12"></line>
+                          </svg>
+                        </span>
+                      </button>
+                    </h3>
+                    <div
+                      class="fq-a-wrap"
+                      id={`a-${item.id}`}
+                      role="region"
+                      aria-labelledby={`q-${item.id}`}
+                    >
+                      <div class="fq-a-inner">
+                        <p>{item.a}</p>
+                      </div>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <!-- Empty Search State -->
+        <div id="fqEmpty" class="fq-empty" hidden>
+          <BeeMascot size={72} variant="empty" />
+          <h3>No matching questions found</h3>
+          <p>Try a shorter keyword like “delivery”, “preview”, “MOQ”, or “payment”.</p>
+          <button type="button" id="fqEmptyReset" class="fq-btn-primary">Show All Questions</button>
+        </div>
+
+        <!-- Still Need Help CTA -->
+        <div class="fq-help-card">
+          <BeeMascot size={74} variant="inline" />
+          <div class="fq-help-copy">
+            <h2>Still have a question?</h2>
+            <p>Send us an enquiry or call our Chennai team directly — we're happy to help you pick the right book or gift combo.</p>
+          </div>
+          <div class="fq-help-actions">
+            <a href="/enquiry.html" class="fq-btn-primary">Send an Enquiry →</a>
+            <a href="tel:+918883624873" class="fq-btn-secondary">Call +91 88836 24873</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <style is:global>
+    .fq-page {
+      padding-top: 58px;
+      background: #fff8e8;
+      color: #263238;
+      min-height: 70vh;
     }
 
-    .page-hero {
-      background: linear-gradient(135deg, #f4a227 0%, #e67e22 60%, #3d6b24 100%);
+    .fq-sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
     }
 
-    .faq-page-wrap {
-      max-width: 760px;
-      margin: 44px auto;
-      padding: 0 24px 60px;
+    /* ─── Hero ─── */
+    .fq-hero {
+      background-color: #fff8e8;
+      background-image:
+        var(--hb-hex-pattern),
+        linear-gradient(135deg, #fffdf6 0%, #ffe9a8 78%, #ffdc78 100%);
+      border-bottom: 1px solid #ede3cb;
+      padding: clamp(24px, 4vw, 44px) 0 clamp(28px, 4vw, 46px);
     }
-
-    .faq-category {
-      margin-bottom: 36px;
+    .fq-hero-inner { max-width: 920px; }
+    nav.fq-crumb,
+    .fq-crumb {
+      position: static;
+      inset: auto;
+      z-index: auto;
+      background: none;
+      backdrop-filter: none;
+      border: none;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 8px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #60727a;
+      margin-bottom: 18px;
     }
+    .fq-crumb a { color: #0f766e; text-decoration: none; }
+    .fq-crumb a:hover { text-decoration: underline; }
+    .fq-crumb span[aria-current="page"] { color: #263238; font-weight: 800; }
 
-    .faq-category-title {
-      font-family: 'Fredoka One', cursive;
-      color: var(--brown);
-      font-size: 1.2rem;
-      margin-bottom: 14px;
+    .fq-hero-row {
       display: flex;
       align-items: center;
-      gap: 10px;
+      justify-content: space-between;
+      gap: 24px;
+      margin-bottom: 24px;
     }
-
-    .faq-category-title::after {
-      content: '';
-      flex: 1;
-      height: 2px;
-      background: linear-gradient(to right, var(--honey-pale), transparent);
-      border-radius: 2px;
+    .fq-hero-copy { min-width: 0; flex: 1; }
+    .fq-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      background: #ffffff;
+      border: 1.5px solid #f4d375;
+      color: #263238;
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 5px 12px;
+      border-radius: 999px;
+      margin-bottom: 12px;
     }
+    .fq-title {
+      font-family: var(--hb-font-display);
+      font-size: clamp(1.85rem, 4vw, 2.75rem);
+      line-height: 1.1;
+      color: #263238;
+      margin: 0 0 10px;
+    }
+    .fq-sub {
+      margin: 0;
+      font-size: clamp(0.92rem, 1.15vw, 1.04rem);
+      line-height: 1.58;
+      color: #455a64;
+      font-weight: 600;
+      max-width: 600px;
+    }
+    .fq-hero-mascot { flex-shrink: 0; }
 
-    /* Accordion overrides for standalone page */
-    .faq-item {
-      background: white;
+    /* Search */
+    .fq-search-wrap {
+      position: relative;
+      max-width: 600px;
+    }
+    .fq-search-ico {
+      position: absolute;
+      left: 16px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #60727a;
+      pointer-events: none;
+    }
+    .fq-search-input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 14px 44px 14px 46px;
+      border-radius: 999px;
+      border: 1.5px solid #e6d5ab;
+      background: #ffffff;
+      color: #263238;
+      font-family: inherit;
+      font-size: 0.94rem;
+      font-weight: 700;
+      box-shadow: 0 8px 22px rgba(38, 50, 56, 0.07);
+      transition: border-color 150ms ease, box-shadow 150ms ease;
+    }
+    .fq-search-input::placeholder { color: #7a8b94; font-weight: 600; }
+    .fq-search-input:focus {
+      outline: none;
+      border-color: #0f766e;
+      box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.16), 0 8px 22px rgba(38, 50, 56, 0.07);
+    }
+    .fq-search-clear {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: none;
+      background: #ede3cb;
+      color: #263238;
+      font-size: 1.05rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+    }
+    .fq-search-clear[hidden] { display: none; }
+    .fq-search-clear:hover { background: #ffc83d; }
+
+    /* ─── Quick Facts Strip ─── */
+    .fq-facts {
+      background: #ffffff;
+      border-bottom: 1px solid #ede3cb;
+      padding: 18px 0;
+    }
+    .fq-facts-grid {
+      max-width: 920px;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .fq-fact {
+      background: #fffdf6;
+      border: 1px solid #ede3cb;
       border-radius: 14px;
-      margin-bottom: 10px;
-      border: 1.5px solid #f0e8d0;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .fq-fact-label {
+      font-size: 0.68rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #60727a;
+    }
+    .fq-fact strong {
+      font-family: var(--hb-font-display);
+      font-size: 1.08rem;
+      color: #263238;
+    }
+    .fq-fact small {
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: #455a64;
+    }
+
+    /* ─── Main Area ─── */
+    .fq-main { padding: clamp(28px, 4vw, 44px) 0 clamp(46px, 6vw, 68px); }
+    .fq-container { max-width: 920px; }
+
+    .fq-note-banner {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: #ffffff;
+      border: 1.5px solid #ede3cb;
+      border-left: 4px solid #ffc83d;
+      border-radius: 14px;
+      padding: 12px 16px;
+      margin-bottom: 22px;
+    }
+    .fq-note-dot { font-size: 1.25rem; flex-shrink: 0; }
+    .fq-note-banner p {
+      margin: 0;
+      font-size: 0.86rem;
+      line-height: 1.5;
+      color: #455a64;
+      font-weight: 700;
+    }
+
+    /* Category Filter Tabs */
+    .fq-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 28px;
+    }
+    .fq-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 9px 15px;
+      border-radius: 999px;
+      border: 1.5px solid #dfd3ba;
+      background: #ffffff;
+      color: #263238;
+      font-family: inherit;
+      font-size: 0.83rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: background 150ms ease, border-color 150ms ease, color 150ms ease, transform 150ms ease;
+    }
+    .fq-tab:hover { border-color: #0f766e; background: #e6f6f4; transform: translateY(-1px); }
+    .fq-tab.is-active { background: #263238; border-color: #263238; color: #ffffff; }
+    .fq-tab-count {
+      font-size: 0.7rem;
+      font-weight: 900;
+      background: rgba(38, 50, 56, 0.08);
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+    .fq-tab.is-active .fq-tab-count { background: rgba(255, 200, 61, 0.95); color: #263238; }
+
+    /* Category Groups */
+    .fq-group { margin-bottom: 30px; }
+    .fq-group[hidden] { display: none; }
+    .fq-group-head {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      margin-bottom: 12px;
+    }
+    .fq-group-ico {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #263238;
+      flex-shrink: 0;
+      background: #ffe9a8;
+    }
+    .fq-group-head.is-sky .fq-group-ico      { background: #b9dff5; }
+    .fq-group-head.is-lavender .fq-group-ico { background: #dccbfa; }
+    .fq-group-head.is-honey .fq-group-ico    { background: #ffe9a8; }
+    .fq-group-head.is-teal .fq-group-ico     { background: #cdeee8; }
+    .fq-group-head h2 {
+      font-family: var(--hb-font-display);
+      font-size: 1.25rem;
+      color: #263238;
+      margin: 0;
+      white-space: nowrap;
+    }
+    .fq-group-line {
+      flex: 1;
+      height: 1.5px;
+      background: linear-gradient(to right, #e5d8bc, transparent);
+    }
+
+    /* Accordion Cards (smooth CSS grid-row animation) */
+    .fq-items { display: flex; flex-direction: column; gap: 10px; }
+    .fq-item {
+      background: #ffffff;
+      border: 1.5px solid #ede3cb;
+      border-radius: 16px;
       overflow: hidden;
-      transition: box-shadow 0.2s;
+      transition: border-color 180ms ease, box-shadow 180ms ease;
     }
-
-    .faq-item:hover {
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+    .fq-item[hidden] { display: none; }
+    .fq-item:hover {
+      border-color: #dec995;
+      box-shadow: 0 6px 18px rgba(38, 50, 56, 0.06);
     }
-
-    .faq-item.active {
-      border-color: var(--honey);
+    .fq-item.is-open {
+      border-color: #0f766e;
+      box-shadow: 0 8px 22px rgba(15, 118, 110, 0.09);
     }
-
-    .faq-question {
+    .fq-q-heading { margin: 0; }
+    .fq-q-btn {
       width: 100%;
       background: none;
       border: none;
-      padding: 18px 20px;
+      padding: 17px 20px;
       text-align: left;
-      font-family: 'Nunito', sans-serif;
-      font-weight: 700;
-      font-size: 0.97rem;
-      color: var(--brown);
+      font-family: inherit;
+      font-size: 0.96rem;
+      font-weight: 800;
+      color: #263238;
       cursor: pointer;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 12px;
+      gap: 14px;
       line-height: 1.4;
     }
-
-    .faq-icon {
-      font-size: 1.3rem;
-      font-weight: 800;
-      color: var(--honey);
-      flex-shrink: 0;
-      transition: transform 0.25s;
+    .fq-q-btn:focus-visible {
+      outline: 3px solid rgba(15, 118, 110, 0.35);
+      outline-offset: -3px;
+      border-radius: 14px;
     }
-
-    .faq-item.active .faq-icon {
-      transform: rotate(45deg);
-    }
-
-    .faq-answer {
-      max-height: 0;
-      overflow: hidden;
-      transition: max-height 0.3s ease;
-    }
-
-    .faq-answer p {
-      padding: 0 20px 18px;
-      color: var(--text-soft);
-      font-weight: 600;
-      font-size: 0.93rem;
-      line-height: 1.7;
-      margin: 0;
-    }
-
-    .faq-still-help {
-      background: linear-gradient(135deg, #f0f9e8, #fff8e1);
-      border-radius: 20px;
-      padding: 32px 28px;
-      text-align: center;
-      border: 1.5px solid #d4edaa;
-      margin-top: 40px;
-    }
-
-    .faq-still-help h2 {
-      font-family: 'Fredoka One', cursive;
-      color: var(--green);
-      font-size: 1.5rem;
-      margin: 0 0 10px;
-    }
-
-    .faq-still-help p {
-      color: var(--text-soft);
-      font-weight: 600;
-      margin: 0 0 20px;
-      font-size: 0.95rem;
-    }
-
-    .faq-still-help .help-btns {
-      display: flex;
-      gap: 12px;
+    .fq-plus {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: #fff4cc;
+      color: #263238;
+      display: inline-flex;
+      align-items: center;
       justify-content: center;
+      flex-shrink: 0;
+      transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), background 180ms ease, color 180ms ease;
+    }
+    .fq-item.is-open .fq-plus {
+      transform: rotate(45deg);
+      background: #0f766e;
+      color: #ffffff;
+    }
+    .fq-a-wrap {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 260ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .fq-item.is-open .fq-a-wrap {
+      grid-template-rows: 1fr;
+    }
+    .fq-a-inner { overflow: hidden; }
+    .fq-a-inner p {
+      margin: 0;
+      padding: 0 20px 18px;
+      color: #455a64;
+      font-size: 0.92rem;
+      font-weight: 600;
+      line-height: 1.68;
+      max-width: 72ch;
+    }
+
+    /* Empty Search State */
+    .fq-empty {
+      text-align: center;
+      background: #ffffff;
+      border: 1.5px dashed #d9cbb0;
+      border-radius: 20px;
+      padding: 36px 20px;
+      margin: 12px 0 28px;
+    }
+    .fq-empty[hidden] { display: none; }
+    .fq-empty .hbm-wrap { margin: 0 auto 8px; }
+    .fq-empty h3 { margin: 0 0 6px; font-family: var(--hb-font-display); color: #263238; font-size: 1.25rem; }
+    .fq-empty p { margin: 0 0 18px; color: #60727a; font-size: 0.9rem; font-weight: 600; }
+
+    /* Still Need Help CTA */
+    .fq-help-card {
+      margin-top: 34px;
+      background-color: #ffe9a8;
+      background-image: var(--hb-hex-pattern);
+      border: 1.5px solid #f4d375;
+      border-radius: 22px;
+      padding: 26px 28px;
+      display: flex;
+      align-items: center;
+      gap: 20px;
       flex-wrap: wrap;
+      box-shadow: 0 10px 26px rgba(38, 50, 56, 0.06);
     }
-
-    .help-btn {
-      display: inline-block;
-      padding: 12px 26px;
-      border-radius: 50px;
-      font-weight: 800;
+    .fq-help-copy { flex: 1; min-width: 220px; }
+    .fq-help-copy h2 {
+      font-family: var(--hb-font-display);
+      font-size: 1.45rem;
+      color: #263238;
+      margin: 0 0 5px;
+    }
+    .fq-help-copy p {
+      margin: 0;
       font-size: 0.9rem;
+      color: #37474f;
+      font-weight: 600;
+      line-height: 1.5;
+    }
+    .fq-help-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+
+    .fq-btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 22px;
+      border-radius: 999px;
+      border: 2px solid #0d5c56;
+      background: #0f766e;
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 800;
       text-decoration: none;
-      transition: transform 0.2s;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 160ms ease, background 150ms ease;
+    }
+    .fq-btn-primary:hover { background: #0d5c56; transform: translateY(-2px); }
+    .fq-btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 20px;
+      border-radius: 999px;
+      border: 2px solid #d9cbb0;
+      background: #ffffff;
+      color: #263238;
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 800;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: transform 160ms ease, border-color 150ms ease;
+    }
+    .fq-btn-secondary:hover { border-color: #0f766e; color: #0d5c56; transform: translateY(-2px); }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .fq-facts-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .fq-help-card { flex-direction: column; text-align: center; padding: 24px 20px; }
+      .fq-help-actions { justify-content: center; }
+    }
+    @media (max-width: 560px) {
+      .fq-hero-row { flex-direction: column-reverse; align-items: flex-start; gap: 10px; }
+      .fq-hero-mascot .hbm-wrap { width: 76px !important; height: 76px !important; }
+      .fq-group-head h2 { white-space: normal; font-size: 1.12rem; }
+      .fq-q-btn { padding: 15px 16px; font-size: 0.92rem; }
+      .fq-a-inner p { padding: 0 16px 16px; font-size: 0.88rem; }
+      .fq-help-actions { width: 100%; flex-direction: column; }
+      .fq-btn-primary, .fq-btn-secondary { width: 100%; }
+    }
+    @media (max-width: 360px) {
+      .fq-facts-grid { grid-template-columns: 1fr; }
+      .fq-tabs { gap: 6px; }
+      .fq-tab { padding: 7px 11px; font-size: 0.78rem; }
+      .fq-search-input { font-size: 0.86rem; padding: 12px 38px 12px 40px; }
     }
 
-    .help-btn:hover {
-      transform: translateY(-2px);
-    }
-
-    .help-btn-wa {
-      background: #25D366;
-      color: white;
-    }
-
-    .help-btn-call {
-      background: var(--green);
-      color: white;
+    @media (prefers-reduced-motion: reduce) {
+      .fq-a-wrap,
+      .fq-plus,
+      .fq-tab,
+      .fq-item,
+      .fq-btn-primary,
+      .fq-btn-secondary {
+        transition: none !important;
+      }
     }
   </style>
-    <script is:inline type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "FAQPage",
-    "mainEntity": [
-      {
-        "@type": "Question",
-        "name": "How long does delivery take?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "We design, print, and pack your personalised order within 2–3 days. Delivery within Chennai takes 1–2 days, and outside Chennai takes 3–5 days."
-        }
-      },
-      {
-        "@type": "Question",
-        "name": "Do I get to see a preview before printing?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "Yes! Once you confirm your order and make the payment via our order form, we share a digital preview of the cover page with your child's name. We proceed to printing only after your approval."
-        }
-      },
-      {
-        "@type": "Question",
-        "name": "What is the minimum order quantity for return gifts?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "Our return gift combos start from a minimum of 10 sets (priced from ₹39 to ₹250 per set). For individual activity books, divine story books, or flashcards, you can order just 1 piece."
-        }
-      },
-      {
-        "@type": "Question",
-        "name": "What age groups are HoneyBee Learning books suitable for?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "Our range covers babies and kids aged 0–12 years: visual laminated books for 0–1 year, personalised activity & reusable wipe-and-clean books for ages 2–8, Ocean learning kits for ages 3–9, and divine bedtime story books for young children."
-        }
-      },
-      {
-        "@type": "Question",
-        "name": "Do you ship outside Chennai?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "Yes, we deliver all across Tamil Nadu and India. Standard shipping charges apply based on your location and order weight. Free pickup is available in Medavakkam, Chennai."
-        }
-      },
-      {
-        "@type": "Question",
-        "name": "How do I pay?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "We accept UPI, GPay, PhonePe, and bank transfer. Payment is confirmed before we begin personalisation and printing. No printing happens without your approval of the digital preview."
-        }
-      },
-      {
-        "@type": "Question",
-        "name": "Can I change the child's name after ordering?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "Yes, before you approve the preview. Once you approve the cover design via our order form, we cannot change the name, so please double-check the spelling when we share the preview."
-        }
-      }
-    ]
-  }
-  </script>
-    <meta name="keywords"
-    content="HoneyBee Learning FAQ, personalised kids books questions, birthday return gifts FAQ Chennai, delivery personalised books India, how to order personalised books, useful birthday gifts for kids, activity books FAQ, return gifts ordering India">
-    <meta name="robots" content="index, follow">
-    <meta name="author" content="Shanmugi, HoneyBee Learning">
-    <meta property="og:type" content="website">
-    <meta property="og:url" content="https://honeybeelearning.co.in/faq.html">
-    <meta property="og:title" content="FAQ — HoneyBee Learning | Common Questions Answered">
-    <meta property="og:description"
-    content="Got questions about personalised kids books or birthday return gifts? Find answers about delivery, payment, minimum orders, age groups, and previews.">
-    <meta property="og:image" content="https://honeybeelearning.co.in/images/logo/logo.png">
-    <meta property="og:site_name" content="HoneyBee Learning">
-  </Fragment>
 
+  <script is:inline slot="scripts">
+    (function () {
+      var activeFilter = 'all';
+      var searchInp = document.getElementById('fqSearch');
+      var clearBtn = document.getElementById('fqSearchClear');
+      var emptyBox = document.getElementById('fqEmpty');
+      var emptyReset = document.getElementById('fqEmptyReset');
+      var groups = Array.prototype.slice.call(document.querySelectorAll('[data-fq-group]'));
+      var tabs = Array.prototype.slice.call(document.querySelectorAll('[data-fq-filter]'));
 
-  <!-- NAV -->
-  
-  <div class="nav-drawer-overlay" id="navOverlay"></div>
-  
-
-  <!-- BREADCRUMB -->
-  <div class="breadcrumb">
-    <a href="index.html">🏠 Home</a>
-    <span>›</span>
-    <strong style="color:var(--green);">❓ FAQ</strong>
-  </div>
-
-  <!-- PAGE HERO -->
-  <div class="page-hero">
-    <span class="page-hero-emoji">❓</span>
-    <h1>Frequently Asked Questions</h1>
-    <p>Everything you need to know about ordering, delivery and personalisation for
-      <strong>India's first personalised activity book for kids</strong> for kids!
-    </p>
-  </div>
-
-  <!-- India First Banner -->
-  <div style="max-width:760px;margin:0 auto;padding:20px 24px 0;">
-    <div class="india-banner">
-      <span class="flag">🇮🇳</span>
-      <span>HoneyBee Learning is <strong>India's first personalised activity book for kids</strong> — crafting books
-        with each child's name woven into every page.</span>
-    </div>
-  </div>
-
-  <div class="faq-page-wrap">
-
-    <!-- DELIVERY & TIMELINES -->
-    <div class="faq-category">
-      <div class="faq-category-title">🚚 Delivery &amp; Timelines</div>
-
-      <div class="faq-item">
-        <button class="faq-question"><span>How long does delivery take?</span><span class="faq-icon">+</span></button>
-        <div class="faq-answer">
-          <p>We typically design, print, and pack your personalised order within 2–3 days. Delivery within Chennai takes
-            another 1–2 days, and outside Chennai takes 3–5 days. If you have an urgent birthday party, please contact
-            us via our order form directly!</p>
-        </div>
-      </div>
-
-      <div class="faq-item">
-        <button class="faq-question"><span>Do you ship outside Chennai?</span><span class="faq-icon">+</span></button>
-        <div class="faq-answer">
-          <p>Yes! We deliver all across Tamil Nadu and India. Standard shipping charges apply based on your location and
-            order weight. Free pickup is always available at our studio in Medavakkam, Chennai.</p>
-        </div>
-      </div>
-
-      <div class="faq-item">
-        <button class="faq-question"><span>How much does delivery cost?</span><span class="faq-icon">+</span></button>
-        <div class="faq-answer">
-          <p>Delivery charges vary based on your location and order weight. We will share the exact shipping cost when
-            you email us before confirming the order. Free pickup is available at our studio in Medavakkam, Chennai.
-          </p>
-        </div>
-      </div>
-    </div>
-
-    <!-- PERSONALISATION -->
-    <div class="faq-category">
-      <div class="faq-category-title">✏️ Personalisation</div>
-
-      <div class="faq-item">
-        <button class="faq-question"><span>Do I get to see a preview before printing?</span><span
-            class="faq-icon">+</span></button>
-        <div class="faq-answer">
-          <p>Yes! Once you confirm your order and make the payment via our order form, we will share a digital preview of the
-            cover page with your child's name. Only after your approval, we proceed to printing. Your satisfaction is
-            guaranteed before we press print!</p>
-        </div>
-      </div>
-
-      <div class="faq-item">
-        <button class="faq-question"><span>Can I change the child's name after ordering?</span><span
-            class="faq-icon">+</span></button>
-        <div class="faq-answer">
-          <p>Yes — but only before you approve the preview and we begin printing. Once you have approved the cover
-            design via our order form, we cannot change the name. So please double-check the spelling carefully when we share
-            the preview!</p>
-        </div>
-      </div>
-
-      <div class="faq-item">
-        <button class="faq-question"><span>Can I personalise with multiple children's names?</span><span
-            class="faq-icon">+</span></button>
-        <div class="faq-answer">
-          <p>For return gift sets, each set is personalised with a different child's name — that's what makes them extra
-            special! For personal learning books, we personalise with one child's name per book. Do mention in your
-            order notes if you need multiple names.</p>
-        </div>
-      </div>
-    </div>
-
-    <!-- ORDERING -->
-    <div class="faq-category">
-      <div class="faq-category-title">📦 Orders &amp; Minimum Quantities</div>
-
-      <div class="faq-item">
-        <button class="faq-question"><span>What's the minimum order quantity for return gifts?</span><span
-            class="faq-icon">+</span></button>
-        <div class="faq-answer">
-          <p>Our return gift combos start from a minimum of 10 sets. For individual activity books, flashcards, or
-            reusable books, you can order just 1 piece!</p>
-        </div>
-      </div>
-
-      <div class="faq-item">
-        <button class="faq-question"><span>Can I customise a theme that's not listed?</span><span
-            class="faq-icon">+</span></button>
-        <div class="faq-answer">
-          <p>Absolutely! We create custom personalised books for any theme — Marvel, Doraemon, Tamil alphabet, regional
-            festivals, and more. Just email us with your idea and we'll create something unique for your child.</p>
-        </div>
-      </div>
-
-      <div class="faq-item">
-        <button class="faq-question"><span>Can I return or cancel my order?</span><span
-            class="faq-icon">+</span></button>
-        <div class="faq-answer">
-          <p>Since all our products are personalised specifically for your child, we do not accept returns after
-            printing begins. You can cancel before approving the preview. This is why we always share a preview first —
-            so you're 100% happy before we print!</p>
-        </div>
-      </div>
-    </div>
-
-    <!-- PAYMENT -->
-    <div class="faq-category">
-      <div class="faq-category-title">💳 Payment</div>
-
-      <div class="faq-item">
-        <button class="faq-question"><span>How do I pay?</span><span class="faq-icon">+</span></button>
-        <div class="faq-answer">
-          <p>We accept UPI, GPay, PhonePe, and bank transfer. Payment is confirmed before we begin the personalisation
-            and printing process. No advance without a preview — you see your child's name in the design first!</p>
-        </div>
-      </div>
-
-      <div class="faq-item">
-        <button class="faq-question"><span>Is my payment secure?</span><span class="faq-icon">+</span></button>
-        <div class="faq-answer">
-          <p>Yes. We use standard UPI / bank transfer — the same systems trusted across India. We never ask for card
-            details. Payments are only made after you approve the preview and confirm the order via our order form.</p>
-        </div>
-      </div>
-    </div>
-
-    <!-- STILL NEED HELP -->
-    <div class="faq-still-help">
-      <h2>Still have a question? 💬</h2>
-      <p>We're available via our order form and phone — just reach out and we'll sort it out for you!</p>
-      <div class="help-btns">
-        <a href="/#themes" class="help-btn help-btn-wa">Explore Themes</a>
-        <a href="tel:8883624873" class="help-btn help-btn-call">📞 Call Us</a>
-      </div>
-    </div>
-
-  </div>
-
-  
-
-  
-
-  <script is:inline>
-    // Accordion logic
-    document.querySelectorAll(".faq-question").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const item = btn.parentElement;
-        const answer = btn.nextElementSibling;
-        const isActive = item.classList.contains("active");
-        document.querySelectorAll(".faq-item").forEach((i) => {
-          i.classList.remove("active");
-          i.querySelector(".faq-answer").style.maxHeight = null;
+      // Accordion toggle (one open at a time for tidy scanning)
+      document.querySelectorAll('.fq-q-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var item = btn.closest('.fq-item');
+          if (!item) return;
+          var willOpen = !item.classList.contains('is-open');
+          document.querySelectorAll('.fq-item.is-open').forEach(function (openItem) {
+            openItem.classList.remove('is-open');
+            var b = openItem.querySelector('.fq-q-btn');
+            if (b) b.setAttribute('aria-expanded', 'false');
+          });
+          if (willOpen) {
+            item.classList.add('is-open');
+            btn.setAttribute('aria-expanded', 'true');
+          }
         });
-        if (!isActive) {
-          item.classList.add("active");
-          answer.style.maxHeight = answer.scrollHeight + "px";
-        }
       });
-    });
-  </script>
 
+      function applyFilters() {
+        var q = (searchInp && searchInp.value || '').trim().toLowerCase();
+        if (clearBtn) clearBtn.hidden = !q;
+
+        var totalShown = 0;
+        groups.forEach(function (group) {
+          var gid = group.getAttribute('data-fq-group');
+          var catMatch = activeFilter === 'all' || activeFilter === gid;
+          var groupShown = 0;
+          group.querySelectorAll('[data-fq-item]').forEach(function (item) {
+            var hay = item.getAttribute('data-search') || '';
+            var match = catMatch && (!q || hay.indexOf(q) !== -1);
+            item.hidden = !match;
+            if (match) { groupShown++; totalShown++; }
+          });
+          group.hidden = groupShown === 0;
+        });
+
+        if (emptyBox) emptyBox.hidden = totalShown > 0;
+      }
+
+      tabs.forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          activeFilter = tab.getAttribute('data-fq-filter') || 'all';
+          tabs.forEach(function (t) {
+            var on = t === tab;
+            t.classList.toggle('is-active', on);
+            t.setAttribute('aria-selected', on ? 'true' : 'false');
+          });
+          applyFilters();
+        });
+      });
+
+      if (searchInp) searchInp.addEventListener('input', applyFilters);
+      if (clearBtn) {
+        clearBtn.addEventListener('click', function () {
+          if (searchInp) { searchInp.value = ''; searchInp.focus(); }
+          applyFilters();
+        });
+      }
+      if (emptyReset) {
+        emptyReset.addEventListener('click', function () {
+          activeFilter = 'all';
+          if (searchInp) searchInp.value = '';
+          tabs.forEach(function (t) {
+            var on = t.getAttribute('data-fq-filter') === 'all';
+            t.classList.toggle('is-active', on);
+            t.setAttribute('aria-selected', on ? 'true' : 'false');
+          });
+          applyFilters();
+        });
+      }
+
+      // Open the very first question by default so parents immediately see the answer style
+      var firstItem = document.querySelector('.fq-item');
+      var firstBtn = firstItem && firstItem.querySelector('.fq-q-btn');
+      if (firstItem && firstBtn) {
+        firstItem.classList.add('is-open');
+        firstBtn.setAttribute('aria-expanded', 'true');
+      }
+    })();
+  </script>
 </BaseLayout>
