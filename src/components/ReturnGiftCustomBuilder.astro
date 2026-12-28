@@ -385,7 +385,7 @@ const packsJson = JSON.stringify(returnGiftsData);
       if (mc) {
         mc.innerHTML =
           (pack.image
-            ? '<img class="rgb-match-thumb" src="' + esc(pack.image) + '" alt="' + esc(pack.name) + '" loading="lazy" />'
+            ? '<img class="rgb-match-thumb" src="' + esc(pack.image) + '" alt="' + esc(pack.name) + '" decoding="async" />'
             : '<div class="rgb-match-thumb" style="display:flex;align-items:center;justify-content:center;font-size:2.2rem;">' + esc(pack.emoji) + '</div>') +
           '<div class="rgb-match-info">' +
             '<h4>' + esc(pack.name) + '</h4>' +
