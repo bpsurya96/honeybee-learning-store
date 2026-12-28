@@ -99,6 +99,9 @@
   --hb-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --hb-ease-spring: cubic-bezier(0.34, 1.4, 0.5, 1);
 
+  /* ─── Subtle Brand Texture (pure CSS, zero HTTP requests) ─── */
+  --hb-hex-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='98' viewBox='0 0 56 98'%3E%3Cpath d='M28 0l28 16.3v32.7L28 65.3 0 49V16.3L28 0zm0 98L0 81.7V49l28-16.3L56 49v32.7L28 98z' fill='none' stroke='%23d98a16' stroke-opacity='0.06' stroke-width='1'/%3E%3C/svg%3E");
+
   /* ─── Map Existing Storefront Tokens onto Unified Design System ─── */
   --sf-bg: var(--hb-bg);
   --sf-surface: var(--hb-surface);
@@ -794,7 +797,8 @@ section.sf-reviews-home {
 
 /* ─── Hero Carousel Cohesive Palette Refinement ─── */
 .hc-slide-honey {
-  background: linear-gradient(125deg, #fffdf5 0%, #fff3cc 58%, #ffe394 100%) !important;
+  background-color: #fff8de !important;
+  background-image: var(--hb-hex-pattern), linear-gradient(125deg, #fffdf5 0%, #fff3cc 58%, #ffe394 100%) !important;
   --hc-ink: #1e293b !important;
   --hc-sub: #475569 !important;
   --hc-accent: #0f766e !important;
@@ -1271,6 +1275,9 @@ section.sf-reviews-home {
     transform: none !important;
     transition: none !important;
   }
+  .hb-how-step:hover {
+    transform: none !important;
+  }
   .hb-toast,
   .hb-cart-btn.is-bouncing,
   .hb-cart-count.is-bouncing,
@@ -1289,6 +1296,181 @@ section.sf-reviews-home {
   .sf-ccard:hover .sf-ccard-img img,
   .sf-card:hover .sf-card-img img {
     transform: none !important;
+  }
+}
+
+/* ─── Genuine Trust Strip, How-It-Works Story & Cart Reassurance ─── */
+.hb-trust-strip {
+  background: #ffffff;
+  border-bottom: 1px solid var(--hb-border);
+  padding: 18px 0;
+  position: relative;
+}
+.hb-trust-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+.hb-trust-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.hb-trust-ico {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--hb-teal-soft);
+  color: var(--hb-teal-dark);
+  border: 1px solid var(--hb-teal-border);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.hb-trust-item strong {
+  display: block;
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: var(--hb-navy);
+  line-height: 1.25;
+}
+.hb-trust-item small {
+  display: block;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--hb-ink-muted);
+  line-height: 1.3;
+  margin-top: 2px;
+}
+
+.hb-how-sec {
+  padding: 46px 0 42px;
+  background-color: var(--hb-bg-alt);
+  background-image: var(--hb-hex-pattern);
+  border-top: 1px solid var(--hb-border);
+}
+.hb-how-head {
+  text-align: center;
+  max-width: 640px;
+  margin: 0 auto 28px;
+}
+.hb-how-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+.hb-how-step {
+  background: #ffffff;
+  border: 1.5px solid var(--hb-border);
+  border-radius: var(--hb-radius-md);
+  padding: 24px 22px;
+  box-shadow: var(--hb-shadow-xs);
+  transition: transform var(--hb-dur-card) var(--hb-ease-out), box-shadow var(--hb-dur-card) var(--hb-ease-out), border-color var(--hb-dur-card) ease;
+}
+.hb-how-step:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--hb-shadow-md);
+  border-color: var(--hb-teal-border);
+}
+.hb-how-num {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--hb-honey-soft);
+  border: 1.5px solid var(--hb-honey-border);
+  color: var(--hb-navy);
+  font-family: var(--hb-font-display);
+  font-size: 1rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 12px;
+}
+.hb-how-step h3 {
+  font-size: 1.12rem;
+  color: var(--hb-navy);
+  margin: 0 0 8px;
+  line-height: 1.25;
+}
+.hb-how-step p {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--hb-ink-soft);
+  font-weight: 600;
+  line-height: 1.55;
+}
+.hb-story-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.hb-cart-reassure {
+  margin-top: 22px;
+  background: var(--hb-surface-tint);
+  border: 1.5px solid var(--hb-border);
+  border-radius: var(--hb-radius-md);
+  padding: 16px 20px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.hb-cart-reassure strong {
+  display: block;
+  font-size: 0.86rem;
+  font-weight: 800;
+  color: var(--hb-navy);
+  margin-bottom: 3px;
+}
+.hb-cart-reassure span {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--hb-ink-soft);
+  line-height: 1.45;
+}
+
+.hb-footer-cta {
+  display: inline-flex !important;
+  align-items: center;
+  margin-top: 8px;
+  padding: 8px 14px !important;
+  border-radius: var(--hb-radius-pill);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(245, 176, 65, 0.45);
+  color: var(--hb-honey) !important;
+  font-size: 0.82rem !important;
+  font-weight: 800 !important;
+}
+.hb-footer-cta:hover {
+  background: rgba(245, 176, 65, 0.16) !important;
+  transform: translateX(0) translateY(-1px) !important;
+}
+.hb-footer-social {
+  color: #e2e8f0 !important;
+}
+
+@media (max-width: 960px) {
+  .hb-trust-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .hb-how-grid,
+  .hb-cart-reassure {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 520px) {
+  .hb-trust-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .hb-how-sec {
+    padding: 34px 0 32px;
   }
 }
 

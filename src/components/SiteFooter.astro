@@ -9,8 +9,9 @@ const withBase = (p: string) => `${base}${p.startsWith("/") ? p : "/" + p}`;
         <img src={withBase("/images/logo/logo.png")} alt="HoneyBee Learning" />
         <strong>HoneyBee Learning</strong>
       </div>
-      <p>Personalised activity books, reusable wipe-and-learn workbooks, divine moral stories, ocean kits, and birthday return gifts crafted in Chennai.</p>
+      <p>Personalised activity books, reusable wipe-and-learn workbooks, divine moral stories, ocean kits, and birthday return gifts handcrafted in Chennai.</p>
       <p class="hb-footer-loc">Medavakkam, Chennai, Tamil Nadu 600100 · Pan-India Delivery</p>
+      <a href={withBase("/enquiry.html")} class="hb-footer-cta">Need help choosing? Send an enquiry →</a>
     </div>
 
     <div class="hb-footer-col">
@@ -34,11 +35,12 @@ const withBase = (p: string) => `${base}${p.startsWith("/") ? p : "/" + p}`;
     </div>
 
     <div class="hb-footer-col">
-      <h4>Contact</h4>
+      <h4>Contact &amp; Hours</h4>
       <a href="mailto:support@honeybeelearning.co.in">support@honeybeelearning.co.in</a>
       <a href="tel:+918883624873">Phone: +91 88836 24873</a>
-      <a href="https://www.instagram.com/honeybee.learning.co" target="_blank" rel="noopener">Instagram: @honeybee.learning.co</a>
+      <a href="https://www.instagram.com/honeybee.learning.co" target="_blank" rel="noopener noreferrer" class="hb-footer-social">Instagram: @honeybee.learning.co ↗</a>
       <p class="hb-footer-note">Mon–Sat · 9:00 AM – 8:00 PM IST</p>
+      <p class="hb-footer-note">UPI · GPay · PhonePe · Bank Transfer (after confirmation)</p>
     </div>
   </div>
   <div class="hb-footer-bottom">

@@ -74,7 +74,12 @@ button, input, select, textarea { font-family: inherit; }
   align-items: center;
   justify-content: center;
   padding: 24px;
-  background: var(--bg);
+  background-color: var(--bg);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='98' viewBox='0 0 56 98'%3E%3Cpath d='M28 0l28 16.3v32.7L28 65.3 0 49V16.3L28 0zm0 98L0 81.7V49l28-16.3L56 49v32.7L28 98z' fill='none' stroke='%230f766e' stroke-opacity='0.045' stroke-width='1'/%3E%3C/svg%3E");
+}
+.hba-body *:focus-visible {
+  outline: 2.5px solid var(--teal);
+  outline-offset: 2px;
 }
 .hba-gate-card {
   width: 100%;

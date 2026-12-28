@@ -204,7 +204,7 @@
   function initScrollReveal() {
     if (prefersReduced() || !('IntersectionObserver' in global)) return;
     var sections = document.querySelectorAll(
-      'main.sf-compact-home > section:not(#heroCarousel), .tb-matcher-sec, .tb-section, .ds-section, .okm-section, .ch-section, .rg-section, .rgc-section, .ab-body > section'
+      'main.sf-compact-home > section:not(#heroCarousel):not(.hb-trust-strip), .tb-matcher-sec, .tb-section, .ds-section, .okm-section, .ch-section, .rg-section, .rgc-section, .ab-body > section'
     );
     if (!sections.length) return;
 
