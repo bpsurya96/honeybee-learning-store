@@ -1,0 +1,192 @@
+---
+interface Props {
+  size?: number;
+  class?: string;
+  decorative?: boolean;
+  label?: string;
+  variant?: "hero" | "inline" | "empty";
+}
+
+const {
+  size = 132,
+  class: className = "",
+  decorative = true,
+  label = "HoneyBee Learning Mascot",
+  variant = "hero",
+} = Astro.props;
+---
+<div
+  class={`hbm-wrap hbm-${variant} ${className}`}
+  style={`width:${size}px;height:${size}px;`}
+  aria-hidden={decorative ? "true" : undefined}
+  role={decorative ? undefined : "img"}
+  aria-label={decorative ? undefined : label}
+>
+  <svg
+    class="hbm-svg"
+    viewBox="0 0 180 180"
+    width={size}
+    height={size}
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    focusable="false"
+  >
+    <!-- Soft dotted flight trail -->
+    {variant === "hero" && (
+      <path
+        class="hbm-trail"
+        d="M14 148 C30 144, 42 128, 36 114 C30 100, 12 104, 18 118"
+        stroke="#FFC83D"
+        stroke-width="2.5"
+        stroke-dasharray="4 6"
+        stroke-linecap="round"
+        opacity="0.7"
+      />
+    )}
+
+    <!-- Back Wing -->
+    <g class="hbm-wing hbm-wing-back">
+      <ellipse
+        cx="116"
+        cy="68"
+        rx="26"
+        ry="15"
+        transform="rotate(-24 116 68)"
+        fill="#D6EEFC"
+        stroke="#263238"
+        stroke-width="4"
+      />
+    </g>
+
+    <!-- Front Wing -->
+    <g class="hbm-wing hbm-wing-front">
+      <ellipse
+        cx="128"
+        cy="80"
+        rx="29"
+        ry="16"
+        transform="rotate(-8 128 80)"
+        fill="#B9DFF5"
+        fill-opacity="0.92"
+        stroke="#263238"
+        stroke-width="4"
+      />
+      <path d="M116 79 C125 76, 134 76, 141 79" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" opacity="0.8" />
+    </g>
+
+    <!-- Antennae -->
+    <g class="hbm-antennae">
+      <path d="M72 44 C69 27, 60 22, 54 22" stroke="#263238" stroke-width="4.2" stroke-linecap="round" />
+      <circle cx="53" cy="22" r="6" fill="#263238" />
+      <path d="M90 42 C91 25, 99 20, 105 20" stroke="#263238" stroke-width="4.2" stroke-linecap="round" />
+      <circle cx="106" cy="20" r="6" fill="#263238" />
+    </g>
+
+    <!-- Tiny Stinger -->
+    <path d="M116 122 L127 132 L110 130 Z" fill="#263238" stroke="#263238" stroke-width="2" stroke-linejoin="round" />
+
+    <!-- Chubby Body -->
+    <ellipse cx="86" cy="96" rx="46" ry="49" fill="#FFC83D" stroke="#263238" stroke-width="4.5" />
+
+    <!-- Warm belly highlight -->
+    <ellipse cx="72" cy="79" rx="22" ry="18" fill="#FFE9A8" opacity="0.7" />
+
+    <!-- Body Stripes clipped inside body shape -->
+    <clipPath id={`hbmClip-${variant}-${size}`}>
+      <ellipse cx="86" cy="96" rx="43.5" ry="46.5" />
+    </clipPath>
+    <g clip-path={`url(#hbmClip-${variant}-${size})`}>
+      <path d="M36 99 C64 114, 106 114, 136 95 L136 113 C106 130, 64 130, 36 115 Z" fill="#B9DFF5" stroke="#263238" stroke-width="3.5" />
+      <path d="M36 116 C64 132, 106 132, 136 113 L136 130 C106 146, 64 146, 36 130 Z" fill="#263238" />
+    </g>
+
+    <!-- Re-stroke clean body outline -->
+    <ellipse cx="86" cy="96" rx="46" ry="49" fill="none" stroke="#263238" stroke-width="4.5" />
+
+    <!-- Cute Face -->
+    <ellipse cx="64" cy="83" rx="4.5" ry="6.2" fill="#263238" />
+    <circle cx="62.5" cy="80.5" r="1.7" fill="#FFFFFF" />
+    <ellipse cx="89" cy="82" rx="4.5" ry="6.2" fill="#263238" />
+    <circle cx="87.5" cy="79.5" r="1.7" fill="#FFFFFF" />
+    <ellipse cx="56" cy="91" rx="5.5" ry="3.2" fill="#FFA995" opacity="0.68" />
+    <ellipse cx="97" cy="90" rx="5.5" ry="3.2" fill="#FFA995" opacity="0.68" />
+    <path d="M71 89 C74 95, 81 95, 83 88.5" stroke="#263238" stroke-width="3.6" stroke-linecap="round" />
+
+    <!-- Signature Pencil (matches logo identity) -->
+    <g class="hbm-pencil" transform="rotate(-34 49 124)">
+      <!-- Eraser -->
+      <rect x="40" y="96" width="17" height="10" rx="3" fill="#FFA995" stroke="#263238" stroke-width="3.5" />
+      <!-- Ferrule -->
+      <rect x="40" y="105" width="17" height="6" fill="#E2E8F0" stroke="#263238" stroke-width="3" />
+      <!-- Shaft -->
+      <rect x="40" y="111" width="17" height="30" fill="#FFE9A8" stroke="#263238" stroke-width="3.5" />
+      <line x1="48.5" y1="112" x2="48.5" y2="140" stroke="#D98A16" stroke-width="2" />
+      <!-- Tip -->
+      <path d="M40 141 L48.5 154 L57 141 Z" fill="#FFF8E8" stroke="#263238" stroke-width="3.5" stroke-linejoin="round" />
+      <path d="M45.5 149 L48.5 154 L51.5 149 Z" fill="#263238" />
+    </g>
+
+    <!-- Cute Little Arm Hugging Pencil -->
+    <path d="M51 112 C42 114, 41 124, 51 126" fill="#FFC83D" stroke="#263238" stroke-width="4" stroke-linecap="round" />
+    <path d="M88 110 C82 116, 86 125, 95 122" fill="#FFC83D" stroke="#263238" stroke-width="4" stroke-linecap="round" />
+  </svg>
+</div>
+
+<style is:global>
+  .hbm-wrap {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    pointer-events: none;
+    user-select: none;
+  }
+  .hbm-svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    filter: drop-shadow(0 12px 22px rgba(38, 50, 56, 0.14));
+  }
+  .hbm-hero .hbm-svg {
+    animation: hbmFloat 4.6s ease-in-out infinite;
+    will-change: transform;
+  }
+  .hbm-inline .hbm-svg,
+  .hbm-empty .hbm-svg {
+    filter: drop-shadow(0 6px 12px rgba(38, 50, 56, 0.1));
+    animation: hbmFloatGentle 5.4s ease-in-out infinite;
+  }
+  .hbm-wing-front {
+    transform-origin: 102px 84px;
+    animation: hbmFlutterFront 0.34s ease-in-out infinite alternate;
+  }
+  .hbm-wing-back {
+    transform-origin: 96px 76px;
+    animation: hbmFlutterBack 0.34s ease-in-out infinite alternate;
+  }
+  @keyframes hbmFloat {
+    0%, 100% { transform: translate3d(0, 0, 0) rotate(-3deg); }
+    50%      { transform: translate3d(0, -10px, 0) rotate(3deg); }
+  }
+  @keyframes hbmFloatGentle {
+    0%, 100% { transform: translate3d(0, 0, 0) rotate(-2deg); }
+    50%      { transform: translate3d(0, -5px, 0) rotate(2deg); }
+  }
+  @keyframes hbmFlutterFront {
+    from { transform: rotate(0deg) scaleY(1); }
+    to   { transform: rotate(-10deg) scaleY(0.84); }
+  }
+  @keyframes hbmFlutterBack {
+    from { transform: rotate(0deg) scaleY(1); }
+    to   { transform: rotate(8deg) scaleY(0.86); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hbm-svg,
+    .hbm-wing-front,
+    .hbm-wing-back {
+      animation: none !important;
+      transform: none !important;
+    }
+  }
+</style>

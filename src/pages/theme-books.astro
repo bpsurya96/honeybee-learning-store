@@ -1,5 +1,6 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
+import BeeMascot from "../components/BeeMascot.astro";
 
 const title = "Theme Based Books — Personalised Activity & Reusable Workbooks | HoneyBee Learning";
 const description = "Explore 20+ personalised theme-based activity books and reusable wipe-and-learn workbooks for kids aged 2–12. Choose Paper or Reusable, Standard or Customized with your child's name and photo.";
@@ -239,7 +240,7 @@ const schema = {
         </div>
 
         <div id="tbEmpty" class="tb-empty" style="display:none;">
-          <div style="font-size:2.4rem;">🐝</div>
+          <BeeMascot size={76} variant="empty" />
           <h3>No themes match those filters</h3>
           <p>Try switching back to All Formats or clearing your search.</p>
           <button type="button" id="tbEmptyReset" class="sf-btn sf-btn-honey sf-btn-sm">Reset All Filters</button>
@@ -308,11 +309,12 @@ const schema = {
   </main>
 
   <style is:global>
-    .tb-page { padding-top: 58px; background: #fffdf7; color: var(--sf-text); }
+    .tb-page { padding-top: 58px; background: var(--hb-bg, #fff8e8); color: var(--sf-text); }
 
     .tb-hero {
-      background: linear-gradient(145deg, #fffdf0 0%, #fff1c2 52%, #e6f5ec 100%);
-      border-bottom: 1px solid #ece2c6;
+      background-color: var(--hb-bg, #fff8e8);
+      background-image: var(--hb-hex-pattern), linear-gradient(135deg, #fffdf6 0%, #ffe9a8 68%, #ffdc78 100%);
+      border-bottom: 1px solid #ede3cb;
       padding: 42px 0 46px;
       overflow: hidden;
     }

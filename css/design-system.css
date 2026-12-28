@@ -5,27 +5,33 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 
 :root {
-  /* ─── Brand Palette ─── */
-  --hb-bg: #fffdf7;                 /* Warm cream main background */
-  --hb-bg-alt: #f9f5eb;             /* Soft warm sand supporting band */
+  /* ─── Stage 1 Brand Palette (Premium Playful) ─── */
+  --hb-bg: #fff8e8;                 /* Warm cream main background */
+  --hb-bg-alt: #fffdf6;             /* Soft cream supporting band */
   --hb-surface: #ffffff;            /* Pure card surface */
-  --hb-surface-tint: #fffbf2;       /* Subtle warm tint */
+  --hb-surface-tint: #fffbf0;       /* Subtle warm tint */
 
-  /* Primary Interactive — Calm Trustworthy Teal / Turquoise */
+  /* Core Brand Accent — Honey Yellow */
+  --hb-honey: #ffc83d;
+  --hb-honey-dark: #d99b0f;
+  --hb-honey-soft: #ffe9a8;
+  --hb-honey-pale: #fff4cc;
+  --hb-honey-border: #f4d375;
+
+  /* Primary Interactive — Crisp High-Contrast Teal */
   --hb-teal: #0f766e;
   --hb-teal-dark: #0d5c56;
   --hb-teal-light: #14968c;
   --hb-teal-soft: #e6f6f4;
   --hb-teal-border: #b3e2dd;
 
-  /* Highlights — Soft Pastel Honey Yellow */
-  --hb-honey: #f5b041;
-  --hb-honey-dark: #d98a16;
-  --hb-honey-soft: #fff4cc;
-  --hb-honey-pale: #fff9e6;
-  --hb-honey-border: #f3d786;
+  /* Collection Signature Pastels */
+  --hb-col-themes: #ffe9a8;         /* Theme Books — warm honey */
+  --hb-col-ocean: #b9dff5;          /* Ocean Kits — sky blue */
+  --hb-col-divine: #dccbfa;         /* Divine Stories — lavender */
+  --hb-col-gifts: #ffa995;          /* Return Gifts — soft coral */
 
-  /* Promotional Accent — Friendly Coral / Orange */
+  /* Promotional Accent — Soft Coral */
   --hb-coral: #ee6c4d;
   --hb-coral-dark: #d45235;
   --hb-coral-soft: #fff0ec;
@@ -33,20 +39,20 @@
 
   /* Supporting Pastels — Lavender & Sky Blue */
   --hb-lavender: #7c69b5;
-  --hb-lavender-soft: #f3f0fa;
-  --hb-lavender-border: #d9d0ee;
+  --hb-lavender-soft: #f3ecfc;
+  --hb-lavender-border: #dccbfa;
   --hb-sky: #0284c7;
-  --hb-sky-soft: #eaf5fc;
-  --hb-sky-border: #bde0f5;
+  --hb-sky-soft: #e9f5fd;
+  --hb-sky-border: #b9dff5;
 
-  /* Neutrals — Dark Navy / Charcoal Text & Warm Borders */
-  --hb-navy: #1e293b;
-  --hb-ink: #1e293b;
-  --hb-ink-cocoa: #2d3142;
-  --hb-ink-soft: #475569;
-  --hb-ink-muted: #64748b;
-  --hb-border: #ede6d6;
-  --hb-border-strong: #d8ccb3;
+  /* Neutrals — Deep Charcoal Text & Warm Borders */
+  --hb-navy: #263238;
+  --hb-ink: #263238;
+  --hb-ink-cocoa: #263238;
+  --hb-ink-soft: #455a64;
+  --hb-ink-muted: #60727a;
+  --hb-border: #ede3cb;
+  --hb-border-strong: #d9cbb0;
   --hb-danger: #c53030;
   --hb-danger-soft: #fef2f2;
   --hb-success: #0f766e;
@@ -1546,5 +1552,56 @@ body:has(#hbCartDrawer.open) .hb-toast-wrap {
   .products-catalog-page .discount-badge {
     font-size: 0.6rem !important;
     padding: 2px 5px !important;
+  }
+}
+
+/* ─── Stage 3 & 4: Mascot Helpers & Progressive Route Crossfade ─── */
+html {
+  scroll-behavior: smooth;
+}
+.tb-empty .hbm-wrap {
+  margin: 0 auto 10px;
+}
+.hb-cart-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+@media (max-width: 480px) {
+  .hb-cart-title-wrap {
+    gap: 10px;
+  }
+  .hb-cart-title-wrap .hbm-wrap {
+    width: 44px !important;
+    height: 44px !important;
+  }
+  .hb-cart-title-wrap .sf-eyebrow {
+    font-size: 0.65rem;
+    padding: 4px 10px;
+    line-height: 1.3;
+    border-radius: 12px;
+  }
+}
+
+@view-transition {
+  navigation: auto;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 180ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  @view-transition {
+    navigation: none;
+  }
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none !important;
   }
 }

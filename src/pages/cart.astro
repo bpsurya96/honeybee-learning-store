@@ -1,5 +1,6 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
+import BeeMascot from "../components/BeeMascot.astro";
 
 const title = "Your Cart — HoneyBee Learning";
 const description = "Review your HoneyBee Learning cart, apply a coupon code, redeem Bee Points, and place your order online.";
@@ -13,9 +14,12 @@ const canonicalUrl = "https://honeybeelearning.co.in/cart.html";
   <main class="hbc-page-wrap">
     <div class="sf-container">
       <div class="hbc-page-head">
-        <div>
-          <span class="sf-eyebrow">Checkout · No Online Payment Required</span>
-          <h1 class="hbc-page-title">Your Cart</h1>
+        <div class="hb-cart-title-wrap">
+          <BeeMascot size={56} variant="inline" />
+          <div>
+            <span class="sf-eyebrow">Checkout · No Online Payment Required</span>
+            <h1 class="hbc-page-title">Your Cart</h1>
+          </div>
         </div>
         <a href="/#themes" class="sf-btn sf-btn-outline sf-btn-sm">← Continue Shopping</a>
       </div>

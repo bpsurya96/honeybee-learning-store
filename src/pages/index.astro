@@ -1,12 +1,36 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
 import HeroCarousel from "../components/HeroCarousel.astro";
+import BeeMascot from "../components/BeeMascot.astro";
 import HomeReviews from "../components/HomeReviews.astro";
 
-const title = "HoneyBee Learning — Theme Books, Divine Stories, Ocean Kits & Return Gifts";
-const description = "Personalised learning books, Divine Story books, Ocean Learning Kits, and birthday return gifts handcrafted in Chennai for kids aged 2–12.";
+const title = "HoneyBee Learning — Theme Books, Divine Stories, Ocean Kits, Charts & Return Gifts";
+const description = "Personalised learning books, Divine Story books, Ocean Learning Kits, reusable charts, and birthday return gifts handcrafted in Chennai for kids aged 2–12.";
 const canonicalUrl = "https://honeybeelearning.co.in/";
 const activeNav = "index.html";
+
+const benefits = [
+  {
+    title: "Learning Through Play",
+    desc: "Screen-free tracing, colouring, mazes, and puzzles that turn daily practice into joyful discovery.",
+    ico: '<path d="M12 2 2 7l10 5 10-5-10-5Z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/>',
+  },
+  {
+    title: "Age-Appropriate Activities",
+    desc: "Thoughtfully structured across 2–5, 5–8, and 8–12 year bands so challenges feel encouraging.",
+    ico: '<circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/>',
+  },
+  {
+    title: "Personalised Learning",
+    desc: "Seeing their own name on the cover invites curiosity and makes kids proud to pick up their book.",
+    ico: '<path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5Z"/>',
+  },
+  {
+    title: "Thoughtful Gifting",
+    desc: "Meaningful birthday return gifts and keepsakes handcrafted in Medavakkam, Chennai.",
+    ico: '<polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7Z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7Z"/>',
+  },
+];
 ---
 <BaseLayout
   title={title}
@@ -41,57 +65,15 @@ const activeNav = "index.html";
     </script>
   </Fragment>
 
-  <main class="sf-compact-home">
+  <main class="sf-compact-home hbv2-home">
     <!-- Optional Dynamic Promo Banner (managed in Admin → Website Content) -->
     <div id="sfPromoBanner" style="display:none;background:linear-gradient(90deg,var(--hb-teal-dark),var(--hb-teal));color:#fff;text-align:center;padding:9px 16px;font-size:0.86rem;font-weight:700;letter-spacing:0.01em;"></div>
 
-    <!-- Animated Collection Hero Carousel (hydrated dynamically from Supabase site_content) -->
+    <!-- A. RESTORED HERO CAROUSEL (managed in Admin → Website Content) -->
     <HeroCarousel />
 
-    <!-- Genuine Brand Trust Strip (verified facts from Chennai studio & FAQ) -->
-    <section class="hb-trust-strip" aria-label="Why parents trust HoneyBee Learning">
-      <div class="sf-container hb-trust-grid">
-        <div class="hb-trust-item">
-          <span class="hb-trust-ico" aria-hidden="true">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
-          </span>
-          <div>
-            <strong>Handcrafted in Chennai</strong>
-            <small>Designed &amp; packed in Medavakkam</small>
-          </div>
-        </div>
-        <div class="hb-trust-item">
-          <span class="hb-trust-ico" aria-hidden="true">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
-          </span>
-          <div>
-            <strong>Preview Before Printing</strong>
-            <small>Parent approval on customised covers</small>
-          </div>
-        </div>
-        <div class="hb-trust-item">
-          <span class="hb-trust-ico" aria-hidden="true">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
-          </span>
-          <div>
-            <strong>No Upfront Online Payment</strong>
-            <small>Confirm details before you pay</small>
-          </div>
-        </div>
-        <div class="hb-trust-item">
-          <span class="hb-trust-ico" aria-hidden="true">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg>
-          </span>
-          <div>
-            <strong>Pan-India Delivery</strong>
-            <small>1–2 days Chennai · 3–5 days India</small>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 1. THEME BASED BOOKS (2-row moving right) -->
-    <section class="sf-csec" id="themes">
+    <!-- B. LIVE BESTSELLERS & CATALOGUE SHELVES (100% REAL SUPABASE DATA) -->
+    <section class="sf-csec hbv2-shelf-themes" id="themes">
       <div class="sf-container">
         <div class="sf-csec-head">
           <div>
@@ -106,7 +88,6 @@ const activeNav = "index.html";
       </div>
     </section>
 
-    <!-- 2. DIVINE STORIES (2-row moving right) -->
     <section class="sf-csec sf-csec-alt" id="divine-stories">
       <div class="sf-container">
         <div class="sf-csec-head">
@@ -122,7 +103,6 @@ const activeNav = "index.html";
       </div>
     </section>
 
-    <!-- 3. OCEAN LEARNING KITS (2-row moving right) -->
     <section class="sf-csec" id="ocean-kits">
       <div class="sf-container">
         <div class="sf-csec-head">
@@ -138,7 +118,6 @@ const activeNav = "index.html";
       </div>
     </section>
 
-    <!-- 4. RETURN GIFTS (2-row moving right) -->
     <section class="sf-csec sf-csec-alt" id="return-gifts">
       <div class="sf-container">
         <div class="sf-csec-head">
@@ -154,7 +133,6 @@ const activeNav = "index.html";
       </div>
     </section>
 
-    <!-- 5. REUSABLE CHARTS -->
     <section class="sf-csec" id="charts">
       <div class="sf-container">
         <div class="sf-csec-head">
@@ -170,42 +148,170 @@ const activeNav = "index.html";
       </div>
     </section>
 
-    <!-- 6. HOW ORDERING WORKS (Clear, genuine 3-step parent journey) -->
-    <section class="hb-how-sec" id="how-it-works" aria-label="How ordering works">
+    <!-- D. WHY PARENTS CHOOSE HONEYBEE (after products, before reviews) -->
+    <section class="hbv2-sec hbv2-sec-white" id="why-honeybee" aria-label="Why parents choose HoneyBee Learning">
       <div class="sf-container">
-        <div class="hb-how-head">
-          <span class="sf-eyebrow">Simple &amp; Transparent</span>
-          <h2 class="sf-section-title">How Your Order Works</h2>
-          <p class="sf-section-sub">Designed for peace of mind — review every personalised detail before we print and dispatch.</p>
+        <div class="hbv2-head">
+          <span class="sf-eyebrow">Parent-Friendly &amp; Screen-Free</span>
+          <h2 class="sf-section-title">Why Parents Choose HoneyBee</h2>
         </div>
-        <div class="hb-how-grid">
-          <article class="hb-how-step">
-            <span class="hb-how-num" aria-hidden="true">1</span>
-            <h3>Pick &amp; Personalise</h3>
-            <p>Choose Theme Books (Paper or Reusable), Divine Stories, Ocean Kits, Charts, or Return Gift packs (MOQ 10). Add your child's name and optional photo on customised editions.</p>
-          </article>
-          <article class="hb-how-step">
-            <span class="hb-how-num" aria-hidden="true">2</span>
-            <h3>Submit Order Request</h3>
-            <p>Add items to your cart and place your request online with <strong>no upfront online payment</strong>. You receive an order confirmation reference right away.</p>
-          </article>
-          <article class="hb-how-step">
-            <span class="hb-how-num" aria-hidden="true">3</span>
-            <h3>Approve Preview &amp; Receive</h3>
-            <p>Our Chennai studio shares a digital preview for customised books before printing. Once approved, complete payment via UPI, GPay, PhonePe, or bank transfer for quick dispatch.</p>
-          </article>
-        </div>
-        <div class="hb-story-links">
-          <a href="/about.html" class="sf-btn sf-btn-outline sf-btn-sm">Read Our Story →</a>
-          <a href="/faq.html" class="sf-btn sf-btn-outline sf-btn-sm">Delivery &amp; FAQ</a>
-          <a href="/enquiry.html" class="sf-btn sf-btn-honey sf-btn-sm">Need Help Choosing?</a>
+
+        <div class="hbv2-benefits-grid">
+          {benefits.map((b) => (
+            <article class="hbv2-benefit-card">
+              <span class="hbv2-benefit-ico" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" set:html={b.ico} />
+              </span>
+              <h3>{b.title}</h3>
+              <p>{b.desc}</p>
+            </article>
+          ))}
         </div>
       </div>
     </section>
 
-    <!-- 7. CUSTOMER REVIEWS (above footer) -->
+    <!-- E. EXISTING VERIFIED CUSTOMER REVIEWS -->
     <HomeReviews />
+
+    <!-- F. FINAL SHOPPING CTA WITH SIGNATURE BEE MASCOT -->
+    <section class="hbv2-final-cta" id="final-cta" aria-label="Start exploring HoneyBee Learning">
+      <div class="sf-container hbv2-final-inner">
+        <BeeMascot size={78} variant="inline" />
+        <div class="hbv2-final-copy">
+          <h2>Ready to Create Something Special?</h2>
+          <p>Browse our handcrafted learning books, combo kits, reusable charts, and birthday return gifts — no upfront online payment required.</p>
+        </div>
+        <div class="hbv2-final-actions">
+          <a href="/products.html" class="hbv2-btn-primary">Explore All Products →</a>
+          <a href="/enquiry.html" class="hbv2-btn-secondary">Ask a Question</a>
+        </div>
+      </div>
+    </section>
   </main>
+
+  <style is:global>
+    main.hbv2-home {
+      padding-top: 58px;
+      background: #fff8e8;
+      color: #263238;
+    }
+
+    /* ─── Buttons ─── */
+    .hbv2-btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 13px 26px;
+      border-radius: 999px;
+      background: #ffc83d;
+      color: #263238;
+      font-weight: 900;
+      font-size: 0.94rem;
+      text-decoration: none;
+      border: 2px solid #f0b21a;
+      box-shadow: 0 8px 20px rgba(255, 200, 61, 0.34);
+      transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease, background 150ms ease;
+      white-space: nowrap;
+    }
+    .hbv2-btn-primary:hover {
+      background: #ffd15c;
+      transform: translateY(-2px);
+      box-shadow: 0 12px 26px rgba(255, 200, 61, 0.42);
+    }
+    .hbv2-btn-primary:active { transform: scale(0.97); }
+    .hbv2-btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 13px 24px;
+      border-radius: 999px;
+      background: #ffffff;
+      color: #263238;
+      font-weight: 800;
+      font-size: 0.92rem;
+      text-decoration: none;
+      border: 2px solid #d9cbb0;
+      transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms ease, background 150ms ease;
+      white-space: nowrap;
+    }
+    .hbv2-btn-secondary:hover {
+      border-color: #0f766e;
+      background: #e6f6f4;
+      color: #0d5c56;
+      transform: translateY(-2px);
+    }
+
+    /* ─── Shared Section Wrapper ─── */
+    .hbv2-sec { padding: clamp(40px, 5vw, 62px) 0; }
+    .hbv2-sec-white { background: #ffffff; }
+    .hbv2-head {
+      text-align: center;
+      max-width: 640px;
+      margin: 0 auto 28px;
+    }
+
+    /* ─── C. Benefits Grid ─── */
+    .hbv2-benefits-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 18px;
+    }
+    .hbv2-benefit-card {
+      background: #fffdf6;
+      border: 1.5px solid #ede3cb;
+      border-radius: 18px;
+      padding: 22px 20px;
+      transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms ease;
+    }
+    .hbv2-benefit-card:hover {
+      transform: translateY(-3px);
+      border-color: #ffc83d;
+    }
+    .hbv2-benefit-ico {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: #ffe9a8;
+      color: #263238;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 12px;
+    }
+    .hbv2-benefit-card h3 { font-size: 1.05rem; margin: 0 0 6px; color: #263238; }
+    .hbv2-benefit-card p { margin: 0; font-size: 0.85rem; line-height: 1.52; color: #455a64; font-weight: 600; }
+
+    /* ─── F. Final CTA Band ─── */
+    .hbv2-final-cta {
+      padding: 44px 0;
+      background-color: #ffe9a8;
+      background-image: var(--hb-hex-pattern);
+      border-top: 1px solid #f4d375;
+    }
+    .hbv2-final-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      flex-wrap: wrap;
+    }
+    .hbv2-final-copy { flex: 1; min-width: 240px; }
+    .hbv2-final-copy h2 { margin: 0 0 6px; font-size: clamp(1.35rem, 2.5vw, 1.85rem); color: #263238; }
+    .hbv2-final-copy p { margin: 0; font-size: 0.92rem; color: #37474f; font-weight: 600; }
+    .hbv2-final-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+
+    /* Responsive */
+    @media (max-width: 1120px) {
+      .hbv2-benefits-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 820px) {
+      .hbv2-final-inner { flex-direction: column; text-align: center; }
+      .hbv2-final-actions { justify-content: center; }
+    }
+    @media (max-width: 640px) {
+      .hbv2-benefits-grid { grid-template-columns: 1fr; }
+    }
+  </style>
 
   <script is:inline src="/js/home-themes.js" slot="scripts"></script>
 </BaseLayout>

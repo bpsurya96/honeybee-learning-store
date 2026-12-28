@@ -123,9 +123,9 @@ const activeNav = "charts.html";
   </main>
 
   <style is:global>
-    .ch-page { padding-top: 58px; background: #fffdf7; color: var(--sf-text); }
+    .ch-page { padding-top: 58px; background: var(--hb-bg, #fff8e8); color: var(--sf-text); }
     .ch-hero {
-      background: linear-gradient(135deg, #0f3d5e 0%, #0369a1 52%, #0d9488 100%);
+      background: linear-gradient(135deg, #0d5c56 0%, #0f766e 56%, #14968c 100%);
       color: #fff; padding: 42px 0 46px;
     }
     .ch-hero-grid { display: grid; grid-template-columns: 1.02fr 0.98fr; gap: 32px; align-items: center; }
@@ -170,8 +170,8 @@ const activeNav = "charts.html";
       background: #fff; color: var(--sf-cocoa); font-family: inherit;
       font-size: 0.84rem; font-weight: 800; cursor: pointer; transition: all 0.15s ease;
     }
-    .ch-chip:hover { border-color: #0369a1; color: #0369a1; }
-    .ch-chip.is-active { background: #0369a1; border-color: #0369a1; color: #fff; }
+    .ch-chip:hover { border-color: var(--hb-teal, #0f766e); color: var(--hb-teal, #0f766e); }
+    .ch-chip.is-active { background: var(--hb-teal, #0f766e); border-color: var(--hb-teal, #0f766e); color: #fff; }
 
     .ch-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
     .ch-card {

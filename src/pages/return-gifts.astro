@@ -338,28 +338,29 @@ const returnGiftsFaqSchema = {
   </main>
 
   <style is:global>
-    .rg-page { padding-top: 58px; background: #fffdf7; color: var(--sf-text); }
+    .rg-page { padding-top: 58px; background: var(--hb-bg, #fff8e8); color: var(--sf-text); }
     .rg-hero {
-      background: linear-gradient(145deg, #fff1f2 0%, #fff7ed 50%, #fef9c3 100%);
-      border-bottom: 1px solid #f5d8c8;
+      background-color: var(--hb-bg, #fff8e8);
+      background-image: var(--hb-hex-pattern), linear-gradient(135deg, #fff8e8 0%, #ffece6 58%, #ffc8ba 100%);
+      border-bottom: 1px solid #f9c7ba;
       padding: 42px 0 46px;
     }
     .rg-hero-grid { display: grid; grid-template-columns: 1.12fr 0.88fr; gap: 36px; align-items: center; }
     .rg-eyebrow {
       display: inline-flex; align-items: center; gap: 6px;
-      background: #fff; border: 1px solid #fbcfe8; color: #9d174d;
+      background: #fff; border: 1px solid #f9c7ba; color: #b54026;
       font-size: 0.78rem; font-weight: 800; padding: 5px 14px; border-radius: 999px;
       text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 12px;
     }
     .rg-title {
       font-family: 'Fredoka One', cursive;
       font-size: clamp(2rem, 4.4vw, 3.1rem);
-      line-height: 1.1; color: #701a3c; margin: 0 0 12px;
+      line-height: 1.1; color: #263238; margin: 0 0 12px;
     }
-    .rg-sub { margin: 0 0 18px; font-size: 1rem; line-height: 1.62; color: #5b3a42; font-weight: 600; max-width: 540px; }
+    .rg-sub { margin: 0 0 18px; font-size: 1rem; line-height: 1.62; color: #455a64; font-weight: 600; max-width: 540px; }
     .rg-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 22px; }
     .rg-pills span {
-      background: rgba(255, 255, 255, 0.9); border: 1px solid #f3d0dc; color: #701a3c;
+      background: rgba(255, 255, 255, 0.92); border: 1px solid #f9c7ba; color: #263238;
       font-size: 0.8rem; font-weight: 800; padding: 6px 12px; border-radius: 999px;
     }
     .rg-hero-actions { display: flex; flex-wrap: wrap; gap: 10px; }
