@@ -98,6 +98,24 @@
   }
 
   var _lastCartCount = null;
+  var _pendingAddBtn = null;
+  var _pendingAddTimer = null;
+
+  function clearPendingAddBtn() {
+    if (_pendingAddTimer) { clearTimeout(_pendingAddTimer); _pendingAddTimer = null; }
+    _pendingAddBtn = null;
+  }
+
+  function flashConfirmedAddBtn() {
+    var btn = _pendingAddBtn;
+    clearPendingAddBtn();
+    if (!btn || !btn.isConnected || btn.disabled) return;
+    btn.classList.add('hb-btn-added');
+    setTimeout(function () {
+      if (btn) btn.classList.remove('hb-btn-added');
+    }, 650);
+  }
+
   function initCartObserver() {
     var countEl = document.getElementById('hbCartCount');
     if (!countEl) return;
@@ -109,16 +127,18 @@
     }
 
     _lastCartCount = parseNum(countEl);
-    // Give initial boot hydration a moment so page load never pops a toast
+    // Short boot window so localStorage badge hydration never triggers a toast,
+    // while fast early user clicks still receive immediate feedback.
     setTimeout(function () {
       _lastCartCount = parseNum(countEl);
       booted = true;
-    }, 900);
+    }, 250);
 
     var observer = new MutationObserver(function () {
       var next = parseNum(countEl);
       if (booted && _lastCartCount !== null && next > _lastCartCount) {
         triggerCartBounce();
+        flashConfirmedAddBtn();
         var diff = next - _lastCartCount;
         showToast(diff > 1 ? ('Added ' + diff + ' items to cart') : 'Added to cart', true);
       }
@@ -128,20 +148,20 @@
     observer.observe(countEl, { childList: true, characterData: true, subtree: true });
   }
 
-  /* ─── 4. Tactile Visual Feedback on Add-to-Cart Clicks ─── */
+  /* ─── 4. Tactile Visual Feedback ONLY After Confirmed Cart Increase ─── */
   function initAddButtonFeedback() {
     document.addEventListener('click', function (ev) {
       var target = ev.target && ev.target.closest
-        ? ev.target.closest('[data-quick-add], [data-ds-add], [data-okm-add], [data-ch-add], [data-rg-add], [data-add-cart]')
+        ? ev.target.closest('[data-quick-add], [data-ds-add], [data-okm-add], [data-ch-add], [data-rg-add], [data-add-cart], #pdAddCartBtn, #colCartBtn')
         : null;
       if (!target || target.disabled) return;
 
-      // Visual confirmation pulse only (never touches click handler or text permanently)
-      target.classList.add('hb-btn-added');
-      setTimeout(function () {
-        target.classList.remove('hb-btn-added');
-      }, 650);
-    }, { passive: true });
+      // Do NOT flash success here — wait for actual cart count increase so
+      // failed/blocked adds never show false success feedback.
+      clearPendingAddBtn();
+      _pendingAddBtn = target;
+      _pendingAddTimer = setTimeout(clearPendingAddBtn, 450);
+    }, { capture: true, passive: true });
   }
 
   /* ─── 5. Smooth Gallery Image Transition on Product Detail ─── */
@@ -207,9 +227,19 @@
           io.unobserve(entry.target);
         }
       });
-    }, { threshold: 0.06, rootMargin: '0px 0px -24px 0px' });
+    }, { threshold: 0.04, rootMargin: '0px 0px -16px 0px' });
 
     targets.forEach(function (el) { io.observe(el); });
+
+    // Safety fallback: ensure no section can ever remain stuck hidden
+    setTimeout(function () {
+      targets.forEach(function (el) {
+        if (!el.classList.contains('is-visible')) {
+          el.classList.add('is-visible');
+          io.unobserve(el);
+        }
+      });
+    }, 2000);
   }
 
   function boot() {

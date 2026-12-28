@@ -140,7 +140,13 @@ button, input, select, textarea { font-family: inherit; }
   height: 100vh;
   overflow-y: auto;
   z-index: 40;
+  scrollbar-width: thin;
+  scrollbar-color: #d6dde6 transparent;
 }
+.hba-sidebar::-webkit-scrollbar { width: 5px; }
+.hba-sidebar::-webkit-scrollbar-track { background: transparent; }
+.hba-sidebar::-webkit-scrollbar-thumb { background: #d6dde6; border-radius: 999px; }
+.hba-sidebar::-webkit-scrollbar-thumb:hover { background: #b8c4d1; }
 .hba-sidebar-backdrop {
   display: none;
   position: fixed;
@@ -188,6 +194,7 @@ button, input, select, textarea { font-family: inherit; }
 }
 .hba-nav-row { display: flex; align-items: center; gap: 2px; }
 .hba-nav-link {
+  position: relative;
   flex: 1;
   display: flex;
   align-items: center;
@@ -210,7 +217,16 @@ button, input, select, textarea { font-family: inherit; }
   background: var(--teal-soft);
   color: var(--teal-dark);
   font-weight: 700;
-  box-shadow: inset 3px 0 0 var(--teal);
+}
+.hba-nav-link.active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 7px;
+  bottom: 7px;
+  width: 3px;
+  border-radius: 999px;
+  background: var(--teal);
 }
 .hba-nav-link.active .hba-nav-icon { color: var(--teal); opacity: 1; }
 .hba-nav-icon { flex-shrink: 0; opacity: 0.85; }
@@ -297,12 +313,13 @@ button, input, select, textarea { font-family: inherit; }
 .hba-global-search {
   display: flex; align-items: center; gap: 8px;
   padding: 0 12px;
-  height: 36px;
+  height: 38px;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background: var(--surface-soft);
   color: var(--text-muted);
-  min-width: 220px;
+  min-width: 272px;
+  transition: border-color var(--dur-fast) ease, box-shadow var(--dur-fast) ease, background var(--dur-fast) ease;
 }
 .hba-global-search input {
   border: none; background: transparent; outline: none;
@@ -407,19 +424,19 @@ button, input, select, textarea { font-family: inherit; }
   margin-bottom: 18px;
 }
 .hba-tab {
-  padding: 9px 14px;
+  padding: 10px 15px;
   border: none;
   background: transparent;
   color: var(--text-secondary);
   font-size: 0.86rem;
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
-  border-bottom: 2px solid transparent;
+  border-bottom: 2.5px solid transparent;
   margin-bottom: -1px;
-  transition: color 0.14s, border-color 0.14s;
+  transition: color var(--dur-fast) ease, border-color var(--dur-fast) ease;
 }
-.hba-tab:hover { color: var(--text); }
-.hba-tab.active { color: var(--text); font-weight: 600; border-bottom-color: var(--honey); }
+.hba-tab:hover { color: var(--teal-dark); }
+.hba-tab.active { color: var(--teal-dark); font-weight: 700; border-bottom-color: var(--teal); }
 .hba-tab-panel { display: none; }
 .hba-tab-panel.active { display: block; }
 
@@ -752,9 +769,9 @@ button, input, select, textarea { font-family: inherit; }
 /* ─── Responsive ─── */
 .hba-mobile-only { display: none; }
 
-@media (max-width: 1024px) {
+@media (max-width: 1120px) {
   .hba-grid-split, .hba-grid-3 { grid-template-columns: 1fr; }
-  .hba-global-search { min-width: 160px; }
+  .hba-global-search { min-width: 190px; }
 }
 @media (max-width: 860px) {
   .hba-mobile-only { display: inline-flex; }
