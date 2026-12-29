@@ -44,8 +44,10 @@
           }
         };
         req.onsuccess = function () { resolve(req.result); };
-        req.onerror = function () { resolve(null); };
+        req.onerror = function () { _photoDbPromise = null; resolve(null); };
+        req.onblocked = function () { _photoDbPromise = null; resolve(null); };
       } catch (_) {
+        _photoDbPromise = null;
         resolve(null);
       }
     });
@@ -186,22 +188,45 @@
       if (!nextRule && Number(r.min_qty) > totalQty) nextRule = r;
     });
 
-    var discount = 0;
-    var parts = [];
-    for (var i = 0; i < matching.length; i++) {
-      var rule = matching[i];
-      var rq = Number(rule.min_qty) || 0;
-      if (rq >= 2 && rem >= rq) {
-        var packs = Math.floor(rem / rq);
-        var packDisc = Math.max(0, Math.round(((avgUnit * rq) - Number(rule.combo_price || 0)) * 100) / 100);
-        if (packDisc > 0) {
-          discount += packDisc * packs;
-          parts.push(packs + '× ' + rule.label);
+    // Exact bounded DP so multi-pack combos always yield the lowest payable total (matches SQL)
+    var maxQ = Math.min(500, rem);
+    var usable = matching.filter(function (r) { return Number(r.min_qty) >= 2 && Number(r.min_qty) <= maxQ; });
+    if (!usable.length) {
+      return { discount: 0, parts: [], nextRule: nextRule };
+    }
+    var dp = new Array(maxQ + 1);
+    var choiceQty = new Array(maxQ + 1);
+    var choiceLabel = new Array(maxQ + 1);
+    dp[0] = 0; choiceQty[0] = 0; choiceLabel[0] = null;
+    for (var q = 1; q <= maxQ; q++) {
+      dp[q] = dp[q - 1] + avgUnit;
+      choiceQty[q] = 1;
+      choiceLabel[q] = null;
+      for (var i = 0; i < usable.length; i++) {
+        var rule = usable[i];
+        var rq = Number(rule.min_qty);
+        if (rq <= q) {
+          var cand = dp[q - rq] + Number(rule.combo_price || 0);
+          if (cand < dp[q] - 1e-9) {
+            dp[q] = cand;
+            choiceQty[q] = rq;
+            choiceLabel[q] = rule.label;
+          }
         }
-        rem = rem % rq;
       }
     }
-    return { discount: Math.min(regularSubtotal, Math.round(discount * 100) / 100), parts: parts, nextRule: nextRule };
+    var discount = Math.max(0, Math.round((regularSubtotal - dp[maxQ]) * 100) / 100);
+    var counts = {};
+    if (discount > 0) {
+      var cur = maxQ;
+      while (cur > 0) {
+        var lbl = choiceLabel[cur];
+        if (lbl) counts[lbl] = (counts[lbl] || 0) + 1;
+        cur -= choiceQty[cur];
+      }
+    }
+    var parts = Object.keys(counts).sort().reverse().map(function (k) { return counts[k] + '× ' + k; });
+    return { discount: Math.min(regularSubtotal, discount), parts: parts, nextRule: nextRule };
   }
 
   function computeDivineComboDiscount(items) {
@@ -235,7 +260,11 @@
       var res = await client.from('bundle_pricing_rules').select('*').eq('is_active', true).order('min_qty', { ascending: true });
       if (!res.error && Array.isArray(res.data)) {
         _bundleRules = res.data;
-        renderAll();
+        if (_coupon && _coupon.code) {
+          revalidateCoupon(true);
+        } else {
+          renderAll();
+        }
       }
     } catch (_) {}
   }
@@ -412,7 +441,16 @@
 
     if (photoFile) {
       _pendingFiles[item.cart_key] = photoFile;
-      idbPutPhoto(item.cart_key, photoFile);
+      idbPutPhoto(item.cart_key, photoFile).then(function (ok) {
+        if (!ok) {
+          try {
+            var warn = global.document && global.document.getElementById('hbcPhotoWarn');
+            if (!warn && global.document) {
+              alert('Notice: Your browser could not save this child photo for refresh persistence. Please keep this tab open or re-select the photo in your Cart before placing the order.');
+            }
+          } catch (_) {}
+        }
+      });
     }
 
     _idempotencyKey = makeIdemKey();
@@ -506,7 +544,7 @@
     var isContainThumb = isPortraitThumb || it.item_kind === 'return_gifts' || it.item_kind === 'return_gift';
     var thumbCls = 'hbc-thumb' + (isPortraitThumb ? ' hbc-thumb-contain' : (isContainThumb ? ' hbc-thumb-square-contain' : ''));
     var thumb = it.image_url
-      ? '<img class="' + thumbCls + '" src="' + esc(it.image_url.startsWith('http') || it.image_url.startsWith('/') ? it.image_url : basePath() + '/' + it.image_url) + '" alt="" onerror="this.src=\'' + basePath() + '/images/logo/logo.png\'" />'
+      ? '<img class="' + thumbCls + '" src="' + esc(it.image_url.startsWith('http') || it.image_url.startsWith('/') ? it.image_url : basePath() + '/' + it.image_url) + '" alt="" onerror="this.onerror=null;this.src=\'' + basePath() + '/images/logo/logo.png\'" />'
       : '<div class="hbc-thumb hbc-thumb-emoji">' + esc(it.emoji || '🎁') + '</div>';
 
     return '<div class="hbc-item">' +
@@ -540,12 +578,17 @@
         var file = inp.files && inp.files[0];
         if (!file) return;
         if (ALLOWED_TYPES.indexOf(file.type) === -1 || file.size > MAX_PHOTO_BYTES) {
+          inp.value = '';
           alert('Please select a JPEG, PNG, or WebP image under 5 MB.');
           return;
         }
         var reKey = inp.getAttribute('data-rephoto');
         _pendingFiles[reKey] = file;
-        idbPutPhoto(reKey, file);
+        idbPutPhoto(reKey, file).then(function (ok) {
+          if (!ok) {
+            alert('Notice: Your browser could not persist this photo across page refreshes. Please keep this tab open while placing your order.');
+          }
+        });
         renderAll();
       });
     });
@@ -578,8 +621,10 @@
       _couponMsg = 'Coupon service temporarily unavailable.'; _couponErr = true;
       renderPage(); return;
     }
-    var sub = subtotalAmount(loadCart());
-    var res = await client.rpc('validate_coupon', { p_code: code, p_subtotal: sub });
+    var items = loadCart();
+    var sub = subtotalAmount(items);
+    var afterCombo = Math.max(0, sub - computeDivineComboDiscount(items).discount);
+    var res = await client.rpc('validate_coupon', { p_code: code, p_subtotal: afterCombo });
     if (res.error || !res.data || !res.data.valid) {
       _coupon = null;
       _couponMsg = (res.data && res.data.message) || (res.error && res.error.message) || 'Invalid coupon code.';
@@ -597,8 +642,10 @@
     if (!_coupon || !_coupon.code) return;
     var client = global.HBLAuth ? global.HBLAuth.getClient() : null;
     if (!client) return;
-    var sub = subtotalAmount(loadCart());
-    var res = await client.rpc('validate_coupon', { p_code: _coupon.code, p_subtotal: sub });
+    var items = loadCart();
+    var sub = subtotalAmount(items);
+    var afterCombo = Math.max(0, sub - computeDivineComboDiscount(items).discount);
+    var res = await client.rpc('validate_coupon', { p_code: _coupon.code, p_subtotal: afterCombo });
     if (res.error || !res.data || !res.data.valid) {
       _coupon = null;
       _couponMsg = silent ? ((res.data && res.data.message) || 'Coupon removed — cart subtotal changed.') : '';
@@ -758,6 +805,15 @@
     if (!root) return;
 
     captureDraftFromPage();
+    var activeEl = document.activeElement;
+    var restoreFocus = null;
+    if (activeEl && root.contains(activeEl) && activeEl.id) {
+      restoreFocus = {
+        id: activeEl.id,
+        start: typeof activeEl.selectionStart === 'number' ? activeEl.selectionStart : null,
+        end: typeof activeEl.selectionEnd === 'number' ? activeEl.selectionEnd : null
+      };
+    }
     var items = loadCart();
     if (!items.length) {
       root.innerHTML =
@@ -842,7 +898,7 @@
             (totals.comboHint ? '<div class="hbc-feedback ok" style="margin:0 0 10px;background:#faf5ff;border-color:#e9d5ff;color:#6b21a8;">💡 ' + esc(totals.comboHint) + '</div>' : '') +
             '<form id="hbcPageOrderForm" class="hbc-form" novalidate>' +
               '<input type="text" id="hbcPageName" class="pd-input" placeholder="Parent / Customer Name *" value="' + esc(_formDraft.name) + '" required />' +
-              '<input type="tel" id="hbcPagePhone" class="pd-input" placeholder="10-digit Mobile Number *" maxlength="12" inputmode="numeric" value="' + esc(_formDraft.phone || _bpMobile) + '" required />' +
+              '<input type="tel" id="hbcPagePhone" class="pd-input" placeholder="10-digit Mobile Number *" maxlength="15" inputmode="tel" value="' + esc(_formDraft.phone || _bpMobile) + '" required />' +
               '<input type="email" id="hbcPageEmail" class="pd-input" placeholder="Email Address *" value="' + esc(_formDraft.email) + '" required />' +
               '<textarea id="hbcPageNotes" class="pd-textarea" placeholder="Delivery address or special notes (optional)" style="min-height:66px;">' + esc(_formDraft.notes) + '</textarea>' +
               '<label style="display:flex;align-items:flex-start;gap:7px;font-size:0.78rem;color:var(--sf-muted);font-weight:600;margin:2px 0;"><input type="checkbox" id="hbcRemindConsent"' + (_formDraft.remindConsent ? ' checked' : '') + ' style="margin-top:2px;" /> <span>Send me a reminder email if I leave items in my cart (optional)</span></label>' +
@@ -902,6 +958,28 @@
     }
     var rcChk = document.getElementById('hbcRemindConsent');
     if (rcChk) rcChk.addEventListener('change', function () { captureDraftFromPage(); syncAbandonedCart(null); });
+    var abandonedTimer = null;
+    ['hbcPageName', 'hbcPagePhone', 'hbcPageEmail'].forEach(function (fid) {
+      var el = document.getElementById(fid);
+      if (!el) return;
+      el.addEventListener('input', function () {
+        captureDraftFromPage();
+        if (!_formDraft.remindConsent) return;
+        clearTimeout(abandonedTimer);
+        abandonedTimer = setTimeout(function () { syncAbandonedCart(null); }, 800);
+      });
+    });
+    if (restoreFocus) {
+      var refocus = document.getElementById(restoreFocus.id);
+      if (refocus && typeof refocus.focus === 'function') {
+        try {
+          refocus.focus({ preventScroll: true });
+          if (restoreFocus.start !== null && typeof refocus.setSelectionRange === 'function') {
+            refocus.setSelectionRange(restoreFocus.start, restoreFocus.end);
+          }
+        } catch (_) {}
+      }
+    }
     var form = document.getElementById('hbcPageOrderForm');
     if (form) form.addEventListener('submit', handlePlaceOrder);
   }
@@ -948,15 +1026,26 @@
         }
       });
 
-      await fetch(FORMSUBMIT_URL, {
+      var resp = await fetch(FORMSUBMIT_URL, {
         method: 'POST',
         headers: { Accept: 'application/json' },
         body: fd
       });
-    } catch (_) {}
+      if (!resp || !resp.ok) {
+        return { ok: false, attachCount: attachCount, error: 'HTTP ' + (resp ? resp.status : 0) };
+      }
+      var parsed = null;
+      try { parsed = await resp.json(); } catch (_) {}
+      if (parsed && (parsed.success === false || String(parsed.success).toLowerCase() === 'false')) {
+        return { ok: false, attachCount: attachCount, error: String(parsed.message || 'Email attachment rejected') };
+      }
+      return { ok: true, attachCount: attachCount };
+    } catch (err) {
+      return { ok: false, attachCount: 0, error: (err && err.message) || 'Network error' };
+    }
   }
 
-  async function triggerEdgeNotifications(orderNumber) {
+  async function triggerEdgeNotifications(orderNumber, idempotencyKey) {
     var cfg = global.HBL_CONFIG || {};
     if (!cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY) return;
     try {
@@ -967,7 +1056,10 @@
           apikey: cfg.SUPABASE_ANON_KEY,
           Authorization: 'Bearer ' + cfg.SUPABASE_ANON_KEY
         },
-        body: JSON.stringify({ order_number: orderNumber }),
+        body: JSON.stringify({
+          order_number: orderNumber,
+          idempotency_key: idempotencyKey || ''
+        }),
         keepalive: true
       });
     } catch (_) {}
@@ -1108,14 +1200,46 @@
       }
 
       var confirmation = res.data;
+      var orderIdemKey = _idempotencyKey;
+      var photoItems = items.filter(function (it) { return Boolean(_pendingFiles[it.cart_key]); });
+      var missingStorageUploads = photoItems.filter(function (it) { return !uploadedPhotoPaths[it.cart_key]; });
+      var formSubmitOk = false;
+
+      if (!confirmation.duplicate) {
+        var settled = await Promise.allSettled([
+          sendFormSubmitWithPhotos(confirmation, items, { name: name, email: email, phone: phone, notes: notes }),
+          triggerEdgeNotifications(confirmation.order_number, orderIdemKey)
+        ]);
+        var fsRes = settled[0];
+        formSubmitOk = Boolean(fsRes && fsRes.status === 'fulfilled' && fsRes.value && fsRes.value.ok === true);
+      }
+
+      var photoDeliveryWarning = !confirmation.duplicate && missingStorageUploads.length > 0 && !formSubmitOk;
+      var photoDeliveryStatus = 'none';
+      if (photoItems.length > 0) {
+        if (photoDeliveryWarning) {
+          photoDeliveryStatus = 'failed';
+        } else if (missingStorageUploads.length === 0) {
+          photoDeliveryStatus = 'stored';
+        } else {
+          photoDeliveryStatus = 'emailed';
+        }
+      }
+
+      confirmation.photo_delivery_status = photoDeliveryStatus;
+      confirmation.photo_delivery_warning = photoDeliveryWarning;
+      confirmation.unconfirmed_photo_items = photoDeliveryWarning
+        ? missingStorageUploads.map(function (it) { return it.title || it.product_slug || 'Customized item'; })
+        : [];
+
       try { global.sessionStorage.setItem('hbl_last_order', JSON.stringify(confirmation)); } catch (_) {}
       syncAbandonedCart(confirmation.order_number);
 
-      if (!confirmation.duplicate) {
-        await Promise.allSettled([
-          sendFormSubmitWithPhotos(confirmation, items, { name: name, email: email, phone: phone, notes: notes }),
-          triggerEdgeNotifications(confirmation.order_number)
-        ]);
+      if (photoDeliveryWarning && global.HBLTracker && global.HBLTracker.notifyTelegram) {
+        global.HBLTracker.notifyTelegram('order_failed', {
+          error: 'Child photo delivery failed for order ' + confirmation.order_number + ' (' + missingStorageUploads.length + ' item(s)). Customer prompted on confirmation page.',
+          item_count: missingStorageUploads.length
+        }, { keepalive: true });
       }
 
       if (global.HBLTracker) {
@@ -1125,8 +1249,10 @@
         });
       }
 
-      _pendingFiles = {};
-      idbClearPhotos();
+      if (!photoDeliveryWarning) {
+        _pendingFiles = {};
+        idbClearPhotos();
+      }
       _coupon = null; _couponMsg = ''; _couponInput = '';
       _redeemPts = 0;
       _submitting = false;

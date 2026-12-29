@@ -94,8 +94,9 @@
     var fallback = 'index.html';
     if (!raw || typeof raw !== 'string') return fallback;
     var trimmed = raw.trim();
-    // Allow only relative same-site paths (block protocol-relative or external URLs)
-    if (/^(https?:)?\/\//i.test(trimmed) || /^javascript:/i.test(trimmed)) return fallback;
+    // Allow only relative same-site paths (block backslashes, control chars, protocol-relative, and any URI scheme)
+    if (/[\\\u0000-\u001f]/.test(trimmed)) return fallback;
+    if (/^(https?:)?\/\//i.test(trimmed) || /^[a-z][a-z0-9+.-]*:/i.test(trimmed)) return fallback;
     var cleaned = trimmed.replace(/^\/+/, '');
     if (!cleaned || /^login(\.html|\/)?(\?|#|$)/i.test(cleaned)) return fallback;
     return cleaned;

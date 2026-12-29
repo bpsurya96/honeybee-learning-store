@@ -16,7 +16,7 @@
   var C = global.HBLCatalog;
 
   var PAGE_SIZE = 24;
-  var PRODUCT_TABS = ['theme_books', 'ocean_kits', 'divine_stories', 'return_gifts'];
+  var PRODUCT_TABS = ['theme_books', 'ocean_kits', 'divine_stories', 'return_gifts', 'charts'];
 
   var TAB_META = {
     theme_books: {
@@ -38,6 +38,11 @@
       title: 'Return Gifts',
       sub: 'Create and manage birthday return gift packs with MOQ, personalisation tags, gallery images, and contents.',
       addLabel: '+ Add Return Gift'
+    },
+    charts: {
+      title: 'Reusable Charts',
+      sub: 'Double-sided laminated wipe-clean learning charts with free whiteboard marker.',
+      addLabel: '+ Add Chart'
     }
   };
 
@@ -441,17 +446,27 @@
 
     document.getElementById('bpCancel').onclick = A.closeDrawer;
     document.getElementById('bpApply').onclick = async function () {
-      var updates = rows.map(function (p) {
-        var nextBase = computeNewPrice(Number(p.base_price || 0));
-        var disc = p.discount_price != null && Number(p.discount_price) <= nextBase ? p.discount_price : null;
-        return { kind: 'product', id: p.id, price: nextBase, discount_price: disc };
+      var updates = [];
+      rows.forEach(function (p) {
+        var vars = Array.isArray(p.product_variations) ? p.product_variations : [];
+        if (vars.length > 0) {
+          vars.forEach(function (v) {
+            var nextVar = computeNewPrice(Number(v.price_inr || 0));
+            var vDisc = v.discount_price_inr != null && Number(v.discount_price_inr) <= nextVar ? v.discount_price_inr : null;
+            updates.push({ kind: 'variation', id: v.id, price: nextVar, discount_price: vDisc });
+          });
+        } else {
+          var nextBase = computeNewPrice(Number(p.base_price || 0));
+          var disc = p.discount_price != null && Number(p.discount_price) <= nextBase ? p.discount_price : null;
+          updates.push({ kind: 'product', id: p.id, price: nextBase, discount_price: disc });
+        }
       });
-      var ok = await A.confirm({ title: 'Update ' + updates.length + ' prices?', message: 'This updates base prices for all listed products immediately.', confirmText: 'Apply Prices', danger: false });
+      var ok = await A.confirm({ title: 'Update ' + updates.length + ' price record(s)?', message: 'Updates variation prices for variant-backed products (e.g. Theme Books) and base prices for simple products.', confirmText: 'Apply Prices', danger: false });
       if (!ok) return;
       var res = await A.client().rpc('admin_bulk_update_prices', { p_updates: updates });
       if (res.error) { A.toast(res.error.message, 'err'); return; }
       A.closeDrawer();
-      A.toast('Updated ' + ((res.data && res.data.updated) || updates.length) + ' product prices!', 'ok');
+      A.toast('Updated ' + ((res.data && res.data.updated) || updates.length) + ' prices!', 'ok');
       loadAll();
     };
   }

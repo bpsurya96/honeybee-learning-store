@@ -760,7 +760,7 @@ function submitCustomOrder() {
         return;
     }
     if (!phone || !/^\d{10}$/.test(phone.replace(/\s/g, ''))) {
-        showCustError('⚠️ Please enter a valid 10-digit Email number.');
+        showCustError('⚠️ Please enter a valid 10-digit mobile number.');
         return;
     }
 

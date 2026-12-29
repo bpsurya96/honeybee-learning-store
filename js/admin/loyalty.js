@@ -23,6 +23,7 @@
       c.from('store_settings').select('value_json').eq('key', 'loyalty_rules').maybeSingle()
     ]);
     if (cRes.error) { A.toast(cRes.error.message, 'err'); return; }
+    if (tRes.error) { A.toast('Transactions load failed: ' + tRes.error.message, 'err'); }
     state.customers = cRes.data || [];
     state.txs = tRes.data || [];
     state.rules = rRes.data ? rRes.data.value_json : null;
@@ -102,12 +103,12 @@
   }
 
   function renderRules() {
-    var r = state.rules || { points_per_100_inr: 10, expiry_enabled: false, redemption_channel: 'Order Form Notes' };
+    var r = state.rules || { points_per_100_inr: 10, expiry_enabled: false, redemption_channel: 'Cart Checkout' };
     document.getElementById('bpRulesBox').innerHTML =
       '<dl class="hba-kv-grid">' +
         '<div><dt>Earn Rate</dt><dd><strong>' + A.esc(r.points_per_100_inr) + ' Bee Points per ₹100</strong></dd></div>' +
         '<div><dt>Expiry Enabled</dt><dd>' + (r.expiry_enabled ? 'Yes' : 'No (points never expire)') + '</dd></div>' +
-        '<div><dt>Redemption Channel</dt><dd>' + A.esc(r.redemption_channel || 'Order Form Notes') + '</dd></div>' +
+        '<div><dt>Redemption Channel</dt><dd>' + A.esc(r.redemption_channel || 'Cart Checkout') + '</dd></div>' +
         '<div><dt>Edit Rules</dt><dd><a href="' + A.url('/admin/settings') + '">Update in Settings →</a></dd></div>' +
       '</dl>';
   }
@@ -120,7 +121,7 @@
       subtitle: c.name + ' · Current balance: ' + A.fmtNum(c.points) + ' pts',
       bodyHtml:
         '<form id="bpTxForm" class="hba-form-grid">' +
-          '<div class="hba-field"><label>Transaction Type</label><select id="txType" class="hba-select"><option value="earn">Earn (+)</option><option value="redeem">Redeem (−)</option><option value="adjust">Manual Adjust (±)</option><option value="refund">Refund (−)</option><option value="reversal">Reversal (−)</option></select></div>' +
+          '<div class="hba-field"><label>Transaction Type</label><select id="txType" class="hba-select"><option value="earn">Earn (+)</option><option value="redeem">Redeem (−)</option><option value="adjust">Manual Adjust (±)</option><option value="refund">Refund (+)</option><option value="reversal">Reversal (−)</option></select></div>' +
           '<div class="hba-field"><label>Points *</label><input type="number" id="txPts" class="hba-input" required placeholder="e.g. 50" /></div>' +
           '<div class="hba-field"><label>Order Amount (₹)</label><input type="number" min="0" id="txAmt" class="hba-input" value="0" /></div>' +
           '<div class="hba-field"><label>Order Reference</label><input id="txRef" class="hba-input" placeholder="e.g. HBL2-..." /></div>' +

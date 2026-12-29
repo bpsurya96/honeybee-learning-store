@@ -203,7 +203,7 @@
     var c = A.client();
     var [cRes, oRes, eRes, fRes, rRes, apRes] = await Promise.all([
       c.from('bee_points_customers').select('*').order('updated_at', { ascending: false }).limit(500),
-      c.from('orders').select('user_id, order_number, customer_name, customer_email, customer_phone, customer_notes, total_amount, order_status, payment_status, traffic_source, created_at, order_items(item_kind, quantity)').order('created_at', { ascending: false }).limit(800),
+      c.from('orders').select('order_number, customer_name, customer_email, customer_phone, customer_notes, total_amount, order_status, payment_status, traffic_source, created_at, order_items(item_kind, quantity)').order('created_at', { ascending: false }).limit(800),
       c.from('customer_enquiries').select('*').order('created_at', { ascending: false }).limit(500),
       c.from('enquiry_followups').select('*').order('followup_at', { ascending: true }).limit(500),
       c.from('store_settings').select('value_json').eq('key', 'crm_segmentation_rules').maybeSingle(),
@@ -211,7 +211,10 @@
     ]);
     state.customers = cRes.data || [];
     state.authProfiles = (!apRes.error && Array.isArray(apRes.data)) ? apRes.data : [];
-    state.orders = oRes.data || [];
+    if (oRes.error) {
+      A.toast('Could not load orders for CRM: ' + (oRes.error.message || 'unknown error'), 'err');
+    }
+    state.orders = (!oRes.error && Array.isArray(oRes.data)) ? oRes.data : [];
     state.enquiries = (!eRes.error && eRes.data) ? eRes.data : [];
     state.followups = (!fRes.error && fRes.data) ? fRes.data : [];
     state.rules = Object.assign({}, DEFAULT_RULES, (rRes.data && rRes.data.value_json) || {});
@@ -271,7 +274,7 @@
               (p.id ? '<div class="hba-field"><label>Customer Name</label><input id="cepName" class="hba-input" value="' + A.esc(p.name) + '" /></div>' : '') +
               '<div class="hba-field"><label>Registered Mobile (10 digits)</label><input id="cepMobile" class="hba-input" maxlength="10" inputmode="numeric" value="' + A.esc(p.profileMobile || p.phone || '') + '" placeholder="10-digit mobile" /></div>' +
               (p.id ? '<div class="hba-field"><label>City</label><input id="cepCity" class="hba-input" value="' + A.esc(p.city || '') + '" /></div>' : '') +
-              (p.id ? '<div class="hba-field hba-form-full"><label>Email</label><input id="cepEmail" type="email" class="hba-input" value="' + A.esc(p.email || '') + '" /></div>' : '') +
+              '<div class="hba-field hba-form-full"><label>Contact Email <span class="hba-muted-sm" style="font-weight:400;">(does not change Google login email)</span></label><input id="cepEmail" type="email" class="hba-input" value="' + A.esc(p.email || '') + '" /></div>' +
               '<div class="hba-form-full"><button type="submit" class="hba-btn hba-btn-honey hba-btn-sm">Save Profile Changes</button></div>' +
             '</form>'
           : '';
@@ -302,13 +305,16 @@
           editForm.onsubmit = async function (ev) {
             ev.preventDefault();
             var mob = document.getElementById('cepMobile').value.replace(/[^0-9]/g, '').slice(0, 10);
+            var emailEl = document.getElementById('cepEmail');
+            var newEmail = emailEl ? (emailEl.value || '').trim().toLowerCase() : (p.email || '');
             if (mob && mob.length !== 10) { A.toast('Enter a valid 10-digit mobile number (or leave blank).', 'err'); return; }
+            if (newEmail && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(newEmail)) { A.toast('Enter a valid contact email address.', 'err'); return; }
             var hadError = false;
             if (p.authUserId) {
               var pr = await A.client().rpc('admin_update_customer_profile', {
                 p_auth_user_id: p.authUserId,
                 p_mobile: mob || null,
-                p_email: p.email || null
+                p_email: newEmail || null
               });
               if (pr.error) { A.toast(pr.error.message || 'Could not update registered profile.', 'err'); hadError = true; }
             }
@@ -316,7 +322,7 @@
               var patch = {
                 name: (document.getElementById('cepName').value || '').trim() || p.name,
                 city: (document.getElementById('cepCity').value || '').trim() || null,
-                email: (document.getElementById('cepEmail').value || '').trim() || null
+                email: newEmail || null
               };
               if (mob) patch.mobile = mob;
               var cr = await A.client().from('bee_points_customers').update(patch).eq('id', p.id);
@@ -396,6 +402,14 @@
     });
   }
 
+  function toLocalDatetimeInput(iso) {
+    if (!iso) return '';
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    var pad = function (n) { return String(n).padStart(2, '0'); };
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+  }
+
   function openEnquiryDrawer(existing) {
     var isNew = !existing;
     var e = existing || { name: '', email: '', phone: '', subject: '', product_interest: '', message: '', source: 'manual', status: 'new', assigned_to: '', outcome: '', notes: '', next_followup_at: '' };
@@ -411,7 +425,7 @@
           '<div class="hba-field"><label>Email</label><input id="emEmail" type="email" class="hba-input" value="' + A.esc(e.email || '') + '" /></div>' +
           '<div class="hba-field"><label>Product Interest</label><input id="emInterest" class="hba-input" value="' + A.esc(e.product_interest || '') + '" /></div>' +
           '<div class="hba-field"><label>Assigned To</label><input id="emAssigned" class="hba-input" value="' + A.esc(e.assigned_to || '') + '" /></div>' +
-          '<div class="hba-field"><label>Next Follow-up</label><input id="emNext" type="datetime-local" class="hba-input" value="' + (e.next_followup_at ? String(e.next_followup_at).slice(0, 16) : '') + '" /></div>' +
+          '<div class="hba-field"><label>Next Follow-up</label><input id="emNext" type="datetime-local" class="hba-input" value="' + toLocalDatetimeInput(e.next_followup_at) + '" /></div>' +
           '<div class="hba-field"><label>Outcome</label><input id="emOutcome" class="hba-input" value="' + A.esc(e.outcome || '') + '" placeholder="Ordered / deferred / etc." /></div>' +
           '<div class="hba-field hba-form-full"><label>Enquiry Message *</label><textarea id="emMsg" class="hba-textarea" required>' + A.esc(e.message) + '</textarea></div>' +
           '<div class="hba-field hba-form-full"><label>Internal Notes</label><textarea id="emNotes" class="hba-textarea">' + A.esc(e.notes || '') + '</textarea></div>' +

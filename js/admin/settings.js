@@ -364,7 +364,7 @@
           var k = inp.getAttribute('data-tg-ch-on');
           if (channels[k]) channels[k] = Object.assign({}, channels[k], { enabled: inp.checked });
         });
-        var routing = {};
+        var routing = Object.assign({}, existing.telegram_event_routing || {});
         document.querySelectorAll('[data-tg-route]').forEach(function (sel) {
           routing[sel.getAttribute('data-tg-route')] = sel.value;
         });

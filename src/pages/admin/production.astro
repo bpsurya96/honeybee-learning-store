@@ -1,5 +1,7 @@
 ---
 import AdminLayout from "../../layouts/AdminLayout.astro";
+const base = (import.meta.env.BASE_URL || "/").replace(/\/$/, "");
+const withBase = (path: string) => `${base}${path.startsWith("/") ? path : "/" + path}`;
 ---
 <AdminLayout
   title="Production Management"
@@ -31,7 +33,7 @@ import AdminLayout from "../../layouts/AdminLayout.astro";
         <button type="button" id="prodRefreshBtn" class="hba-btn hba-btn-sm">Refresh</button>
       </div>
       <div class="hba-toolbar-group">
-        <a href="/admin/orders" class="hba-btn hba-btn-sm">Open Orders →</a>
+        <a href={withBase("/admin/orders")} class="hba-btn hba-btn-sm">Open Orders →</a>
       </div>
     </div>
     <div id="prodTable" class="hba-table-wrap">

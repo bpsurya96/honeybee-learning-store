@@ -15,31 +15,31 @@
 | Access Control | `admin_allowlist` | HTTP 200 (0 rows) | SELECT / owner RPC | Yes | Own row (`jwt email`) + `is_hbl_admin()` | No | Clean; `admin_manage_allowlist` prevents self-demotion |
 | Catalog | `product_categories` | HTTP 206 (11 rows) | Public SELECT, Admin CRUD | Yes | `is_active` / `is_hbl_admin()` | No | Both `activity` & `theme_books` share `sort_order=10` |
 | Catalog | `products` | HTTP 206 (72 rows) | Public SELECT, Admin CRUD | Yes | `is_active AND NOT is_archived` / admin | No | `stock_qty` **never deducted** in `create_store_order` (BUG-005) |
-| Catalog | `product_age_groups` | HTTP 206 (60 rows) | Public SELECT, Admin CRUD | Yes | `is_active AND p.is_active` | No | **Misses `p.is_archived = false`** (BUG-018) |
-| Catalog | `product_variations` | HTTP 206 (148 rows) | Public SELECT, Admin CRUD | Yes | `is_active AND p.is_active` | No | **Misses `p.is_archived = false`** (BUG-018) |
-| Catalog | `product_images` | HTTP 206 (115 rows) | Public SELECT, Admin CRUD | Yes | `p.is_active` | No | **Misses `p.is_archived = false`** (BUG-018); lacks `alt_text` save in UI |
-| Catalog | `product_included_items` | HTTP 206 (100 rows) | Public SELECT, Admin CRUD | Yes | `p.is_active` | No | **Misses `p.is_archived = false`** (BUG-018); no `thumbnail_path` |
+| Catalog | `product_age_groups` | HTTP 206 (60 rows) | Public SELECT, Admin CRUD | Yes | `is_active AND p.is_active` | No | **Misses `p.is_archived = false`** (BUG-026) |
+| Catalog | `product_variations` | HTTP 206 (148 rows) | Public SELECT, Admin CRUD | Yes | `is_active AND p.is_active` | No | **Misses `p.is_archived = false`** (BUG-026) |
+| Catalog | `product_images` | HTTP 206 (115 rows) | Public SELECT, Admin CRUD | Yes | `p.is_active` | No | **Misses `p.is_archived = false`** (BUG-026); lacks `alt_text` save in UI |
+| Catalog | `product_included_items` | HTTP 206 (100 rows) | Public SELECT, Admin CRUD | Yes | `p.is_active` | No | **Misses `p.is_archived = false`** (BUG-026); no `thumbnail_path` |
 | Content | `site_content` | HTTP 206 (8 rows) | Public SELECT, Admin CRUD | Yes | `is_active` / admin | No | `metadata.limit` ignored on storefront |
 | Inventory | `inventory_adjustments` | HTTP 200 (0 rows) | Admin audit log | Yes | `is_hbl_admin()` | No | `variant_id` nullable detached; `product_id` added Phase 2 |
 | Orders | `order_daily_counters` | Not probed (internal) | RPC `next_hb_order_number()` | Yes | No policies (DEFINER-only) | No | Atomic sequential `HB-YYYYMMDD-0001` |
-| Orders | `orders` | HTTP 200 (0 rows) | RPC create / admin update | Yes | Own by `lower(customer_email)` / admin | No | **No `user_id` column** breaks CRM (BUG-002); exposes internal `admin_notes` / `production_notes` to owning customer (BUG-017) |
+| Orders | `orders` | HTTP 200 (0 rows) | RPC create / admin update | Yes | Own by `lower(customer_email)` / admin | No | **No `user_id` column** breaks CRM (BUG-002); exposes internal `admin_notes` / `production_notes` to owning customer (BUG-026) |
 | Orders | `order_items` | HTTP 200 (0 rows) | RPC insert / SELECT own | Yes | Own via `orders` / admin | No | **P0 CHECK constraint rejects `'charts'`** (BUG-001) |
 | Orders | `order_status_history` | HTTP 200 (0 rows) | Admin audit | Yes | `is_hbl_admin()` | No | Logs status changes |
 | Production | `production_history` | HTTP 401 (`42501`) | Admin RPC | Yes | `is_hbl_admin()` | Yes | Clean |
-| Notifications | `notification_logs` | HTTP 200 (0 rows) | Edge Fn + customer status | Yes | Own `email_customer`/`email_status_update` / admin | No | Retry loop skips `email_status_update` (BUG-013) |
-| Notifications | `telegram_notifications` | HTTP 200 (0 rows) | Edge Fn + Admin retry | Yes | `is_hbl_admin()` | No | SELECT-then-UPSERT race & stuck `'sending'` rows (BUG-020) |
+| Notifications | `notification_logs` | HTTP 200 (0 rows) | Edge Fn + customer status | Yes | Own `email_customer`/`email_status_update` / admin | No | Retry loop skips `email_status_update` (BUG-021) |
+| Notifications | `telegram_notifications` | HTTP 200 (0 rows) | Edge Fn + Admin retry | Yes | `is_hbl_admin()` | No | SELECT-then-UPSERT race & stuck `'sending'` rows (BUG-027) |
 | Notifications | `daily_summary_runs` | HTTP 200 (0 rows) | Edge Fn + Admin read | Yes | `is_hbl_admin()` | No | Clean |
-| Promotions | `coupons` | HTTP 200 (0 rows) | Admin CRUD + RPC | Yes | `is_hbl_admin()` | No | `category_slug` / `product_id` **not enforced** (BUG-010); no `percent <= 100` check |
+| Promotions | `coupons` | HTTP 200 (0 rows) | Admin CRUD + RPC | Yes | `is_hbl_admin()` | No | `category_slug` / `product_id` **not enforced** (BUG-017); no `percent <= 100` check |
 | Promotions | `coupon_usages` | HTTP 401 (`42501`) | RPC atomic lock | Yes | `is_hbl_admin()` | Yes | Not re-applied when reopening cancelled order (BUG-004) |
-| Promotions | `bundle_pricing_rules` | HTTP 206 (10 rows) | Public SELECT, Admin CRUD | Yes | `is_active` / admin | No | Greedy suboptimal math (BUG-014); non-divine rules ignored (BUG-015) |
+| Promotions | `bundle_pricing_rules` | HTTP 206 (10 rows) | Public SELECT, Admin CRUD | Yes | `is_active` / admin | No | Greedy suboptimal math (BUG-018); non-divine rules ignored (BUG-019) |
 | Loyalty | `bee_points_customers` | HTTP 200 (0 rows) | Admin + RPC | Yes | `is_hbl_admin()` | No | `total_orders`/`total_spent` not auto-synced; mobile diverges from `customer_profiles` |
-| Loyalty | `bee_points_transactions` | HTTP 200 (0 rows) | Admin + RPC | Yes | `is_hbl_admin()` | No | **`'refund'` sign conflict** (BUG-011) |
+| Loyalty | `bee_points_transactions` | HTTP 200 (0 rows) | Admin + RPC | Yes | `is_hbl_admin()` | No | **`'refund'` sign conflict** (BUG-016) |
 | Customer Profile | `customer_profiles` | **HTTP 401 (`42501` `is_hbl_admin`)** | RPC only | Yes | Own `auth.uid()` / `is_hbl_admin()` | No | Policy missing `TO authenticated` causes `401` on anon probe (BUG-029); `email` unused on read (BUG-007) |
 | CRM | `customer_enquiries` | HTTP 401 (`42501`) | Public RPC / Admin | Yes | `is_hbl_admin()` | Yes | Clean isolation |
 | CRM | `enquiry_followups` | HTTP 401 (`42501`) | Admin CRUD | Yes | `is_hbl_admin()` | Yes | Does not sync `customer_enquiries.next_followup_at` |
-| Reviews | `customer_reviews` | HTTP 200 (0 rows) | Public pending INSERT / Admin | Yes | `status='pending'` / admin | No | **Allows anon setting `is_featured=true`**, unvalidated `media_link` (BUG-021) |
+| Reviews | `customer_reviews` | HTTP 200 (0 rows) | Public pending INSERT / Admin | Yes | `status='pending'` / admin | No | **Allows anon setting `is_featured=true`**, unvalidated `media_link` (BUG-026) |
 | Analytics | `analytics_sessions` | HTTP 200 (0 rows) | RPC ingest / Admin read | Yes | `is_hbl_admin()` | No | Unauthenticated heartbeat/overwrite risk |
-| Analytics | `analytics_events` | HTTP 200 (0 rows) | RPC ingest / Admin read | Yes | `is_hbl_admin()` | No | Anon can emit server-like events (`registration`, `order_placed`) (BUG-026) |
+| Analytics | `analytics_events` | HTTP 200 (0 rows) | RPC ingest / Admin read | Yes | `is_hbl_admin()` | No | Anon can emit server-like events (`registration`, `order_placed`) (BUG-033) |
 | Finance | `order_expenses` | HTTP 401 (`42501`) | Admin only | Yes | `is_hbl_admin()` | Yes | Strictly private |
 | Finance | `operating_expenses` | HTTP 401 (`42501`) | Admin only | Yes | `is_hbl_admin()` | Yes | Orphaned files in `expense-receipts` on delete/replace |
 | Marketing | `marketing_campaigns` | HTTP 401 (`42501`) | Admin only | Yes | `is_hbl_admin()` | Yes | Clean isolation |
@@ -80,7 +80,7 @@
    - `admin_update_customer_profile()` writes `customer_profiles.email` and resets `mobile_updated_at = now()` unconditionally when `p_mobile IS NOT NULL` (re-locking the customer's 30-day cooldown!).
    - `bee_points_customers.mobile` and `customer_profiles.mobile` are not synced server-side.
    - `crm.js` merges `bee_points_customers` on `email OR mobile` — family members sharing a phone number collapse into one profile.
-4. **Live Proof of Greedy Bundle Overcharge (P2 — BUG-014):** Verified directly via `POST /rest/v1/rpc/compute_bundle_discount`:
+4. **Live Proof of Greedy Bundle Overcharge (P2 — BUG-018):** Verified directly via `POST /rest/v1/rpc/compute_bundle_discount`:
    - 15 Standard books: greedy returns `₹1,040` (`1×13 + 2×₹75`) vs optimal `₹1,028` (`1×10 + 1×5`) → **₹12 overcharge**.
    - 16 Standard books: greedy returns `₹1,105` (`1×13 + 1×3`) vs optimal `₹1,098` (`2×8`) → **₹7 overcharge**.
    - 18 Standard books: greedy returns `₹1,239` (`1×13 + 1×5`) vs optimal `₹1,228` (`1×10 + 1×8`) → **₹11 overcharge**.
@@ -88,7 +88,7 @@
 5. **Reopening cancelled/refunded orders grants free Bee Points & coupon reuse (P1 — BUG-004).**
 6. **Product-level `products.stock_qty` ignored on checkout (P1 — BUG-005).**
 7. **Orders `bee_points_awarded` never credits `bee_points_customers` wallet (P1 — BUG-008).**
-8. **Conflicting `tx_type='refund'` sign semantics (P2 — BUG-011):** `record_bee_points_transaction` negates `'refund'`, while `admin_update_order` inserts positive `'refund'`.
+8. **Conflicting `tx_type='refund'` sign semantics (P2 — BUG-016):** `record_bee_points_transaction` negates `'refund'`, while `admin_update_order` inserts positive `'refund'`.
 9. **Schema Drift (`supabase/migrations/` vs `supabase/sql/`):** `add_charts_category.sql`, `add_divine_other_and_combos.sql`, `rebuild_divine_stories.sql`, `clean_theme_book_names.sql`, `fix_return_gift_price_tiers.sql`, and `update_return_gifts_images.sql` live outside `supabase/migrations/`. A fresh `supabase db reset` will NOT reproduce the production catalog/categories.
 10. **Orphaned RPC:** `get_v2_admin_overview` references dropped `orders.status`, `orders.total_inr`, and `product_variants`.
 

@@ -108,7 +108,7 @@
         '<h3 style="margin:0 0 6px;font-size:0.88rem;">Parent Quote</h3>' +
         '<p style="background:var(--surface-soft);padding:12px;border-radius:8px;border:1px solid var(--border);margin:0 0 14px;">"' + A.esc(r.parent_quote) + '"</p>' +
         (r.open_feedback ? '<h3 style="margin:0 0 6px;font-size:0.88rem;">Open Feedback</h3><p class="hba-muted-sm" style="margin-bottom:14px;">' + A.esc(r.open_feedback) + '</p>' : '') +
-        (r.media_link ? '<p style="margin-bottom:14px;"><a href="' + A.esc(r.media_link) + '" target="_blank" rel="noopener" class="hba-btn hba-btn-sm">View Submitted Media</a></p>' : '') +
+        (r.media_link && /^https?:\/\//i.test(String(r.media_link).trim()) ? '<p style="margin-bottom:14px;"><a href="' + A.esc(String(r.media_link).trim()) + '" target="_blank" rel="noopener noreferrer" class="hba-btn hba-btn-sm">View Submitted Media</a></p>' : '') +
         '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;">' +
           '<button type="button" class="hba-btn hba-btn-green" id="rdApprove">Approve</button>' +
           '<button type="button" class="hba-btn hba-btn-danger" id="rdReject">Reject</button>' +

@@ -19,6 +19,7 @@ import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supa
 import {
   CORS_HEADERS,
   callTelegramApi,
+  escHtml,
   fmtINR,
   formatActivityDigestMessage,
   formatActivityEventMessage,
@@ -87,11 +88,23 @@ async function getAuthContext(req: Request, admin: SupabaseClient) {
   return { user: data.user, isAdmin };
 }
 
+function safeEqual(a: string, b: string): boolean {
+  const enc = new TextEncoder();
+  const ab = enc.encode(a);
+  const bb = enc.encode(b);
+  let diff = ab.length ^ bb.length;
+  const len = Math.max(ab.length, bb.length);
+  for (let i = 0; i < len; i++) {
+    diff |= (ab[i] ?? 0) ^ (bb[i] ?? 0);
+  }
+  return diff === 0;
+}
+
 function isCronAuthorized(req: Request): boolean {
   const cronSecret = (Deno.env.get("CRON_SECRET") ?? "").trim();
   if (!cronSecret) return false;
   const header = (req.headers.get("x-cron-secret") ?? "").trim();
-  return Boolean(header && header === cronSecret);
+  return Boolean(header && safeEqual(header, cronSecret));
 }
 
 Deno.serve(async (req) => {
@@ -275,7 +288,7 @@ Deno.serve(async (req) => {
     let relatedOrderId: string | null = null;
 
     if (eventType === "login" || eventType === "logout" || eventType === "registration" || eventType === "profile_updated") {
-      if (eventType === "login" || eventType === "registration") {
+      if (eventType === "login" || eventType === "registration" || eventType === "profile_updated") {
         // Dedupe per user per 5-minute window to avoid duplicate reload alerts
         const bucket = Math.floor(Date.now() / (5 * 60 * 1000));
         dedupeKey = `${eventType}:${auth.user?.id || sessionId || "anon"}:${bucket}`;
@@ -344,7 +357,7 @@ Deno.serve(async (req) => {
       dedupeKey = `low-stock:${dayBucket}:${items.length}`;
       const lines = items.map((it: unknown) => {
         const row = (it && typeof it === "object") ? (it as Record<string, unknown>) : {};
-        return `• ${sanitizeText(row.label || "Item", 80)} — <b>${Number(row.stock_qty ?? 0)} left</b> (min ${Number(row.threshold ?? 5)})`;
+        return `• ${escHtml(sanitizeText(row.label || "Item", 80))} — <b>${Number(row.stock_qty ?? 0)} left</b> (min ${Number(row.threshold ?? 5)})`;
       });
       text = `<b>⚠️ LOW STOCK ALERT</b>\n\n${lines.join("\n")}\n\nManage: ${adminDashboardBase.replace(/\/orders\/?$/, "/inventory#stock")}`;
     } else if (eventType === "image_upload_failed" || eventType === "auth_error" || eventType === "client_error") {

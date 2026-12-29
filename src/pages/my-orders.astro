@@ -617,15 +617,25 @@ const canonicalUrl = "https://honeybeelearning.co.in/my-orders.html";
           document.getElementById('myBpMeta').textContent = '';
         }
 
-        // 2. Load orders with items & customer email log status
+        // 2. Load only the signed-in user's own orders (admins have broad RLS SELECT,
+        //    so scope explicitly by customer_email to avoid showing all store orders here).
         try {
-          var ordRes = await client
-            .from('orders')
-            .select('*, order_items(*), notification_logs(notification_type, delivery_status, sent_at)')
-            .order('created_at', { ascending: false });
+          var myEmail = String(user.email || '').trim().toLowerCase();
+          if (!myEmail) {
+            allOrders = [];
+          } else {
+            var escapedEmail = myEmail.replace(/[\\%_]/g, '\\$&');
+            var ordRes = await client
+              .from('orders')
+              .select('*, order_items(*), notification_logs(notification_type, delivery_status, sent_at)')
+              .ilike('customer_email', escapedEmail)
+              .order('created_at', { ascending: false });
 
-          if (ordRes.error) throw ordRes.error;
-          allOrders = ordRes.data || [];
+            if (ordRes.error) throw ordRes.error;
+            allOrders = (ordRes.data || []).filter(function (o) {
+              return String(o.customer_email || '').trim().toLowerCase() === myEmail;
+            });
+          }
 
           document.getElementById('moStatTotal').textContent = String(allOrders.length);
           document.getElementById('moStatActive').textContent = String(allOrders.filter(function (o) { return ['pending', 'confirmed', 'processing', 'ready'].indexOf(o.order_status) !== -1; }).length);

@@ -348,7 +348,27 @@ Deno.serve(async (req) => {
     const isStatusUpdate = Boolean(body.send_status_update);
     const requestedTypes: string[] | null = Array.isArray(body.notification_types) ? body.notification_types : null;
 
-    // Admin JWT verification required when triggering retries or customer status update emails
+    // Admin JWT verification required when triggering retries or customer status update emails.
+    // Fresh-order dispatch requires either an internal CRON_SECRET header OR the order's
+    // matching idempotency_key (generated exclusively by the checkout client), eliminating
+    // unauthenticated order-number enumeration (404 vs 200) and arbitrary dispatch triggers.
+    const safeEqual = (a: string, b: string): boolean => {
+      const enc = new TextEncoder();
+      const ab = enc.encode(a);
+      const bb = enc.encode(b);
+      let diff = ab.length ^ bb.length;
+      const len = Math.max(ab.length, bb.length);
+      for (let i = 0; i < len; i++) {
+        diff |= (ab[i] ?? 0) ^ (bb[i] ?? 0);
+      }
+      return diff === 0;
+    };
+
+    const cronSecretEnv = Deno.env.get("CRON_SECRET") ?? "";
+    const cronHeader = req.headers.get("x-cron-secret") ?? "";
+    const isInternalCron = Boolean(cronSecretEnv && cronHeader && safeEqual(cronSecretEnv, cronHeader));
+    const providedIdemKey = String(body.idempotency_key ?? "").trim();
+
     let adminEmailCaller = "admin";
     if (isRetry || isStatusUpdate) {
       const authHeader = req.headers.get("Authorization") ?? "";
@@ -372,6 +392,11 @@ Deno.serve(async (req) => {
           headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
         });
       }
+    } else if (!isInternalCron && providedIdemKey.length < 8) {
+      return new Response(JSON.stringify({ error: "Unauthorized: valid idempotency_key required." }), {
+        status: 401,
+        headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
+      });
     }
 
     let orderQuery = admin.from("orders").select("*");
@@ -387,7 +412,15 @@ Deno.serve(async (req) => {
     }
 
     const { data: order, error: ordErr } = await orderQuery.maybeSingle();
-    if (ordErr || !order) {
+    if (!isRetry && !isStatusUpdate && !isInternalCron) {
+      const storedKey = String(order?.idempotency_key ?? "").trim();
+      if (ordErr || !order || !storedKey || !safeEqual(storedKey, providedIdemKey)) {
+        return new Response(JSON.stringify({ error: "Order verification failed" }), {
+          status: 403,
+          headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
+        });
+      }
+    } else if (ordErr || !order) {
       return new Response(JSON.stringify({ error: "Order not found" }), {
         status: 404,
         headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
@@ -487,7 +520,7 @@ Deno.serve(async (req) => {
     const results: Record<string, { status: string; error?: string }> = {};
 
     for (const log of logs ?? []) {
-      if (!["email_admin", "email_customer", "telegram_orders"].includes(log.notification_type)) {
+      if (!["email_admin", "email_customer", "email_status_update", "telegram_orders"].includes(log.notification_type)) {
         continue;
       }
 
@@ -535,6 +568,25 @@ Deno.serve(async (req) => {
             html: buildCustomerEmailHtml(order as OrderRow, (items ?? []) as OrderItemRow[], supportEmail, supportPhone),
             replyTo: supportEmail,
           });
+        }
+      } else if (log.notification_type === "email_status_update") {
+        if (!emailEnabled) {
+          outcome = { ok: false, status: "skipped", error: "Email notifications disabled in settings." };
+        } else if (!resendKey) {
+          outcome = { ok: false, error: "RESEND_API_KEY not configured in Supabase Edge Function secrets." };
+        } else {
+          const stMeta = STATUS_META[order.order_status] || { label: order.order_status, color: "#4a2511", bg: "#fef3c7", headline: "Order Update" };
+          outcome = await sendResendEmail({
+            apiKey: resendKey,
+            from: resendFrom,
+            to: order.customer_email,
+            subject: `Order Update: ${stMeta.label} – ${order.order_number} | HoneyBee Learning`,
+            html: buildStatusUpdateEmailHtml(order as OrderRow, (items ?? []) as OrderItemRow[], supportEmail, supportPhone, ""),
+            replyTo: supportEmail,
+          });
+          if (outcome.ok) {
+            await admin.from("orders").update({ last_customer_email_sent_at: new Date().toISOString() }).eq("id", order.id);
+          }
         }
       } else if (log.notification_type === "telegram_orders") {
         const channel = resolveChannelForEvent("order_created", tgConfig) ?? "orders";

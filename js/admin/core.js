@@ -160,6 +160,8 @@
   function csvExport(filename, headers, rows) {
     function cell(v) {
       var s = String(v == null ? '' : v);
+      // Neutralize spreadsheet formula injection (CSV Injection)
+      if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
       if (/[",\n\r]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
       return s;
     }

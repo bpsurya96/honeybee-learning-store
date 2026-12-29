@@ -80,8 +80,23 @@
     renderAll();
   }
 
+  function toIstDateKey(dateStr) {
+    var s = String(dateStr || '');
+    if (!s) return '';
+    // Keep pure YYYY-MM-DD dates (e.g. expense_date) as-is
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+    try {
+      var dt = new Date(s);
+      if (isNaN(dt.getTime())) return s.slice(0, 10);
+      var parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(dt);
+      return parts;
+    } catch (_) {
+      return s.slice(0, 10);
+    }
+  }
+
   function inRange(dateStr) {
-    var d = String(dateStr || '').slice(0, 10);
+    var d = toIstDateKey(dateStr);
     if (!d) return false;
     if (state.dateFrom && d < state.dateFrom) return false;
     if (state.dateTo && d > state.dateTo) return false;
@@ -136,7 +151,7 @@
 
   async function loadData() {
     var [ordRes, expRes, opexRes] = await Promise.all([
-      A.client().from('orders').select('id, order_number, customer_name, subtotal_amount, coupon_discount, points_discount, shipping_amount, total_amount, order_status, payment_status, created_at, order_items(product_name_snapshot, item_kind, quantity, total_price)').order('created_at', { ascending: false }).limit(1000),
+      A.client().from('orders').select('id, order_number, customer_name, subtotal_amount, combo_discount, coupon_discount, points_discount, shipping_amount, total_amount, order_status, payment_status, created_at, order_items(product_name_snapshot, item_kind, quantity, total_price)').order('created_at', { ascending: false }).limit(1000),
       A.client().from('order_expenses').select('*'),
       A.client().from('operating_expenses').select('*').order('expense_date', { ascending: false }).order('created_at', { ascending: false }).limit(1000)
     ]);
@@ -162,16 +177,18 @@
 
   function renderAll() {
     var allInRange = state.orders.filter(function (o) { return inRange(o.created_at); });
+    var nonCancelledOrders = allInRange.filter(function (o) { return o.order_status !== 'cancelled'; });
     var orders = allInRange.filter(function (o) { return o.order_status !== 'cancelled' && o.order_status !== 'refunded'; });
     var refundedOrders = allInRange.filter(function (o) { return o.order_status === 'refunded' || o.payment_status === 'refunded'; });
     var opex = opexInRange();
 
-    var grossSales = orders.reduce(function (s, o) {
+    // Include refunded orders in grossSales/discounts before subtracting refunds to prevent double-counting
+    var grossSales = nonCancelledOrders.reduce(function (s, o) {
       var sub = Number(o.subtotal_amount || 0);
       return s + (sub > 0 ? sub : Number(o.total_amount || 0));
     }, 0);
-    var discounts = orders.reduce(function (s, o) {
-      return s + Number(o.coupon_discount || 0) + Number(o.points_discount || 0);
+    var discounts = nonCancelledOrders.reduce(function (s, o) {
+      return s + Number(o.combo_discount || 0) + Number(o.coupon_discount || 0) + Number(o.points_discount || 0);
     }, 0);
     var shippingRevenue = orders.reduce(function (s, o) { return s + Number(o.shipping_amount || 0); }, 0);
     var refunds = refundedOrders.reduce(function (s, o) { return s + Number(o.total_amount || 0); }, 0);
@@ -216,7 +233,7 @@
 
     document.getElementById('finPnlBody').innerHTML =
       '<div class="hba-list-row"><span>Gross Sales</span><strong>' + A.fmtINR(grossSales) + '</strong></div>' +
-      '<div class="hba-list-row"><span>Less: Discounts (Coupons + Bee Points)</span><strong style="color:#b45309;">−' + A.fmtINR(discounts) + '</strong></div>' +
+      '<div class="hba-list-row"><span>Less: Discounts (Combos + Coupons + Bee Points)</span><strong style="color:#b45309;">−' + A.fmtINR(discounts) + '</strong></div>' +
       '<div class="hba-list-row"><span>Less: Refunds</span><strong style="color:#b91c1c;">−' + A.fmtINR(refunds) + '</strong></div>' +
       '<div class="hba-list-row" style="background:#f8f6f0;padding:8px 10px;border-radius:8px;"><strong>Net Sales</strong><strong>' + A.fmtINR(netSales) + '</strong></div>' +
       '<div class="hba-list-row"><span>Shipping Revenue (separate from cost)</span><strong>' + A.fmtINR(shippingRevenue) + '</strong></div>' +

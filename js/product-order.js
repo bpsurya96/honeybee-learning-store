@@ -211,7 +211,7 @@
       selected_image_url: chosenImg,
       child_name: state.bookType === 'customized' ? childName : null,
       needs_photo: state.bookType === 'customized',
-      photo_token: state.bookType === 'customized' ? String(Date.now()) : ''
+      photo_token: state.bookType === 'customized' ? (String(Date.now()) + '-' + Math.random().toString(36).slice(2, 8)) : ''
     }, state.bookType === 'customized' ? state.photoFile : null);
   }
 
@@ -231,9 +231,14 @@
     }
     var thumbsWrap = document.querySelector('.pd-thumbs');
     if (thumbsWrap) {
+      var escAttr = function (v) {
+        return String(v == null ? '' : v)
+          .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+      };
       thumbsWrap.innerHTML = gal.map(function (g, i) {
-        return '<button type="button" class="pd-thumb' + (i === 0 ? ' active' : '') + '" data-pd-thumb="' + g.url + '" aria-label="View image ' + (i + 1) + '">' +
-          '<img src="' + g.thumbUrl + '" alt="' + (g.alt || themeName) + '" loading="lazy" />' +
+        return '<button type="button" class="pd-thumb' + (i === 0 ? ' active' : '') + '" data-pd-thumb="' + escAttr(g.url) + '" aria-label="View image ' + (i + 1) + '">' +
+          '<img src="' + escAttr(g.thumbUrl) + '" alt="' + escAttr(g.alt || themeName) + '" loading="lazy" />' +
         '</button>';
       }).join('');
       thumbsWrap.querySelectorAll('[data-pd-thumb]').forEach(function (btn) {

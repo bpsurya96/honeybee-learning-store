@@ -420,7 +420,7 @@
       selected_image_url: chosenImg,
       child_name: state.editionType === 'customized' ? childName : null,
       needs_photo: state.editionType === 'customized',
-      photo_token: state.editionType === 'customized' ? String(Date.now()) : ''
+      photo_token: state.editionType === 'customized' ? (String(Date.now()) + '-' + Math.random().toString(36).slice(2, 8)) : ''
     }, state.editionType === 'customized' ? state.photoFile : null);
   }
 
@@ -629,9 +629,11 @@
       });
     }
 
-    function syncDivineControls() {
+    function syncDivineControls(truncateChildren) {
       var qtyEl = document.getElementById('divQty');
-      var qty = Math.max(1, Math.min(50, parseInt(qtyEl.value, 10) || 1));
+      var rawVal = String(qtyEl.value || '').trim();
+      var parsed = parseInt(rawVal, 10);
+      var qty = Math.max(1, Math.min(50, parsed || 1));
       state.qty = qty;
       var isCust = state.editionType === 'customized';
       var unit = isCust ? custPrice : stdPrice;
@@ -642,7 +644,9 @@
       var custWrap = document.getElementById('pdDivineCustomWrap');
       if (custWrap) {
         custWrap.style.display = isCust ? 'block' : 'none';
-        if (isCust) renderChildInputs();
+        if (isCust && (truncateChildren || (rawVal !== '' && parsed >= 1))) {
+          renderChildInputs();
+        }
       }
       document.getElementById('divPbEd').textContent = isCust ? 'Customized' : 'Standard';
       document.getElementById('divPbUnit').textContent = fmtINR(unit);
@@ -653,10 +657,11 @@
     root.querySelectorAll('[data-div-ed]').forEach(function (b) {
       b.addEventListener('click', function () {
         state.editionType = b.getAttribute('data-div-ed');
-        syncDivineControls();
+        syncDivineControls(true);
       });
     });
-    document.getElementById('divQty').addEventListener('input', syncDivineControls);
+    document.getElementById('divQty').addEventListener('input', function () { syncDivineControls(false); });
+    document.getElementById('divQty').addEventListener('change', function () { syncDivineControls(true); });
 
     document.getElementById('pdDivineForm').addEventListener('submit', function (ev) {
       ev.preventDefault();
@@ -840,7 +845,9 @@
       err.style.display = 'none';
       var q = parseInt(document.getElementById('colQty').value, 10);
       if (!Number.isInteger(q) || q < minQty || q > 500) {
-        err.textContent = 'Minimum order quantity is ' + minQty + '.'; err.style.display = 'block'; return;
+        err.textContent = (Number.isInteger(q) && q > 500) ? 'Maximum order quantity is 500.' : ('Minimum order quantity is ' + minQty + '.');
+        err.style.display = 'block';
+        return;
       }
       var cnEl = document.getElementById('colChildName');
       var tagEl = document.getElementById('colTagOpt');

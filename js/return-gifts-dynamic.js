@@ -220,34 +220,6 @@
     bindAddButtons(out);
   }
 
-  function bindCalculator() {
-    var bInp = document.getElementById('rgCalcBudget');
-    var rInp = document.getElementById('rgCalcRange');
-    var qInp = document.getElementById('rgCalcQty');
-    var dec = document.getElementById('rgQtyDec');
-    var inc = document.getElementById('rgQtyInc');
-
-    if (rInp && bInp) {
-      rInp.addEventListener('input', function () { bInp.value = rInp.value; updateCalculator(); });
-      bInp.addEventListener('input', updateCalculator);
-    }
-    if (qInp) qInp.addEventListener('input', updateCalculator);
-    if (dec && qInp) dec.addEventListener('click', function () {
-      qInp.value = String(Math.max(10, (parseInt(qInp.value, 10) || 10) - 5));
-      updateCalculator();
-    });
-    if (inc && qInp) inc.addEventListener('click', function () {
-      qInp.value = String(Math.min(500, (parseInt(qInp.value, 10) || 10) + 5));
-      updateCalculator();
-    });
-    document.querySelectorAll('[data-rg-preset]').forEach(function (chip) {
-      chip.addEventListener('click', function () {
-        if (bInp) bInp.value = chip.getAttribute('data-rg-preset');
-        updateCalculator();
-      });
-    });
-  }
-
   /* Lightweight 3D Hero Gift Box + Delegated Card Tilt */
   function bind3DInteractions() {
     var reduced = global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches;

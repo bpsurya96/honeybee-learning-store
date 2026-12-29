@@ -507,7 +507,7 @@ const packsJson = JSON.stringify(returnGiftsData);
           emoji: p.emoji || '🎁',
           child_name: bdayName || null,
           product_type: 'customized',
-          photo_token: 'rg-' + Date.now().toString(36),
+          photo_token: 'rg-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8),
           customization_details: {
             custom_summary: summaryParts.join(' · '),
             themes: state.themes.join(', '),

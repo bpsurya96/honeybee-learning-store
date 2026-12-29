@@ -88,7 +88,7 @@ const canonicalUrl = "https://honeybeelearning.co.in/profile.html";
           <!-- Hidden Edit Form (shown only after clicking Edit) -->
           <form id="profForm" class="pf-mobile-edit" style="display:none;">
             <div class="pf-mobile-row">
-              <input id="profMobile" type="tel" maxlength="10" inputmode="numeric" class="pd-input" placeholder="10-digit mobile number" aria-label="Registered mobile number" required />
+              <input id="profMobile" type="tel" maxlength="14" inputmode="tel" class="pd-input" placeholder="10-digit mobile number" aria-label="Registered mobile number" required />
               <button type="submit" id="profSaveMobileBtn" class="sf-btn sf-btn-primary">Save</button>
               <button type="button" id="profCancelMobileBtn" class="sf-btn sf-btn-outline">Cancel</button>
             </div>
@@ -538,32 +538,7 @@ const canonicalUrl = "https://honeybeelearning.co.in/profile.html";
             return true;
           }
         } catch (_) {}
-        var saved = _profileState.mobile || '';
-        if (/^[0-9]{10}$/.test(saved)) {
-          return fetchMobileFallback(saved, user);
-        }
         showBalance(0, 'No Bee Points linked to ' + (user.email || 'your account') + ' yet. Place your first order to start earning!', false);
-        return false;
-      }
-
-      async function fetchMobileFallback(mobile, user) {
-        if (!/^[0-9]{10}$/.test(mobile)) return false;
-        try {
-          var c = window.HBLAuth.getClient();
-          var r = await c.rpc('lookup_bee_points', { p_mobile: mobile });
-          var row = (!r.error && Array.isArray(r.data) && r.data[0]) ? r.data[0] : null;
-          if (row && Number(row.points || 0) > 0) {
-            var pts = Number(row.points || 0);
-            var savings = Math.floor(pts * PT_VALUE_INR);
-            showBalance(
-              pts,
-              'Found under mobile ' + fmtMobile(mobile) + ' (worth ₹' + savings.toLocaleString('en-IN') + '). Sign in with the matching email or contact us to link it to ' + ((user && user.email) || 'this Google account') + ' before redeeming in Cart.',
-              false
-            );
-            return true;
-          }
-        } catch (_) {}
-        showBalance(0, 'No Bee Points linked to ' + ((user && user.email) || 'your account') + ' yet. You earn 10 pts per ₹100 spent!', false);
         return false;
       }
 
@@ -627,8 +602,10 @@ const canonicalUrl = "https://honeybeelearning.co.in/profile.html";
           setMsg('');
 
           var savedViaServer = false;
+          var saveErrorMsg = '';
           try {
             var c = window.HBLAuth.getClient();
+            if (!c) throw new Error('Account service is temporarily unavailable. Please try again.');
             var ur = await c.rpc('update_my_profile_mobile', { p_mobile: m });
             if (!ur.error && Array.isArray(ur.data) && ur.data[0]) {
               savedViaServer = true;
@@ -640,30 +617,23 @@ const canonicalUrl = "https://honeybeelearning.co.in/profile.html";
                 canEdit: false,
                 serverBacked: true
               };
-            } else if (ur.error) {
-              var em = String(ur.error.message || '');
-              if (/once per month|valid 10-digit|sign in/i.test(em)) {
-                saveBtn.disabled = false;
-                saveBtn.textContent = 'Save';
-                setMsg(em, true);
-                return;
-              }
+            } else {
+              saveErrorMsg = (ur.error && ur.error.message) || 'Could not save mobile number. Please try again.';
             }
-          } catch (_) {}
+          } catch (err) {
+            saveErrorMsg = (err && err.message) || 'Network error while saving mobile number. Please try again.';
+          }
+
+          if (!savedViaServer) {
+            saveBtn.disabled = false;
+            saveBtn.textContent = 'Save';
+            setMsg(saveErrorMsg || 'Could not save mobile number. Please try again.', true);
+            return;
+          }
 
           var nowIso = _profileState.updatedAt || new Date().toISOString();
-          if (!savedViaServer) {
-            nowIso = new Date().toISOString();
-            _profileState = {
-              mobile: m,
-              updatedAt: nowIso,
-              nextEditAt: new Date(Date.now() + COOLDOWN_MS).toISOString(),
-              canEdit: false,
-              serverBacked: false
-            };
-          }
           try {
-            localStorage.setItem(MOB_KEY, m);
+            localStorage.setItem(MOB_KEY, _profileState.mobile || m);
             localStorage.setItem(MOB_UPD_KEY, nowIso);
           } catch (_) {}
 

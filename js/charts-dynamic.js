@@ -101,7 +101,7 @@
     try {
       var res = await C.fetchProducts({ categorySlug: 'charts' });
       if (res.error || !Array.isArray(res.data) || !res.data.length) {
-        grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:36px 20px;color:var(--sf-muted);font-weight:700;">Charts will appear here right after running <code>supabase/sql/add_charts_category.sql</code>.</div>';
+        grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:36px 20px;color:var(--sf-muted);font-weight:700;">Charts are being updated right now. Please check back shortly.</div>';
         return;
       }
       state.charts = res.data;

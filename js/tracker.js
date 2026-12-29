@@ -455,13 +455,13 @@
         });
       }
       if (typeof global.fbq === 'function') {
-        if (eventName === 'product_details_viewed') {
+        if (eventName === 'product_details_viewed' || eventName === 'product_view' || eventName === 'theme_view') {
           global.fbq('track', 'ViewContent', {
             content_ids: opts.productId ? [String(opts.productId)] : [],
             content_name: opts.productName || '',
             content_category: opts.productCategory || ''
           });
-        } else if (eventName === 'order_form_submitted') {
+        } else if (eventName === 'order_form_submitted' || eventName === 'order_created' || eventName === 'order_placed') {
           global.fbq('track', 'Contact', {
             content_name: opts.productName || 'Submit Order',
             content_category: opts.productCategory || 'enquiry'

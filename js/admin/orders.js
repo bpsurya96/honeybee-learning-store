@@ -82,10 +82,10 @@
   }
 
   function renderStats() {
-    var pending = state.orders.filter(function (o) { return o.order_status === 'pending'; }).length;
-    var active = state.orders.filter(function (o) { return ['confirmed', 'processing', 'ready'].indexOf(o.order_status) !== -1; }).length;
-    var completed = state.orders.filter(function (o) { return o.order_status === 'completed'; }).length;
-    var paidRev = state.orders.filter(function (o) { return o.payment_status === 'paid' && o.order_status !== 'cancelled'; })
+    var pending = state.orders.filter(function (o) { return ['pending', 'order_received'].indexOf(o.order_status) !== -1; }).length;
+    var active = state.orders.filter(function (o) { return ['confirmed', 'processing', 'ready', 'payment_confirmed', 'production_started', 'quality_check', 'packed', 'shipped'].indexOf(o.order_status) !== -1; }).length;
+    var completed = state.orders.filter(function (o) { return ['completed', 'delivered'].indexOf(o.order_status) !== -1; }).length;
+    var paidRev = state.orders.filter(function (o) { return o.payment_status === 'paid' && ['cancelled', 'refunded'].indexOf(o.order_status) === -1; })
       .reduce(function (s, o) { return s + Number(o.total_amount || 0); }, 0);
     var failedNotifs = state.orders.reduce(function (s, o) {
       return s + (o.notification_logs || []).filter(function (n) { return n.delivery_status === 'failed'; }).length;
@@ -303,6 +303,7 @@
     var totals = isPack ? '' :
       '<div style="max-width:280px;margin:16px 0 0 auto;font-size:13px;">' +
         '<div style="display:flex;justify-content:space-between;padding:4px 0;"><span>Subtotal</span><strong>' + A.fmtINR(o.subtotal_amount || o.total_amount) + '</strong></div>' +
+        (Number(o.combo_discount || 0) > 0 ? '<div style="display:flex;justify-content:space-between;padding:4px 0;"><span>Combo Offer</span><strong>−' + A.fmtINR(o.combo_discount) + '</strong></div>' : '') +
         (Number(o.coupon_discount || 0) > 0 ? '<div style="display:flex;justify-content:space-between;padding:4px 0;"><span>Coupon (' + A.esc(o.coupon_code || '') + ')</span><strong>−' + A.fmtINR(o.coupon_discount) + '</strong></div>' : '') +
         (Number(o.points_discount || 0) > 0 ? '<div style="display:flex;justify-content:space-between;padding:4px 0;"><span>Bee Points (' + Number(o.points_redeemed || 0) + ')</span><strong>−' + A.fmtINR(o.points_discount) + '</strong></div>' : '') +
         (Number(o.shipping_amount || 0) > 0 ? '<div style="display:flex;justify-content:space-between;padding:4px 0;"><span>Shipping</span><strong>' + A.fmtINR(o.shipping_amount) + '</strong></div>' : '') +
@@ -327,6 +328,7 @@
       '</body></html>';
     var w = global.open('', '_blank', 'width=820,height=900');
     if (!w) { A.toast('Allow pop-ups to print invoice / packing slip.', 'err'); return; }
+    w.opener = null;
     w.document.open();
     w.document.write(html);
     w.document.close();
@@ -452,8 +454,11 @@
       var nextPay = document.getElementById('odPay').value;
       var statusNote = document.getElementById('odStatusNote').value.trim() || null;
       if (nextSt === 'cancelled' && o.order_status !== 'cancelled') {
-        var ok = await A.confirm({ title: 'Cancel ' + o.order_number + '?', message: 'Cancelling restores deducted variant stock automatically.', confirmText: 'Cancel Order' });
+        var ok = await A.confirm({ title: 'Cancel ' + o.order_number + '?', message: 'Cancelling restores deducted variant/product stock and refunds redeemed Bee Points automatically.', confirmText: 'Cancel Order' });
         if (!ok) return;
+      } else if (nextSt === 'refunded' && o.order_status !== 'refunded') {
+        var okRef = await A.confirm({ title: 'Mark ' + o.order_number + ' as Refunded?', message: 'Refunding restores deducted stock, reverses awarded Bee Points, and updates revenue reports.', confirmText: 'Mark Refunded' });
+        if (!okRef) return;
       }
       var res = await A.client().rpc('admin_update_order', {
         p_order_id: o.id,
