@@ -271,7 +271,7 @@
             '<h3 style="margin:0 0 8px;font-size:0.9rem;">Admin Edit Customer Profile</h3>' +
             '<p class="hba-muted-sm" style="margin:0 0 10px;">Admin edits bypass the customer 30-day mobile change limit.</p>' +
             '<form id="crmEditProfForm" class="hba-form-grid" style="margin-bottom:16px;">' +
-              (p.id ? '<div class="hba-field"><label>Customer Name</label><input id="cepName" class="hba-input" value="' + A.esc(p.name) + '" /></div>' : '') +
+              '<div class="hba-field"><label>Customer Name</label><input id="cepName" class="hba-input" value="' + A.esc(p.name) + '" /></div>' +
               '<div class="hba-field"><label>Registered Mobile (10 digits)</label><input id="cepMobile" class="hba-input" maxlength="10" inputmode="numeric" value="' + A.esc(p.profileMobile || p.phone || '') + '" placeholder="10-digit mobile" /></div>' +
               (p.id ? '<div class="hba-field"><label>City</label><input id="cepCity" class="hba-input" value="' + A.esc(p.city || '') + '" /></div>' : '') +
               '<div class="hba-field hba-form-full"><label>Contact Email <span class="hba-muted-sm" style="font-weight:400;">(does not change Google login email)</span></label><input id="cepEmail" type="email" class="hba-input" value="' + A.esc(p.email || '') + '" /></div>' +
@@ -305,6 +305,8 @@
           editForm.onsubmit = async function (ev) {
             ev.preventDefault();
             var mob = document.getElementById('cepMobile').value.replace(/[^0-9]/g, '').slice(0, 10);
+            var nameEl = document.getElementById('cepName');
+            var newName = nameEl ? (nameEl.value || '').trim() : p.name;
             var emailEl = document.getElementById('cepEmail');
             var newEmail = emailEl ? (emailEl.value || '').trim().toLowerCase() : (p.email || '');
             if (mob && mob.length !== 10) { A.toast('Enter a valid 10-digit mobile number (or leave blank).', 'err'); return; }
@@ -314,13 +316,14 @@
               var pr = await A.client().rpc('admin_update_customer_profile', {
                 p_auth_user_id: p.authUserId,
                 p_mobile: mob || null,
-                p_email: newEmail || null
+                p_email: newEmail || null,
+                p_full_name: newName || null
               });
               if (pr.error) { A.toast(pr.error.message || 'Could not update registered profile.', 'err'); hadError = true; }
             }
             if (p.id && !hadError) {
               var patch = {
-                name: (document.getElementById('cepName').value || '').trim() || p.name,
+                name: newName || p.name,
                 city: (document.getElementById('cepCity').value || '').trim() || null,
                 email: newEmail || null
               };

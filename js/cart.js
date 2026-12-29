@@ -284,7 +284,7 @@
   var _redeemPts = 0;
 
   // Preserve customer form fields across re-renders
-  var _formDraft = { name: '', phone: '', email: '', notes: '', remindConsent: false };
+  var _formDraft = { name: '', phone: '', email: '', address: '', notes: '', remindConsent: false };
   var _cartSessionKey = 'cart-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10);
   try {
     var existingSk = global.sessionStorage.getItem('hbl_cart_sess_key');
@@ -598,12 +598,15 @@
     var n = document.getElementById('hbcPageName');
     var p = document.getElementById('hbcPagePhone');
     var e = document.getElementById('hbcPageEmail');
+    var ad = document.getElementById('hbcPageAddress');
     var nt = document.getElementById('hbcPageNotes');
     var rc = document.getElementById('hbcRemindConsent');
     var cp = document.getElementById('hbcCouponInput');
     if (n) _formDraft.name = n.value;
     if (p) _formDraft.phone = p.value;
-    if (e) _formDraft.email = e.value;
+    if (_bpUser && _bpUser.email) _formDraft.email = _bpUser.email;
+    else if (e) _formDraft.email = e.value;
+    if (ad) _formDraft.address = ad.value;
     if (nt) _formDraft.notes = nt.value;
     if (rc) _formDraft.remindConsent = Boolean(rc.checked);
     if (cp) _couponInput = cp.value;
@@ -668,13 +671,24 @@
     _bpLoading = true;
     if (!silent) renderPage();
     try {
-      // 1. Auto-fetch saved mobile number from Profile (read-only for Bee Points)
+      // 1. Auto-fetch saved profile (mobile, name) from Supabase (synced with Admin CRM)
       try {
         var pr = await client.rpc('get_my_profile');
-        var prow = (!pr.error && Array.isArray(pr.data) && pr.data[0]) ? pr.data[0] : null;
-        if (prow && prow.mobile) {
-          _bpMobile = cleanMobile(prow.mobile);
-          if (_bpMobile && !_formDraft.phone) _formDraft.phone = _bpMobile;
+        if (!pr.error && Array.isArray(pr.data)) {
+          var prow = pr.data[0] || {};
+          var prevSaved = loadSavedMobile();
+          var srvMob = prow.mobile ? cleanMobile(prow.mobile) : '';
+          _bpMobile = srvMob;
+          if (srvMob) {
+            saveMobile(srvMob);
+            if (!_formDraft.phone || _formDraft.phone === prevSaved) _formDraft.phone = srvMob;
+          } else {
+            try { global.localStorage.removeItem(MOB_KEY); } catch (_) {}
+            if (_formDraft.phone === prevSaved) _formDraft.phone = '';
+          }
+          if (prow.full_name && !_formDraft.name) {
+            _formDraft.name = String(prow.full_name).trim();
+          }
         }
       } catch (_) {}
 
@@ -899,8 +913,14 @@
             '<form id="hbcPageOrderForm" class="hbc-form" novalidate>' +
               '<input type="text" id="hbcPageName" class="pd-input" placeholder="Parent / Customer Name *" value="' + esc(_formDraft.name) + '" required />' +
               '<input type="tel" id="hbcPagePhone" class="pd-input" placeholder="10-digit Mobile Number *" maxlength="15" inputmode="tel" value="' + esc(_formDraft.phone || _bpMobile) + '" required />' +
-              '<input type="email" id="hbcPageEmail" class="pd-input" placeholder="Email Address *" value="' + esc(_formDraft.email) + '" required />' +
-              '<textarea id="hbcPageNotes" class="pd-textarea" placeholder="Delivery address or special notes (optional)" style="min-height:66px;">' + esc(_formDraft.notes) + '</textarea>' +
+              (_bpUser && _bpUser.email
+                ? '<div>' +
+                    '<input type="email" id="hbcPageEmail" class="pd-input" value="' + esc(_bpUser.email) + '" readonly aria-readonly="true" style="background:#f5f5f4;color:#475569;cursor:not-allowed;" title="Fixed to your signed-in Google account" />' +
+                    '<div style="font-size:0.7rem;color:#64748b;font-weight:700;margin:3px 2px 0;">🔒 Fixed to your signed-in Google account</div>' +
+                  '</div>'
+                : '<input type="email" id="hbcPageEmail" class="pd-input" placeholder="Email Address *" value="' + esc(_formDraft.email) + '" required />') +
+              '<textarea id="hbcPageAddress" class="pd-textarea" placeholder="Delivery Address (House/Flat, Street, Area, City, State &amp; Pincode) *" style="min-height:76px;" required>' + esc(_formDraft.address) + '</textarea>' +
+              '<textarea id="hbcPageNotes" class="pd-textarea" placeholder="Special notes (optional)" style="min-height:54px;">' + esc(_formDraft.notes) + '</textarea>' +
               '<label style="display:flex;align-items:flex-start;gap:7px;font-size:0.78rem;color:var(--sf-muted);font-weight:600;margin:2px 0;"><input type="checkbox" id="hbcRemindConsent"' + (_formDraft.remindConsent ? ' checked' : '') + ' style="margin-top:2px;" /> <span>Send me a reminder email if I leave items in my cart (optional)</span></label>' +
               '<div id="hbcPageErr" class="pd-alert-err" style="display:none;margin:0;"></div>' +
               '<button type="submit" id="hbcPageSubmitBtn" class="sf-btn sf-btn-primary sf-btn-block">Place Order · ' + fmtINR(totals.total) + '</button>' +
@@ -959,7 +979,7 @@
     var rcChk = document.getElementById('hbcRemindConsent');
     if (rcChk) rcChk.addEventListener('change', function () { captureDraftFromPage(); syncAbandonedCart(null); });
     var abandonedTimer = null;
-    ['hbcPageName', 'hbcPagePhone', 'hbcPageEmail'].forEach(function (fid) {
+    ['hbcPageName', 'hbcPagePhone', 'hbcPageEmail', 'hbcPageAddress'].forEach(function (fid) {
       var el = document.getElementById(fid);
       if (!el) return;
       el.addEventListener('input', function () {
@@ -1074,12 +1094,17 @@
 
     var name = (document.getElementById('hbcPageName').value || '').trim();
     var phone = cleanMobile(document.getElementById('hbcPagePhone').value);
-    var email = (document.getElementById('hbcPageEmail').value || '').trim();
-    var notes = (document.getElementById('hbcPageNotes').value || '').trim();
+    var email = (_bpUser && _bpUser.email)
+      ? String(_bpUser.email).trim()
+      : (document.getElementById('hbcPageEmail').value || '').trim();
+    var address = (document.getElementById('hbcPageAddress').value || '').trim();
+    var extraNotes = (document.getElementById('hbcPageNotes').value || '').trim();
 
-    if (!name) { errEl.textContent = 'Please enter your name.'; errEl.style.display = 'block'; return; }
+    if (!name) { errEl.textContent = 'Please enter your full name.'; errEl.style.display = 'block'; return; }
     if (!/^[0-9]{10}$/.test(phone)) { errEl.textContent = 'Please enter a valid 10-digit mobile number.'; errEl.style.display = 'block'; return; }
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { errEl.textContent = 'Please enter a valid email address.'; errEl.style.display = 'block'; return; }
+    if (address.length < 10) { errEl.textContent = 'Please enter your full delivery address (including city & pincode).'; errEl.style.display = 'block'; return; }
+    var notes = 'Delivery Address:\n' + address + (extraNotes ? '\n\nNotes:\n' + extraNotes : '');
 
     var items = loadCart();
     if (!items.length) { errEl.textContent = 'Your cart is empty.'; errEl.style.display = 'block'; return; }

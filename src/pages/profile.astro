@@ -479,7 +479,34 @@ const canonicalUrl = "https://honeybeelearning.co.in/profile.html";
               try { localStorage.setItem(MOB_KEY, srvMob); } catch (_) {}
               if (row.mobile_updated_at) {
                 try { localStorage.setItem(MOB_UPD_KEY, String(row.mobile_updated_at)); } catch (_) {}
+              } else {
+                try { localStorage.removeItem(MOB_UPD_KEY); } catch (_) {}
               }
+            } else {
+              try {
+                localStorage.removeItem(MOB_KEY);
+                localStorage.removeItem(MOB_UPD_KEY);
+              } catch (_) {}
+            }
+            if (row.full_name) {
+              var nmEl = document.getElementById('profName');
+              var avEl = document.getElementById('profAvatar');
+              if (nmEl) nmEl.textContent = row.full_name;
+              if (avEl) avEl.textContent = String(row.full_name).charAt(0).toUpperCase();
+            }
+            var emEl = document.getElementById('profEmail');
+            var ceEl = document.getElementById('profContactEmail');
+            var loginEmail = emEl ? String(emEl.dataset.loginEmail || emEl.textContent || '').trim().toLowerCase() : '';
+            if (row.email && String(row.email).trim().toLowerCase() !== loginEmail) {
+              if (!ceEl && emEl && emEl.parentNode) {
+                ceEl = document.createElement('p');
+                ceEl.id = 'profContactEmail';
+                ceEl.style.cssText = 'margin:2px 0 0;font-size:0.84rem;color:#0f766e;font-weight:700;';
+                emEl.parentNode.insertBefore(ceEl, emEl.nextSibling);
+              }
+              if (ceEl) ceEl.textContent = 'Contact email: ' + String(row.email).trim();
+            } else if (ceEl) {
+              ceEl.remove();
             }
           }
         } catch (_) {}
@@ -552,7 +579,9 @@ const canonicalUrl = "https://honeybeelearning.co.in/profile.html";
         var meta = user.user_metadata || {};
         var name = meta.full_name || meta.name || user.email.split('@')[0];
         document.getElementById('profName').textContent = name;
-        document.getElementById('profEmail').textContent = user.email;
+        var profEmailEl = document.getElementById('profEmail');
+        profEmailEl.textContent = user.email;
+        profEmailEl.dataset.loginEmail = user.email;
         document.getElementById('profAvatar').textContent = String(name).charAt(0).toUpperCase();
 
         await loadProfileMobile();

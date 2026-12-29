@@ -161,3 +161,17 @@
 
 ### Added Test
 - **`tests/qa-p3-p4.test.mjs`:** 7 regression tests covering `BUG-030`–`BUG-038`.
+
+---
+
+## Follow-Up Fix — Profile Sync (`name`/`email`/`mobile`) & Cart Checkout Rules
+- **Added SQL:** `supabase/migrations/20261229000013_fix_profile_sync_name_email.sql` *(pending apply)*
+  - Adds nullable `customer_profiles.full_name`.
+  - Drops/recreates `get_my_profile()` to return `email` and `full_name` in addition to mobile/cooldown fields.
+  - Preserves Admin-set `customer_profiles.email` when `update_my_profile_mobile()` runs.
+  - Updates `admin_list_customer_profiles()` to prefer `cp.full_name` over Google OAuth metadata.
+  - Replaces 3-arg `admin_update_customer_profile` with 4-arg version accepting `p_full_name DEFAULT NULL`.
+- **Modified `js/admin/crm.js`:** Always displays `#cepName` in the edit drawer and passes `p_full_name` to `admin_update_customer_profile`.
+- **Modified `src/pages/profile.astro`:** Renders `full_name` from `get_my_profile()`, displays Admin-updated `Contact email` below Google login email when different, and clears stale `localStorage` mobile keys when cleared by Admin.
+- **Modified `js/cart.js`:** Locks `#hbcPageEmail` (`readonly`, styled & enforced in `captureDraftFromPage`/`handlePlaceOrder`) to signed-in Google email; adds dedicated mandatory `#hbcPageAddress` (`min 10 chars`, saved cleanly into `notes` as `Delivery Address: ...` alongside optional `#hbcPageNotes`); syncs cleared mobile & prefills `full_name` from `get_my_profile()`.
+- **Added Test:** `tests/qa-profile-cart-sync.test.mjs` (2 tests; full suite **76 / 76 passed**). Updated `BUG-031` regex in `tests/qa-p3-p4.test.mjs` to include `'hbcPageAddress'`.

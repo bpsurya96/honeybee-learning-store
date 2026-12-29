@@ -16,7 +16,7 @@ test("BUG-031: Cart syncs opted-in abandoned cart edits and preserves input focu
   const cart = fs.readFileSync(path.join(ROOT, "js/cart.js"), "utf8");
   assert.match(cart, /var restoreFocus = null;/);
   assert.match(cart, /refocus\.setSelectionRange\(restoreFocus\.start, restoreFocus\.end\)/);
-  assert.match(cart, /\['hbcPageName', 'hbcPagePhone', 'hbcPageEmail'\]\.forEach/);
+  assert.match(cart, /\['hbcPageName', 'hbcPagePhone', 'hbcPageEmail', 'hbcPageAddress'\]\.forEach/);
   assert.match(cart, /if \(!_formDraft\.remindConsent\) return;/);
 });
 
