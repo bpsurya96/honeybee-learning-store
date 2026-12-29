@@ -69,18 +69,33 @@ const canonicalUrl = "https://honeybeelearning.co.in/profile.html";
           </div>
         </div>
 
-        <!-- Saved Mobile Form -->
-        <form id="profForm" class="pf-section-box">
+        <!-- Saved Mobile Number (display mode + once-per-month Edit button) -->
+        <div class="pf-section-box">
           <div class="pf-form-head">
-            <h3>Saved Mobile Number</h3>
-            <p>Used for quick checkout and matching existing Bee Points.</p>
+            <h3>Registered Mobile Number</h3>
+            <p class="pf-monthly-note">Mobile number can be edited only <strong>once per month</strong> (every 30 days).</p>
           </div>
-          <div class="pf-mobile-row">
-            <input id="profMobile" type="tel" maxlength="10" inputmode="numeric" class="pd-input" placeholder="10-digit mobile number" aria-label="Saved mobile number" required />
-            <button type="submit" class="sf-btn sf-btn-primary">Save Number</button>
+
+          <!-- Read-only display state -->
+          <div id="profMobileView" class="pf-mobile-display">
+            <div>
+              <strong id="profMobileText" class="pf-mobile-num">Not saved yet</strong>
+              <small id="profMobileLockMeta" class="pf-mobile-meta">Add your 10-digit mobile number for quick checkout and Bee Points lookup.</small>
+            </div>
+            <button type="button" id="profEditMobileBtn" class="sf-btn sf-btn-outline sf-btn-sm">Edit</button>
           </div>
+
+          <!-- Hidden Edit Form (shown only after clicking Edit) -->
+          <form id="profForm" class="pf-mobile-edit" style="display:none;">
+            <div class="pf-mobile-row">
+              <input id="profMobile" type="tel" maxlength="10" inputmode="numeric" class="pd-input" placeholder="10-digit mobile number" aria-label="Registered mobile number" required />
+              <button type="submit" id="profSaveMobileBtn" class="sf-btn sf-btn-primary">Save</button>
+              <button type="button" id="profCancelMobileBtn" class="sf-btn sf-btn-outline">Cancel</button>
+            </div>
+            <small class="pf-mobile-meta">After saving, you won't be able to change it again for 30 days.</small>
+          </form>
           <span id="profMsg" class="pf-save-msg" role="status"></span>
-        </form>
+        </div>
 
         <!-- Quick Actions -->
         <div class="pf-actions">
@@ -300,13 +315,45 @@ const canonicalUrl = "https://honeybeelearning.co.in/profile.html";
       border-radius: 16px;
       padding: 18px;
     }
-    .pf-form-head h3 { font-family: var(--hb-font-display); font-size: 1.08rem; color: #263238; margin: 0 0 2px; }
-    .pf-form-head p { margin: 0 0 12px; font-size: 0.82rem; color: #60727a; font-weight: 600; }
+    .pf-form-head h3 { font-family: var(--hb-font-display); font-size: 1.08rem; color: #263238; margin: 0 0 3px; }
+    .pf-monthly-note { margin: 0 0 12px; font-size: 0.82rem; color: #455a64; font-weight: 600; }
+    .pf-monthly-note strong { color: #b54026; }
+    .pf-mobile-display {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      background: #ffffff;
+      border: 1.5px solid #ede3cb;
+      border-radius: 13px;
+      padding: 12px 15px;
+    }
+    .pf-mobile-num {
+      display: block;
+      font-family: var(--hb-font-display);
+      font-size: 1.22rem;
+      color: #263238;
+      letter-spacing: 0.02em;
+    }
+    .pf-mobile-meta {
+      display: block;
+      font-size: 0.78rem;
+      color: #60727a;
+      font-weight: 600;
+      margin-top: 2px;
+      line-height: 1.4;
+    }
+    #profEditMobileBtn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
     .pf-mobile-row {
       display: flex;
       gap: 10px;
       flex-wrap: wrap;
       align-items: center;
+      margin-bottom: 6px;
     }
     .pf-mobile-row .pd-input { flex: 1; min-width: 190px; }
     .pf-mobile-row .pd-input:focus {
@@ -321,6 +368,7 @@ const canonicalUrl = "https://honeybeelearning.co.in/profile.html";
       font-weight: 800;
       color: #0f766e;
     }
+    .pf-save-msg.is-err { color: #b91c1c; }
 
     /* Quick Action Cards */
     .pf-actions {
@@ -365,7 +413,95 @@ const canonicalUrl = "https://honeybeelearning.co.in/profile.html";
   <script is:inline slot="scripts">
     (function () {
       var MOB_KEY = 'hbl_saved_mobile';
+      var MOB_UPD_KEY = 'hbl_saved_mobile_updated_at';
       var PT_VALUE_INR = 0.45; // Matches js/cart.js (100 Bee Points = ₹45)
+      var COOLDOWN_MS = 30 * 24 * 60 * 60 * 1000;
+      var _profileState = { mobile: '', updatedAt: null, nextEditAt: null, canEdit: true, serverBacked: false };
+
+      function fmtMobile(m) {
+        var d = String(m || '').replace(/[^0-9]/g, '').slice(-10);
+        return d.length === 10 ? ('+91 ' + d.slice(0, 5) + ' ' + d.slice(5)) : '';
+      }
+      function fmtDate(iso) {
+        try {
+          return new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+        } catch (_) { return ''; }
+      }
+      function setMsg(text, isErr) {
+        var el = document.getElementById('profMsg');
+        if (!el) return;
+        el.textContent = text || '';
+        el.classList.toggle('is-err', Boolean(isErr));
+      }
+      function renderMobileState() {
+        var textEl = document.getElementById('profMobileText');
+        var metaEl = document.getElementById('profMobileLockMeta');
+        var editBtn = document.getElementById('profEditMobileBtn');
+        var viewBox = document.getElementById('profMobileView');
+        var formBox = document.getElementById('profForm');
+        var inp = document.getElementById('profMobile');
+        if (textEl) textEl.textContent = _profileState.mobile ? fmtMobile(_profileState.mobile) : 'Not saved yet';
+        if (inp) inp.value = _profileState.mobile || '';
+        if (editBtn) {
+          editBtn.disabled = !_profileState.canEdit;
+          editBtn.textContent = _profileState.mobile ? 'Edit' : 'Add Number';
+        }
+        if (metaEl) {
+          if (!_profileState.canEdit && _profileState.nextEditAt) {
+            metaEl.textContent = 'Locked — last updated ' + (_profileState.updatedAt ? fmtDate(_profileState.updatedAt) : 'recently') + '. Next edit available after ' + fmtDate(_profileState.nextEditAt) + '.';
+          } else if (_profileState.mobile) {
+            metaEl.textContent = 'Synced automatically with Bee Points in your Cart (read-only there).';
+          } else {
+            metaEl.textContent = 'Add your 10-digit mobile number for quick checkout and Bee Points lookup.';
+          }
+        }
+        if (viewBox) viewBox.style.display = 'flex';
+        if (formBox) formBox.style.display = 'none';
+      }
+
+      async function loadProfileMobile() {
+        var c = window.HBLAuth.getClient();
+        var loadedFromServer = false;
+        try {
+          var pr = await c.rpc('get_my_profile');
+          if (!pr.error && Array.isArray(pr.data)) {
+            loadedFromServer = true;
+            var row = pr.data[0] || {};
+            var srvMob = row.mobile ? String(row.mobile).replace(/[^0-9]/g, '').slice(-10) : '';
+            _profileState = {
+              mobile: srvMob,
+              updatedAt: row.mobile_updated_at || null,
+              nextEditAt: row.next_edit_at || null,
+              canEdit: row.can_edit_mobile !== false,
+              serverBacked: true
+            };
+            if (srvMob) {
+              try { localStorage.setItem(MOB_KEY, srvMob); } catch (_) {}
+              if (row.mobile_updated_at) {
+                try { localStorage.setItem(MOB_UPD_KEY, String(row.mobile_updated_at)); } catch (_) {}
+              }
+            }
+          }
+        } catch (_) {}
+
+        if (!loadedFromServer) {
+          var saved = '', savedAt = '';
+          try {
+            saved = (localStorage.getItem(MOB_KEY) || '').replace(/[^0-9]/g, '').slice(-10);
+            savedAt = localStorage.getItem(MOB_UPD_KEY) || '';
+          } catch (_) {}
+          var nextIso = null, canEdit = true;
+          if (saved && savedAt) {
+            var ms = new Date(savedAt).getTime();
+            if (isFinite(ms) && (Date.now() - ms) < COOLDOWN_MS) {
+              nextIso = new Date(ms + COOLDOWN_MS).toISOString();
+              canEdit = false;
+            }
+          }
+          _profileState = { mobile: saved, updatedAt: savedAt || null, nextEditAt: nextIso, canEdit: canEdit, serverBacked: false };
+        }
+        renderMobileState();
+      }
 
       function showBalance(points, metaText, canRedeem) {
         var ptsNum = Math.max(0, Number(points || 0));
@@ -395,14 +531,14 @@ const canonicalUrl = "https://honeybeelearning.co.in/profile.html";
               ? ' — redeem directly in Cart to save up to ₹' + savings.toLocaleString('en-IN') + '!'
               : ' — earn 10 points per ₹100 on your next order.';
             showBalance(pts, ordersTxt + saveTxt, true);
-            if (row.mobile && !document.getElementById('profMobile').value) {
-              document.getElementById('profMobile').value = String(row.mobile).replace(/[^0-9]/g, '').slice(-10);
+            if (row.mobile && !_profileState.mobile) {
+              _profileState.mobile = String(row.mobile).replace(/[^0-9]/g, '').slice(-10);
+              renderMobileState();
             }
             return true;
           }
         } catch (_) {}
-        var saved = '';
-        try { saved = localStorage.getItem(MOB_KEY) || ''; } catch (_) {}
+        var saved = _profileState.mobile || '';
         if (/^[0-9]{10}$/.test(saved)) {
           return fetchMobileFallback(saved, user);
         }
@@ -421,7 +557,7 @@ const canonicalUrl = "https://honeybeelearning.co.in/profile.html";
             var savings = Math.floor(pts * PT_VALUE_INR);
             showBalance(
               pts,
-              'Found under mobile ' + mobile + ' (worth ₹' + savings.toLocaleString('en-IN') + '). Sign in with the matching email or contact us to link it to ' + ((user && user.email) || 'this Google account') + ' before redeeming in Cart.',
+              'Found under mobile ' + fmtMobile(mobile) + ' (worth ₹' + savings.toLocaleString('en-IN') + '). Sign in with the matching email or contact us to link it to ' + ((user && user.email) || 'this Google account') + ' before redeeming in Cart.',
               false
             );
             return true;
@@ -444,18 +580,98 @@ const canonicalUrl = "https://honeybeelearning.co.in/profile.html";
         document.getElementById('profEmail').textContent = user.email;
         document.getElementById('profAvatar').textContent = String(name).charAt(0).toUpperCase();
 
-        var saved = '';
-        try { saved = localStorage.getItem(MOB_KEY) || ''; } catch (_) {}
-        if (saved) document.getElementById('profMobile').value = saved;
-
+        await loadProfileMobile();
         await loadVerifiedPoints(user);
 
-        document.getElementById('profForm').addEventListener('submit', function (ev) {
+        var editBtn = document.getElementById('profEditMobileBtn');
+        var cancelBtn = document.getElementById('profCancelMobileBtn');
+        var viewBox = document.getElementById('profMobileView');
+        var formBox = document.getElementById('profForm');
+        var saveBtn = document.getElementById('profSaveMobileBtn');
+
+        if (editBtn) {
+          editBtn.addEventListener('click', function () {
+            if (!_profileState.canEdit) {
+              setMsg('Mobile number can only be edited once per month.', true);
+              return;
+            }
+            setMsg('');
+            viewBox.style.display = 'none';
+            formBox.style.display = 'block';
+            var inp = document.getElementById('profMobile');
+            if (inp) { inp.value = _profileState.mobile || ''; inp.focus(); }
+          });
+        }
+        if (cancelBtn) {
+          cancelBtn.addEventListener('click', function () {
+            setMsg('');
+            renderMobileState();
+          });
+        }
+
+        formBox.addEventListener('submit', async function (ev) {
           ev.preventDefault();
           var m = document.getElementById('profMobile').value.replace(/[^0-9]/g, '').slice(0, 10);
           document.getElementById('profMobile').value = m;
-          try { localStorage.setItem(MOB_KEY, m); } catch (_) {}
-          document.getElementById('profMsg').textContent = 'Saved!';
+          if (!/^[0-9]{10}$/.test(m)) {
+            setMsg('Please enter a valid 10-digit mobile number.', true);
+            return;
+          }
+          if (!_profileState.canEdit) {
+            setMsg('Mobile number can only be edited once per month.', true);
+            return;
+          }
+
+          saveBtn.disabled = true;
+          saveBtn.textContent = 'Saving…';
+          setMsg('');
+
+          var savedViaServer = false;
+          try {
+            var c = window.HBLAuth.getClient();
+            var ur = await c.rpc('update_my_profile_mobile', { p_mobile: m });
+            if (!ur.error && Array.isArray(ur.data) && ur.data[0]) {
+              savedViaServer = true;
+              var row = ur.data[0];
+              _profileState = {
+                mobile: row.mobile || m,
+                updatedAt: row.mobile_updated_at || new Date().toISOString(),
+                nextEditAt: row.next_edit_at || new Date(Date.now() + COOLDOWN_MS).toISOString(),
+                canEdit: false,
+                serverBacked: true
+              };
+            } else if (ur.error) {
+              var em = String(ur.error.message || '');
+              if (/once per month|valid 10-digit|sign in/i.test(em)) {
+                saveBtn.disabled = false;
+                saveBtn.textContent = 'Save';
+                setMsg(em, true);
+                return;
+              }
+            }
+          } catch (_) {}
+
+          var nowIso = _profileState.updatedAt || new Date().toISOString();
+          if (!savedViaServer) {
+            nowIso = new Date().toISOString();
+            _profileState = {
+              mobile: m,
+              updatedAt: nowIso,
+              nextEditAt: new Date(Date.now() + COOLDOWN_MS).toISOString(),
+              canEdit: false,
+              serverBacked: false
+            };
+          }
+          try {
+            localStorage.setItem(MOB_KEY, m);
+            localStorage.setItem(MOB_UPD_KEY, nowIso);
+          } catch (_) {}
+
+          saveBtn.disabled = false;
+          saveBtn.textContent = 'Save';
+          renderMobileState();
+          setMsg('Mobile number saved! You can edit it again after 30 days.', false);
+
           if (window.HBLTracker) {
             window.HBLTracker.track('profile_updated', { dedupeKey: 'profile_updated_mobile' });
             if (window.HBLTracker.notifyTelegram) {

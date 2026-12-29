@@ -20,10 +20,137 @@
   var ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
   var PT_VALUE_INR = 0.45; // Matches 100 Bee Points = ₹45
 
-  var _pendingFiles = {}; // cart_key -> File (in-memory only)
+  var _pendingFiles = {}; // cart_key -> File (hydrated from IndexedDB across page navigations)
+  var _photosHydrating = null;
   var _ready = false;
   var _submitting = false;
   var _idempotencyKey = makeIdemKey();
+
+  /* ─── IndexedDB Persistence for Cart Child Photos (survives MPA navigation & refresh) ─── */
+  var PHOTO_DB_NAME = 'hbl_cart_photos_v1';
+  var PHOTO_STORE = 'files';
+  var _photoDbPromise = null;
+
+  function openPhotoDb() {
+    if (_photoDbPromise) return _photoDbPromise;
+    if (!global.indexedDB) return Promise.resolve(null);
+    _photoDbPromise = new Promise(function (resolve) {
+      try {
+        var req = global.indexedDB.open(PHOTO_DB_NAME, 1);
+        req.onupgradeneeded = function () {
+          var db = req.result;
+          if (!db.objectStoreNames.contains(PHOTO_STORE)) {
+            db.createObjectStore(PHOTO_STORE);
+          }
+        };
+        req.onsuccess = function () { resolve(req.result); };
+        req.onerror = function () { resolve(null); };
+      } catch (_) {
+        resolve(null);
+      }
+    });
+    return _photoDbPromise;
+  }
+
+  function idbPutPhoto(cartKey, file) {
+    if (!cartKey || !file) return Promise.resolve(false);
+    return openPhotoDb().then(function (db) {
+      if (!db) return false;
+      return new Promise(function (resolve) {
+        try {
+          var tx = db.transaction(PHOTO_STORE, 'readwrite');
+          tx.objectStore(PHOTO_STORE).put({
+            name: file.name || 'child-photo.jpg',
+            type: file.type || 'image/jpeg',
+            lastModified: file.lastModified || Date.now(),
+            blob: file
+          }, cartKey);
+          tx.oncomplete = function () { resolve(true); };
+          tx.onerror = function () { resolve(false); };
+        } catch (_) { resolve(false); }
+      });
+    });
+  }
+
+  function idbDeletePhoto(cartKey) {
+    if (!cartKey) return Promise.resolve(false);
+    return openPhotoDb().then(function (db) {
+      if (!db) return false;
+      return new Promise(function (resolve) {
+        try {
+          var tx = db.transaction(PHOTO_STORE, 'readwrite');
+          tx.objectStore(PHOTO_STORE).delete(cartKey);
+          tx.oncomplete = function () { resolve(true); };
+          tx.onerror = function () { resolve(false); };
+        } catch (_) { resolve(false); }
+      });
+    });
+  }
+
+  function idbClearPhotos() {
+    return openPhotoDb().then(function (db) {
+      if (!db) return false;
+      return new Promise(function (resolve) {
+        try {
+          var tx = db.transaction(PHOTO_STORE, 'readwrite');
+          tx.objectStore(PHOTO_STORE).clear();
+          tx.oncomplete = function () { resolve(true); };
+          tx.onerror = function () { resolve(false); };
+        } catch (_) { resolve(false); }
+      });
+    });
+  }
+
+  function idbLoadPhoto(cartKey) {
+    if (!cartKey) return Promise.resolve(null);
+    return openPhotoDb().then(function (db) {
+      if (!db) return null;
+      return new Promise(function (resolve) {
+        try {
+          var tx = db.transaction(PHOTO_STORE, 'readonly');
+          var req = tx.objectStore(PHOTO_STORE).get(cartKey);
+          req.onsuccess = function () {
+            var rec = req.result;
+            if (!rec || !rec.blob) { resolve(null); return; }
+            try {
+              var f = new File([rec.blob], rec.name || 'child-photo.jpg', {
+                type: rec.type || rec.blob.type || 'image/jpeg',
+                lastModified: rec.lastModified || Date.now()
+              });
+              resolve(f);
+            } catch (_) {
+              // Fallback for older browsers without File constructor
+              rec.blob.name = rec.name || 'child-photo.jpg';
+              resolve(rec.blob);
+            }
+          };
+          req.onerror = function () { resolve(null); };
+        } catch (_) { resolve(null); }
+      });
+    });
+  }
+
+  function hydratePendingPhotos() {
+    var items = loadCart();
+    var keys = items
+      .filter(function (it) { return it && it.cart_key && (it.needs_photo || it.photo_optional) && !_pendingFiles[it.cart_key]; })
+      .map(function (it) { return it.cart_key; });
+    if (!keys.length) return Promise.resolve(false);
+    var p = Promise.all(keys.map(function (k) {
+      return idbLoadPhoto(k).then(function (file) {
+        if (file) { _pendingFiles[k] = file; return true; }
+        return false;
+      });
+    })).then(function (flags) {
+      if (flags.some(Boolean)) {
+        renderAll();
+        return true;
+      }
+      return false;
+    });
+    _photosHydrating = p;
+    return p;
+  }
 
   // Combo / bundle pricing rules loaded dynamically from public.bundle_pricing_rules
   var _bundleRules = [];
@@ -120,7 +247,7 @@
   var _couponInput = '';
 
   var _bpUser = null;      // signed-in Google user (required to redeem Bee Points)
-  var _bpMobile = '';
+  var _bpMobile = '';      // read-only mobile auto-fetched from Profile / Bee Points
   var _bpLoading = false;
   var _bpCustomer = null;  // { name, mobile, points, total_orders, total_spent }
   var _bpMsg = '';
@@ -285,6 +412,7 @@
 
     if (photoFile) {
       _pendingFiles[item.cart_key] = photoFile;
+      idbPutPhoto(item.cart_key, photoFile);
     }
 
     _idempotencyKey = makeIdemKey();
@@ -305,6 +433,7 @@
   function removeItem(key) {
     var removed = loadCart().find(function (x) { return x.cart_key === key; });
     delete _pendingFiles[key];
+    idbDeletePhoto(key);
     saveCart(loadCart().filter(function (x) { return x.cart_key !== key; }));
     _idempotencyKey = makeIdemKey();
     if (removed && global.HBLTracker) {
@@ -352,12 +481,12 @@
     if (it.needs_photo) {
       var f = _pendingFiles[it.cart_key];
       customHtml += f
-        ? '<div class="hbc-photo-ok">📎 Photo attached: ' + esc(f.name) + '</div>'
+        ? '<div class="hbc-photo-ok">📎 Photo attached: ' + esc(f.name) + ' · <label class="hbc-reselect">Change<input type="file" accept="image/jpeg,image/png,image/webp" data-rephoto="' + esc(it.cart_key) + '" hidden /></label></div>'
         : '<div class="hbc-photo-miss">⚠ Photo missing (re-select before placing order): <label class="hbc-reselect">Choose Photo<input type="file" accept="image/jpeg,image/png,image/webp" data-rephoto="' + esc(it.cart_key) + '" hidden /></label></div>';
     } else if (it.photo_optional) {
       var fo = _pendingFiles[it.cart_key];
       customHtml += fo
-        ? '<div class="hbc-photo-ok">📎 Photo attached: ' + esc(fo.name) + '</div>'
+        ? '<div class="hbc-photo-ok">📎 Photo attached: ' + esc(fo.name) + ' · <label class="hbc-reselect">Change<input type="file" accept="image/jpeg,image/png,image/webp" data-rephoto="' + esc(it.cart_key) + '" hidden /></label></div>'
         : '<div class="hbc-item-meta">Photo: Optional (not added) · <label class="hbc-reselect">Add Photo<input type="file" accept="image/jpeg,image/png,image/webp" data-rephoto="' + esc(it.cart_key) + '" hidden /></label></div>';
     }
     if (it.customization_details && it.customization_details.custom_summary) {
@@ -414,7 +543,9 @@
           alert('Please select a JPEG, PNG, or WebP image under 5 MB.');
           return;
         }
-        _pendingFiles[inp.getAttribute('data-rephoto')] = file;
+        var reKey = inp.getAttribute('data-rephoto');
+        _pendingFiles[reKey] = file;
+        idbPutPhoto(reKey, file);
         renderAll();
       });
     });
@@ -490,13 +621,28 @@
     _bpLoading = true;
     if (!silent) renderPage();
     try {
+      // 1. Auto-fetch saved mobile number from Profile (read-only for Bee Points)
+      try {
+        var pr = await client.rpc('get_my_profile');
+        var prow = (!pr.error && Array.isArray(pr.data) && pr.data[0]) ? pr.data[0] : null;
+        if (prow && prow.mobile) {
+          _bpMobile = cleanMobile(prow.mobile);
+          if (_bpMobile && !_formDraft.phone) _formDraft.phone = _bpMobile;
+        }
+      } catch (_) {}
+
+      // 2. Load verified Bee Points account linked to the signed-in Google account
       var res = await client.rpc('get_my_bee_points');
       var row = (!res.error && Array.isArray(res.data) && res.data[0]) ? res.data[0] : null;
       _bpLoading = false;
       if (row) {
         _bpCustomer = row;
         _bpErr = false;
-        if (row.mobile && !_formDraft.phone) _formDraft.phone = cleanMobile(row.mobile);
+        if (row.mobile) {
+          var rowMob = cleanMobile(row.mobile);
+          if (!_bpMobile && rowMob) _bpMobile = rowMob;
+          if (rowMob && !_formDraft.phone) _formDraft.phone = rowMob;
+        }
         var val = Math.floor(Number(row.points || 0) * PT_VALUE_INR);
         _bpMsg = 'Verified account: ' + row.name + ' · ' + Number(row.points).toLocaleString('en-IN') + ' Bee Points (worth up to ₹' + val + ' off).';
         var totals = computeTotals(loadCart());
@@ -663,11 +809,18 @@
             couponBoxHtml +
             (_couponMsg ? '<div class="hbc-feedback ' + (_couponErr ? 'err' : 'ok') + '">' + esc(_couponMsg) + '</div>' : '') +
           '</div>' +
-          // Bee Points Card (requires Google sign-in matching loyalty account for redemption)
+          // Bee Points Card (requires Google sign-in; mobile is auto-fetched read-only from Profile)
           '<div class="hbc-card">' +
             '<h3 class="hbc-side-title">🐝 Bee Points</h3>' +
             (_bpUser
-              ? '<p class="hbc-hint" style="margin:0 0 8px;">Signed in as <strong>' + esc(_bpUser.email || '') + '</strong>. Points linked to your Google account can be redeemed securely.</p>' +
+              ? '<p class="hbc-hint" style="margin:0 0 8px;">Signed in as <strong>' + esc(_bpUser.email || '') + '</strong>.</p>' +
+                '<div style="background:#fffdf6;border:1.5px solid #ede3cb;border-radius:12px;padding:9px 12px;margin:0 0 10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">' +
+                  '<div>' +
+                    '<div style="font-size:0.68rem;font-weight:800;text-transform:uppercase;letter-spacing:0.04em;color:#60727a;">Registered Mobile (Read-Only)</div>' +
+                    '<strong style="font-size:0.9rem;color:#263238;">' + (_bpMobile ? esc('+91 ' + _bpMobile.slice(0, 5) + ' ' + _bpMobile.slice(5)) : 'Not set in Profile') + '</strong>' +
+                  '</div>' +
+                  '<a href="' + esc(basePath() + '/profile.html') + '" style="font-size:0.74rem;font-weight:800;color:#0f766e;text-decoration:none;white-space:nowrap;">Manage in Profile →</a>' +
+                '</div>' +
                 '<div class="hbc-inline-row">' +
                   '<button type="button" id="hbcBpFetchBtn" class="sf-btn sf-btn-outline sf-btn-sm"' + (_bpLoading ? ' disabled' : '') + '>' + (_bpLoading ? 'Checking…' : 'Refresh My Bee Points') + '</button>' +
                 '</div>' +
@@ -839,6 +992,10 @@
     var items = loadCart();
     if (!items.length) { errEl.textContent = 'Your cart is empty.'; errEl.style.display = 'block'; return; }
 
+    if (_photosHydrating) {
+      try { await _photosHydrating; } catch (_) {}
+    }
+
     for (var i = 0; i < items.length; i++) {
       if (items[i].needs_photo && !_pendingFiles[items[i].cart_key]) {
         errEl.textContent = 'Please re-select the child photo for "' + items[i].title + '" in your cart before placing the order.';
@@ -850,14 +1007,46 @@
     var client = global.HBLAuth ? global.HBLAuth.getClient() : null;
     if (!client) { errEl.textContent = 'Order service temporarily unavailable. Please refresh.'; errEl.style.display = 'block'; return; }
 
-    saveMobile(phone);
+    // Only seed localStorage mobile for guests; never overwrite a signed-in user's locked Profile mobile
+    if (!_bpUser && !_bpMobile) saveMobile(phone);
     var totals = computeTotals(items);
     _submitting = true;
     btn.disabled = true;
     btn.textContent = 'Placing order…';
 
     try {
+      // Upload child photos to private 'child-photos' bucket for signed-in users
+      // (Admin Orders & My Orders display them via short-lived signed URLs;
+      //  FormSubmit still attaches photos as backup & for guest orders.)
+      var uploadedPhotoPaths = {};
+      var authUser = _bpUser;
+      if (!authUser && global.HBLAuth && global.HBLAuth.getUser) {
+        try { authUser = await global.HBLAuth.getUser(); } catch (_) {}
+      }
+      if (authUser && authUser.id) {
+        for (var u = 0; u < items.length; u++) {
+          var uit = items[u];
+          var ufile = _pendingFiles[uit.cart_key];
+          if (!ufile) continue;
+          try {
+            var safeExt = (String(ufile.name || '').split('.').pop() || 'jpg').replace(/[^a-z0-9]/gi, '').slice(0, 8) || 'jpg';
+            var safeSlug = String(uit.child_name || uit.theme_slug || uit.product_slug || 'photo').replace(/[^a-z0-9_-]/gi, '_').slice(0, 32) || 'photo';
+            var storagePath = authUser.id + '/' + Date.now() + '_' + u + '_' + safeSlug + '.' + safeExt.toLowerCase();
+            var upRes = await client.storage.from('child-photos').upload(storagePath, ufile, {
+              contentType: ufile.type || 'image/jpeg',
+              upsert: false
+            });
+            if (!upRes.error && upRes.data && upRes.data.path) {
+              uploadedPhotoPaths[uit.cart_key] = upRes.data.path;
+            }
+          } catch (_) {
+            // Non-blocking: FormSubmit attachment still delivers the photo
+          }
+        }
+      }
+
       var rpcItems = items.map(function (it) {
+        var uploadedPath = uploadedPhotoPaths[it.cart_key] || null;
         if (it.item_kind === 'theme' || it.item_kind === 'theme_books') {
           return {
             item_kind: 'theme_books',
@@ -872,7 +1061,8 @@
             product_type: it.product_type || 'standard',
             child_name: it.product_type === 'customized' ? (it.child_name || null) : null,
             selected_image_url: it.selected_image_url || it.image_url || null,
-            has_photo_attachment: Boolean(it.needs_photo && _pendingFiles[it.cart_key]),
+            child_photo_path: uploadedPath,
+            has_photo_attachment: Boolean((it.needs_photo && _pendingFiles[it.cart_key]) || uploadedPath),
             quantity: Number(it.quantity) || 1
           };
         }
@@ -885,7 +1075,8 @@
           product_type: it.product_type || (it.child_name ? 'customized' : 'standard'),
           child_name: it.child_name || null,
           selected_image_url: it.selected_image_url || it.image_url || null,
-          has_photo_attachment: Boolean(_pendingFiles[it.cart_key]),
+          child_photo_path: uploadedPath,
+          has_photo_attachment: Boolean(_pendingFiles[it.cart_key] || uploadedPath),
           quantity: Number(it.quantity) || 1,
           customization_details: it.customization_details || {}
         };
@@ -935,6 +1126,7 @@
       }
 
       _pendingFiles = {};
+      idbClearPhotos();
       _coupon = null; _couponMsg = ''; _couponInput = '';
       _redeemPts = 0;
       _submitting = false;
@@ -969,6 +1161,7 @@
     ensureDrawerDom();
     updateBadge();
     loadBundleRules();
+    hydratePendingPhotos();
 
     if (document.getElementById('hbcPageRoot')) {
       var savedMob = loadSavedMobile();

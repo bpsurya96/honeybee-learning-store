@@ -15,6 +15,7 @@
   var state = {
     tab: 'customers',
     customers: [],
+    authProfiles: [],
     orders: [],
     enquiries: [],
     followups: [],
@@ -43,20 +44,24 @@
     return o && ['cancelled', 'refunded'].indexOf(String(o.order_status || '').toLowerCase()) === -1;
   }
 
-  function buildProfiles(customers, orders, rules) {
+  function buildProfiles(customers, authProfiles, orders, rules) {
     var byKey = {};
     var ensure = function (key, seed) {
       if (!byKey[key]) {
         byKey[key] = {
           key: key,
           id: seed.id || null,
+          authUserId: seed.authUserId || null,
           name: seed.name || 'Customer',
           email: seed.email || '',
           phone: seed.phone || '',
+          profileMobile: seed.profileMobile || '',
+          profileMobileUpdatedAt: seed.profileMobileUpdatedAt || null,
           city: seed.city || '',
           points: Number(seed.points || 0),
           notes: seed.notes || '',
           registeredAt: seed.created_at || null,
+          lastSignInAt: seed.last_sign_in_at || null,
           orderCount: 0,
           clv: 0,
           firstOrder: null,
@@ -69,19 +74,83 @@
       return byKey[key];
     };
 
-    customers.forEach(function (c) {
-      var k = (c.mobile || c.email || c.id).toLowerCase();
-      ensure(k, { id: c.id, name: c.name, email: c.email || '', phone: c.mobile || '', city: c.city || '', points: c.points, notes: c.notes, created_at: c.created_at });
+    // 1. Seed signed-in Google accounts (so all orders under one auth_user_id stay unified!)
+    (authProfiles || []).forEach(function (ap) {
+      if (!ap || !ap.auth_user_id) return;
+      var k = 'uid:' + ap.auth_user_id;
+      ensure(k, {
+        authUserId: ap.auth_user_id,
+        name: ap.full_name || (ap.email ? ap.email.split('@')[0] : 'Customer'),
+        email: ap.email || '',
+        phone: ap.mobile || '',
+        profileMobile: ap.mobile || '',
+        profileMobileUpdatedAt: ap.mobile_updated_at || null,
+        created_at: ap.created_at || null,
+        last_sign_in_at: ap.last_sign_in_at || null
+      });
     });
 
-    orders.forEach(function (o) {
-      var match = Object.keys(byKey).find(function (k) {
-        var p = byKey[k];
-        return (o.customer_phone && p.phone === o.customer_phone) ||
-          (o.customer_email && p.email && p.email.toLowerCase() === o.customer_email.toLowerCase());
+    // 2. Merge Bee Points customer directory records
+    customers.forEach(function (c) {
+      var matchKey = null;
+      if (c.auth_user_id && byKey['uid:' + c.auth_user_id]) {
+        matchKey = 'uid:' + c.auth_user_id;
+      } else {
+        matchKey = Object.keys(byKey).find(function (k) {
+          var p = byKey[k];
+          return (c.email && p.email && p.email.toLowerCase() === c.email.toLowerCase()) ||
+            (c.mobile && p.phone && p.phone === c.mobile);
+        });
+      }
+      var k = matchKey || (c.auth_user_id ? ('uid:' + c.auth_user_id) : String(c.mobile || c.email || c.id).toLowerCase());
+      var p = ensure(k, {
+        id: c.id,
+        authUserId: c.auth_user_id || null,
+        name: c.name,
+        email: c.email || '',
+        phone: c.mobile || '',
+        city: c.city || '',
+        points: c.points,
+        notes: c.notes,
+        created_at: c.created_at
       });
+      if (!p.id) p.id = c.id;
+      if (!p.authUserId && c.auth_user_id) p.authUserId = c.auth_user_id;
+      if (!p.phone && c.mobile) p.phone = c.mobile;
+      if (!p.city && c.city) p.city = c.city;
+      if (!p.notes && c.notes) p.notes = c.notes;
+      p.points = Number(c.points || p.points || 0);
+    });
+
+    // 3. Attach orders — ALWAYS match signed-in user_id first so different delivery
+    //    names/phones under the same Google account NEVER create duplicate customers!
+    orders.forEach(function (o) {
+      var match = null;
+      if (o.user_id) {
+        if (byKey['uid:' + o.user_id]) {
+          match = 'uid:' + o.user_id;
+        } else {
+          match = Object.keys(byKey).find(function (k) { return byKey[k].authUserId === o.user_id; }) || ('uid:' + o.user_id);
+        }
+      } else {
+        match = Object.keys(byKey).find(function (k) {
+          var p = byKey[k];
+          return (o.customer_phone && p.phone && p.phone === o.customer_phone) ||
+            (o.customer_email && p.email && p.email.toLowerCase() === o.customer_email.toLowerCase());
+        });
+      }
       var key = match || String(o.customer_phone || o.customer_email || o.order_number).toLowerCase();
-      var p = ensure(key, { name: o.customer_name, email: o.customer_email || '', phone: o.customer_phone || '', created_at: o.created_at, source: o.traffic_source || 'Direct' });
+      var p = ensure(key, {
+        authUserId: o.user_id || null,
+        name: o.customer_name,
+        email: o.customer_email || '',
+        phone: o.customer_phone || '',
+        created_at: o.created_at,
+        source: o.traffic_source || 'Direct'
+      });
+      if (!p.authUserId && o.user_id) p.authUserId = o.user_id;
+      if (!p.phone && o.customer_phone) p.phone = o.customer_phone;
+      if (!p.email && o.customer_email) p.email = o.customer_email;
       p.orders.push(o);
       if (!p.source && o.traffic_source) p.source = o.traffic_source;
       if (isCountedOrder(o)) {
@@ -119,9 +188,9 @@
   function buildContacts(orders) {
     var map = {};
     orders.forEach(function (o) {
-      var key = String(o.customer_email || o.customer_phone).toLowerCase();
+      var key = o.user_id ? ('uid:' + o.user_id) : String(o.customer_email || o.customer_phone).toLowerCase();
       if (!map[key]) {
-        map[key] = { name: o.customer_name, email: o.customer_email, phone: o.customer_phone, orders: 0, spent: 0, lastOrder: o.created_at, source: o.traffic_source || 'Direct' };
+        map[key] = { name: o.customer_name, email: o.customer_email, phone: o.customer_phone, signedIn: Boolean(o.user_id), orders: 0, spent: 0, lastOrder: o.created_at, source: o.traffic_source || 'Direct' };
       }
       map[key].orders += 1;
       if (isCountedOrder(o)) map[key].spent += Number(o.total_amount || 0);
@@ -132,20 +201,22 @@
 
   async function loadAll() {
     var c = A.client();
-    var [cRes, oRes, eRes, fRes, rRes] = await Promise.all([
+    var [cRes, oRes, eRes, fRes, rRes, apRes] = await Promise.all([
       c.from('bee_points_customers').select('*').order('updated_at', { ascending: false }).limit(500),
-      c.from('orders').select('order_number, customer_name, customer_email, customer_phone, total_amount, order_status, payment_status, traffic_source, created_at, order_items(item_kind, quantity)').order('created_at', { ascending: false }).limit(800),
+      c.from('orders').select('user_id, order_number, customer_name, customer_email, customer_phone, customer_notes, total_amount, order_status, payment_status, traffic_source, created_at, order_items(item_kind, quantity)').order('created_at', { ascending: false }).limit(800),
       c.from('customer_enquiries').select('*').order('created_at', { ascending: false }).limit(500),
       c.from('enquiry_followups').select('*').order('followup_at', { ascending: true }).limit(500),
-      c.from('store_settings').select('value_json').eq('key', 'crm_segmentation_rules').maybeSingle()
+      c.from('store_settings').select('value_json').eq('key', 'crm_segmentation_rules').maybeSingle(),
+      c.rpc('admin_list_customer_profiles').then(function (r) { return r; }, function () { return { data: [], error: true }; })
     ]);
     state.customers = cRes.data || [];
+    state.authProfiles = (!apRes.error && Array.isArray(apRes.data)) ? apRes.data : [];
     state.orders = oRes.data || [];
     state.enquiries = (!eRes.error && eRes.data) ? eRes.data : [];
     state.followups = (!fRes.error && fRes.data) ? fRes.data : [];
     state.rules = Object.assign({}, DEFAULT_RULES, (rRes.data && rRes.data.value_json) || {});
     state.contacts = buildContacts(state.orders);
-    state.profiles = buildProfiles(state.customers, state.orders, state.rules);
+    state.profiles = buildProfiles(state.customers, state.authProfiles, state.orders, state.rules);
 
     renderStats();
     renderCustomers();
@@ -180,7 +251,10 @@
             var cls = sg === 'High-Value' ? 'amber' : (sg === 'Repeat' ? 'green' : (sg === 'Inactive' ? 'red' : 'blue'));
             return '<span class="hba-badge ' + cls + '">' + A.esc(sg) + '</span>';
           }).join(' ');
-          return '<tr><td class="hba-cell-main">' + A.esc(p.name) + '<div class="hba-cell-sub">' + A.esc(p.phone || '—') + (p.email ? ' · ' + A.esc(p.email) : '') + '</div></td><td>' + segBadges + '</td><td>' + p.orderCount + '</td><td><strong>' + A.fmtINR(p.clv) + '</strong><div class="hba-cell-sub">AOV: ' + A.fmtINR(p.aov) + '</div></td><td>' + A.esc(p.source) + '</td><td class="hba-cell-sub">' + (p.lastOrder ? A.fmtDate(p.lastOrder) : '—') + '</td><td><button type="button" class="hba-btn hba-btn-sm" data-view-prof="' + A.esc(p.key) + '">Profile</button></td></tr>';
+          var acctBadge = p.authUserId
+            ? ' <span class="hba-badge green" title="Signed-in Google account">Google</span>'
+            : ' <span class="hba-badge" title="Guest / directory record">Guest</span>';
+          return '<tr><td class="hba-cell-main">' + A.esc(p.name) + acctBadge + '<div class="hba-cell-sub">' + A.esc(p.profileMobile || p.phone || '—') + (p.email ? ' · ' + A.esc(p.email) : '') + '</div></td><td>' + segBadges + '</td><td>' + p.orderCount + '</td><td><strong>' + A.fmtINR(p.clv) + '</strong><div class="hba-cell-sub">AOV: ' + A.fmtINR(p.aov) + '</div></td><td>' + A.esc(p.source) + '</td><td class="hba-cell-sub">' + (p.lastOrder ? A.fmtDate(p.lastOrder) : '—') + '</td><td><button type="button" class="hba-btn hba-btn-sm" data-view-prof="' + A.esc(p.key) + '">Profile / Edit</button></td></tr>';
         }).join('') + '</tbody></table>'
       : '<div class="hba-empty"><strong>No matching customer profiles</strong></div>';
 
@@ -188,11 +262,26 @@
       b.onclick = function () {
         var p = state.profiles.find(function (x) { return x.key === b.getAttribute('data-view-prof'); });
         if (!p) return;
+        var canEditProfile = Boolean(p.authUserId || p.id);
+        var editHtml = canEditProfile
+          ? '<hr style="margin:16px 0;border:none;border-top:1px solid var(--border);"/>' +
+            '<h3 style="margin:0 0 8px;font-size:0.9rem;">Admin Edit Customer Profile</h3>' +
+            '<p class="hba-muted-sm" style="margin:0 0 10px;">Admin edits bypass the customer 30-day mobile change limit.</p>' +
+            '<form id="crmEditProfForm" class="hba-form-grid" style="margin-bottom:16px;">' +
+              (p.id ? '<div class="hba-field"><label>Customer Name</label><input id="cepName" class="hba-input" value="' + A.esc(p.name) + '" /></div>' : '') +
+              '<div class="hba-field"><label>Registered Mobile (10 digits)</label><input id="cepMobile" class="hba-input" maxlength="10" inputmode="numeric" value="' + A.esc(p.profileMobile || p.phone || '') + '" placeholder="10-digit mobile" /></div>' +
+              (p.id ? '<div class="hba-field"><label>City</label><input id="cepCity" class="hba-input" value="' + A.esc(p.city || '') + '" /></div>' : '') +
+              (p.id ? '<div class="hba-field hba-form-full"><label>Email</label><input id="cepEmail" type="email" class="hba-input" value="' + A.esc(p.email || '') + '" /></div>' : '') +
+              '<div class="hba-form-full"><button type="submit" class="hba-btn hba-btn-honey hba-btn-sm">Save Profile Changes</button></div>' +
+            '</form>'
+          : '';
         A.openDrawer({
           title: p.name,
-          subtitle: (p.phone || '—') + (p.email ? ' · ' + p.email : ''),
+          subtitle: (p.authUserId ? 'Signed-in Google Account · ' : '') + (p.profileMobile || p.phone || '—') + (p.email ? ' · ' + p.email : ''),
           bodyHtml:
             '<dl class="hba-kv-grid">' +
+              '<div><dt>Account Type</dt><dd>' + (p.authUserId ? '<span class="hba-badge green">Signed-in Google User</span>' : '<span class="hba-badge">Guest / Directory</span>') + '</dd></div>' +
+              '<div><dt>Registered Mobile</dt><dd><strong>' + A.esc(p.profileMobile || p.phone || 'Not set') + '</strong>' + (p.profileMobileUpdatedAt ? '<div class="hba-cell-sub">Updated ' + A.fmtDate(p.profileMobileUpdatedAt) + '</div>' : '') + '</dd></div>' +
               '<div><dt>Lifetime Value (CLV)</dt><dd><strong>' + A.fmtINR(p.clv) + '</strong></dd></div>' +
               '<div><dt>Average Order Value</dt><dd><strong>' + A.fmtINR(p.aov) + '</strong></dd></div>' +
               '<div><dt>First / Last Order</dt><dd>' + (p.firstOrder ? A.fmtDate(p.firstOrder) : '—') + ' → ' + (p.lastOrder ? A.fmtDate(p.lastOrder) : '—') + '</dd></div>' +
@@ -200,11 +289,46 @@
               '<div><dt>Bee Points</dt><dd>' + A.fmtNum(p.points) + ' pts</dd></div>' +
               '<div><dt>Acquisition Source</dt><dd>' + A.esc(p.source) + '</dd></div>' +
             '</dl>' +
+            editHtml +
             '<h3 style="margin:0 0 8px;font-size:0.9rem;">Orders (' + p.orders.length + ')</h3>' +
             (p.orders.length ? p.orders.map(function (o) {
-              return '<div class="hba-list-row"><div><strong>' + A.esc(o.order_number) + '</strong><div class="hba-cell-sub">' + A.fmtDate(o.created_at) + '</div></div><div>' + A.statusBadge(o.order_status) + ' <strong>' + A.fmtINR(o.total_amount) + '</strong></div></div>';
+              return '<div class="hba-list-row"><div><strong>' + A.esc(o.order_number) + '</strong>' +
+                '<div class="hba-cell-sub">' + A.fmtDate(o.created_at) + ' · Delivered to: <strong>' + A.esc(o.customer_name || '—') + '</strong> · ' + A.esc(o.customer_phone || '—') + '</div>' +
+                '</div><div>' + A.statusBadge(o.order_status) + ' <strong>' + A.fmtINR(o.total_amount) + '</strong></div></div>';
             }).join('') : '<p class="hba-muted-sm">No orders yet.</p>')
         });
+        var editForm = document.getElementById('crmEditProfForm');
+        if (editForm) {
+          editForm.onsubmit = async function (ev) {
+            ev.preventDefault();
+            var mob = document.getElementById('cepMobile').value.replace(/[^0-9]/g, '').slice(0, 10);
+            if (mob && mob.length !== 10) { A.toast('Enter a valid 10-digit mobile number (or leave blank).', 'err'); return; }
+            var hadError = false;
+            if (p.authUserId) {
+              var pr = await A.client().rpc('admin_update_customer_profile', {
+                p_auth_user_id: p.authUserId,
+                p_mobile: mob || null,
+                p_email: p.email || null
+              });
+              if (pr.error) { A.toast(pr.error.message || 'Could not update registered profile.', 'err'); hadError = true; }
+            }
+            if (p.id && !hadError) {
+              var patch = {
+                name: (document.getElementById('cepName').value || '').trim() || p.name,
+                city: (document.getElementById('cepCity').value || '').trim() || null,
+                email: (document.getElementById('cepEmail').value || '').trim() || null
+              };
+              if (mob) patch.mobile = mob;
+              var cr = await A.client().from('bee_points_customers').update(patch).eq('id', p.id);
+              if (cr.error) { A.toast(cr.error.message || 'Could not update Bee Points customer.', 'err'); hadError = true; }
+            }
+            if (!hadError) {
+              A.toast('Customer profile updated!', 'ok');
+              A.closeDrawer();
+              loadAll();
+            }
+          };
+        }
       };
     });
   }
@@ -360,7 +484,7 @@
     document.getElementById('crmContactsTable').innerHTML = rows.length
       ? '<table class="hba-table"><thead><tr><th>Customer</th><th>Phone</th><th>Orders</th><th>Valid Order Value</th><th>Source</th><th>Last Order</th></tr></thead><tbody>' +
         rows.map(function (c) {
-          return '<tr><td class="hba-cell-main">' + A.esc(c.name) + '<div class="hba-cell-sub">' + A.esc(c.email) + '</div></td><td>' + A.esc(c.phone) + '</td><td>' + c.orders + '</td><td><strong>' + A.fmtINR(c.spent) + '</strong></td><td>' + A.esc(c.source) + '</td><td class="hba-cell-sub">' + A.fmtDate(c.lastOrder) + '</td></tr>';
+          return '<tr><td class="hba-cell-main">' + A.esc(c.name) + (c.signedIn ? ' <span class="hba-badge green">Google</span>' : '') + '<div class="hba-cell-sub">' + A.esc(c.email) + '</div></td><td>' + A.esc(c.phone) + '</td><td>' + c.orders + '</td><td><strong>' + A.fmtINR(c.spent) + '</strong></td><td>' + A.esc(c.source) + '</td><td class="hba-cell-sub">' + A.fmtDate(c.lastOrder) + '</td></tr>';
         }).join('') + '</tbody></table>'
       : '<div class="hba-empty"><strong>No order contacts yet</strong></div>';
   }

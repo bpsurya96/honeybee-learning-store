@@ -338,6 +338,31 @@ const canonicalUrl = "https://honeybeelearning.co.in/my-orders.html";
       font-weight: 800;
       color: #78350f;
     }
+    .mo-delivery-box {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px 16px;
+      background: #fffdf6;
+      border: 1px solid #ede3cb;
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+      font-size: 0.82rem;
+    }
+    .mo-delivery-box small {
+      display: block;
+      font-size: 0.68rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #60727a;
+      margin-bottom: 1px;
+    }
+    .mo-delivery-box strong { color: #263238; font-weight: 800; word-break: break-word; }
+    .mo-delivery-full { grid-column: 1 / -1; }
+    @media (max-width: 560px) {
+      .mo-delivery-box { grid-template-columns: 1fr; }
+    }
 
     /* Item Rows */
     .mo-item {
@@ -469,6 +494,17 @@ const canonicalUrl = "https://honeybeelearning.co.in/my-orders.html";
             ? '<div class="mo-pts-box">🐝 ' + Number(o.bee_points_awarded).toLocaleString('en-IN') + ' Bee Points added for this order!</div>'
             : '';
 
+          var rawPhone = String(o.customer_phone || '').replace(/[^0-9]/g, '');
+          var dispPhone = rawPhone.length === 10
+            ? ('+91 ' + rawPhone.slice(0, 5) + ' ' + rawPhone.slice(5))
+            : (o.customer_phone || '—');
+          var deliveryHtml = '<div class="mo-delivery-box">' +
+            '<div><small>Delivered To</small><strong>' + esc(o.customer_name || '—') + '</strong></div>' +
+            '<div><small>Registered / Contact Number</small><strong>' + esc(dispPhone) + '</strong></div>' +
+            (o.customer_email ? '<div class="mo-delivery-full"><small>Registered Email</small><strong>' + esc(o.customer_email) + '</strong></div>' : '') +
+            (o.customer_notes ? '<div class="mo-delivery-full"><small>Delivery Address / Notes</small><strong>' + esc(o.customer_notes) + '</strong></div>' : '') +
+          '</div>';
+
           var itemsHtml = (o.order_items || []).map(function (it) {
             var metaParts = [];
             if (it.material) metaParts.push(it.material === 'reusable' ? 'Reusable' : 'Paper');
@@ -512,7 +548,7 @@ const canonicalUrl = "https://honeybeelearning.co.in/my-orders.html";
               '</div>' +
             '</div>' +
             stepsHtml +
-            '<div class="mo-card-body">' + trackHtml + ptsHtml + itemsHtml + '</div>' +
+            '<div class="mo-card-body">' + deliveryHtml + trackHtml + ptsHtml + itemsHtml + '</div>' +
             '<div class="mo-card-foot">' +
               '<div class="mo-email-meta"><span class="mo-email-chip ' + emCls + '">' + esc(emLabel) + '</span><span>' + esc(updNote) + '</span></div>' +
               '<div class="mo-total-col">' +

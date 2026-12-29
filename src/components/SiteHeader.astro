@@ -74,12 +74,8 @@ const isCollectionsActive = ["products.html", "theme-books.html", "divine-storie
 
       <!-- Signed-in Profile Dropdown -->
       <div class="hb-dd-wrap" id="hbProfileDd" style="display:none;">
-        <button type="button" id="hbProfileBtn" class="hb-auth-btn" aria-expanded="false" aria-haspopup="true">
-          <span aria-hidden="true">👤</span>
-          <span id="hbProfileName">Account</span>
-          <svg width="11" height="11" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true">
-            <path d="M2.2 4.2a.8.8 0 0 1 1.1 0L6 6.9l2.7-2.7a.8.8 0 1 1 1.1 1.1L6.5 8.6a.8.8 0 0 1-1.1 0L2.2 5.3a.8.8 0 0 1 0-1.1z"/>
-          </svg>
+        <button type="button" id="hbProfileBtn" class="hb-avatar-btn" aria-expanded="false" aria-haspopup="true" aria-label="Account menu">
+          <span id="hbProfileName">U</span>
         </button>
         <div class="hb-dd-menu hb-dd-menu-right" role="menu" aria-labelledby="hbProfileBtn">
           <div class="hb-dd-user-head" id="hbProfileEmail">—</div>
@@ -214,6 +210,34 @@ const isCollectionsActive = ["products.html", "theme-books.html", "divine-storie
     cursor: pointer; font-family: inherit;
   }
   .hb-auth-btn:hover { border-color: #f4a227; background: #fff8e6; }
+  .hb-avatar-btn {
+    width: 38px; height: 38px;
+    min-width: 38px; min-height: 38px !important;
+    padding: 0;
+    border-radius: 50%;
+    border: 2px solid #ffc83d;
+    background: #ffe9a8;
+    color: #263238;
+    font-family: var(--hb-font-display, 'Fredoka', 'Fredoka One', sans-serif);
+    font-size: 1.05rem;
+    font-weight: 700;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: transform 150ms ease, background 150ms ease, box-shadow 150ms ease;
+  }
+  .hb-avatar-btn:hover {
+    background: #ffd970;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(255, 200, 61, 0.35);
+  }
+  .hb-avatar-btn:focus-visible {
+    outline: 3px solid rgba(15, 118, 110, 0.35);
+    outline-offset: 2px;
+  }
 
   .hb-menu-btn {
     display: none; width: 38px; height: 38px;
@@ -258,8 +282,7 @@ const isCollectionsActive = ["products.html", "theme-books.html", "divine-storie
     .hb-cart-count { min-width: 18px; height: 18px; font-size: 0.68rem; }
     #hbAuthLink { padding: 6px 8px; min-width: 34px; justify-content: center; }
     #hbAuthLink > span:nth-child(2) { display: none; }
-    #hbProfileBtn { padding: 6px 8px; }
-    #hbProfileName { max-width: 58px; overflow: hidden; text-overflow: ellipsis; }
+    .hb-avatar-btn { width: 36px; height: 36px; min-width: 36px; min-height: 36px !important; font-size: 0.96rem; }
     .hb-menu-btn { width: 34px; height: 34px; }
   }
 </style>

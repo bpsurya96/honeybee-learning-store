@@ -206,13 +206,19 @@
 
     if (user && user.email) {
       var meta = user.user_metadata || {};
-      var full = meta.full_name || meta.name || user.email.split('@')[0];
-      var shortName = String(full).split(/\s+/)[0].slice(0, 14);
+      var full = String(meta.full_name || meta.name || user.email.split('@')[0] || 'User').trim();
+      var shortName = full.split(/\s+/)[0].slice(0, 14);
+      var initial = (full.charAt(0) || 'U').toUpperCase();
       var admin = isAdmin(user);
+      var profileBtn = global.document.getElementById('hbProfileBtn');
 
       if (signInLink) signInLink.style.display = 'none';
       if (profileDd) profileDd.style.display = 'block';
-      if (profileName) profileName.textContent = shortName;
+      if (profileName) profileName.textContent = initial;
+      if (profileBtn) {
+        profileBtn.setAttribute('aria-label', shortName + ' — Account menu');
+        profileBtn.setAttribute('title', shortName + ' (' + user.email + ')');
+      }
       if (profileEmail) profileEmail.textContent = user.email;
       if (headerAdmin) headerAdmin.style.display = admin ? 'flex' : 'none';
       if (drawerAuth) drawerAuth.style.display = 'none';
