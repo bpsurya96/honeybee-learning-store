@@ -189,4 +189,8 @@ All **3 P0** (`BUG-001`–`BUG-003`) and **12 P1** (`BUG-004`–`BUG-015`) entri
   - `GET /store_settings?key=eq.loyalty_rules`: **`"redemption_channel": "Cart Checkout"`** (`HTTP 200`) ✅
   - `GET /product_categories`: **`theme_books: 10`, `activity: 11`** (`HTTP 200`) ✅
   - `set_updated_at()` `proconfig`: not exposed to `anon` via PostgREST (optional SQL Editor check).
-- **Edge Functions pending redeploy:** `order-notifications` (`BUG-015`, `BUG-021`, `_shared/telegram.ts`), `telegram-notify` (`BUG-027`, `BUG-035`, `_shared/telegram.ts`). *(Deploy updated frontend before/alongside `order-notifications`.)*
+- **Edge Functions deployed & live (2026-12-29):**
+  - `telegram-notify`: **`ACTIVE` v7** (`2026-12-29 06:02:01 UTC`) (`BUG-027`, `BUG-035`, `_shared/telegram.ts`).
+  - `daily-summary`: **`ACTIVE` v5** (`2026-12-29 06:02:05 UTC`) (`_shared/telegram.ts`).
+  - `order-notifications`: **`ACTIVE` v10** (`2026-12-29 06:04:08 UTC`) (`BUG-015`, `BUG-021`, `_shared/telegram.ts`).
+  - **Live probe (`order-notifications`):** missing key → **`HTTP 401`** (`Unauthorized: valid idempotency_key required.`); bad key → **`HTTP 403`** (`Order verification failed`). **`BUG-015` upgraded to FIXED AND VERIFIED** *(deploy updated frontend immediately so live checkouts send `idempotency_key`!)*.

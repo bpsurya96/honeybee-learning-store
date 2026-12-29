@@ -41,7 +41,7 @@
 | **BUG-012** | P1 | Finance (P&L `combo_discount`/refunds) | **FIXED BUT NOT RUNTIME VERIFIED** | `js/admin/finance.js` selects `combo_discount` and uses `nonCancelledOrders` before subtracting `refunds`. Authenticated P&L check pending. |
 | **BUG-013** | P1 | Dashboard / Orders (7-stage KPIs) | **FIXED BUT NOT RUNTIME VERIFIED** | `js/admin/orders.js` + migration `20261229000006` applied (`HTTP 401` anon verified). Admin KPI check pending. |
 | **BUG-014** | P1 | Analytics BI (`product_view`/`p_source`) | **FIXED BUT NOT RUNTIME VERIFIED** | Migration `20261229000008_fix_bi_analytics_rpc.sql` created. Pending apply + admin Analytics check. |
-| **BUG-015** | P1 | Security (`order-notifications` auth) | **FIXED BUT NOT RUNTIME VERIFIED** | Edge Fn requires `idempotency_key` (constant-time `safeEqual`, uniform `403`) or `x-cron-secret`; `cart.js` passes matching `orderIdemKey` (Playwright verified `keysMatch: true`). Deploy frontend before/with Edge Fn redeploy! |
+| **BUG-015** | P1 | Security (`order-notifications` auth) | **FIXED AND VERIFIED** *(live Edge Fn guard)* | `order-notifications` v10 deployed live (`2026-12-29`). Live probe: missing key → **`HTTP 401`**, bad key → **`HTTP 403`**. Deploy updated frontend immediately so live checkouts send `idempotency_key`! |
 
 ---
 
