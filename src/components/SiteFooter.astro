@@ -1,24 +1,56 @@
 ---
 const base = (import.meta.env.BASE_URL || "/").replace(/\/$/, "");
 const withBase = (p: string) => `${base}${p.startsWith("/") ? p : "/" + p}`;
+const year = new Date().getFullYear();
 ---
 <footer class="hb-footer">
-  <div class="hb-footer-inner">
-    <div class="hb-footer-col">
-      <div class="hb-footer-brand">
-        <img src={withBase("/images/logo/logo.png")} alt="HoneyBee Learning" />
-        <strong>HoneyBee Learning</strong>
+  <div class="hb-footer-accent" aria-hidden="true"></div>
+
+  <!-- Compact Brand Trust Strip -->
+  <div class="hb-footer-trust">
+    <div class="hb-footer-trust-inner">
+      <div class="hb-trust-item">
+        <span class="hb-trust-icon" aria-hidden="true">🎨</span>
+        <div><strong>Handcrafted in Chennai</strong><small>Made with love &amp; care</small></div>
       </div>
-      <p>Personalised activity books, reusable wipe-and-learn workbooks, divine moral stories, ocean kits, and birthday return gifts handcrafted in Chennai.</p>
-      <p class="hb-footer-loc">Medavakkam, Chennai, Tamil Nadu 600100 · Pan-India Delivery</p>
-      <a href={withBase("/enquiry.html")} class="hb-footer-cta">Need help choosing? Send an enquiry →</a>
+      <div class="hb-trust-item">
+        <span class="hb-trust-icon" aria-hidden="true">🚚</span>
+        <div><strong>Pan-India Delivery</strong><small>Tracked doorstep shipping</small></div>
+      </div>
+      <div class="hb-trust-item">
+        <span class="hb-trust-icon" aria-hidden="true">✨</span>
+        <div><strong>Personalised Editions</strong><small>Name &amp; photo covers</small></div>
+      </div>
+      <div class="hb-trust-item">
+        <span class="hb-trust-icon" aria-hidden="true">🐝</span>
+        <div><strong>Earn Bee Points</strong><small>Save on every order</small></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Footer Columns -->
+  <div class="hb-footer-inner">
+    <div class="hb-footer-col hb-footer-about">
+      <a href={withBase("/")} class="hb-footer-brand">
+        <img src={withBase("/images/logo/logo.png")} alt="HoneyBee Learning" />
+        <div class="hb-footer-brand-copy">
+          <strong><em>HoneyBee</em> Learning</strong>
+          <span>Personalised Kids Books</span>
+        </div>
+      </a>
+      <p>Personalised activity books, reusable wipe-and-learn workbooks, divine moral stories, ocean kits, reusable charts, and birthday return gifts handcrafted in Chennai.</p>
+      <p class="hb-footer-loc">📍 Medavakkam, Chennai, Tamil Nadu 600100</p>
+      <div class="hb-footer-actions">
+        <a href={withBase("/enquiry.html")} class="hb-footer-cta">Need help choosing? Send an enquiry →</a>
+      </div>
     </div>
 
     <div class="hb-footer-col">
       <h4>Collections</h4>
-      <a href={withBase("/theme-books.html")}>Activity &amp; Reusable Themes</a>
+      <a href={withBase("/theme-books.html")}>Theme Based Books</a>
       <a href={withBase("/divine-stories.html")}>Divine Story Books</a>
       <a href={withBase("/ocean-kits.html")}>Ocean Learning Kits</a>
+      <a href={withBase("/charts.html")}>Reusable Charts</a>
       <a href={withBase("/return-gifts.html")}>Birthday Return Gifts</a>
       <a href={withBase("/products.html")}>All Products</a>
     </div>
@@ -27,47 +59,247 @@ const withBase = (p: string) => `${base}${p.startsWith("/") ? p : "/" + p}`;
       <h4>Account &amp; Help</h4>
       <a href={withBase("/login.html")}>Sign In / Account</a>
       <a href={withBase("/profile.html")}>My Profile &amp; Bee Points</a>
+      <a href={withBase("/my-orders.html")}>My Orders</a>
       <a href={withBase("/reviews.html")}>Customer Reviews</a>
       <a href={withBase("/write-review.html")}>Write a Review</a>
       <a href={withBase("/about.html")}>Our Story</a>
-      <a href={withBase("/enquiry.html")}>Send an Enquiry</a>
       <a href={withBase("/faq.html")}>FAQ</a>
     </div>
 
-    <div class="hb-footer-col">
+    <div class="hb-footer-col hb-footer-contact">
       <h4>Contact &amp; Hours</h4>
-      <a href="mailto:support@honeybeelearning.co.in">support@honeybeelearning.co.in</a>
-      <a href="tel:+918883624873">Phone: +91 88836 24873</a>
-      <a href="https://www.instagram.com/honeybee.learning.co" target="_blank" rel="noopener noreferrer" class="hb-footer-social">Instagram: @honeybee.learning.co ↗</a>
-      <p class="hb-footer-note">Mon–Sat · 9:00 AM – 8:00 PM IST</p>
-      <p class="hb-footer-note">UPI · GPay · PhonePe · Bank Transfer (after confirmation)</p>
+      <a href="mailto:support@honeybeelearning.co.in" class="hb-fc-link">
+        <span class="hb-fc-ico" aria-hidden="true">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+        </span>
+        <span>support@honeybeelearning.co.in</span>
+      </a>
+      <a href="tel:+918883624873" class="hb-fc-link">
+        <span class="hb-fc-ico" aria-hidden="true">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+        </span>
+        <span>+91 88836 24873</span>
+      </a>
+      <a href="https://www.instagram.com/honeybee.learning.co" target="_blank" rel="noopener noreferrer" class="hb-fc-link hb-footer-social">
+        <span class="hb-fc-ico" aria-hidden="true">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
+        </span>
+        <span>@honeybee.learning.co ↗</span>
+      </a>
+      <div class="hb-fc-hours">
+        <small>Mon–Sat · 9:00 AM – 8:00 PM IST</small>
+      </div>
+      <div class="hb-pay-pills" aria-label="Accepted payment methods after confirmation">
+        <span>UPI</span>
+        <span>GPay</span>
+        <span>PhonePe</span>
+        <span>Bank Transfer</span>
+      </div>
     </div>
   </div>
+
+  <!-- Bottom Bar -->
   <div class="hb-footer-bottom">
-    © {new Date().getFullYear()} HoneyBee Learning · Handcrafted with care for curious little minds.
+    <div class="hb-footer-bottom-inner">
+      <div class="hb-footer-copy-group">
+        <span>© {year} HoneyBee Learning · Handcrafted with care for curious little minds.</span>
+        <a href="https://vectariseanalytics.in/" target="_blank" rel="noopener noreferrer" class="hb-footer-credit">
+          <span class="hb-credit-bolt" aria-hidden="true">⚡</span>
+          <span>Built &amp; maintained by <strong>Vectarise Analytics</strong></span>
+          <span class="hb-credit-arr" aria-hidden="true">↗</span>
+        </a>
+      </div>
+      <div class="hb-footer-bottom-links">
+        <a href={withBase("/faq.html")}>FAQ</a>
+        <a href={withBase("/about.html")}>Our Story</a>
+        <a href={withBase("/enquiry.html")}>Enquiries</a>
+      </div>
+    </div>
   </div>
 </footer>
 
 <style is:global>
-  .hb-footer { background: #1f2421; color: #e5e7e6; margin-top: 40px; }
+  .hb-footer {
+    position: relative;
+    overflow-x: hidden;
+    margin-top: 44px;
+    padding: 0 !important;
+    text-align: left !important;
+    color: #e5e9e7;
+    background:
+      radial-gradient(620px 260px at 8% 0%, rgba(15, 118, 110, 0.22), transparent 70%),
+      radial-gradient(520px 260px at 92% 100%, rgba(255, 200, 61, 0.11), transparent 70%),
+      #1b211e !important;
+  }
+  /* Use explicit accent bar; hide design-system duplicate pseudo-bar */
+  .hb-footer::before { display: none !important; }
+  .hb-footer-accent {
+    height: 4px;
+    width: 100%;
+    background: linear-gradient(90deg, #0f766e 0%, #ffc83d 50%, #ee6c4d 100%);
+  }
+
+  /* Trust Highlights Strip */
+  .hb-footer-trust {
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(255, 255, 255, 0.025);
+  }
+  .hb-footer-trust-inner {
+    max-width: 1240px; margin: 0 auto;
+    padding: 20px 20px;
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px;
+  }
+  .hb-trust-item {
+    display: flex; align-items: center; gap: 11px;
+  }
+  .hb-trust-icon {
+    width: 40px; height: 40px; border-radius: 12px; flex-shrink: 0;
+    background: rgba(255, 200, 61, 0.13);
+    border: 1px solid rgba(255, 200, 61, 0.28);
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 1.15rem;
+  }
+  .hb-trust-item strong { display: block; font-size: 0.86rem; color: #fff; font-weight: 800; line-height: 1.2; }
+  .hb-trust-item small { display: block; font-size: 0.74rem; color: #a7b1ac; font-weight: 600; margin-top: 2px; }
+
+  /* Columns */
   .hb-footer-inner {
     max-width: 1240px; margin: 0 auto;
-    padding: 48px 20px 32px;
-    display: grid; grid-template-columns: 1.5fr 1fr 1fr 1.2fr; gap: 28px;
+    padding: 44px 20px 38px !important;
+    display: grid; grid-template-columns: 1.55fr 1fr 1fr 1.25fr; gap: 34px !important;
   }
-  .hb-footer-brand { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
-  .hb-footer-brand img { width: 38px; height: 38px; border-radius: 9px; background: #fff; padding: 2px; }
-  .hb-footer-brand strong { font-family: 'Fredoka One', cursive; font-size: 1.25rem; color: #fff; }
-  .hb-footer-col p { margin: 0 0 10px; font-size: 0.86rem; color: #b7beb9; line-height: 1.55; }
-  .hb-footer-col h4 { margin: 0 0 12px; font-size: 0.84rem; text-transform: uppercase; letter-spacing: 0.05em; color: #f4a227; }
-  .hb-footer-col a { display: block; color: #d6dcd8; text-decoration: none; font-size: 0.86rem; padding: 4px 0; font-weight: 600; }
-  .hb-footer-col a:hover { color: #f4a227; }
-  .hb-footer-note, .hb-footer-loc { font-size: 0.8rem !important; color: #96a099 !important; }
+  .hb-footer-col a.hb-footer-brand {
+    display: inline-flex !important; align-items: center; gap: 11px;
+    margin-bottom: 14px; padding: 0 !important; text-decoration: none;
+    transform: none !important;
+  }
+  .hb-footer-brand img {
+    width: 44px; height: 44px; border-radius: 12px;
+    background: #fff6df; border: 1.5px solid #f4d375; padding: 3px; flex-shrink: 0;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+  }
+  .hb-footer-brand-copy { display: flex; flex-direction: column; line-height: 1.1; }
+  .hb-footer-brand strong { font-family: 'Fredoka One', cursive; font-size: 1.3rem; color: #fff; }
+  .hb-footer-brand strong em { font-style: normal; color: #ffc83d; }
+  .hb-footer-brand-copy span {
+    font-size: 0.66rem; font-weight: 800; letter-spacing: 0.05em;
+    text-transform: uppercase; color: #9fb0a8; margin-top: 3px;
+  }
+  .hb-footer-col p { margin: 0 0 11px; font-size: 0.86rem; color: #b7c1bc; line-height: 1.6; }
+  .hb-footer-loc { font-size: 0.8rem !important; color: #9aa7a1 !important; margin-bottom: 16px !important; }
+  .hb-footer-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .hb-footer-col a.hb-footer-cta {
+    display: inline-flex !important; align-items: center; gap: 6px;
+    padding: 9px 16px !important; border-radius: 999px;
+    background: #0f766e; color: #fff !important;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    font-size: 0.82rem !important; font-weight: 800 !important;
+    text-decoration: none;
+    box-shadow: 0 8px 20px rgba(15, 118, 110, 0.3);
+    transition: background 0.18s ease, transform 0.18s ease !important;
+  }
+  .hb-footer-col a.hb-footer-cta:hover {
+    background: #14968c !important; color: #fff !important;
+    transform: translateY(-2px) !important;
+  }
+
+  .hb-footer-col h4 {
+    margin: 0 0 14px; font-size: 0.78rem; text-transform: uppercase;
+    letter-spacing: 0.08em; color: #ffc83d !important; font-weight: 800;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .hb-footer-col h4::after {
+    content: ''; flex: 1; height: 1px; max-width: 34px;
+    background: rgba(255, 200, 61, 0.35);
+  }
+  .hb-footer-col a {
+    display: block; color: #d6ddd9; text-decoration: none;
+    font-size: 0.86rem; padding: 5px 0; font-weight: 600;
+    transition: color 0.15s ease, transform 0.15s ease;
+  }
+  .hb-footer-col a:hover { color: #ffc83d !important; transform: translateX(3px); }
+
+  /* Contact rows with crisp SVG icons */
+  .hb-footer-col a.hb-fc-link {
+    display: flex !important; align-items: center; gap: 9px;
+    padding: 5px 0; word-break: break-word;
+  }
+  .hb-fc-ico {
+    width: 30px; height: 30px; border-radius: 9px; flex-shrink: 0;
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    color: #ffc83d;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .hb-fc-link:hover .hb-fc-ico {
+    background: rgba(255, 200, 61, 0.18);
+    border-color: rgba(255, 200, 61, 0.45);
+  }
+  .hb-fc-hours {
+    margin-top: 12px; padding-top: 10px;
+    border-top: 1px dashed rgba(255, 255, 255, 0.12);
+    font-size: 0.78rem; color: #9aa7a1; font-weight: 600;
+  }
+  .hb-pay-pills {
+    display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px;
+  }
+  .hb-pay-pills span {
+    font-size: 0.68rem; font-weight: 800; letter-spacing: 0.02em;
+    color: #dce3df;
+    padding: 4px 9px; border-radius: 999px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+  }
+
+  /* Bottom Bar */
   .hb-footer-bottom {
-    border-top: 1px solid rgba(255,255,255,0.1);
-    text-align: center; padding: 16px 20px;
-    font-size: 0.8rem; color: #9aa39d;
+    border-top: 1px solid rgba(255, 255, 255, 0.09);
+    background: rgba(10, 14, 12, 0.42);
+    padding: 15px 20px max(15px, env(safe-area-inset-bottom));
+    font-size: 0.79rem; color: #9aa6a0;
   }
-  @media (max-width: 860px) { .hb-footer-inner { grid-template-columns: repeat(2, 1fr); } }
-  @media (max-width: 520px) { .hb-footer-inner { grid-template-columns: 1fr; } }
+  .hb-footer-bottom-inner {
+    max-width: 1240px; margin: 0 auto;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; flex-wrap: wrap;
+  }
+  .hb-footer-bottom-links { display: flex; align-items: center; gap: 16px; }
+  .hb-footer-bottom-links a {
+    color: #b7c1bc; text-decoration: none; font-weight: 700; font-size: 0.78rem;
+    transition: color 0.15s ease;
+  }
+  .hb-footer-bottom-links a:hover { color: #ffc83d; }
+
+  .hb-footer-copy-group {
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  }
+  .hb-footer-credit {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 12px; border-radius: 999px;
+    background: rgba(251, 191, 36, 0.08);
+    border: 1px solid rgba(251, 191, 36, 0.28);
+    color: #cbd5d0; font-size: 0.74rem; font-weight: 600;
+    text-decoration: none; white-space: nowrap;
+    transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.16s ease;
+  }
+  .hb-footer-credit strong { color: #fbbf24; font-weight: 800; }
+  .hb-credit-bolt { font-size: 0.76rem; line-height: 1; }
+  .hb-credit-arr { color: #fbbf24; font-weight: 800; }
+  .hb-footer-credit:hover {
+    background: rgba(251, 191, 36, 0.16);
+    border-color: rgba(251, 191, 36, 0.55);
+    color: #fff;
+    transform: translateY(-1px);
+  }
+
+  @media (max-width: 900px) {
+    .hb-footer-trust-inner { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .hb-footer-inner { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px !important; }
+  }
+  @media (max-width: 540px) {
+    .hb-footer-trust-inner { grid-template-columns: 1fr; gap: 12px; padding: 18px 16px; }
+    .hb-footer-inner { grid-template-columns: 1fr; padding: 34px 16px 28px !important; gap: 26px !important; }
+    .hb-footer-bottom-inner { justify-content: center; text-align: center; }
+    .hb-footer-copy-group { justify-content: center; }
+  }
 </style>
