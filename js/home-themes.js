@@ -259,7 +259,9 @@
         var promo = scRes.data.find(function (x) { return x.content_key === 'promo_banner' && x.is_active; });
         var promoEl = document.getElementById('sfPromoBanner');
         if (promo && promoEl && promo.subtitle) {
-          promoEl.innerHTML = esc(promo.subtitle) + (promo.cta_label ? ' <a href="' + esc(promo.cta_url || '/products.html') + '" style="color:#fde68a;text-decoration:underline;margin-left:8px;">' + esc(promo.cta_label) + '</a>' : '');
+          var rawCtaUrl = String(promo.cta_url || '/products.html').trim();
+          var safeCtaUrl = (/^(https?:\/\/|\/)/i.test(rawCtaUrl) && !/^\/\//.test(rawCtaUrl)) ? rawCtaUrl : '/products.html';
+          promoEl.innerHTML = esc(promo.subtitle) + (promo.cta_label ? ' <a href="' + esc(safeCtaUrl) + '" style="color:#fde68a;text-decoration:underline;margin-left:8px;">' + esc(promo.cta_label) + '</a>' : '');
           promoEl.style.display = 'block';
         }
         var slides = scRes.data.filter(function (x) { return x.content_type === 'hero_slide' && x.is_active; });

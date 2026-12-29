@@ -111,3 +111,53 @@
   - Applies `v_src` (`p_source`) filter consistently across all subqueries (`ai_sources`, `products_sales`, `products_viewed`, `categories`, `age_groups`, `editions`, `devices`, `browsers`).
   - Fixes `summary.conversion_rate` and `avg_order_frequency` to use `v_valid_orders` (`v_total_orders - v_cancelled_orders`).
 - **Added Tests:** `tests/qa-phase4-crm-profile-analytics.test.mjs` (3 tests).
+
+---
+
+## P2 Wave A Remediation (`BUG-016`–`BUG-022`)
+- **Added SQL:** `supabase/migrations/20261229000009_fix_p2_points_coupons_combos.sql` (`BUG-016`, `BUG-017` metadata, `BUG-018` DP `compute_bundle_discount`) and `supabase/migrations/20261229000010_fix_coupon_scope_create_store_order.sql` (`BUG-017` checkout scope enforcement).
+- **Modified JS/Astro/Edge:** `js/cart.js` (`BUG-018` DP), `js/admin/crm.js` (`BUG-022`), `js/admin/inventory.js` & `src/pages/admin/inventory.astro` (`BUG-019`, `BUG-020`), `js/admin/media-library.js` & `src/pages/admin/media.astro` (`BUG-019`), `js/admin/marketing.js` (`BUG-019`), `supabase/functions/order-notifications/index.ts` (`BUG-021`).
+- **Added Test:** `tests/qa-p2-wave-a.test.mjs` (6 tests, including live JS DP math check).
+
+---
+
+## P2 Wave B Remediation (`BUG-023`–`BUG-029`)
+
+### Added SQL Migration
+- **`supabase/migrations/20261229000011_fix_p2_wave_b_security_and_cleanup.sql`** *(not yet applied)*:
+  - **BUG-023:** `is_storage_path_referenced()` maps `_thumb(\.[^./]+)$` to its base path and checks `products.default_image_url`/`default_thumbnail_url` and `order_items.selected_image_url`.
+  - **BUG-026:** Drops and replaces exact existing policies: `"Public insert pending review"` on `customer_reviews` (locks `status='pending'`, `is_featured=false`, `is_visible=true`, `moderated_by/at IS NULL`, `^https?://` `media_link`), and `"Public read active product_age_groups"`, `"Public read active product_variations"`, `"Public read active product_images"`, `"Public read active product_included_items"` (adds `AND p.is_archived = false`, scoped `TO anon, authenticated`).
+  - **BUG-029:** Drops `public.get_v2_admin_overview(INTEGER)` and scopes both `customer_profiles` SELECT policies `TO authenticated`.
+
+### Modified JS & Edge Functions
+- **`js/admin/media-library.js` (`BUG-023`):** Selects `default_thumbnail_url` and protects paired `_thumb$1` siblings.
+- **`js/admin/settings.js` (`BUG-024`):** Merges Telegram routing updates via `Object.assign({}, existing.telegram_event_routing || {})`.
+- **`js/cart.js` & `js/product-dynamic.js` (`BUG-025`):** Resets `_photoDbPromise = null` on IDB error/blocked, alerts when `idbPutPhoto()` returns `false` on `addItem` and `data-rephoto`; `syncDivineControls(truncateChildren)` preserves `divineChildren` on transient empty `input` while truncating on `change`/edition click.
+- **`supabase/functions/telegram-notify/index.ts` & `supabase/functions/_shared/telegram.ts` (`BUG-027`):** Escapes `row.label` with `escHtml(sanitizeText(...))`, adds 5-min `dedupeKey` for `profile_updated`, recovers stale `'sending'` rows (>5 min via `updated_at`), uses atomic `ignoreDuplicates: true` for new claims, and uses conditional `.eq("status", ...).eq("updated_at", ...)` updates when reclaiming failed/stale rows so concurrent workers cannot double-send.
+- **`js/admin/reviews.js`, `js/home-themes.js`, `js/product-order.js`, `js/admin/core.js` (`BUG-028`):** Enforces `/^https?:\/\//i` + `rel="noopener noreferrer"` in reviews, `safeCtaUrl` (blocks non-http(s)/non-relative and `//`) in home themes, local `escAttr` in `syncDynamicGallery`, and CSV formula-injection neutralization (`'` prefix for `/^[=+\-@\t\r]/`) in `csvExport`.
+
+### Added Test
+- **`tests/qa-p2-wave-b.test.mjs`:** 6 regression tests covering `BUG-023`–`BUG-029`, including exact RLS policy drop names and optimistic concurrency reclaim check in `_shared/telegram.ts`.
+
+---
+
+## P3 & P4 Remediation (`BUG-030`–`BUG-038`)
+
+### Added SQL Migration
+- **`supabase/migrations/20261229000012_p3_p4_hardening_and_drift.sql`** *(not yet applied)*:
+  - **BUG-033:** Requires `auth.uid() IS NOT NULL` for `login`, `logout`, `registration`, and `profile_updated` in `record_analytics_event()`.
+  - **BUG-034:** Rejects `0` and negative-stock raw material adjustments in `admin_record_material_movement()`.
+  - **BUG-035:** Pins `SET search_path = public` on `public.set_updated_at()`.
+  - **BUG-038:** Updates `store_settings.loyalty_rules.redemption_channel` to `'Cart Checkout'` and bumps `product_categories.sort_order` for `'activity'` to `11`.
+
+### Modified Storefront, Admin & Edge Function Files
+- **`src/pages/profile.astro` & `js/cart.js` (`BUG-030`, `BUG-031`, `BUG-036`):** Raised mobile `maxlength` (`14` / `15`, `inputmode="tel"`), preserved focus/caret across `renderPage()`, debounced opted-in abandoned-cart sync on form edits, added `this.onerror=null` loop guard, and cleared `inp.value` on invalid rephoto selection.
+- **`src/pages/login.astro`, `src/pages/divine-stories.astro`, `js/charts-dynamic.js` (`BUG-032`):** Fixed dead `#book-builder` link, updated hardcoded `₹86` CTA to `From ₹75`, and removed internal SQL filename leak.
+- **`js/tracker.js` (`BUG-033`):** Forwarded `product_view`/`theme_view` and `order_created`/`order_placed` in `forwardToThirdParty()`.
+- **`js/admin/production.js`, `js/admin/finance.js`, `js/admin/loyalty.js` (`BUG-034`):** Fetched newest 500 active orders then sorted oldest-first in JS, converted Finance dates in `Asia/Kolkata` (IST), surfaced `tRes.error`, updated `'refund'` option label to `Refund (+)`, and defaulted `redemption_channel` fallback to `'Cart Checkout'`.
+- **`supabase/functions/telegram-notify/index.ts`, `js/auth.js`, `js/admin/orders.js`, `js/product-dynamic.js`, `js/product-order.js`, `src/components/ReturnGiftCustomBuilder.astro` (`BUG-035`):** Added constant-time `safeEqual` for `CRON_SECRET`, hardened `sanitizeReturnPath` against backslashes/control chars/all URI schemes, set `w.opener = null` on invoice popups, and added random suffixes to `photo_token`.
+- **`js/product-dynamic.js`, `src/pages/write-review.astro`, `js/admin/orders.js`, `src/pages/admin/index.astro`, `src/pages/admin/production.astro` (`BUG-036`):** Distinct `>500` qty error message, `CSS.escape` selector guard, `'refunded'` confirmation modal, `combo_discount` invoice row, and `withBase()` links in admin pages.
+- **`src/pages/product.astro`, `js/product.js`, `css/product.css`, `js/return-gifts-dynamic.js` (`BUG-037`):** Corrected `"Your Email number"` / `"10-digit Email number"` copy, renamed `order-btn--wa` → `order-btn--order`, and removed unused `bindCalculator()`.
+
+### Added Test
+- **`tests/qa-p3-p4.test.mjs`:** 7 regression tests covering `BUG-030`–`BUG-038`.

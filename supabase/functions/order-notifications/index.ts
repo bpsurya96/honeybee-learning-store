@@ -520,7 +520,7 @@ Deno.serve(async (req) => {
     const results: Record<string, { status: string; error?: string }> = {};
 
     for (const log of logs ?? []) {
-      if (!["email_admin", "email_customer", "telegram_orders"].includes(log.notification_type)) {
+      if (!["email_admin", "email_customer", "email_status_update", "telegram_orders"].includes(log.notification_type)) {
         continue;
       }
 
@@ -568,6 +568,25 @@ Deno.serve(async (req) => {
             html: buildCustomerEmailHtml(order as OrderRow, (items ?? []) as OrderItemRow[], supportEmail, supportPhone),
             replyTo: supportEmail,
           });
+        }
+      } else if (log.notification_type === "email_status_update") {
+        if (!emailEnabled) {
+          outcome = { ok: false, status: "skipped", error: "Email notifications disabled in settings." };
+        } else if (!resendKey) {
+          outcome = { ok: false, error: "RESEND_API_KEY not configured in Supabase Edge Function secrets." };
+        } else {
+          const stMeta = STATUS_META[order.order_status] || { label: order.order_status, color: "#4a2511", bg: "#fef3c7", headline: "Order Update" };
+          outcome = await sendResendEmail({
+            apiKey: resendKey,
+            from: resendFrom,
+            to: order.customer_email,
+            subject: `Order Update: ${stMeta.label} – ${order.order_number} | HoneyBee Learning`,
+            html: buildStatusUpdateEmailHtml(order as OrderRow, (items ?? []) as OrderItemRow[], supportEmail, supportPhone, ""),
+            replyTo: supportEmail,
+          });
+          if (outcome.ok) {
+            await admin.from("orders").update({ last_customer_email_sent_at: new Date().toISOString() }).eq("id", order.id);
+          }
         }
       } else if (log.notification_type === "telegram_orders") {
         const channel = resolveChannelForEvent("order_created", tgConfig) ?? "orders";

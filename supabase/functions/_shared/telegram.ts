@@ -309,14 +309,23 @@ export async function sendAndLogTelegram(opts: SendTelegramOpts): Promise<SendTe
   const config = await loadTelegramConfig(admin);
 
   // Dedupe check — prevents duplicate notifications on concurrent calls / retries
+  // Allows reclaiming rows stuck in 'sending' for >5 minutes after a crash.
+  let existingRow: { id: string; status: string; attempts?: number | null; telegram_message_id?: string | null; updated_at?: string | null } | null = null;
   if (opts.dedupeKey) {
     const { data: existing } = await admin
       .from("telegram_notifications")
-      .select("id, status, telegram_message_id")
+      .select("id, status, attempts, telegram_message_id, updated_at")
       .eq("dedupe_key", opts.dedupeKey)
       .maybeSingle();
 
-    if (existing && (existing.status === "sent" || existing.status === "sending")) {
+    existingRow = existing;
+
+    const isStaleSending = Boolean(
+      existing && existing.status === "sending" && existing.updated_at &&
+      (Date.now() - new Date(existing.updated_at).getTime()) > 5 * 60 * 1000
+    );
+
+    if (existing && (existing.status === "sent" || (existing.status === "sending" && !isStaleSending))) {
       return {
         ok: existing.status === "sent",
         status: "duplicate",
@@ -375,14 +384,67 @@ export async function sendAndLogTelegram(opts: SendTelegramOpts): Promise<SendTe
     return { ok: false, status: finalStatus, error: errMsg, logId: inserted?.id };
   }
 
-  // Create/claim log row before calling Telegram
-  const { data: logRow, error: insErr } = await admin
-    .from("telegram_notifications")
-    .upsert(
-      {
+  // Atomic claim: reclaim failed/stale-sending rows via conditional update, or insert new row with ignoreDuplicates: true
+  let logRow: { id: string; attempts: number } | null = null;
+  let insErr: unknown = null;
+  if (opts.dedupeKey && existingRow) {
+    let claimQuery = admin
+      .from("telegram_notifications")
+      .update({
         channel,
         event_type: eventType,
-        dedupe_key: opts.dedupeKey ?? null,
+        related_order_id: opts.relatedOrderId ?? null,
+        related_user_id: opts.relatedUserId ?? null,
+        session_id: opts.sessionId ?? null,
+        message_text: text,
+        metadata: opts.metadata ?? {},
+        status: "sending",
+        attempts: Number(existingRow.attempts || 0) + 1,
+        error_message: null,
+      })
+      .eq("id", existingRow.id)
+      .eq("status", existingRow.status);
+    if (existingRow.updated_at) {
+      claimQuery = claimQuery.eq("updated_at", existingRow.updated_at);
+    }
+    const reclaimRes = await claimQuery.select("id, attempts").maybeSingle();
+    logRow = reclaimRes.data;
+    insErr = reclaimRes.error;
+    if (!insErr && !logRow) {
+      return { ok: false, status: "duplicate" };
+    }
+  } else if (opts.dedupeKey) {
+    const claimRes = await admin
+      .from("telegram_notifications")
+      .upsert(
+        {
+          channel,
+          event_type: eventType,
+          dedupe_key: opts.dedupeKey,
+          related_order_id: opts.relatedOrderId ?? null,
+          related_user_id: opts.relatedUserId ?? null,
+          session_id: opts.sessionId ?? null,
+          message_text: text,
+          metadata: opts.metadata ?? {},
+          status: "sending",
+          attempts: 1,
+        },
+        { onConflict: "dedupe_key", ignoreDuplicates: true }
+      )
+      .select("id, attempts")
+      .maybeSingle();
+    logRow = claimRes.data;
+    insErr = claimRes.error;
+    if (!insErr && !logRow) {
+      return { ok: false, status: "duplicate" };
+    }
+  } else {
+    const insRes = await admin
+      .from("telegram_notifications")
+      .insert({
+        channel,
+        event_type: eventType,
+        dedupe_key: null,
         related_order_id: opts.relatedOrderId ?? null,
         related_user_id: opts.relatedUserId ?? null,
         session_id: opts.sessionId ?? null,
@@ -390,11 +452,12 @@ export async function sendAndLogTelegram(opts: SendTelegramOpts): Promise<SendTe
         metadata: opts.metadata ?? {},
         status: "sending",
         attempts: 1,
-      },
-      { onConflict: "dedupe_key", ignoreDuplicates: false }
-    )
-    .select("id, attempts")
-    .maybeSingle();
+      })
+      .select("id, attempts")
+      .maybeSingle();
+    logRow = insRes.data;
+    insErr = insRes.error;
+  }
 
   if (insErr && !logRow) {
     // Fallback direct send without failing hard

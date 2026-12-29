@@ -540,8 +540,11 @@ const highlightChips = [
         var qProd = qs.get('product');
         if (qCat) {
           var mapped = { theme_books: 'activity', divine_stories: 'divine', ocean_kits: 'ocean', return_gifts: 'return-gift' }[qCat] || qCat;
-          var targetBtn = document.querySelector('[data-cat-key="' + mapped + '"]');
-          if (targetBtn) targetBtn.click();
+          if (/^[a-z0-9_-]+$/i.test(mapped)) {
+            var escSel = (typeof CSS !== 'undefined' && CSS.escape) ? CSS.escape(mapped) : mapped;
+            var targetBtn = document.querySelector('[data-cat-key="' + escSel + '"]');
+            if (targetBtn) targetBtn.click();
+          }
         }
         if (qProd) {
           var pn = document.getElementById('revProductName');

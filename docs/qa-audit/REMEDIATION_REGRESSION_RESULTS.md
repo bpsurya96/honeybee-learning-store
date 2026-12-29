@@ -132,3 +132,61 @@ All **3 P0** (`BUG-001`–`BUG-003`) and **12 P1** (`BUG-004`–`BUG-015`) entri
 1. Apply Phase 4 SQL migrations: `20261229000007_fix_admin_customer_profile_sync.sql` and `20261229000008_fix_bi_analytics_rpc.sql`.
 2. Deploy updated Astro frontend (`fix/qa-p0-p1-remediation` build) **before or alongside** redeploying `supabase/functions/order-notifications` (`BUG-015`).
 3. Run staging/authenticated smoke verification across all items listed in `REMEDIATION_PROGRESS.md`.
+
+---
+
+## 8. P2 Wave A Verification (`BUG-016`–`BUG-022`)
+- `npm test`: **61 / 61 passed** (138.7 ms — includes 6 new tests in `tests/qa-p2-wave-a.test.mjs`, including real DP verification: `15 Std=₹1,028`, `16 Std=₹1,098`, `18 Std=₹1,228`, `15 Cust=₹1,255`).
+- `npm run check`: **0 errors, 0 warnings, 13 hints** (97 files).
+- `npm run build`: **53 pages built** (3.13 s).
+- **SQL migrations to apply:** `20261229000009_fix_p2_points_coupons_combos.sql`, `20261229000010_fix_coupon_scope_create_store_order.sql`.
+
+---
+
+## 9. P2 Wave B Verification (`BUG-023`–`BUG-029`)
+- `npm test`: **67 / 67 passed** (129.9 ms — includes 6 new tests in `tests/qa-p2-wave-b.test.mjs`).
+- `npm run check`: **0 errors, 0 warnings, 13 hints** (98 files).
+- `npm run build`: **53 pages built** (3.22 s).
+- **Additional bugs caught & fixed during verification:**
+  1. `20261229000011_fix_p2_wave_b_security_and_cleanup.sql`: Corrected 5 `DROP POLICY IF EXISTS` names to match existing migrations (`Public insert pending review`, `Public read active product_age_groups`, `Public read active product_variations`, `Public read active product_images`, `Public read active product_included_items`) so old permissive policies are replaced cleanly instead of staying OR'd alongside new ones.
+  2. `supabase/functions/_shared/telegram.ts`: Fixed `sendAndLogTelegram()` reclaim path so failed/stale `'sending'` rows are reclaimed via conditional `.update().eq('id', ...).eq('status', ...).eq('updated_at', ...)` instead of `upsert(..., { ignoreDuplicates: true })` (which would have silently returned `"duplicate"`).
+- **SQL migrations pending apply (P2 total):**
+  - `20261229000009_fix_p2_points_coupons_combos.sql`
+  - `20261229000010_fix_coupon_scope_create_store_order.sql`
+  - `20261229000011_fix_p2_wave_b_security_and_cleanup.sql`
+- **Edge Functions pending redeploy:** `order-notifications` (`BUG-015`, `BUG-021`, shared `_shared/telegram.ts`), `telegram-notify` (`BUG-027`, shared `_shared/telegram.ts`). *(Deploy frontend `js/cart.js` before/alongside `order-notifications`.)*
+- **Remaining partial items (honestly tracked):**
+  - `BUG-003`: Guest photos still use FormSubmit rather than anonymous signed Storage uploads.
+  - `BUG-026`: Owning-customer `orders` SELECT RLS still exposes `admin_notes`/`production_notes` columns (needs column split or safe RPC/view).
+  - `BUG-027`: Wildcard CORS (`*`) tracked under `BUG-035`.
+
+---
+
+## 10. Live Read-Only P2 Post-Migration Probe & P3/P4 Verification
+
+### P2 Live Read-Only Probe (2026-12-29)
+- `POST /rpc/record_bee_points_transaction`: **`HTTP 401` (`42501`)** — locked to admins (`BUG-016`).
+- `POST /rpc/validate_coupon` (nonexistent probe): **`HTTP 200`** (`valid: false`) (`BUG-017`).
+- `POST /rpc/compute_bundle_discount`: **LIVE-VERIFIED EXACT DP (`BUG-018` upgraded to FIXED AND VERIFIED):**
+  - `15 Std`: `1125 - 97 = ₹1,028` (`1× 5 Books Standard Combo + 1× 10 Books Standard Combo`)
+  - `16 Std`: `1200 - 102 = ₹1,098` (`2× 8 Books Standard Combo`)
+  - `18 Std`: `1350 - 122 = ₹1,228` (`1× 8 Books Standard Combo + 1× 10 Books Standard Combo`)
+  - `15 Cust`: `1350 - 95 = ₹1,255` (`1× 5 Books Customized Combo + 1× 10 Books Customized Combo`)
+- `POST /rpc/create_store_order` (empty cart dry-run): **`HTTP 400` (`P0001: Your cart is empty.`)** (`BUG-005` / `BUG-017`).
+- `POST /rpc/is_storage_path_referenced`: **`HTTP 401` (`42501`)** — locked to admins (`BUG-023`).
+- `GET /product_age_groups`, `/product_variations`, `/product_images`, `/product_included_items` (`select=id&limit=1`): all **`HTTP 200`** (`BUG-026`).
+- `POST /rpc/get_v2_admin_overview`: **`HTTP 404` (`PGRST202`)** — dropped cleanly (`BUG-029` upgraded to **FIXED AND VERIFIED**).
+- `GET /customer_profiles?select=auth_user_id&limit=1` (anon): **`HTTP 200 []`** (fixed from `401 permission denied for function is_hbl_admin`).
+
+### P3 & P4 Automated Suite, Check & Build (`BUG-030`–`BUG-038`)
+- `npm test`: **74 / 74 passed** (147.8 ms — includes 7 new tests in `tests/qa-p3-p4.test.mjs`).
+- `npm run check`: **0 errors, 0 warnings, 13 hints** (99 files).
+- `npm run build`: **53 pages built** (2.31 s).
+- **SQL migration applied & probed live (2026-12-29):** `supabase/migrations/20261229000012_p3_p4_hardening_and_drift.sql` (`BUG-033`, `BUG-034`, `BUG-035`, `BUG-038`):
+  - `POST /rpc/record_analytics_event` (`anon`, `login`): **`HTTP 401` (`42501: Authentication required for login event`)** ✅
+  - `POST /rpc/record_analytics_event` (`anon`, `profile_updated`): **`HTTP 401` (`42501: Authentication required for profile_updated event`)** ✅
+  - `POST /rpc/admin_record_material_movement` (`anon`): **`HTTP 401` (`42501: permission denied`)** ✅
+  - `GET /store_settings?key=eq.loyalty_rules`: **`"redemption_channel": "Cart Checkout"`** (`HTTP 200`) ✅
+  - `GET /product_categories`: **`theme_books: 10`, `activity: 11`** (`HTTP 200`) ✅
+  - `set_updated_at()` `proconfig`: not exposed to `anon` via PostgREST (optional SQL Editor check).
+- **Edge Functions pending redeploy:** `order-notifications` (`BUG-015`, `BUG-021`, `_shared/telegram.ts`), `telegram-notify` (`BUG-027`, `BUG-035`, `_shared/telegram.ts`). *(Deploy updated frontend before/alongside `order-notifications`.)*

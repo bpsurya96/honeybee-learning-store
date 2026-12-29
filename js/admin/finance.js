@@ -80,8 +80,23 @@
     renderAll();
   }
 
+  function toIstDateKey(dateStr) {
+    var s = String(dateStr || '');
+    if (!s) return '';
+    // Keep pure YYYY-MM-DD dates (e.g. expense_date) as-is
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+    try {
+      var dt = new Date(s);
+      if (isNaN(dt.getTime())) return s.slice(0, 10);
+      var parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(dt);
+      return parts;
+    } catch (_) {
+      return s.slice(0, 10);
+    }
+  }
+
   function inRange(dateStr) {
-    var d = String(dateStr || '').slice(0, 10);
+    var d = toIstDateKey(dateStr);
     if (!d) return false;
     if (state.dateFrom && d < state.dateFrom) return false;
     if (state.dateTo && d > state.dateTo) return false;

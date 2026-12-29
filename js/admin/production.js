@@ -29,14 +29,16 @@
       .from('orders')
       .select('id, order_number, customer_name, order_status, payment_status, production_stage, production_assigned_to, production_started_at, production_completed_at, estimated_completion_date, production_notes, created_at, order_items(product_name_snapshot, product_type, age_band, child_name, quantity)')
       .not('order_status', 'in', '(cancelled,refunded)')
-      .order('created_at', { ascending: true })
+      .order('created_at', { ascending: false })
       .limit(500);
 
     if (res.error) {
       document.getElementById('prodTable').innerHTML = '<div class="hba-alert warn" style="margin:16px;">Apply migration <code>20261225000007_phase3_orders_and_production.sql</code> to enable production columns. (' + A.esc(res.error.message) + ')</div>';
       return;
     }
-    state.orders = res.data || [];
+    state.orders = (res.data || []).sort(function (a, b) {
+      return String(a.created_at || '').localeCompare(String(b.created_at || ''));
+    });
     populateStaffFilter();
     renderStats();
     renderTable();

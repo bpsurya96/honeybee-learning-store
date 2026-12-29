@@ -6,7 +6,7 @@
   var A = global.HBLAdmin;
   var M = global.HBLMedia;
 
-  var ROOTS = ['theme-based', 'ocean-kits', 'divine-stories', 'return-gifts', 'homepage', 'categories'];
+  var ROOTS = ['theme-based', 'ocean-kits', 'divine-stories', 'return-gifts', 'charts', 'homepage', 'categories'];
   var state = {
     files: [],
     refMap: {}, // path -> true/false
@@ -65,15 +65,27 @@
     try {
       var c = A.client();
       var [pRes, imgRes, itRes, scRes, catRes] = await Promise.all([
-        c.from('products').select('default_image_path'),
+        c.from('products').select('default_image_path, default_thumbnail_url'),
         c.from('product_images').select('storage_path, thumbnail_path'),
         c.from('product_included_items').select('image_path'),
         c.from('site_content').select('image_path, gallery'),
         c.from('product_categories').select('banner_path, thumbnail_path')
       ]);
       var used = {};
-      var mark = function (p) { if (p) used[String(p).trim()] = true; };
-      (pRes.data || []).forEach(function (r) { mark(r.default_image_path); });
+      var mark = function (p) {
+        if (!p) return;
+        var s = String(p).trim();
+        used[s] = true;
+        // Also protect paired _thumb.<ext> sibling generated on upload
+        var thumb = s.replace(/(\.[^./]+)$/, '_thumb$1');
+        if (thumb !== s && s.indexOf('_thumb.') === -1) used[thumb] = true;
+      };
+      (pRes.data || []).forEach(function (r) {
+        mark(r.default_image_path);
+        var tu = String(r.default_thumbnail_url || '');
+        var idx = tu.indexOf('/product-images/');
+        if (idx !== -1) mark(tu.slice(idx + '/product-images/'.length));
+      });
       (imgRes.data || []).forEach(function (r) { mark(r.storage_path); mark(r.thumbnail_path); });
       (itRes.data || []).forEach(function (r) { mark(r.image_path); });
       (catRes.data || []).forEach(function (r) { mark(r.banner_path); mark(r.thumbnail_path); });

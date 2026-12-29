@@ -402,6 +402,14 @@
     });
   }
 
+  function toLocalDatetimeInput(iso) {
+    if (!iso) return '';
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    var pad = function (n) { return String(n).padStart(2, '0'); };
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+  }
+
   function openEnquiryDrawer(existing) {
     var isNew = !existing;
     var e = existing || { name: '', email: '', phone: '', subject: '', product_interest: '', message: '', source: 'manual', status: 'new', assigned_to: '', outcome: '', notes: '', next_followup_at: '' };
@@ -417,7 +425,7 @@
           '<div class="hba-field"><label>Email</label><input id="emEmail" type="email" class="hba-input" value="' + A.esc(e.email || '') + '" /></div>' +
           '<div class="hba-field"><label>Product Interest</label><input id="emInterest" class="hba-input" value="' + A.esc(e.product_interest || '') + '" /></div>' +
           '<div class="hba-field"><label>Assigned To</label><input id="emAssigned" class="hba-input" value="' + A.esc(e.assigned_to || '') + '" /></div>' +
-          '<div class="hba-field"><label>Next Follow-up</label><input id="emNext" type="datetime-local" class="hba-input" value="' + (e.next_followup_at ? String(e.next_followup_at).slice(0, 16) : '') + '" /></div>' +
+          '<div class="hba-field"><label>Next Follow-up</label><input id="emNext" type="datetime-local" class="hba-input" value="' + toLocalDatetimeInput(e.next_followup_at) + '" /></div>' +
           '<div class="hba-field"><label>Outcome</label><input id="emOutcome" class="hba-input" value="' + A.esc(e.outcome || '') + '" placeholder="Ordered / deferred / etc." /></div>' +
           '<div class="hba-field hba-form-full"><label>Enquiry Message *</label><textarea id="emMsg" class="hba-textarea" required>' + A.esc(e.message) + '</textarea></div>' +
           '<div class="hba-field hba-form-full"><label>Internal Notes</label><textarea id="emNotes" class="hba-textarea">' + A.esc(e.notes || '') + '</textarea></div>' +
