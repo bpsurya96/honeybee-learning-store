@@ -538,13 +538,10 @@ h1, h2, h3,
   color: var(--hb-teal-dark) !important;
 }
 .hb-mobile-menu {
-  background: rgba(255, 253, 247, 0.99) !important;
-  border-top: 1px solid var(--hb-border) !important;
-  box-shadow: 0 18px 34px rgba(30, 41, 59, 0.12);
-  transform-origin: top center;
-  animation: hbCardReveal var(--hb-dur-menu) var(--hb-ease-out);
+  background: #fffdf7 !important;
+  box-shadow: -18px 0 48px rgba(15, 23, 21, 0.24);
 }
-.hb-mobile-menu a:hover,
+.hb-drawer-links a:hover,
 .hb-mobile-logout:hover {
   background: var(--hb-honey-soft) !important;
 }

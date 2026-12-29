@@ -332,6 +332,19 @@ const minQty = !isTheme && legacyItem.item_kind === "return_gift" ? 10 : 1;
           )}
         </div>
       </div>
+      <section
+        id="hblRecommendations"
+        class="hbl-rec-sec"
+        style="display:none;"
+        data-rec-auto="true"
+        data-rec-slug={isTheme ? theme.slug : (legacyItem?.slug || "")}
+        data-rec-name={isTheme ? theme.name : (legacyItem?.title || "")}
+        data-rec-category={isTheme ? "theme_books" : (legacyItem?.item_kind || "")}
+        data-rec-price={String(minPrice)}
+        data-rec-image={isTheme ? (theme.image_url || "") : (legacyItem?.image_url || "")}
+        aria-label="Parents also liked"
+      ></section>
+      <section id="hblRecentlyViewed" class="hbl-ext-sec" style="display:none;" aria-label="Recently viewed products"></section>
     </div>
   </main>
 
@@ -340,9 +353,15 @@ const minQty = !isTheme && legacyItem.item_kind === "return_gift" ? 10 : 1;
       <script is:inline define:vars={{ initialVariants: variants }}>
         window.HBL_INITIAL_VARIANTS = initialVariants || [];
       </script>
+      <script is:inline src="/js/product-recommendations.js"></script>
+      <script is:inline src="/js/product-extras.js"></script>
       <script is:inline src="/js/product-order.js"></script>
     </Fragment>
   ) : (
-    <script is:inline src="/js/collection-order.js" slot="scripts"></script>
+    <Fragment slot="scripts">
+      <script is:inline src="/js/product-recommendations.js"></script>
+      <script is:inline src="/js/product-extras.js"></script>
+      <script is:inline src="/js/collection-order.js"></script>
+    </Fragment>
   )}
 </BaseLayout>

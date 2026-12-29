@@ -909,6 +909,20 @@
     if (p.category_slug === 'theme_books') renderThemeProduct();
     else if (p.category_slug === 'divine_stories' && pSubType !== 'devotional_special' && pSubType !== 'devotional_combo') renderDivineProduct();
     else renderSimpleProduct();
+
+    if (global.HBLRecommendations && global.HBLRecommendations.render) {
+      global.HBLRecommendations.render({ slug: p.slug, categorySlug: p.category_slug, limit: 6 });
+    }
+    if (global.HBLExtras && global.HBLExtras.init) {
+      var minP = p.category_slug === 'theme_books' && C.themeMinPrice ? C.themeMinPrice(p) : C.effectivePrice(p.base_price, p.discount_price);
+      global.HBLExtras.init({
+        slug: p.slug,
+        name: p.name,
+        categorySlug: p.category_slug,
+        price: minP,
+        imageUrl: p.default_thumbnail_url || p.default_image_url || ''
+      });
+    }
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

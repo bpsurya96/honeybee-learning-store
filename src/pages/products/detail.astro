@@ -17,6 +17,10 @@ const canonicalUrl = "https://honeybeelearning.co.in/products/detail.html";
         Loading product details…
       </div>
     </div>
+    <div class="sf-container">
+      <section id="hblRecommendations" class="hbl-rec-sec" style="display:none;" aria-label="Parents also liked"></section>
+      <section id="hblRecentlyViewed" class="hbl-ext-sec" style="display:none;" aria-label="Recently viewed products"></section>
+    </div>
   </main>
 
   <style is:global>
@@ -144,5 +148,9 @@ const canonicalUrl = "https://honeybeelearning.co.in/products/detail.html";
     }
   </style>
 
-  <script is:inline src="/js/product-dynamic.js" slot="scripts"></script>
+  <Fragment slot="scripts">
+    <script is:inline src="/js/product-recommendations.js"></script>
+    <script is:inline src="/js/product-extras.js"></script>
+    <script is:inline src="/js/product-dynamic.js"></script>
+  </Fragment>
 </BaseLayout>
