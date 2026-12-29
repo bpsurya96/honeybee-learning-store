@@ -348,7 +348,27 @@ Deno.serve(async (req) => {
     const isStatusUpdate = Boolean(body.send_status_update);
     const requestedTypes: string[] | null = Array.isArray(body.notification_types) ? body.notification_types : null;
 
-    // Admin JWT verification required when triggering retries or customer status update emails
+    // Admin JWT verification required when triggering retries or customer status update emails.
+    // Fresh-order dispatch requires either an internal CRON_SECRET header OR the order's
+    // matching idempotency_key (generated exclusively by the checkout client), eliminating
+    // unauthenticated order-number enumeration (404 vs 200) and arbitrary dispatch triggers.
+    const safeEqual = (a: string, b: string): boolean => {
+      const enc = new TextEncoder();
+      const ab = enc.encode(a);
+      const bb = enc.encode(b);
+      let diff = ab.length ^ bb.length;
+      const len = Math.max(ab.length, bb.length);
+      for (let i = 0; i < len; i++) {
+        diff |= (ab[i] ?? 0) ^ (bb[i] ?? 0);
+      }
+      return diff === 0;
+    };
+
+    const cronSecretEnv = Deno.env.get("CRON_SECRET") ?? "";
+    const cronHeader = req.headers.get("x-cron-secret") ?? "";
+    const isInternalCron = Boolean(cronSecretEnv && cronHeader && safeEqual(cronSecretEnv, cronHeader));
+    const providedIdemKey = String(body.idempotency_key ?? "").trim();
+
     let adminEmailCaller = "admin";
     if (isRetry || isStatusUpdate) {
       const authHeader = req.headers.get("Authorization") ?? "";
@@ -372,6 +392,11 @@ Deno.serve(async (req) => {
           headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
         });
       }
+    } else if (!isInternalCron && providedIdemKey.length < 8) {
+      return new Response(JSON.stringify({ error: "Unauthorized: valid idempotency_key required." }), {
+        status: 401,
+        headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
+      });
     }
 
     let orderQuery = admin.from("orders").select("*");
@@ -387,7 +412,15 @@ Deno.serve(async (req) => {
     }
 
     const { data: order, error: ordErr } = await orderQuery.maybeSingle();
-    if (ordErr || !order) {
+    if (!isRetry && !isStatusUpdate && !isInternalCron) {
+      const storedKey = String(order?.idempotency_key ?? "").trim();
+      if (ordErr || !order || !storedKey || !safeEqual(storedKey, providedIdemKey)) {
+        return new Response(JSON.stringify({ error: "Order verification failed" }), {
+          status: 403,
+          headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
+        });
+      }
+    } else if (ordErr || !order) {
       return new Response(JSON.stringify({ error: "Order not found" }), {
         status: 404,
         headers: { ...CORS_HEADERS, "Content-Type": "application/json" },

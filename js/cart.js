@@ -235,7 +235,11 @@
       var res = await client.from('bundle_pricing_rules').select('*').eq('is_active', true).order('min_qty', { ascending: true });
       if (!res.error && Array.isArray(res.data)) {
         _bundleRules = res.data;
-        renderAll();
+        if (_coupon && _coupon.code) {
+          revalidateCoupon(true);
+        } else {
+          renderAll();
+        }
       }
     } catch (_) {}
   }
@@ -578,8 +582,10 @@
       _couponMsg = 'Coupon service temporarily unavailable.'; _couponErr = true;
       renderPage(); return;
     }
-    var sub = subtotalAmount(loadCart());
-    var res = await client.rpc('validate_coupon', { p_code: code, p_subtotal: sub });
+    var items = loadCart();
+    var sub = subtotalAmount(items);
+    var afterCombo = Math.max(0, sub - computeDivineComboDiscount(items).discount);
+    var res = await client.rpc('validate_coupon', { p_code: code, p_subtotal: afterCombo });
     if (res.error || !res.data || !res.data.valid) {
       _coupon = null;
       _couponMsg = (res.data && res.data.message) || (res.error && res.error.message) || 'Invalid coupon code.';
@@ -597,8 +603,10 @@
     if (!_coupon || !_coupon.code) return;
     var client = global.HBLAuth ? global.HBLAuth.getClient() : null;
     if (!client) return;
-    var sub = subtotalAmount(loadCart());
-    var res = await client.rpc('validate_coupon', { p_code: _coupon.code, p_subtotal: sub });
+    var items = loadCart();
+    var sub = subtotalAmount(items);
+    var afterCombo = Math.max(0, sub - computeDivineComboDiscount(items).discount);
+    var res = await client.rpc('validate_coupon', { p_code: _coupon.code, p_subtotal: afterCombo });
     if (res.error || !res.data || !res.data.valid) {
       _coupon = null;
       _couponMsg = silent ? ((res.data && res.data.message) || 'Coupon removed — cart subtotal changed.') : '';
@@ -948,15 +956,26 @@
         }
       });
 
-      await fetch(FORMSUBMIT_URL, {
+      var resp = await fetch(FORMSUBMIT_URL, {
         method: 'POST',
         headers: { Accept: 'application/json' },
         body: fd
       });
-    } catch (_) {}
+      if (!resp || !resp.ok) {
+        return { ok: false, attachCount: attachCount, error: 'HTTP ' + (resp ? resp.status : 0) };
+      }
+      var parsed = null;
+      try { parsed = await resp.json(); } catch (_) {}
+      if (parsed && (parsed.success === false || String(parsed.success).toLowerCase() === 'false')) {
+        return { ok: false, attachCount: attachCount, error: String(parsed.message || 'Email attachment rejected') };
+      }
+      return { ok: true, attachCount: attachCount };
+    } catch (err) {
+      return { ok: false, attachCount: 0, error: (err && err.message) || 'Network error' };
+    }
   }
 
-  async function triggerEdgeNotifications(orderNumber) {
+  async function triggerEdgeNotifications(orderNumber, idempotencyKey) {
     var cfg = global.HBL_CONFIG || {};
     if (!cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY) return;
     try {
@@ -967,7 +986,10 @@
           apikey: cfg.SUPABASE_ANON_KEY,
           Authorization: 'Bearer ' + cfg.SUPABASE_ANON_KEY
         },
-        body: JSON.stringify({ order_number: orderNumber }),
+        body: JSON.stringify({
+          order_number: orderNumber,
+          idempotency_key: idempotencyKey || ''
+        }),
         keepalive: true
       });
     } catch (_) {}
@@ -1108,14 +1130,46 @@
       }
 
       var confirmation = res.data;
+      var orderIdemKey = _idempotencyKey;
+      var photoItems = items.filter(function (it) { return Boolean(_pendingFiles[it.cart_key]); });
+      var missingStorageUploads = photoItems.filter(function (it) { return !uploadedPhotoPaths[it.cart_key]; });
+      var formSubmitOk = false;
+
+      if (!confirmation.duplicate) {
+        var settled = await Promise.allSettled([
+          sendFormSubmitWithPhotos(confirmation, items, { name: name, email: email, phone: phone, notes: notes }),
+          triggerEdgeNotifications(confirmation.order_number, orderIdemKey)
+        ]);
+        var fsRes = settled[0];
+        formSubmitOk = Boolean(fsRes && fsRes.status === 'fulfilled' && fsRes.value && fsRes.value.ok === true);
+      }
+
+      var photoDeliveryWarning = !confirmation.duplicate && missingStorageUploads.length > 0 && !formSubmitOk;
+      var photoDeliveryStatus = 'none';
+      if (photoItems.length > 0) {
+        if (photoDeliveryWarning) {
+          photoDeliveryStatus = 'failed';
+        } else if (missingStorageUploads.length === 0) {
+          photoDeliveryStatus = 'stored';
+        } else {
+          photoDeliveryStatus = 'emailed';
+        }
+      }
+
+      confirmation.photo_delivery_status = photoDeliveryStatus;
+      confirmation.photo_delivery_warning = photoDeliveryWarning;
+      confirmation.unconfirmed_photo_items = photoDeliveryWarning
+        ? missingStorageUploads.map(function (it) { return it.title || it.product_slug || 'Customized item'; })
+        : [];
+
       try { global.sessionStorage.setItem('hbl_last_order', JSON.stringify(confirmation)); } catch (_) {}
       syncAbandonedCart(confirmation.order_number);
 
-      if (!confirmation.duplicate) {
-        await Promise.allSettled([
-          sendFormSubmitWithPhotos(confirmation, items, { name: name, email: email, phone: phone, notes: notes }),
-          triggerEdgeNotifications(confirmation.order_number)
-        ]);
+      if (photoDeliveryWarning && global.HBLTracker && global.HBLTracker.notifyTelegram) {
+        global.HBLTracker.notifyTelegram('order_failed', {
+          error: 'Child photo delivery failed for order ' + confirmation.order_number + ' (' + missingStorageUploads.length + ' item(s)). Customer prompted on confirmation page.',
+          item_count: missingStorageUploads.length
+        }, { keepalive: true });
       }
 
       if (global.HBLTracker) {
@@ -1125,8 +1179,10 @@
         });
       }
 
-      _pendingFiles = {};
-      idbClearPhotos();
+      if (!photoDeliveryWarning) {
+        _pendingFiles = {};
+        idbClearPhotos();
+      }
       _coupon = null; _couponMsg = ''; _couponInput = '';
       _redeemPts = 0;
       _submitting = false;

@@ -82,10 +82,10 @@
   }
 
   function renderStats() {
-    var pending = state.orders.filter(function (o) { return o.order_status === 'pending'; }).length;
-    var active = state.orders.filter(function (o) { return ['confirmed', 'processing', 'ready'].indexOf(o.order_status) !== -1; }).length;
-    var completed = state.orders.filter(function (o) { return o.order_status === 'completed'; }).length;
-    var paidRev = state.orders.filter(function (o) { return o.payment_status === 'paid' && o.order_status !== 'cancelled'; })
+    var pending = state.orders.filter(function (o) { return ['pending', 'order_received'].indexOf(o.order_status) !== -1; }).length;
+    var active = state.orders.filter(function (o) { return ['confirmed', 'processing', 'ready', 'payment_confirmed', 'production_started', 'quality_check', 'packed', 'shipped'].indexOf(o.order_status) !== -1; }).length;
+    var completed = state.orders.filter(function (o) { return ['completed', 'delivered'].indexOf(o.order_status) !== -1; }).length;
+    var paidRev = state.orders.filter(function (o) { return o.payment_status === 'paid' && ['cancelled', 'refunded'].indexOf(o.order_status) === -1; })
       .reduce(function (s, o) { return s + Number(o.total_amount || 0); }, 0);
     var failedNotifs = state.orders.reduce(function (s, o) {
       return s + (o.notification_logs || []).filter(function (n) { return n.delivery_status === 'failed'; }).length;
