@@ -693,10 +693,11 @@
       }
 
       var created = res.data;
+      var emailWarn = '';
       if (document.getElementById('coSendEmail').checked) {
         try {
           var cfg = global.HBL_CONFIG || {};
-          await fetch(cfg.SUPABASE_URL + '/functions/v1/order-notifications', {
+          var fnRes = await fetch(cfg.SUPABASE_URL + '/functions/v1/order-notifications', {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
@@ -708,15 +709,24 @@
               idempotency_key: created.idempotency_key
             })
           });
-        } catch (_) {}
+          if (!fnRes.ok) {
+            emailWarn = 'Notification service returned HTTP ' + fnRes.status + '. Please retry from the order drawer.';
+          }
+        } catch (fnErr) {
+          emailWarn = 'Could not reach notification service. Please retry from the order drawer.';
+        }
       }
 
       A.closeDrawer();
-      A.toast(
-        'Order ' + created.order_number + ' created! ' +
-        (created.account_exists ? 'Linked to existing Google account.' : 'Tracking sign-in email queued.'),
-        'ok'
-      );
+      if (emailWarn) {
+        A.toast('Order ' + created.order_number + ' created, but email/Telegram failed: ' + emailWarn, 'err');
+      } else {
+        A.toast(
+          'Order ' + created.order_number + ' created! ' +
+          (created.account_exists ? 'Linked to existing Google account.' : 'Tracking sign-in email queued.'),
+          'ok'
+        );
+      }
       await loadOrders();
       openOrderDrawer(created.order_id);
     });
@@ -779,10 +789,15 @@
           '<div style="grid-column:1/-1;"><dt>Email</dt><dd><a href="mailto:' + A.esc(o.customer_email) + '">' + A.esc(o.customer_email) + '</a></dd></div>' +
           '<div><dt>Source</dt><dd>' + A.esc(o.traffic_source || 'Direct') + (o.utm_campaign ? ' (' + A.esc(o.utm_campaign) + ')' : '') + '</dd></div>' +
           '<div><dt>Landing Page</dt><dd>' + A.esc(o.landing_page || '—') + '</dd></div>' +
-          ((Number(o.coupon_discount || 0) > 0 || Number(o.points_discount || 0) > 0)
+          (o.billing_address ? '<div style="grid-column:1/-1;"><dt>Billing / Delivery Address</dt><dd style="white-space:pre-line;">' + A.esc(o.billing_address) + '</dd></div>' : '') +
+          ((Number(o.combo_discount || 0) > 0 || Number(o.coupon_discount || 0) > 0 || Number(o.manual_discount || 0) > 0 || Number(o.points_discount || 0) > 0 || Number(o.packing_amount || 0) > 0 || Number(o.shipping_amount || 0) > 0)
             ? '<div style="grid-column:1/-1;"><dt>Pricing Breakdown</dt><dd>Subtotal ' + A.fmtINR(o.subtotal_amount || o.total_amount) +
+              (Number(o.combo_discount || 0) > 0 ? ' · Combo (−' + A.fmtINR(o.combo_discount) + ')' : '') +
               (Number(o.coupon_discount || 0) > 0 ? ' · Coupon ' + A.esc(o.coupon_code || '') + ' (−' + A.fmtINR(o.coupon_discount) + ')' : '') +
+              (Number(o.manual_discount || 0) > 0 ? ' · Discount (−' + A.fmtINR(o.manual_discount) + ')' : '') +
               (Number(o.points_discount || 0) > 0 ? ' · Bee Points ' + Number(o.points_redeemed || 0) + ' pts (−' + A.fmtINR(o.points_discount) + ')' : '') +
+              (Number(o.packing_amount || 0) > 0 ? ' · Packing (+' + A.fmtINR(o.packing_amount) + ')' : '') +
+              (Number(o.shipping_amount || 0) > 0 ? ' · Shipping (+' + A.fmtINR(o.shipping_amount) + ')' : '') +
               ' → <strong>' + A.fmtINR(o.total_amount) + '</strong></dd></div>'
             : '') +
           (o.customer_notes ? '<div style="grid-column:1/-1;"><dt>Customer Notes</dt><dd>' + A.esc(o.customer_notes) + '</dd></div>' : '') +
@@ -863,11 +878,14 @@
       var estDisp = document.getElementById('odEstDispatch').value || null;
       var cancelRsn = document.getElementById('odCancelReason').value.trim() || null;
       if (estDisp !== (o.estimated_dispatch_date || null) || cancelRsn !== (o.cancellation_reason || null)) {
-        await A.client().rpc('admin_update_order_dispatch_meta', {
+        var metaRes = await A.client().rpc('admin_update_order_dispatch_meta', {
           p_order_id: o.id,
           p_estimated_dispatch_date: estDisp,
           p_cancellation_reason: cancelRsn
         });
+        if (metaRes.error) {
+          A.toast('Order saved, but dispatch/cancellation details failed: ' + metaRes.error.message, 'err');
+        }
       }
       // Non-blocking Telegram alert for status / payment / cancellation updates
       if (nextSt !== o.order_status || nextPay !== o.payment_status) {
@@ -1036,9 +1054,7 @@
       document.getElementById('ordBulkStatus').value = '';
       A.toast('Updated ' + ((res.data && res.data.updated) || ids.length) + ' order(s)!', 'ok');
       A.refreshNotifications();
-      var createBtn = document.getElementById('ordCreateBtn');
-    if (createBtn) createBtn.addEventListener('click', openCreateOrderDrawer);
-    loadOrders();
+      loadOrders();
     });
     document.getElementById('ordExportBtn').addEventListener('click', function () {
       A.csvExport('honeybee-orders.csv',

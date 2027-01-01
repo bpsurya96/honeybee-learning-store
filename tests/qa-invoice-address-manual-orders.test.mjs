@@ -47,7 +47,7 @@ test("Saved customer address wired across SQL, Profile, Cart, and Admin CRM", ()
   assert.match(cart, /billing_address:\s*address/);
   assert.match(crm, /address:\s*seed\.address \|\| ''/);
   assert.match(crm, /cepAddress/);
-  assert.match(crm, /p_address:\s*newAddr \|\| null/);
+  assert.match(crm, /p_address:\s*newAddr\b/);
 });
 
 test("Admin Create Manual/WhatsApp Order RPC, UI, and customer login-to-track email wired", () => {

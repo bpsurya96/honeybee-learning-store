@@ -432,6 +432,16 @@
       document.getElementById('bpPreviewWrap').innerHTML =
         '<table class="hba-table"><thead><tr><th>Product</th><th>Current Price</th><th>New Price</th><th>Change</th></tr></thead><tbody>' +
         rows.map(function (p) {
+          var vars = Array.isArray(p.product_variations) ? p.product_variations : [];
+          if (vars.length > 0) {
+            var curPrices = vars.map(function (v) { return Number(v.price_inr || 0); });
+            var minCur = Math.min.apply(null, curPrices), maxCur = Math.max.apply(null, curPrices);
+            var minNext = computeNewPrice(minCur), maxNext = computeNewPrice(maxCur);
+            var diffV = Math.round((minNext - minCur) * 100) / 100;
+            var curLbl = minCur === maxCur ? A.fmtINR(minCur) : (A.fmtINR(minCur) + '–' + A.fmtINR(maxCur));
+            var nextLbl = minNext === maxNext ? A.fmtINR(minNext) : (A.fmtINR(minNext) + '–' + A.fmtINR(maxNext));
+            return '<tr><td class="hba-cell-main">' + A.esc(p.name) + ' <span class="hba-muted-sm">(' + vars.length + ' var.)</span></td><td>' + curLbl + '</td><td><strong>' + nextLbl + '</strong></td><td><span class="hba-badge ' + (diffV > 0 ? 'green' : (diffV < 0 ? 'red' : '')) + '">' + (diffV > 0 ? '+' : '') + diffV + '</span></td></tr>';
+          }
           var cur = Number(p.base_price || 0);
           var next = computeNewPrice(cur);
           var diff = Math.round((next - cur) * 100) / 100;
@@ -628,7 +638,9 @@
       b.addEventListener('click', async function () {
         var id = b.getAttribute('data-ps-save');
         var rawQty = document.querySelector('[data-ps-qty="' + id + '"]').value.trim();
-        var thr = Math.max(0, parseInt(document.querySelector('[data-ps-thr="' + id + '"]').value, 10) || 5);
+        var rawThr = document.querySelector('[data-ps-thr="' + id + '"]').value.trim();
+        var parsedThr = parseInt(rawThr, 10);
+        var thr = (rawThr !== '' && !isNaN(parsedThr) && parsedThr >= 0) ? parsedThr : 5;
         var reason = document.querySelector('[data-ps-reason="' + id + '"]').value.trim() || 'Manual product stock update';
         var upd = await A.client().from('products').update({ low_stock_threshold: thr }).eq('id', id);
         if (upd.error) { A.toast(upd.error.message, 'err'); return; }
@@ -1616,7 +1628,7 @@
             price_inr: Math.max(1, Number(v.price_inr || d.base_price || 299)),
             discount_price_inr: v.discount_price_inr === '' || v.discount_price_inr == null ? null : Number(v.discount_price_inr),
             stock_qty: Math.max(0, parseInt(v.stock_qty, 10) || 0),
-            low_stock_threshold: Math.max(0, parseInt(v.low_stock_threshold, 10) || 5),
+            low_stock_threshold: (v.low_stock_threshold !== '' && v.low_stock_threshold != null && !isNaN(parseInt(v.low_stock_threshold, 10))) ? Math.max(0, parseInt(v.low_stock_threshold, 10)) : 5,
             requires_name: v.edition_type === 'customized',
             requires_photo: v.edition_type === 'customized',
             is_active: v.is_active !== false,

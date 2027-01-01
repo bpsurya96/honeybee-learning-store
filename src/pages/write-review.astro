@@ -592,6 +592,10 @@ const highlightChips = [
         if (!state.category) { showErr('Please select which product category you ordered.'); return; }
         if (!state.overall) { showErr('Please tap an overall star rating (1 to 5).'); return; }
         if (!parentQuote) { showErr('Please share a few words about your experience.'); return; }
+        if (mediaLink && !/^https?:\/\/\S+$/i.test(mediaLink)) {
+          showErr('Please enter a valid link starting with https:// or http:// (or leave the media link blank).');
+          return;
+        }
 
         btn.disabled = true;
         btn.textContent = 'Saving Review…';

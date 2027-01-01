@@ -151,7 +151,7 @@
 
   async function loadData() {
     var [ordRes, expRes, opexRes] = await Promise.all([
-      A.client().from('orders').select('id, order_number, customer_name, subtotal_amount, combo_discount, coupon_discount, points_discount, shipping_amount, total_amount, order_status, payment_status, created_at, order_items(product_name_snapshot, item_kind, quantity, total_price)').order('created_at', { ascending: false }).limit(1000),
+      A.client().from('orders').select('id, order_number, customer_name, subtotal_amount, combo_discount, coupon_discount, manual_discount, points_discount, packing_amount, shipping_amount, total_amount, order_status, payment_status, created_at, order_items(product_name_snapshot, item_kind, quantity, total_price)').order('created_at', { ascending: false }).limit(1000),
       A.client().from('order_expenses').select('*'),
       A.client().from('operating_expenses').select('*').order('expense_date', { ascending: false }).order('created_at', { ascending: false }).limit(1000)
     ]);
@@ -178,8 +178,9 @@
   function renderAll() {
     var allInRange = state.orders.filter(function (o) { return inRange(o.created_at); });
     var nonCancelledOrders = allInRange.filter(function (o) { return o.order_status !== 'cancelled'; });
-    var orders = allInRange.filter(function (o) { return o.order_status !== 'cancelled' && o.order_status !== 'refunded'; });
-    var refundedOrders = allInRange.filter(function (o) { return o.order_status === 'refunded' || o.payment_status === 'refunded'; });
+    var isRefunded = function (o) { return o.order_status === 'refunded' || o.payment_status === 'refunded'; };
+    var orders = nonCancelledOrders.filter(function (o) { return !isRefunded(o); });
+    var refundedOrders = nonCancelledOrders.filter(isRefunded);
     var opex = opexInRange();
 
     // Include refunded orders in grossSales/discounts before subtracting refunds to prevent double-counting
@@ -188,10 +189,14 @@
       return s + (sub > 0 ? sub : Number(o.total_amount || 0));
     }, 0);
     var discounts = nonCancelledOrders.reduce(function (s, o) {
-      return s + Number(o.combo_discount || 0) + Number(o.coupon_discount || 0) + Number(o.points_discount || 0);
+      return s + Number(o.combo_discount || 0) + Number(o.coupon_discount || 0) + Number(o.manual_discount || 0) + Number(o.points_discount || 0);
     }, 0);
     var shippingRevenue = orders.reduce(function (s, o) { return s + Number(o.shipping_amount || 0); }, 0);
-    var refunds = refundedOrders.reduce(function (s, o) { return s + Number(o.total_amount || 0); }, 0);
+    // Align refunded product amount with grossSales (exclude shipping/packing shown separately below Net Sales)
+    var refunds = refundedOrders.reduce(function (s, o) {
+      var netProd = Number(o.total_amount || 0) - Number(o.shipping_amount || 0) - Number(o.packing_amount || 0);
+      return s + Math.max(0, netProd);
+    }, 0);
     var netSales = grossSales - discounts - refunds;
 
     // Cash received strictly counts paid, non-cancelled, non-refunded orders (never unpaid!)

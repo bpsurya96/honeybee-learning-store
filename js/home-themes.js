@@ -31,6 +31,12 @@
     return '₹' + Number(v || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 });
   }
 
+  function safeCtaUrl(raw, fallback) {
+    var u = String(raw || fallback || '#themes').trim();
+    if (/^(https?:\/\/|\/|#)/i.test(u) && !/^\/\//.test(u)) return u;
+    return fallback || '#themes';
+  }
+
   function applySectionHeader(row, titleId, subId, ctaId) {
     if (!row) return;
     var t = document.getElementById(titleId);
@@ -39,7 +45,7 @@
     if (t && row.title) t.textContent = row.title;
     if (s && row.subtitle) s.textContent = row.subtitle;
     if (c && row.cta_label) c.textContent = row.cta_label;
-    if (c && row.cta_url) c.href = row.cta_url;
+    if (c && row.cta_url) c.href = safeCtaUrl(row.cta_url, '#themes');
   }
 
   function renderHeroSlides(slides) {
@@ -70,8 +76,8 @@
             '<' + headingTag + ' class="hc-title">' + esc(s.title || '') + '</' + headingTag + '>' +
             (s.subtitle ? '<p class="hc-desc">' + esc(s.subtitle) + '</p>' : '') +
             '<div class="hc-actions">' +
-              (s.cta_label ? '<a href="' + esc(s.cta_url || '#themes') + '" class="hc-btn-primary">' + esc(s.cta_label) + '</a>' : '') +
-              (s.secondary_cta_label ? '<a href="' + esc(s.secondary_cta_url || '#themes') + '" class="hc-btn-ghost">' + esc(s.secondary_cta_label) + '</a>' : '') +
+              (s.cta_label ? '<a href="' + esc(safeCtaUrl(s.cta_url, '#themes')) + '" class="hc-btn-primary">' + esc(s.cta_label) + '</a>' : '') +
+              (s.secondary_cta_label ? '<a href="' + esc(safeCtaUrl(s.secondary_cta_url, '#themes')) + '" class="hc-btn-ghost">' + esc(s.secondary_cta_label) + '</a>' : '') +
             '</div>' +
           '</div>' +
           '<div class="hc-stage">' +

@@ -614,6 +614,27 @@
     if (cp) _couponInput = cp.value;
   }
 
+  function couponMatchesCart(couponData, items) {
+    if (!couponData) return { ok: false, message: 'Invalid coupon.' };
+    var catScope = String(couponData.category_slug || '').trim().toLowerCase();
+    var prodScope = String(couponData.product_id || '').trim().toLowerCase();
+    if (catScope) {
+      var hasCat = (items || []).some(function (it) {
+        var k = String(it.item_kind || '').trim().toLowerCase();
+        if (k === 'theme') k = 'theme_books';
+        return k === catScope;
+      });
+      if (!hasCat) return { ok: false, message: 'Coupon ' + (couponData.code || '') + ' applies only to ' + catScope.replace(/_/g, ' ') + '.' };
+    }
+    if (prodScope) {
+      var hasProd = (items || []).some(function (it) {
+        return String(it.product_id || '').trim().toLowerCase() === prodScope;
+      });
+      if (!hasProd) return { ok: false, message: 'Coupon ' + (couponData.code || '') + ' does not apply to the items in your cart.' };
+    }
+    return { ok: true, message: '' };
+  }
+
   async function applyCoupon(codeRaw) {
     var code = String(codeRaw || '').trim().toUpperCase();
     _couponInput = code;
@@ -635,10 +656,17 @@
       _couponMsg = (res.data && res.data.message) || (res.error && res.error.message) || 'Invalid coupon code.';
       _couponErr = true;
     } else {
-      _coupon = res.data;
-      _couponMsg = 'Coupon ' + res.data.code + ' applied — saving ' + fmtINR(res.data.discount_amount) + '!';
-      _couponErr = false;
-      _idempotencyKey = makeIdemKey();
+      var scopeChk = couponMatchesCart(res.data, items);
+      if (!scopeChk.ok) {
+        _coupon = null;
+        _couponMsg = scopeChk.message;
+        _couponErr = true;
+      } else {
+        _coupon = res.data;
+        _couponMsg = 'Coupon ' + res.data.code + ' applied — saving ' + fmtINR(res.data.discount_amount) + '!';
+        _couponErr = false;
+        _idempotencyKey = makeIdemKey();
+      }
     }
     renderPage();
   }
@@ -656,9 +684,16 @@
       _couponMsg = silent ? ((res.data && res.data.message) || 'Coupon removed — cart subtotal changed.') : '';
       _couponErr = true;
     } else {
-      _coupon = res.data;
-      _couponMsg = 'Coupon ' + res.data.code + ' applied — saving ' + fmtINR(res.data.discount_amount) + '!';
-      _couponErr = false;
+      var scopeChk = couponMatchesCart(res.data, items);
+      if (!scopeChk.ok) {
+        _coupon = null;
+        _couponMsg = silent ? scopeChk.message : '';
+        _couponErr = true;
+      } else {
+        _coupon = res.data;
+        _couponMsg = 'Coupon ' + res.data.code + ' applied — saving ' + fmtINR(res.data.discount_amount) + '!';
+        _couponErr = false;
+      }
     }
     renderPage();
   }
@@ -1120,7 +1155,7 @@
     if (!/^[0-9]{10}$/.test(phone)) { errEl.textContent = 'Please enter a valid 10-digit mobile number.'; errEl.style.display = 'block'; return; }
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { errEl.textContent = 'Please enter a valid email address.'; errEl.style.display = 'block'; return; }
     if (address.length < 10) { errEl.textContent = 'Please enter your full delivery address (including city & pincode).'; errEl.style.display = 'block'; return; }
-    var notes = 'Delivery Address:\n' + address + (extraNotes ? '\n\nNotes:\n' + extraNotes : '');
+    var notes = extraNotes;
 
     var items = loadCart();
     if (!items.length) { errEl.textContent = 'Your cart is empty.'; errEl.style.display = 'block'; return; }
@@ -1256,7 +1291,7 @@
         formSubmitOk = Boolean(fsRes && fsRes.status === 'fulfilled' && fsRes.value && fsRes.value.ok === true);
       }
 
-      var photoDeliveryWarning = !confirmation.duplicate && missingStorageUploads.length > 0 && !formSubmitOk;
+      var photoDeliveryWarning = missingStorageUploads.length > 0 && !formSubmitOk;
       var photoDeliveryStatus = 'none';
       if (photoItems.length > 0) {
         if (photoDeliveryWarning) {

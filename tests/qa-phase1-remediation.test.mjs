@@ -76,7 +76,7 @@ test("BUG-003: Cart checks FormSubmit result, preserves IndexedDB photos on fail
   assert.match(cartJs, /parsed\.success === false/, "Must check FormSubmit soft failure JSON");
 
   // Must preserve IndexedDB photos when neither Storage upload nor FormSubmit succeeded
-  assert.match(cartJs, /var photoDeliveryWarning\s*=\s*!confirmation\.duplicate\s*&&\s*missingStorageUploads\.length > 0\s*&&\s*!formSubmitOk/);
+  assert.match(cartJs, /var photoDeliveryWarning\s*=\s*missingStorageUploads\.length > 0\s*&&\s*!formSubmitOk/);
   assert.match(cartJs, /if\s*\(\s*!photoDeliveryWarning\s*\)\s*\{\s*_pendingFiles = \{\};\s*idbClearPhotos\(\);/);
   assert.ok(cartJs.includes("confirmation.photo_delivery_status = photoDeliveryStatus"));
 

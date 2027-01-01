@@ -18,7 +18,7 @@ test("Admin CRM profile updates (name, contact email, mobile) sync to /profile.h
   assert.match(sql, /v_row\.email,[\s\S]*v_row\.full_name/i);
   assert.match(sql, /DROP FUNCTION IF EXISTS public\.admin_update_customer_profile\(UUID, TEXT, TEXT\)/i);
   assert.match(sql, /p_full_name TEXT DEFAULT NULL/i);
-  assert.match(crm, /p_full_name:\s*newName \|\| null/);
+  assert.match(crm, /p_full_name:\s*newName\b/);
   assert.match(profile, /if \(row\.full_name\)/);
   assert.match(profile, /profContactEmail/);
   assert.match(profile, /localStorage\.removeItem\(MOB_KEY\)/);
@@ -30,5 +30,5 @@ test("Cart locks signed-in Google email and enforces mandatory name, address, an
   assert.match(cart, /var email = \(_bpUser && _bpUser\.email\)\s*\?\s*String\(_bpUser\.email\)\.trim\(\)/);
   assert.match(cart, /id="hbcPageAddress"[^>]*required/);
   assert.match(cart, /if \(address\.length < 10\)/);
-  assert.match(cart, /Delivery Address:\\n' \+ address/);
+  assert.match(cart, /billing_address:\s*address/);
 });

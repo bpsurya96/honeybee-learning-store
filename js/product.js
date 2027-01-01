@@ -15,10 +15,10 @@ document.addEventListener('DOMContentLoaded', async () => {
 async function loadProducts() {
     try {
         const [activityRes, reusableRes, otherRes, storiesRes] = await Promise.all([
-            fetch('data/products_activity.json'),
-            fetch('data/products_reusable.json'),
-            fetch('data/products_other.json'),
-            fetch('data/products_stories.json')
+            fetch('/data/products_activity.json'),
+            fetch('/data/products_reusable.json'),
+            fetch('/data/products_other.json'),
+            fetch('/data/products_stories.json')
         ]);
         const [activity, reusable, other, stories] = await Promise.all([
             activityRes.json(),
@@ -637,23 +637,24 @@ function renderRelatedProducts() {
 
     grid.innerHTML = toShow.map(item => {
         const badgeClass = item.badgeType === 'new' ? 'badge-new' : 'badge-hot';
-        const img = item.image || (item.images && item.images[0]) || 'images/logo/logo.png';
-        const tags = (item.tags || []).slice(0, 2).map(t => `<span class="lcard-tag">${t}</span>`).join('');
+        const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        const img = item.image || (item.images && item.images[0]) || '/images/logo/logo.png';
+        const tags = (item.tags || []).slice(0, 2).map(t => `<span class="lcard-tag">${esc(t)}</span>`).join('');
 
         return `
         <div class="learning-card">
           <div class="lcard-img-wrap">
-            <img src="${img}" alt="${item.title}" loading="lazy" onerror="this.parentElement.innerHTML='<span style=\'font-size:3rem;display:flex;align-items:center;justify-content:center;height:100%;\'>${item.fallbackEmoji || '📚'}</span>'">
+            <img src="${esc(img)}" alt="${esc(item.title)}" loading="lazy" onerror="this.onerror=null;this.src='/images/logo/logo.png';">
             <div class="lcard-badges">
-              <span class="${badgeClass}">${item.badge || 'POPULAR'}</span>
-              <div class="lcard-price">₹${item.price}</div>
+              <span class="${esc(badgeClass)}">${esc(item.badge || 'POPULAR')}</span>
+              <div class="lcard-price">₹${esc(item.price)}</div>
             </div>
           </div>
           <div class="lcard-body" style="display:flex;flex-direction:column;flex:1;">
-            <div class="lcard-title">${item.title}</div>
+            <div class="lcard-title">${esc(item.title)}</div>
             <div class="lcard-tags" style="margin:6px 0 10px;">${tags}</div>
             <div class="lcard-footer" style="margin-top:auto;padding-top:10px;">
-              <a href="product.html?id=${item.id}" class="lcard-btn" style="width:100%;text-align:center;text-decoration:none;">View Details 💡</a>
+              <a href="/products/detail.html?slug=${encodeURIComponent(String(item.id || ''))}" class="lcard-btn" style="width:100%;text-align:center;text-decoration:none;">View Details 💡</a>
             </div>
           </div>
         </div>`;
@@ -819,7 +820,17 @@ function submitCustomOrder() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
         body: JSON.stringify(payload)
-    }).catch(() => {});
+    }).then(resp => {
+        if (!resp.ok) throw new Error('HTTP ' + resp.status);
+        const errEl = document.getElementById('custError');
+        if (errEl) {
+            errEl.style.display = 'block';
+            errEl.style.color = '#15803d';
+            errEl.textContent = 'Enquiry received! Our team will contact you shortly by phone/email.';
+        }
+    }).catch(() => {
+        showCustError('Could not submit your enquiry right now. Please email support@honeybeelearning.co.in.');
+    });
 }
 
 function showCustError(msg) {

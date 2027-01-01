@@ -206,7 +206,7 @@ const catalogSchema = {
           "priceCurrency": "INR",
           "price": String(p.price),
           "availability": "https://schema.org/InStock",
-          "url": p.isGift ? "https://honeybeelearning.co.in/return-gifts.html" : `https://honeybeelearning.co.in/${p.link}`,
+          "url": p.isGift ? "https://honeybeelearning.co.in/return-gifts.html" : `https://honeybeelearning.co.in${p.link.startsWith("/") ? p.link : "/" + p.link}`,
         }
       }
     }))

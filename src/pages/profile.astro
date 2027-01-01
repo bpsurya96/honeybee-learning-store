@@ -695,6 +695,7 @@ const canonicalUrl = "https://honeybeelearning.co.in/profile.html";
                 updatedAt: row.mobile_updated_at || new Date().toISOString(),
                 nextEditAt: row.next_edit_at || new Date(Date.now() + COOLDOWN_MS).toISOString(),
                 canEdit: false,
+                address: _profileState.address || '',
                 serverBacked: true
               };
             } else {

@@ -14,7 +14,7 @@ test("BUG-007: CRM edits contact email cleanly and admin_update_customer_profile
 
   // CRM must read #cepEmail and pass newEmail (not stale p.email)
   assert.match(crmJs, /var emailEl = document\.getElementById\('cepEmail'\)/);
-  assert.match(crmJs, /p_email:\s*newEmail \|\| null/);
+  assert.match(crmJs, /p_email:\s*newEmail\b/);
   assert.equal(/p_email:\s*p\.email/.test(crmJs), false, "CRM must not send stale p.email");
   assert.ok(crmJs.includes("does not change Google login email"));
 

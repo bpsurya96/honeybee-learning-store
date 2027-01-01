@@ -93,12 +93,20 @@ const canonicalUrl = "https://honeybeelearning.co.in/order-confirmation";
           '</div>';
         }).join('');
 
+        var couponWarningHtml = stored.coupon_warning
+          ? '<div class="oc-box" role="alert" style="background:#fffbeb;border:1.5px solid #f59e0b;color:#92400e;">' +
+              '<strong style="display:block;margin-bottom:4px;">Coupon not applied</strong>' +
+              '<p style="margin:0;font-size:0.88rem;line-height:1.5;">' + esc(stored.coupon_warning) + '</p>' +
+            '</div>'
+          : '';
         detEl.innerHTML =
           photoWarningHtml +
+          couponWarningHtml +
           '<div class="oc-box">' +
             '<div class="oc-row"><span>Customer</span><strong>' + esc(stored.customer_name) + '</strong></div>' +
             '<div class="oc-row"><span>Email</span><strong>' + esc(stored.customer_email) + '</strong></div>' +
             '<div class="oc-row"><span>Mobile</span><strong>' + esc(stored.customer_phone) + '</strong></div>' +
+            (stored.billing_address ? '<div class="oc-row"><span>Billing / Delivery Address</span><strong style="white-space:pre-line;text-align:right;">' + esc(stored.billing_address) + '</strong></div>' : '') +
             (stored.customer_notes ? '<div class="oc-row"><span>Notes</span><strong>' + esc(stored.customer_notes) + '</strong></div>' : '') +
             '<div class="oc-row"><span>Subtotal</span><strong>' + fmtINR(stored.subtotal_amount || stored.total_amount) + '</strong></div>' +
             (Number(stored.combo_discount || 0) > 0 ? '<div class="oc-row" style="color:var(--sf-green);"><span>Combo Offer (' + esc(stored.combo_summary || 'Bundle') + ')</span><strong>−' + fmtINR(stored.combo_discount) + '</strong></div>' : '') +

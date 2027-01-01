@@ -337,9 +337,9 @@ const minQty = !isTheme && legacyItem.item_kind === "return_gift" ? 10 : 1;
         class="hbl-rec-sec"
         style="display:none;"
         data-rec-auto="true"
-        data-rec-slug={isTheme ? theme.slug : (legacyItem?.slug || "")}
+        data-rec-slug={isTheme ? theme.slug : (legacyItem?.id || "")}
         data-rec-name={isTheme ? theme.name : (legacyItem?.title || "")}
-        data-rec-category={isTheme ? "theme_books" : (legacyItem?.item_kind || "")}
+        data-rec-category={isTheme ? "theme_books" : ((({ divine_story: "divine_stories", ocean_kit: "ocean_kits", return_gift: "return_gifts" } as Record<string, string>)[String(legacyItem?.item_kind || "")]) || legacyItem?.item_kind || "")}
         data-rec-price={String(minPrice)}
         data-rec-image={isTheme ? (theme.image_url || "") : (legacyItem?.image_url || "")}
         aria-label="Parents also liked"

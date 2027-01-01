@@ -54,6 +54,7 @@
           authUserId: seed.authUserId || null,
           name: seed.name || 'Customer',
           email: seed.email || '',
+          authEmail: seed.authEmail || '',
           phone: seed.phone || '',
           address: seed.address || '',
           profileMobile: seed.profileMobile || '',
@@ -83,6 +84,7 @@
         authUserId: ap.auth_user_id,
         name: ap.full_name || (ap.email ? ap.email.split('@')[0] : 'Customer'),
         email: ap.email || '',
+        authEmail: ap.auth_email || ap.email || '',
         phone: ap.mobile || '',
         address: ap.address || '',
         profileMobile: ap.mobile || '',
@@ -135,10 +137,12 @@
           match = Object.keys(byKey).find(function (k) { return byKey[k].authUserId === o.user_id; }) || ('uid:' + o.user_id);
         }
       } else {
+        var oEm = String(o.customer_email || '').trim().toLowerCase();
         match = Object.keys(byKey).find(function (k) {
           var p = byKey[k];
-          return (o.customer_phone && p.phone && p.phone === o.customer_phone) ||
-            (o.customer_email && p.email && p.email.toLowerCase() === o.customer_email.toLowerCase());
+          return (oEm && p.authEmail && p.authEmail.toLowerCase() === oEm) ||
+            (oEm && p.email && p.email.toLowerCase() === oEm) ||
+            (o.customer_phone && p.phone && p.phone === o.customer_phone);
         });
       }
       var key = match || String(o.customer_phone || o.customer_email || o.order_number).toLowerCase();
@@ -187,12 +191,18 @@
     }).sort(function (a, b) { return b.clv - a.clv; });
   }
 
-  function buildContacts(orders) {
+  function buildContacts(orders, authProfiles) {
+    var authEmailSet = {};
+    (authProfiles || []).forEach(function (ap) {
+      if (ap && ap.auth_email) authEmailSet[String(ap.auth_email).trim().toLowerCase()] = true;
+      if (ap && ap.email) authEmailSet[String(ap.email).trim().toLowerCase()] = true;
+    });
     var map = {};
     orders.forEach(function (o) {
-      var key = o.user_id ? ('uid:' + o.user_id) : String(o.customer_email || o.customer_phone).toLowerCase();
+      var oEm = String(o.customer_email || '').trim().toLowerCase();
+      var key = o.user_id ? ('uid:' + o.user_id) : (oEm || String(o.customer_phone || '').toLowerCase());
       if (!map[key]) {
-        map[key] = { name: o.customer_name, email: o.customer_email, phone: o.customer_phone, signedIn: Boolean(o.user_id), orders: 0, spent: 0, lastOrder: o.created_at, source: o.traffic_source || 'Direct' };
+        map[key] = { name: o.customer_name, email: o.customer_email, phone: o.customer_phone, signedIn: Boolean(o.user_id || (oEm && authEmailSet[oEm])), orders: 0, spent: 0, lastOrder: o.created_at, source: o.traffic_source || 'Direct' };
       }
       map[key].orders += 1;
       if (isCountedOrder(o)) map[key].spent += Number(o.total_amount || 0);
@@ -220,7 +230,7 @@
     state.enquiries = (!eRes.error && eRes.data) ? eRes.data : [];
     state.followups = (!fRes.error && fRes.data) ? fRes.data : [];
     state.rules = Object.assign({}, DEFAULT_RULES, (rRes.data && rRes.data.value_json) || {});
-    state.contacts = buildContacts(state.orders);
+    state.contacts = buildContacts(state.orders, state.authProfiles);
     state.profiles = buildProfiles(state.customers, state.authProfiles, state.orders, state.rules);
 
     renderStats();
@@ -277,7 +287,7 @@
               '<div class="hba-field"><label>Registered Mobile (10 digits)</label><input id="cepMobile" class="hba-input" maxlength="10" inputmode="numeric" value="' + A.esc(p.profileMobile || p.phone || '') + '" placeholder="10-digit mobile" /></div>' +
               (p.id ? '<div class="hba-field"><label>City</label><input id="cepCity" class="hba-input" value="' + A.esc(p.city || '') + '" /></div>' : '') +
               '<div class="hba-field hba-form-full"><label>Contact Email <span class="hba-muted-sm" style="font-weight:400;">(does not change Google login email)</span></label><input id="cepEmail" type="email" class="hba-input" value="' + A.esc(p.email || '') + '" /></div>' +
-              '<div class="hba-field hba-form-full"><label>Billing / Delivery Address</label><textarea id="cepAddress" class="hba-textarea" style="min-height:68px;" placeholder="House/Flat, Street, Area, City, State & Pincode">' + A.esc(p.address || '') + '</textarea></div>' +
+              (p.authUserId ? '<div class="hba-field hba-form-full"><label>Billing / Delivery Address</label><textarea id="cepAddress" class="hba-textarea" style="min-height:68px;" placeholder="House/Flat, Street, Area, City, State & Pincode">' + A.esc(p.address || '') + '</textarea></div>' : '<div class="hba-field hba-form-full"><p class="hba-muted-sm" style="margin:0;">Saved profile address is available once the customer signs in with Google.</p></div>') +
               '<div class="hba-form-full"><button type="submit" class="hba-btn hba-btn-honey hba-btn-sm">Save Profile Changes</button></div>' +
             '</form>'
           : '';
@@ -322,9 +332,9 @@
               var pr = await A.client().rpc('admin_update_customer_profile', {
                 p_auth_user_id: p.authUserId,
                 p_mobile: mob || null,
-                p_email: newEmail || null,
-                p_full_name: newName || null,
-                p_address: newAddr || null
+                p_email: newEmail,
+                p_full_name: newName,
+                p_address: newAddr
               });
               if (pr.error) { A.toast(pr.error.message || 'Could not update registered profile.', 'err'); hadError = true; }
             }

@@ -260,11 +260,11 @@ const canonicalUrl = "https://honeybeelearning.co.in/my-orders.html";
       font-weight: 800;
       text-transform: capitalize;
     }
-    .mo-st-pending { background: #fef3c7; color: #b45309; }
-    .mo-st-confirmed, .mo-st-completed { background: #dcfce7; color: #15803d; }
-    .mo-st-processing { background: #dbeafe; color: #1d4ed8; }
-    .mo-st-ready { background: #ede9fe; color: #6d28d9; }
-    .mo-st-cancelled { background: #fee2e2; color: #b91c1c; }
+    .mo-st-pending, .mo-st-order_received { background: #fef3c7; color: #b45309; }
+    .mo-st-confirmed, .mo-st-payment_confirmed, .mo-st-completed, .mo-st-delivered { background: #dcfce7; color: #15803d; }
+    .mo-st-processing, .mo-st-production_started, .mo-st-quality_check { background: #dbeafe; color: #1d4ed8; }
+    .mo-st-packed, .mo-st-ready, .mo-st-shipped { background: #ede9fe; color: #6d28d9; }
+    .mo-st-cancelled, .mo-st-refunded { background: #fee2e2; color: #b91c1c; }
     .mo-pay-paid { background: #dcfce7; color: #15803d; }
     .mo-pay-pending, .mo-pay-unpaid { background: #f1f5f9; color: #475569; }
     .mo-pay-refunded { background: #fee2e2; color: #b91c1c; }
@@ -428,10 +428,14 @@ const canonicalUrl = "https://honeybeelearning.co.in/my-orders.html";
         if (!isFinite(n)) return '₹0';
         return '₹' + n.toLocaleString('en-IN', { maximumFractionDigits: 0 });
       }
+      var ACTIVE_STATUSES = ['pending', 'order_received', 'confirmed', 'payment_confirmed', 'processing', 'production_started', 'quality_check', 'packed', 'ready', 'shipped'];
+      var DONE_STATUSES = ['completed', 'delivered'];
+      var CANCEL_STATUSES = ['cancelled', 'refunded'];
+
       function stepIndex(status) {
-        if (status === 'completed') return 3;
-        if (status === 'ready' || status === 'processing') return 2;
-        if (status === 'confirmed') return 1;
+        if (DONE_STATUSES.indexOf(status) !== -1) return 3;
+        if (['ready', 'processing', 'production_started', 'quality_check', 'packed', 'shipped'].indexOf(status) !== -1) return 2;
+        if (['confirmed', 'payment_confirmed'].indexOf(status) !== -1) return 1;
         return 0;
       }
 
@@ -449,9 +453,9 @@ const canonicalUrl = "https://honeybeelearning.co.in/my-orders.html";
       function renderOrders() {
         var rows = allOrders.filter(function (o) {
           var st = o.order_status || 'pending';
-          if (activeTab === 'active') return ['pending', 'confirmed', 'processing', 'ready'].indexOf(st) !== -1;
-          if (activeTab === 'completed') return st === 'completed';
-          if (activeTab === 'cancelled') return st === 'cancelled';
+          if (activeTab === 'active') return ACTIVE_STATUSES.indexOf(st) !== -1;
+          if (activeTab === 'completed') return DONE_STATUSES.indexOf(st) !== -1;
+          if (activeTab === 'cancelled') return CANCEL_STATUSES.indexOf(st) !== -1;
           return true;
         });
 
@@ -471,7 +475,7 @@ const canonicalUrl = "https://honeybeelearning.co.in/my-orders.html";
           try { dt = new Date(o.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }); } catch (_) {}
 
           var idx = stepIndex(st);
-          var stepsHtml = st === 'cancelled'
+          var stepsHtml = CANCEL_STATUSES.indexOf(st) !== -1
             ? ''
             : '<div class="mo-steps">' +
                 ['Placed', 'Confirmed', 'Ready / Shipped', 'Completed'].map(function (lbl, i) {
@@ -498,11 +502,15 @@ const canonicalUrl = "https://honeybeelearning.co.in/my-orders.html";
           var dispPhone = rawPhone.length === 10
             ? ('+91 ' + rawPhone.slice(0, 5) + ' ' + rawPhone.slice(5))
             : (o.customer_phone || '—');
+          var addrText = String(o.billing_address || '').trim();
+          var notesText = String(o.customer_notes || '').trim();
+          var showNotes = notesText && (!addrText || notesText.replace(/^Delivery Address:\s*/i, '').trim() !== addrText);
           var deliveryHtml = '<div class="mo-delivery-box">' +
             '<div><small>Delivered To</small><strong>' + esc(o.customer_name || '—') + '</strong></div>' +
             '<div><small>Registered / Contact Number</small><strong>' + esc(dispPhone) + '</strong></div>' +
             (o.customer_email ? '<div class="mo-delivery-full"><small>Registered Email</small><strong>' + esc(o.customer_email) + '</strong></div>' : '') +
-            (o.customer_notes ? '<div class="mo-delivery-full"><small>Delivery Address / Notes</small><strong>' + esc(o.customer_notes) + '</strong></div>' : '') +
+            (addrText ? '<div class="mo-delivery-full"><small>Billing / Delivery Address</small><strong style="white-space:pre-line;">' + esc(addrText) + '</strong></div>' : '') +
+            (showNotes ? '<div class="mo-delivery-full"><small>' + (addrText ? 'Order Notes' : 'Delivery Address / Notes') + '</small><strong style="white-space:pre-line;">' + esc(notesText) + '</strong></div>' : '') +
           '</div>';
 
           var itemsHtml = (o.order_items || []).map(function (it) {
@@ -536,8 +544,12 @@ const canonicalUrl = "https://honeybeelearning.co.in/my-orders.html";
             : '';
 
           var discParts = [];
+          if (Number(o.combo_discount || 0) > 0) discParts.push('Combo −' + fmtINR(o.combo_discount));
           if (Number(o.coupon_discount || 0) > 0) discParts.push('Coupon −' + fmtINR(o.coupon_discount));
+          if (Number(o.manual_discount || 0) > 0) discParts.push('Discount −' + fmtINR(o.manual_discount));
           if (Number(o.points_discount || 0) > 0) discParts.push('Points −' + fmtINR(o.points_discount));
+          if (Number(o.packing_amount || 0) > 0) discParts.push('Packing +' + fmtINR(o.packing_amount));
+          if (Number(o.shipping_amount || 0) > 0) discParts.push('Shipping +' + fmtINR(o.shipping_amount));
 
           return '<article class="mo-card">' +
             '<div class="mo-card-head">' +
@@ -638,8 +650,8 @@ const canonicalUrl = "https://honeybeelearning.co.in/my-orders.html";
           }
 
           document.getElementById('moStatTotal').textContent = String(allOrders.length);
-          document.getElementById('moStatActive').textContent = String(allOrders.filter(function (o) { return ['pending', 'confirmed', 'processing', 'ready'].indexOf(o.order_status) !== -1; }).length);
-          document.getElementById('moStatDone').textContent = String(allOrders.filter(function (o) { return o.order_status === 'completed'; }).length);
+          document.getElementById('moStatActive').textContent = String(allOrders.filter(function (o) { return ACTIVE_STATUSES.indexOf(o.order_status || 'pending') !== -1; }).length);
+          document.getElementById('moStatDone').textContent = String(allOrders.filter(function (o) { return DONE_STATUSES.indexOf(o.order_status) !== -1; }).length);
 
           renderOrders();
         } catch (err) {
