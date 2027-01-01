@@ -554,6 +554,10 @@ const canonicalUrl = "https://honeybeelearning.co.in/profile.html";
               ceEl.remove();
             }
             _profileState.address = row.address ? String(row.address).trim() : '';
+            try {
+              if (_profileState.address) localStorage.setItem('hbl_saved_address', _profileState.address);
+              else localStorage.removeItem('hbl_saved_address');
+            } catch (_) {}
             renderAddressState();
           }
         } catch (_) {}
@@ -763,6 +767,7 @@ const canonicalUrl = "https://honeybeelearning.co.in/profile.html";
               var ar = await c.rpc('update_my_profile_address', { p_address: addrVal });
               if (ar.error) throw ar.error;
               _profileState.address = addrVal;
+              try { localStorage.setItem('hbl_saved_address', addrVal); } catch (_) {}
               renderAddressState();
               setAddrMsg('Billing / delivery address saved!', false);
             } catch (err) {

@@ -41,7 +41,9 @@ test("Saved customer address wired across SQL, Profile, Cart, and Admin CRM", ()
   assert.match(sql, /p_address TEXT DEFAULT NULL/i);
   assert.match(profile, /update_my_profile_address/);
   assert.match(cart, /Billing &amp; Delivery Address/);
-  assert.match(cart, /prow\.address && !_formDraft\.address/);
+  assert.match(cart, /if \(!_dirtyFields\.address\) _formDraft\.address = srvAddr;/);
+  assert.match(cart, /renderPage\(true\);/);
+  assert.match(cart, /hbl_saved_address/);
   assert.match(cart, /billing_address:\s*address/);
   assert.match(crm, /cepAddress/);
   assert.match(crm, /p_address:\s*newAddr \|\| null/);

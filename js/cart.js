@@ -15,6 +15,7 @@
 
   var CART_KEY = 'hbl_v3_cart';
   var MOB_KEY = 'hbl_saved_mobile';
+  var ADDR_KEY = 'hbl_saved_address';
   var FORMSUBMIT_URL = 'https://formsubmit.co/ajax/support@honeybeelearning.co.in';
   var MAX_PHOTO_BYTES = 5 * 1024 * 1024;
   var ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
@@ -285,6 +286,7 @@
 
   // Preserve customer form fields across re-renders
   var _formDraft = { name: '', phone: '', email: '', address: '', notes: '', remindConsent: false };
+  var _dirtyFields = { name: false, phone: false, address: false };
   var _cartSessionKey = 'cart-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10);
   try {
     var existingSk = global.sessionStorage.getItem('hbl_cart_sess_key');
@@ -671,7 +673,7 @@
     _bpLoading = true;
     if (!silent) renderPage();
     try {
-      // 1. Auto-fetch saved profile (mobile, name) from Supabase (synced with Admin CRM)
+      // 1. Auto-fetch saved profile (mobile, name, billing address) from Supabase (synced with Admin CRM)
       try {
         var pr = await client.rpc('get_my_profile');
         if (!pr.error && Array.isArray(pr.data)) {
@@ -681,16 +683,21 @@
           _bpMobile = srvMob;
           if (srvMob) {
             saveMobile(srvMob);
-            if (!_formDraft.phone || _formDraft.phone === prevSaved) _formDraft.phone = srvMob;
+            if (!_dirtyFields.phone && (!_formDraft.phone || _formDraft.phone === prevSaved)) _formDraft.phone = srvMob;
           } else {
             try { global.localStorage.removeItem(MOB_KEY); } catch (_) {}
-            if (_formDraft.phone === prevSaved) _formDraft.phone = '';
+            if (!_dirtyFields.phone && _formDraft.phone === prevSaved) _formDraft.phone = '';
           }
-          if (prow.full_name && !_formDraft.name) {
+          if (prow.full_name && !_dirtyFields.name) {
             _formDraft.name = String(prow.full_name).trim();
           }
-          if (prow.address && !_formDraft.address) {
-            _formDraft.address = String(prow.address).trim();
+          var srvAddr = prow.address ? String(prow.address).trim() : '';
+          if (srvAddr) {
+            try { global.localStorage.setItem(ADDR_KEY, srvAddr); } catch (_) {}
+            if (!_dirtyFields.address) _formDraft.address = srvAddr;
+          } else {
+            try { global.localStorage.removeItem(ADDR_KEY); } catch (_) {}
+            if (!_dirtyFields.address) _formDraft.address = '';
           }
         }
       } catch (_) {}
@@ -724,7 +731,7 @@
       _bpMsg = 'Unable to load your verified Bee Points right now.';
       _bpErr = true;
     }
-    renderPage();
+    renderPage(true);
   }
 
   function ensureDrawerDom() {
@@ -817,11 +824,11 @@
     document.getElementById('hbcKeepShopping').onclick = closeDrawer;
   }
 
-  function renderPage() {
+  function renderPage(skipCapture) {
     var root = document.getElementById('hbcPageRoot');
     if (!root) return;
 
-    captureDraftFromPage();
+    if (!skipCapture) captureDraftFromPage();
     var activeEl = document.activeElement;
     var restoreFocus = null;
     if (activeEl && root.contains(activeEl) && activeEl.id) {
@@ -989,6 +996,9 @@
       var el = document.getElementById(fid);
       if (!el) return;
       el.addEventListener('input', function () {
+        if (fid === 'hbcPageName') _dirtyFields.name = true;
+        if (fid === 'hbcPagePhone') _dirtyFields.phone = true;
+        if (fid === 'hbcPageAddress') _dirtyFields.address = true;
         captureDraftFromPage();
         if (!_formDraft.remindConsent) return;
         clearTimeout(abandonedTimer);
@@ -1327,6 +1337,10 @@
         _bpMobile = savedMob;
         _formDraft.phone = savedMob;
       }
+      try {
+        var cachedAddr = (global.localStorage.getItem(ADDR_KEY) || '').trim();
+        if (cachedAddr) _formDraft.address = cachedAddr;
+      } catch (_) {}
       // Pre-fill signed-in user name & email and load verified Bee Points
       if (global.HBLAuth && global.HBLAuth.getUser) {
         try {
