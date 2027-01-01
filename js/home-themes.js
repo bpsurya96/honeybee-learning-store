@@ -116,7 +116,7 @@
     return '<article class="sf-ccard">' +
       '<a href="' + productHref(p.slug) + '" class="sf-ccard-img" data-product-slug="' + esc(p.slug) + '">' +
         (thumb
-          ? '<img src="' + esc(assetUrl(thumb)) + '" alt="' + esc(p.name) + '" loading="lazy" onerror="this.src=\'' + esc(assetUrl('')) + '\'" />'
+          ? '<img src="' + esc(assetUrl(thumb)) + '" alt="' + esc(p.name) + '" loading="lazy" onerror="this.onerror=null;this.src=\'' + esc(assetUrl('')) + '\'" />'
           : '<div class="sf-ccard-emoji">' + esc(p.fallback_emoji || '📚') + '</div>') +
       '</a>' +
       '<div class="sf-ccard-body">' +
@@ -151,6 +151,7 @@
       var addLabel = p.category_slug === 'return_gifts' ? ('Add ' + moq) : 'Add to Cart';
       var payload = esc(JSON.stringify({
         item_kind: p.category_slug,
+        sub_type: attrs.sub_type || '',
         product_id: p.id,
         product_slug: p.slug,
         title: p.name,
@@ -167,7 +168,7 @@
     return '<article class="sf-ccard' + (isDivine ? ' sf-ccard-divine' : '') + '">' +
       '<a href="' + productHref(p.slug) + '" class="sf-ccard-img' + (isContain ? ' is-contain' : '') + '">' +
         (thumb
-          ? '<img src="' + esc(assetUrl(thumb)) + '" alt="' + esc(p.name) + '" loading="lazy" onerror="this.src=\'' + esc(assetUrl('')) + '\'" />'
+          ? '<img src="' + esc(assetUrl(thumb)) + '" alt="' + esc(p.name) + '" loading="lazy" onerror="this.onerror=null;this.src=\'' + esc(assetUrl('')) + '\'" />'
           : '<div class="sf-ccard-emoji">' + esc(p.fallback_emoji || '🎁') + '</div>') +
       '</a>' +
       '<div class="sf-ccard-body">' +
@@ -277,7 +278,8 @@
           home_section_theme_books: ['sfSecThemesTitle', 'sfSecThemesSub', 'sfSecThemesCta'],
           home_section_divine_stories: ['sfSecDivineTitle', 'sfSecDivineSub', 'sfSecDivineCta'],
           home_section_ocean_kits: ['sfSecOceanTitle', 'sfSecOceanSub', 'sfSecOceanCta'],
-          home_section_return_gifts: ['sfSecGiftsTitle', 'sfSecGiftsSub', 'sfSecGiftsCta']
+          home_section_return_gifts: ['sfSecGiftsTitle', 'sfSecGiftsSub', 'sfSecGiftsCta'],
+          home_section_charts: ['sfSecChartsTitle', 'sfSecChartsSub', 'sfSecChartsCta']
         };
         Object.keys(secMap).forEach(function (k) {
           var row = scRes.data.find(function (x) { return x.content_key === k; });
@@ -310,7 +312,11 @@
         else { var chSec = document.getElementById('charts'); if (chSec) chSec.style.display = 'none'; }
       }
     } else {
-      if (tGrid) tGrid.innerHTML = '<div class="sf-container"><p class="sf-cload">Catalog setup pending. Apply the Supabase migration to view live products.</p></div>';
+      // QA-Audit V2 BUG-034/BUG-048: Replace stuck "Loading..." text on all 5 shelves with friendly retry button
+      var errHtml = '<div class="sf-container"><p class="sf-cload">Unable to load live products right now. <button type="button" class="sf-btn sf-btn-outline sf-btn-xs" style="margin-left:8px;" onclick="location.reload()">Retry</button></p></div>';
+      [tGrid, dGrid, oGrid, gGrid, chGrid].forEach(function (el) {
+        if (el) el.innerHTML = errHtml;
+      });
     }
   }
 

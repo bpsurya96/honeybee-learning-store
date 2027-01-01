@@ -17,7 +17,7 @@
 
 import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import {
-  CORS_HEADERS,
+  getCorsHeaders,
   callTelegramApi,
   escHtml,
   fmtINR,
@@ -57,10 +57,18 @@ const ADMIN_ONLY_EVENTS = new Set([
   "low_stock_alert",
 ]);
 
-function json(data: unknown, status = 200) {
+// QA-Audit V2 BUG-006: Account-lifecycle events require an authenticated user JWT
+const AUTH_REQUIRED_EVENTS = new Set([
+  "login",
+  "logout",
+  "registration",
+  "profile_updated",
+]);
+
+function json(data: unknown, status = 200, req?: Request) {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
+    headers: { ...getCorsHeaders(req), "Content-Type": "application/json" },
   });
 }
 
@@ -77,7 +85,7 @@ async function getAuthContext(req: Request, admin: SupabaseClient) {
     return { user: null, isAdmin: false };
   }
   let isAdmin = false;
-  if (data.user.email) {
+  if (data.user.email && data.user.email_confirmed_at) {
     const { data: allowRow } = await admin
       .from("admin_allowlist")
       .select("email, is_active")
@@ -108,7 +116,7 @@ function isCronAuthorized(req: Request): boolean {
 }
 
 Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS_HEADERS });
+  if (req.method === "OPTIONS") return new Response("ok", { headers: getCorsHeaders(req) });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
   try {
@@ -167,10 +175,11 @@ Deno.serve(async (req) => {
       const botToken = (Deno.env.get("TELEGRAM_BOT_TOKEN") ?? "").trim();
       if (!botToken) return json({ ok: false, error: "TELEGRAM_BOT_TOKEN is not configured." }, 400);
 
+      const staleBefore = new Date(Date.now() - 5 * 60 * 1000).toISOString();
       let query = admin
         .from("telegram_notifications")
         .select("*")
-        .in("status", ["pending", "failed"])
+        .or(`status.in.(pending,failed),and(status.eq.sending,updated_at.lt.${staleBefore})`)
         .order("created_at", { ascending: false })
         .limit(15);
 
@@ -182,6 +191,11 @@ Deno.serve(async (req) => {
       const results: Array<{ id: string; status: string; error?: string }> = [];
 
       for (const row of rows ?? []) {
+        const maxAtt = Number(row.max_attempts || 5);
+        if (!body.id && Number(row.attempts || 0) >= maxAtt) {
+          results.push({ id: row.id, status: "skipped", error: `Reached max_attempts (${maxAtt}).` });
+          continue;
+        }
         const chatId = getChatIdForChannel(row.channel);
         if (!chatId) {
           results.push({ id: row.id, status: "failed", error: `Chat ID not configured for '${row.channel}'.` });
@@ -191,7 +205,7 @@ Deno.serve(async (req) => {
           .from("telegram_notifications")
           .update({ status: "sending", attempts: Number(row.attempts || 0) + 1 })
           .eq("id", row.id)
-          .in("status", ["pending", "failed"])
+          .or(`status.in.(pending,failed),and(status.eq.sending,updated_at.lt.${staleBefore})`)
           .select("id")
           .maybeSingle();
         if (!claimed) continue;
@@ -201,7 +215,7 @@ Deno.serve(async (req) => {
           .from("telegram_notifications")
           .update({
             status: out.ok ? "sent" : "failed",
-            attempts: Number(row.attempts || 0) + out.attempts,
+            attempts: Number(row.attempts || 0) + Math.max(1, out.attempts),
             telegram_message_id: out.messageId ?? null,
             error_message: out.ok ? null : (out.error ?? "Retry failed"),
             sent_at: out.ok ? new Date().toISOString() : null,
@@ -267,6 +281,9 @@ Deno.serve(async (req) => {
     const auth = await getAuthContext(req, admin);
     if (ADMIN_ONLY_EVENTS.has(eventType) && !auth.isAdmin) {
       return json({ error: "Admin access required for this event." }, 403);
+    }
+    if (AUTH_REQUIRED_EVENTS.has(eventType) && (!auth.user || !auth.user.email_confirmed_at)) {
+      return json({ error: "Verified sign-in required for this event." }, 401);
     }
 
     const config = await loadTelegramConfig(admin);

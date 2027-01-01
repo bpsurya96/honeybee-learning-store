@@ -189,22 +189,52 @@
       if (!nextRule && Number(r.min_qty) > totalQty) nextRule = r;
     });
 
-    // Exact bounded DP so multi-pack combos always yield the lowest payable total (matches SQL)
-    var maxQ = Math.min(500, rem);
-    var usable = matching.filter(function (r) { return Number(r.min_qty) >= 2 && Number(r.min_qty) <= maxQ; });
+    // Exact bounded DP so multi-pack combos always yield the lowest payable total (matches SQL).
+    // For quantities > 500, peel multiples of the lowest unit-cost rule first so the DP
+    // remainder stays <= 500 and never under-prices items beyond 500 (QA-Audit V2 BUG-001).
+    var DP_CAP = 500;
+    var DP_TARGET = 400;
+    var basePacks = 0;
+    var baseTotal = 0;
+    var baseLabel = null;
+    var dpQty = rem;
+    var usable = matching.filter(function (r) { return Number(r.min_qty) >= 2 && Number(r.min_qty) <= rem; });
     if (!usable.length) {
       return { discount: 0, parts: [], nextRule: nextRule };
     }
-    var dp = new Array(maxQ + 1);
-    var choiceQty = new Array(maxQ + 1);
-    var choiceLabel = new Array(maxQ + 1);
+    if (dpQty > DP_CAP) {
+      var bestRule = null;
+      var bestUnit = avgUnit;
+      for (var bi = 0; bi < usable.length; bi++) {
+        var br = usable[bi];
+        var brq = Number(br.min_qty);
+        var bUnit = Number(br.combo_price || 0) / brq;
+        if (bUnit < bestUnit - 1e-9 || (bestRule && Math.abs(bUnit - bestUnit) <= 1e-9 && brq > Number(bestRule.min_qty))) {
+          bestUnit = bUnit;
+          bestRule = br;
+        }
+      }
+      if (!bestRule) {
+        return { discount: 0, parts: [], nextRule: nextRule };
+      }
+      var brQty = Number(bestRule.min_qty);
+      basePacks = Math.max(0, Math.floor((dpQty - DP_TARGET) / brQty));
+      while ((dpQty - basePacks * brQty) > DP_CAP) basePacks++;
+      baseTotal = basePacks * Number(bestRule.combo_price || 0);
+      baseLabel = bestRule.label;
+      dpQty -= basePacks * brQty;
+    }
+    var dpUsable = usable.filter(function (r) { return Number(r.min_qty) <= dpQty; });
+    var dp = new Array(dpQty + 1);
+    var choiceQty = new Array(dpQty + 1);
+    var choiceLabel = new Array(dpQty + 1);
     dp[0] = 0; choiceQty[0] = 0; choiceLabel[0] = null;
-    for (var q = 1; q <= maxQ; q++) {
+    for (var q = 1; q <= dpQty; q++) {
       dp[q] = dp[q - 1] + avgUnit;
       choiceQty[q] = 1;
       choiceLabel[q] = null;
-      for (var i = 0; i < usable.length; i++) {
-        var rule = usable[i];
+      for (var i = 0; i < dpUsable.length; i++) {
+        var rule = dpUsable[i];
         var rq = Number(rule.min_qty);
         if (rq <= q) {
           var cand = dp[q - rq] + Number(rule.combo_price || 0);
@@ -216,10 +246,12 @@
         }
       }
     }
-    var discount = Math.max(0, Math.round((regularSubtotal - dp[maxQ]) * 100) / 100);
+    var bestTotal = baseTotal + dp[dpQty];
+    var discount = Math.max(0, Math.round((regularSubtotal - bestTotal) * 100) / 100);
     var counts = {};
     if (discount > 0) {
-      var cur = maxQ;
+      if (basePacks > 0 && baseLabel) counts[baseLabel] = basePacks;
+      var cur = dpQty;
       while (cur > 0) {
         var lbl = choiceLabel[cur];
         if (lbl) counts[lbl] = (counts[lbl] || 0) + 1;
@@ -267,7 +299,7 @@
           renderAll();
         }
       }
-    } catch (_) {}
+    } catch (_) { }
   }
 
   // Coupon & Bee Points state (shared across full cart page)
@@ -292,7 +324,7 @@
     var existingSk = global.sessionStorage.getItem('hbl_cart_sess_key');
     if (existingSk) _cartSessionKey = existingSk;
     else global.sessionStorage.setItem('hbl_cart_sess_key', _cartSessionKey);
-  } catch (_) {}
+  } catch (_) { }
 
   function syncAbandonedCart(convertedOrderNumber) {
     try {
@@ -312,8 +344,8 @@
         p_customer_phone: consent ? (_formDraft.phone || null) : null,
         p_consent: consent,
         p_converted_order_number: convertedOrderNumber || null
-      }).catch(function () {});
-    } catch (_) {}
+      }).catch(function () { });
+    } catch (_) { }
   }
 
   function makeIdemKey() {
@@ -338,7 +370,9 @@
 
   function cleanMobile(raw) {
     var d = String(raw || '').replace(/[^0-9]/g, '');
-    if (d.length === 12 && d.indexOf('91') === 0) d = d.slice(2);
+    if (d.length === 14 && d.indexOf('0091') === 0) d = d.slice(4);
+    else if (d.length === 12 && d.indexOf('91') === 0) d = d.slice(2);
+    else if (d.length === 11 && d.indexOf('0') === 0) d = d.slice(1);
     return d.slice(0, 10);
   }
 
@@ -349,7 +383,7 @@
   function saveMobile(m) {
     var cm = cleanMobile(m);
     if (cm.length === 10) {
-      try { global.localStorage.setItem(MOB_KEY, cm); } catch (_) {}
+      try { global.localStorage.setItem(MOB_KEY, cm); } catch (_) { }
     }
   }
 
@@ -366,7 +400,7 @@
   function saveCart(items) {
     try {
       global.localStorage.setItem(CART_KEY, JSON.stringify(items));
-    } catch (_) {}
+    } catch (_) { }
     updateBadge(items);
   }
 
@@ -418,16 +452,31 @@
   }
 
   function makeCartKey(item) {
-    if (item.item_kind === 'theme' || item.item_kind === 'theme_books') {
-      return ['theme_books', item.product_slug || item.theme_slug, item.material || 'paper', item.age_group_slug || item.age_band || '', item.product_type || 'standard', item.child_name || '', item.photo_token || ''].join(':');
+    // QA-Audit V2 BUG-028: Include canonicalized customization_details so distinct tag_options never merge
+    var custKey = '';
+    if (item.customization_details && typeof item.customization_details === 'object') {
+      var keys = Object.keys(item.customization_details).sort();
+      var parts = [];
+      for (var i = 0; i < keys.length; i++) {
+        var v = item.customization_details[keys[i]];
+        if (v === null || v === undefined || v === '' || v === false) continue;
+        parts.push(keys[i] + '=' + (Array.isArray(v) ? v.join(',') : (typeof v === 'object' ? JSON.stringify(v) : String(v))));
+      }
+      custKey = parts.join('&');
     }
-    return [item.item_kind, item.product_slug || item.legacy_item_id || item.product_id, item.product_type || 'standard', item.child_name || '', item.photo_token || ''].join(':');
+    if (item.item_kind === 'theme' || item.item_kind === 'theme_books') {
+      return ['theme_books', item.product_slug || item.theme_slug, item.material || 'paper', item.age_group_slug || item.age_band || '', item.product_type || 'standard', item.child_name || '', item.photo_token || '', custKey].join(':');
+    }
+    return [item.item_kind, item.product_slug || item.legacy_item_id || item.product_id, item.product_type || 'standard', item.child_name || '', item.photo_token || '', custKey].join(':');
   }
 
   function addItem(item, photoFile, opts) {
     opts = opts || {};
     var items = loadCart();
-    var minQty = (item.item_kind === 'return_gift' || item.item_kind === 'return_gifts') ? 10 : 1;
+    // QA-Audit V2 BUG-029: Honor caller-supplied DB min_qty (defaulting return gifts to 10, others to 1)
+    var defaultMin = (item.item_kind === 'return_gift' || item.item_kind === 'return_gifts') ? 10 : 1;
+    var parsedMin = parseInt(item.min_qty, 10);
+    var minQty = (Number.isFinite(parsedMin) && parsedMin >= 1) ? parsedMin : defaultMin;
     item.quantity = Math.max(minQty, parseInt(item.quantity, 10) || minQty);
     item.min_qty = minQty;
     item.cart_key = item.cart_key || makeCartKey(item);
@@ -450,7 +499,7 @@
             if (!warn && global.document) {
               alert('Notice: Your browser could not save this child photo for refresh persistence. Please keep this tab open or re-select the photo in your Cart before placing the order.');
             }
-          } catch (_) {}
+          } catch (_) { }
         }
       });
     }
@@ -491,7 +540,7 @@
     var items = loadCart();
     var it = items.find(function (x) { return x.cart_key === key; });
     if (!it) return;
-    var minQ = it.min_qty || (it.item_kind === 'return_gift' ? 10 : 1);
+    var minQ = it.min_qty || ((it.item_kind === 'return_gift' || it.item_kind === 'return_gifts') ? 10 : 1);
     var next = (parseInt(it.quantity, 10) || minQ) + delta;
     if (next < minQ || next > 500) return;
     it.quantity = next;
@@ -538,6 +587,9 @@
     if (it.customization_details && it.customization_details.note) {
       customHtml += '<div class="hbc-item-meta">Note: ' + esc(it.customization_details.note) + '</div>';
     }
+    if (it.customization_details && it.customization_details.tag_option) {
+      customHtml += '<div class="hbc-item-meta">Tag: ' + esc(it.customization_details.tag_option) + '</div>';
+    }
     if (it.customization_details && it.customization_details.party_date) {
       customHtml += '<div class="hbc-item-meta">Party Date: ' + esc(it.customization_details.party_date) + '</div>';
     }
@@ -545,29 +597,34 @@
     var isPortraitThumb = it.item_kind === 'divine_stories' || it.item_kind === 'divine_story';
     var isContainThumb = isPortraitThumb || it.item_kind === 'return_gifts' || it.item_kind === 'return_gift';
     var thumbCls = 'hbc-thumb' + (isPortraitThumb ? ' hbc-thumb-contain' : (isContainThumb ? ' hbc-thumb-square-contain' : ''));
-    var thumb = it.image_url
-      ? '<img class="' + thumbCls + '" src="' + esc(it.image_url.startsWith('http') || it.image_url.startsWith('/') ? it.image_url : basePath() + '/' + it.image_url) + '" alt="" onerror="this.onerror=null;this.src=\'' + basePath() + '/images/logo/logo.png\'" />'
+    var thumbUrl = it.image_url
+      ? ((global.HBLCatalog && global.HBLCatalog.resolveAssetUrl)
+        ? global.HBLCatalog.resolveAssetUrl(it.image_url)
+        : (it.image_url.startsWith('http') || it.image_url.startsWith('/') ? it.image_url : basePath() + '/' + it.image_url))
+      : '';
+    var thumb = thumbUrl
+      ? '<img class="' + thumbCls + '" src="' + esc(thumbUrl) + '" alt="" onerror="this.onerror=null;this.src=\'' + basePath() + '/images/logo/logo.png\'" />'
       : '<div class="hbc-thumb hbc-thumb-emoji">' + esc(it.emoji || '🎁') + '</div>';
 
     return '<div class="hbc-item">' +
       thumb +
       '<div class="hbc-item-info">' +
-        '<div class="hbc-item-top">' +
-          '<div class="hbc-item-title">' + esc(it.title) + '</div>' +
-          '<button type="button" class="hbc-rem" data-rem="' + esc(it.cart_key) + '" aria-label="Remove item">✕</button>' +
-        '</div>' +
-        '<div class="hbc-item-meta">' + esc(tags.join(' · ') || 'HoneyBee Learning') + '</div>' +
-        customHtml +
-        '<div class="hbc-item-bottom">' +
-          '<div class="hbc-qty">' +
-            '<button type="button" data-dec="' + esc(it.cart_key) + '" aria-label="Decrease">−</button>' +
-            '<span>' + it.quantity + '</span>' +
-            '<button type="button" data-inc="' + esc(it.cart_key) + '" aria-label="Increase">+</button>' +
-          '</div>' +
-          '<strong>' + fmtINR(Number(it.unit_price) * Number(it.quantity)) + '</strong>' +
-        '</div>' +
+      '<div class="hbc-item-top">' +
+      '<div class="hbc-item-title">' + esc(it.title) + '</div>' +
+      '<button type="button" class="hbc-rem" data-rem="' + esc(it.cart_key) + '" aria-label="Remove item">✕</button>' +
       '</div>' +
-    '</div>';
+      '<div class="hbc-item-meta">' + esc(tags.join(' · ') || 'HoneyBee Learning') + '</div>' +
+      customHtml +
+      '<div class="hbc-item-bottom">' +
+      '<div class="hbc-qty">' +
+      '<button type="button" data-dec="' + esc(it.cart_key) + '" aria-label="Decrease">−</button>' +
+      '<span>' + it.quantity + '</span>' +
+      '<button type="button" data-inc="' + esc(it.cart_key) + '" aria-label="Increase">+</button>' +
+      '</div>' +
+      '<strong>' + fmtINR(Number(it.unit_price) * Number(it.quantity)) + '</strong>' +
+      '</div>' +
+      '</div>' +
+      '</div>';
   }
 
   function bindItemControls(root) {
@@ -614,28 +671,52 @@
     if (cp) _couponInput = cp.value;
   }
 
-  function couponMatchesCart(couponData, items) {
-    if (!couponData) return { ok: false, message: 'Invalid coupon.' };
-    var catScope = String(couponData.category_slug || '').trim().toLowerCase();
-    var prodScope = String(couponData.product_id || '').trim().toLowerCase();
-    if (catScope) {
-      var hasCat = (items || []).some(function (it) {
-        var k = String(it.item_kind || '').trim().toLowerCase();
-        if (k === 'theme') k = 'theme_books';
-        return k === catScope;
-      });
-      if (!hasCat) return { ok: false, message: 'Coupon ' + (couponData.code || '') + ' applies only to ' + catScope.replace(/_/g, ' ') + '.' };
-    }
-    if (prodScope) {
-      var hasProd = (items || []).some(function (it) {
-        return String(it.product_id || '').trim().toLowerCase() === prodScope;
-      });
-      if (!hasProd) return { ok: false, message: 'Coupon ' + (couponData.code || '') + ' does not apply to the items in your cart.' };
-    }
-    return { ok: true, message: '' };
+  function normalizeItemKind(rawKind) {
+    var k = String(rawKind || '').trim().toLowerCase();
+    if (k === 'theme' || k === 'theme_book') return 'theme_books';
+    if (k === 'divine_story') return 'divine_stories';
+    if (k === 'ocean_kit') return 'ocean_kits';
+    if (k === 'return_gift') return 'return_gifts';
+    if (k === 'chart') return 'charts';
+    return k;
   }
 
+  function couponScopeSubtotal(couponData, items) {
+    var sub = subtotalAmount(items);
+    var comboInfo = computeDivineComboDiscount(items);
+    var afterCombo = Math.max(0, sub - comboInfo.discount);
+    if (!couponData) return { ok: false, message: 'Invalid coupon.', subtotal: 0 };
+    var catScope = normalizeItemKind(couponData.category_slug);
+    var prodScope = String(couponData.product_id || '').trim().toLowerCase();
+    if (!catScope && !prodScope) {
+      return { ok: true, message: '', subtotal: afterCombo };
+    }
+    var matching = (items || []).filter(function (it) {
+      var k = normalizeItemKind(it.item_kind);
+      var p = String(it.product_id || '').trim().toLowerCase();
+      return (!catScope || k === catScope) && (!prodScope || p === prodScope);
+    });
+    if (!matching.length) {
+      if (catScope && !prodScope) {
+        return { ok: false, message: 'Coupon ' + (couponData.code || '') + ' applies only to ' + catScope.replace(/_/g, ' ') + '.', subtotal: 0 };
+      }
+      return { ok: false, message: 'Coupon ' + (couponData.code || '') + ' does not apply to the items in your cart.', subtotal: 0 };
+    }
+    var rawQual = subtotalAmount(matching);
+    // Deduct exact combo savings for qualifying divine stories inside the matching subset
+    var qualCombo = computeDivineComboDiscount(matching).discount;
+    var qualNet = Math.max(0, Math.min(afterCombo, Math.round((rawQual - qualCombo) * 100) / 100));
+    return { ok: true, message: '', subtotal: qualNet };
+  }
+
+  function couponMatchesCart(couponData, items) {
+    return couponScopeSubtotal(couponData, items);
+  }
+
+  var _couponReqSeq = 0;
+
   async function applyCoupon(codeRaw) {
+    var seq = ++_couponReqSeq;
     var code = String(codeRaw || '').trim().toUpperCase();
     _couponInput = code;
     if (!code) {
@@ -651,16 +732,31 @@
     var sub = subtotalAmount(items);
     var afterCombo = Math.max(0, sub - computeDivineComboDiscount(items).discount);
     var res = await client.rpc('validate_coupon', { p_code: code, p_subtotal: afterCombo });
+    if (seq !== _couponReqSeq) return;
     if (res.error || !res.data || !res.data.valid) {
       _coupon = null;
       _couponMsg = (res.data && res.data.message) || (res.error && res.error.message) || 'Invalid coupon code.';
       _couponErr = true;
     } else {
-      var scopeChk = couponMatchesCart(res.data, items);
+      var scopeChk = couponScopeSubtotal(res.data, items);
       if (!scopeChk.ok) {
         _coupon = null;
         _couponMsg = scopeChk.message;
         _couponErr = true;
+      } else if (scopeChk.subtotal < afterCombo - 0.005) {
+        // Re-validate scoped coupon against qualifying subtotal only (BUG-004)
+        var scopedRes = await client.rpc('validate_coupon', { p_code: code, p_subtotal: scopeChk.subtotal });
+        if (seq !== _couponReqSeq) return;
+        if (scopedRes.error || !scopedRes.data || !scopedRes.data.valid) {
+          _coupon = null;
+          _couponMsg = (scopedRes.data && scopedRes.data.message) || 'Coupon does not meet minimum order on qualifying items.';
+          _couponErr = true;
+        } else {
+          _coupon = scopedRes.data;
+          _couponMsg = 'Coupon ' + scopedRes.data.code + ' applied — saving ' + fmtINR(scopedRes.data.discount_amount) + '!';
+          _couponErr = false;
+          _idempotencyKey = makeIdemKey();
+        }
       } else {
         _coupon = res.data;
         _couponMsg = 'Coupon ' + res.data.code + ' applied — saving ' + fmtINR(res.data.discount_amount) + '!';
@@ -673,27 +769,28 @@
 
   async function revalidateCoupon(silent) {
     if (!_coupon || !_coupon.code) return;
+    var seq = ++_couponReqSeq;
     var client = global.HBLAuth ? global.HBLAuth.getClient() : null;
     if (!client) return;
     var items = loadCart();
-    var sub = subtotalAmount(items);
-    var afterCombo = Math.max(0, sub - computeDivineComboDiscount(items).discount);
-    var res = await client.rpc('validate_coupon', { p_code: _coupon.code, p_subtotal: afterCombo });
+    var scopeChk = couponScopeSubtotal(_coupon, items);
+    if (!scopeChk.ok) {
+      _coupon = null;
+      _couponMsg = silent ? scopeChk.message : '';
+      _couponErr = true;
+      renderPage();
+      return;
+    }
+    var res = await client.rpc('validate_coupon', { p_code: _coupon.code, p_subtotal: scopeChk.subtotal });
+    if (seq !== _couponReqSeq) return;
     if (res.error || !res.data || !res.data.valid) {
       _coupon = null;
       _couponMsg = silent ? ((res.data && res.data.message) || 'Coupon removed — cart subtotal changed.') : '';
       _couponErr = true;
     } else {
-      var scopeChk = couponMatchesCart(res.data, items);
-      if (!scopeChk.ok) {
-        _coupon = null;
-        _couponMsg = silent ? scopeChk.message : '';
-        _couponErr = true;
-      } else {
-        _coupon = res.data;
-        _couponMsg = 'Coupon ' + res.data.code + ' applied — saving ' + fmtINR(res.data.discount_amount) + '!';
-        _couponErr = false;
-      }
+      _coupon = res.data;
+      _couponMsg = 'Coupon ' + res.data.code + ' applied — saving ' + fmtINR(res.data.discount_amount) + '!';
+      _couponErr = false;
     }
     renderPage();
   }
@@ -720,7 +817,7 @@
             saveMobile(srvMob);
             if (!_dirtyFields.phone && (!_formDraft.phone || _formDraft.phone === prevSaved)) _formDraft.phone = srvMob;
           } else {
-            try { global.localStorage.removeItem(MOB_KEY); } catch (_) {}
+            try { global.localStorage.removeItem(MOB_KEY); } catch (_) { }
             if (!_dirtyFields.phone && _formDraft.phone === prevSaved) _formDraft.phone = '';
           }
           if (prow.full_name && !_dirtyFields.name) {
@@ -728,14 +825,14 @@
           }
           var srvAddr = prow.address ? String(prow.address).trim() : '';
           if (srvAddr) {
-            try { global.localStorage.setItem(ADDR_KEY, srvAddr); } catch (_) {}
+            try { global.localStorage.setItem(ADDR_KEY, srvAddr); } catch (_) { }
             if (!_dirtyFields.address) _formDraft.address = srvAddr;
           } else {
-            try { global.localStorage.removeItem(ADDR_KEY); } catch (_) {}
+            try { global.localStorage.removeItem(ADDR_KEY); } catch (_) { }
             if (!_dirtyFields.address) _formDraft.address = '';
           }
         }
-      } catch (_) {}
+      } catch (_) { }
 
       // 2. Load verified Bee Points account linked to the signed-in Google account
       var res = await client.rpc('get_my_bee_points');
@@ -786,8 +883,8 @@
     dr.setAttribute('aria-label', 'Shopping Cart');
     dr.innerHTML =
       '<div class="hbc-head">' +
-        '<div><h3>Your Cart</h3><small id="hbcHeadCount">0 items</small></div>' +
-        '<button type="button" class="hbc-close" id="hbCartCloseBtn" aria-label="Close cart">✕</button>' +
+      '<div><h3>Your Cart</h3><small id="hbcHeadCount">0 items</small></div>' +
+      '<button type="button" class="hbc-close" id="hbCartCloseBtn" aria-label="Close cart">✕</button>' +
       '</div>' +
       '<div class="hbc-body" id="hbCartBody"></div>' +
       '<div class="hbc-foot" id="hbCartFoot"></div>';
@@ -832,10 +929,10 @@
     if (!items.length) {
       body.innerHTML =
         '<div class="hbc-empty">' +
-          '<div style="font-size:2.4rem;margin-bottom:8px;">🛒</div>' +
-          '<strong>Your cart is empty</strong>' +
-          '<p>Add themed books, Divine Stories, Ocean Kits, or Return Gifts to place an order.</p>' +
-          '<a href="' + basePath() + '/#themes" class="sf-btn sf-btn-primary sf-btn-sm" id="hbcEmptyExplore">Explore Themes</a>' +
+        '<div style="font-size:2.4rem;margin-bottom:8px;">🛒</div>' +
+        '<strong>Your cart is empty</strong>' +
+        '<p>Add themed books, Divine Stories, Ocean Kits, or Return Gifts to place an order.</p>' +
+        '<a href="' + basePath() + '/#themes" class="sf-btn sf-btn-primary sf-btn-sm" id="hbcEmptyExplore">Explore Themes</a>' +
         '</div>';
       foot.innerHTML = '';
       var go = document.getElementById('hbcEmptyExplore');
@@ -877,10 +974,10 @@
     if (!items.length) {
       root.innerHTML =
         '<div class="hbc-page-empty">' +
-          '<div style="font-size:3rem;margin-bottom:8px;">🛒</div>' +
-          '<h2 style="font-family:\'Fredoka One\',cursive;color:var(--sf-cocoa);margin:0 0 8px;">Your cart is empty</h2>' +
-          '<p style="color:var(--sf-muted);font-weight:600;margin:0 0 20px;">Explore our Theme Based Books, Divine Stories, Ocean Kits, and Return Gifts.</p>' +
-          '<a href="' + basePath() + '/#themes" class="sf-btn sf-btn-primary">Explore Collections</a>' +
+        '<div style="font-size:3rem;margin-bottom:8px;">🛒</div>' +
+        '<h2 style="font-family:\'Fredoka One\',cursive;color:var(--sf-cocoa);margin:0 0 8px;">Your cart is empty</h2>' +
+        '<p style="color:var(--sf-muted);font-weight:600;margin:0 0 20px;">Explore our Theme Based Books, Divine Stories, Ocean Kits, and Return Gifts.</p>' +
+        '<a href="' + basePath() + '/#themes" class="sf-btn sf-btn-primary">Explore Collections</a>' +
         '</div>';
       return;
     }
@@ -888,94 +985,94 @@
     var totals = computeTotals(items);
     var couponBoxHtml = _coupon
       ? '<div class="hbc-applied-row">' +
-          '<div><strong>🎟 ' + esc(_coupon.code) + '</strong> <small>−' + fmtINR(totals.couponDisc) + '</small></div>' +
-          '<button type="button" class="hbc-link-btn" id="hbcRemoveCoupon">Remove</button>' +
-        '</div>'
+      '<div><strong>🎟 ' + esc(_coupon.code) + '</strong> <small>−' + fmtINR(totals.couponDisc) + '</small></div>' +
+      '<button type="button" class="hbc-link-btn" id="hbcRemoveCoupon">Remove</button>' +
+      '</div>'
       : '<div class="hbc-inline-row">' +
-          '<input type="text" id="hbcCouponInput" class="pd-input" placeholder="Enter coupon (e.g. WELCOME10)" value="' + esc(_couponInput) + '" style="text-transform:uppercase;" />' +
-          '<button type="button" id="hbcApplyCouponBtn" class="sf-btn sf-btn-outline sf-btn-sm">Apply</button>' +
-        '</div>' +
-        '<div class="hbc-hint">Try <code>WELCOME10</code> (10% off ₹300+) or <code>BEE50</code> (₹50 off ₹499+)</div>';
+      '<input type="text" id="hbcCouponInput" class="pd-input" placeholder="Enter coupon code" value="' + esc(_couponInput) + '" style="text-transform:uppercase;" />' +
+      '<button type="button" id="hbcApplyCouponBtn" class="sf-btn sf-btn-outline sf-btn-sm">Apply</button>' +
+      '</div>';
 
     var bpRedeemHtml = '';
     if (_bpCustomer && totals.maxUsablePts > 0) {
       bpRedeemHtml =
         '<div class="hbc-bp-redeem">' +
-          '<div class="hbc-inline-row" style="align-items:center;">' +
-            '<label for="hbcRedeemInput" style="font-size:0.8rem;font-weight:800;color:var(--sf-cocoa);white-space:nowrap;">Redeem pts</label>' +
-            '<input type="number" id="hbcRedeemInput" class="pd-input" min="0" max="' + totals.maxUsablePts + '" step="1" value="' + totals.usedPts + '" style="max-width:110px;" />' +
-            '<button type="button" id="hbcUseMaxPts" class="sf-btn sf-btn-honey sf-btn-sm">Use Max (' + totals.maxUsablePts + ')</button>' +
-            (totals.usedPts > 0 ? '<button type="button" id="hbcClearPts" class="hbc-link-btn">Clear</button>' : '') +
-          '</div>' +
-          '<div class="hbc-hint">Saving <strong>' + fmtINR(totals.ptsDisc) + '</strong> (₹0.45 per point · max ' + totals.maxUsablePts + ' pts on this order)</div>' +
+        '<div class="hbc-inline-row" style="align-items:center;">' +
+        '<label for="hbcRedeemInput" style="font-size:0.8rem;font-weight:800;color:var(--sf-cocoa);white-space:nowrap;">Redeem pts</label>' +
+        '<input type="number" id="hbcRedeemInput" class="pd-input" min="0" max="' + totals.maxUsablePts + '" step="1" value="' + totals.usedPts + '" style="max-width:110px;" />' +
+        '<button type="button" id="hbcUseMaxPts" class="sf-btn sf-btn-honey sf-btn-sm">Use Max (' + totals.maxUsablePts + ')</button>' +
+        (totals.usedPts > 0 ? '<button type="button" id="hbcClearPts" class="hbc-link-btn">Clear</button>' : '') +
+        '</div>' +
+        '<div class="hbc-hint">Saving <strong>' + fmtINR(totals.ptsDisc) + '</strong> (₹0.45 per point · max ' + totals.maxUsablePts + ' pts on this order)</div>' +
         '</div>';
     }
 
     root.innerHTML =
       '<div class="hbc-page-grid">' +
-        '<section class="hbc-card">' +
-          '<div class="hbc-card-head"><h2>Cart Items (' + totalCount(items) + ')</h2></div>' +
-          '<div>' + items.map(itemRowHtml).join('') + '</div>' +
-        '</section>' +
-        '<aside class="hbc-side">' +
-          // Coupon Card
-          '<div class="hbc-card">' +
-            '<h3 class="hbc-side-title">Apply Coupon</h3>' +
-            couponBoxHtml +
-            (_couponMsg ? '<div class="hbc-feedback ' + (_couponErr ? 'err' : 'ok') + '">' + esc(_couponMsg) + '</div>' : '') +
-          '</div>' +
-          // Bee Points Card (requires Google sign-in; mobile is auto-fetched read-only from Profile)
-          '<div class="hbc-card">' +
-            '<h3 class="hbc-side-title">🐝 Bee Points</h3>' +
-            (_bpUser
-              ? '<p class="hbc-hint" style="margin:0 0 8px;">Signed in as <strong>' + esc(_bpUser.email || '') + '</strong>.</p>' +
-                '<div style="background:#fffdf6;border:1.5px solid #ede3cb;border-radius:12px;padding:9px 12px;margin:0 0 10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">' +
-                  '<div>' +
-                    '<div style="font-size:0.68rem;font-weight:800;text-transform:uppercase;letter-spacing:0.04em;color:#60727a;">Registered Mobile (Read-Only)</div>' +
-                    '<strong style="font-size:0.9rem;color:#263238;">' + (_bpMobile ? esc('+91 ' + _bpMobile.slice(0, 5) + ' ' + _bpMobile.slice(5)) : 'Not set in Profile') + '</strong>' +
-                  '</div>' +
-                  '<a href="' + esc(basePath() + '/profile.html') + '" style="font-size:0.74rem;font-weight:800;color:#0f766e;text-decoration:none;white-space:nowrap;">Manage in Profile →</a>' +
-                '</div>' +
-                '<div class="hbc-inline-row">' +
-                  '<button type="button" id="hbcBpFetchBtn" class="sf-btn sf-btn-outline sf-btn-sm"' + (_bpLoading ? ' disabled' : '') + '>' + (_bpLoading ? 'Checking…' : 'Refresh My Bee Points') + '</button>' +
-                '</div>' +
-                (_bpMsg ? '<div class="hbc-feedback ' + (_bpErr ? 'err' : 'ok') + '">' + esc(_bpMsg) + '</div>' : '') +
-                bpRedeemHtml
-              : '<p class="hbc-hint" style="margin:0 0 10px;">Sign in with the Google account linked to your Bee Points balance to redeem points securely at checkout. Guest checkout still works without signing in.</p>' +
-                '<a href="' + esc(basePath() + '/login.html?next=cart.html') + '" class="sf-btn sf-btn-outline sf-btn-sm">Sign in with Google to Redeem</a>') +
-          '</div>' +
-          // Order Summary & Checkout Form
-          '<div class="hbc-card">' +
-            '<h3 class="hbc-side-title">Order Summary</h3>' +
-            '<div class="pd-price-box" style="margin:0 0 14px;">' +
-              '<div class="pd-price-row"><span>Subtotal</span><strong>' + fmtINR(totals.subtotal) + '</strong></div>' +
-              (totals.comboDisc > 0 ? '<div class="pd-price-row" style="color:var(--sf-green);"><span>🎉 Combo Offer (' + esc(totals.comboSummary || 'Bundle') + ')</span><strong>−' + fmtINR(totals.comboDisc) + '</strong></div>' : '') +
-              (totals.couponDisc > 0 ? '<div class="pd-price-row" style="color:var(--sf-green);"><span>Coupon (' + esc(_coupon.code) + ')</span><strong>−' + fmtINR(totals.couponDisc) + '</strong></div>' : '') +
-              (totals.ptsDisc > 0 ? '<div class="pd-price-row" style="color:var(--sf-green);"><span>Bee Points (' + totals.usedPts + ' pts)</span><strong>−' + fmtINR(totals.ptsDisc) + '</strong></div>' : '') +
-              '<div class="pd-price-row pd-price-total"><span>Total Payable</span><strong>' + fmtINR(totals.total) + '</strong></div>' +
-            '</div>' +
-            (totals.comboHint ? '<div class="hbc-feedback ok" style="margin:0 0 10px;background:#faf5ff;border-color:#e9d5ff;color:#6b21a8;">💡 ' + esc(totals.comboHint) + '</div>' : '') +
-            '<div style="border-top:1px dashed #e6d7b8;margin:14px 0 12px;padding-top:12px;">' +
-              '<h3 class="hbc-side-title" style="margin:0 0 8px;">Billing &amp; Delivery Address</h3>' +
-            '</div>' +
-            '<form id="hbcPageOrderForm" class="hbc-form" novalidate>' +
-              '<input type="text" id="hbcPageName" class="pd-input" placeholder="Parent / Customer Name *" value="' + esc(_formDraft.name) + '" required />' +
-              '<input type="tel" id="hbcPagePhone" class="pd-input" placeholder="10-digit Mobile Number *" maxlength="15" inputmode="tel" value="' + esc(_formDraft.phone || _bpMobile) + '" required />' +
-              (_bpUser && _bpUser.email
-                ? '<div>' +
-                    '<input type="email" id="hbcPageEmail" class="pd-input" value="' + esc(_bpUser.email) + '" readonly aria-readonly="true" style="background:#f5f5f4;color:#475569;cursor:not-allowed;" title="Fixed to your signed-in Google account" />' +
-                    '<div style="font-size:0.7rem;color:#64748b;font-weight:700;margin:3px 2px 0;">🔒 Fixed to your signed-in Google account</div>' +
-                  '</div>'
-                : '<input type="email" id="hbcPageEmail" class="pd-input" placeholder="Email Address *" value="' + esc(_formDraft.email) + '" required />') +
-              '<textarea id="hbcPageAddress" class="pd-textarea" placeholder="Delivery Address (House/Flat, Street, Area, City, State &amp; Pincode) *" style="min-height:76px;" required>' + esc(_formDraft.address) + '</textarea>' +
-              '<textarea id="hbcPageNotes" class="pd-textarea" placeholder="Special notes (optional)" style="min-height:54px;">' + esc(_formDraft.notes) + '</textarea>' +
-              '<label style="display:flex;align-items:flex-start;gap:7px;font-size:0.78rem;color:var(--sf-muted);font-weight:600;margin:2px 0;"><input type="checkbox" id="hbcRemindConsent"' + (_formDraft.remindConsent ? ' checked' : '') + ' style="margin-top:2px;" /> <span>Send me a reminder email if I leave items in my cart (optional)</span></label>' +
-              '<div id="hbcPageErr" class="pd-alert-err" style="display:none;margin:0;"></div>' +
-              '<button type="submit" id="hbcPageSubmitBtn" class="sf-btn sf-btn-primary sf-btn-block">Place Order · ' + fmtINR(totals.total) + '</button>' +
-              '<p class="hbc-hint" style="text-align:center;margin:4px 0 0;">No online payment now. Our team confirms before dispatch.</p>' +
-            '</form>' +
-          '</div>' +
-        '</aside>' +
+      '<section class="hbc-card">' +
+      '<div class="hbc-card-head"><h2>Cart Items (' + totalCount(items) + ')</h2></div>' +
+      '<div>' + items.map(itemRowHtml).join('') + '</div>' +
+      '</section>' +
+      '<aside class="hbc-side">' +
+      // Coupon Card
+      '<div class="hbc-card">' +
+      '<h3 class="hbc-side-title">Apply Coupon</h3>' +
+      couponBoxHtml +
+      (_couponMsg ? '<div class="hbc-feedback ' + (_couponErr ? 'err' : 'ok') + '">' + esc(_couponMsg) + '</div>' : '') +
+      '</div>' +
+      // Bee Points Card (requires Google sign-in; mobile is auto-fetched read-only from Profile)
+      '<div class="hbc-card">' +
+      '<h3 class="hbc-side-title">🐝 Bee Points</h3>' +
+      (_bpUser
+        ? '<p class="hbc-hint" style="margin:0 0 8px;">Signed in as <strong>' + esc(_bpUser.email || '') + '</strong>.</p>' +
+        '<div style="background:#fffdf6;border:1.5px solid #ede3cb;border-radius:12px;padding:9px 12px;margin:0 0 10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">' +
+        '<div>' +
+        '<div style="font-size:0.68rem;font-weight:800;text-transform:uppercase;letter-spacing:0.04em;color:#60727a;">Registered Mobile (Read-Only)</div>' +
+        '<strong style="font-size:0.9rem;color:#263238;">' + (_bpMobile ? esc('+91 ' + _bpMobile.slice(0, 5) + ' ' + _bpMobile.slice(5)) : 'Not set in Profile') + '</strong>' +
+        '</div>' +
+        '<a href="' + esc(basePath() + '/profile.html') + '" style="font-size:0.74rem;font-weight:800;color:#0f766e;text-decoration:none;white-space:nowrap;">Manage in Profile →</a>' +
+        '</div>' +
+        '<div class="hbc-inline-row">' +
+        '<button type="button" id="hbcBpFetchBtn" class="sf-btn sf-btn-outline sf-btn-sm"' + (_bpLoading ? ' disabled' : '') + '>' + (_bpLoading ? 'Checking…' : 'Refresh My Bee Points') + '</button>' +
+        '</div>' +
+        (_bpMsg ? '<div class="hbc-feedback ' + (_bpErr ? 'err' : 'ok') + '">' + esc(_bpMsg) + '</div>' : '') +
+        bpRedeemHtml
+        : '<p class="hbc-hint" style="margin:0 0 10px;">Sign in with the Google account linked to your Bee Points balance to redeem points securely at checkout. Guest checkout still works without signing in.</p>' +
+        '<a href="' + esc(basePath() + '/login.html?next=cart.html') + '" class="sf-btn sf-btn-outline sf-btn-sm">Sign in with Google to Redeem</a>') +
+      '</div>' +
+      // Order Summary & Checkout Form
+      '<div class="hbc-card">' +
+      '<h3 class="hbc-side-title">Order Summary</h3>' +
+      '<div class="pd-price-box" style="margin:0 0 14px;">' +
+      '<div class="pd-price-row"><span>Subtotal</span><strong>' + fmtINR(totals.subtotal) + '</strong></div>' +
+      (totals.comboDisc > 0 ? '<div class="pd-price-row" style="color:var(--sf-green);"><span>🎉 Combo Offer (' + esc(totals.comboSummary || 'Bundle') + ')</span><strong>−' + fmtINR(totals.comboDisc) + '</strong></div>' : '') +
+      (totals.couponDisc > 0 ? '<div class="pd-price-row" style="color:var(--sf-green);"><span>Coupon (' + esc(_coupon.code) + ')</span><strong>−' + fmtINR(totals.couponDisc) + '</strong></div>' : '') +
+      (totals.ptsDisc > 0 ? '<div class="pd-price-row" style="color:var(--sf-green);"><span>Bee Points (' + totals.usedPts + ' pts)</span><strong>−' + fmtINR(totals.ptsDisc) + '</strong></div>' : '') +
+      '<div class="pd-price-row pd-price-total"><span>Total Payable</span><strong>' + fmtINR(totals.total) + '</strong></div>' +
+      '<div class="pd-price-row" style="font-size:0.78rem;color:var(--sf-muted);padding-top:4px;"><span>Delivery Charges</span><span>Separate · varies by location</span></div>' +
+      '</div>' +
+      (totals.comboHint ? '<div class="hbc-feedback ok" style="margin:0 0 10px;background:#faf5ff;border-color:#e9d5ff;color:#6b21a8;">💡 ' + esc(totals.comboHint) + '</div>' : '') +
+      '<div style="border-top:1px dashed #e6d7b8;margin:14px 0 12px;padding-top:12px;">' +
+      '<h3 class="hbc-side-title" style="margin:0 0 8px;">Billing &amp; Delivery Address</h3>' +
+      '</div>' +
+      '<form id="hbcPageOrderForm" class="hbc-form" novalidate>' +
+      '<input type="text" id="hbcPageName" class="pd-input" placeholder="Parent / Customer Name *" value="' + esc(_formDraft.name) + '" required />' +
+      '<input type="tel" id="hbcPagePhone" class="pd-input" placeholder="10-digit Mobile Number *" maxlength="15" inputmode="tel" value="' + esc(_formDraft.phone || _bpMobile) + '" required />' +
+      (_bpUser && _bpUser.email
+        ? '<div>' +
+        '<input type="email" id="hbcPageEmail" class="pd-input" value="' + esc(_bpUser.email) + '" readonly aria-readonly="true" style="background:#f5f5f4;color:#475569;cursor:not-allowed;" title="Fixed to your signed-in Google account" />' +
+        '<div style="font-size:0.7rem;color:#64748b;font-weight:700;margin:3px 2px 0;">🔒 Fixed to your signed-in Google account</div>' +
+        '</div>'
+        : '<input type="email" id="hbcPageEmail" class="pd-input" placeholder="Email Address *" value="' + esc(_formDraft.email) + '" required />') +
+      '<textarea id="hbcPageAddress" class="pd-textarea" placeholder="Delivery Address (House/Flat, Street, Area, City, State &amp; Pincode) *" style="min-height:76px;" required>' + esc(_formDraft.address) + '</textarea>' +
+      '<textarea id="hbcPageNotes" class="pd-textarea" placeholder="Special notes (optional)" style="min-height:54px;">' + esc(_formDraft.notes) + '</textarea>' +
+      '<label style="display:flex;align-items:flex-start;gap:7px;font-size:0.78rem;color:var(--sf-muted);font-weight:600;margin:2px 0;"><input type="checkbox" id="hbcRemindConsent"' + (_formDraft.remindConsent ? ' checked' : '') + ' style="margin-top:2px;" /> <span>Send me a reminder email if I leave items in my cart (optional)</span></label>' +
+      '<div id="hbcPageErr" class="pd-alert-err" style="display:none;margin:0;"></div>' +
+      '<button type="submit" id="hbcPageSubmitBtn" class="sf-btn sf-btn-primary sf-btn-block">Place Order · ' + fmtINR(totals.total) + '</button>' +
+      '<p class="hbc-hint" style="text-align:center;margin:4px 0 0;">No online payment now. Our team confirms before dispatch.</p>' +
+      '</form>' +
+      '</div>' +
+      '</aside>' +
       '</div>';
 
     bindItemControls(root);
@@ -1001,11 +1098,15 @@
     }
     var redeemInp = document.getElementById('hbcRedeemInput');
     if (redeemInp) {
-      redeemInp.addEventListener('change', function () {
+      var applyRedeem = function () {
         var v = Math.max(0, parseInt(redeemInp.value, 10) || 0);
         _redeemPts = Math.min(v, totals.maxUsablePts);
         _idempotencyKey = makeIdemKey();
         renderPage();
+      };
+      redeemInp.addEventListener('change', applyRedeem);
+      redeemInp.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Enter') { ev.preventDefault(); applyRedeem(); }
       });
     }
     var useMaxBtn = document.getElementById('hbcUseMaxPts');
@@ -1048,7 +1149,7 @@
           if (restoreFocus.start !== null && typeof refocus.setSelectionRange === 'function') {
             refocus.setSelectionRange(restoreFocus.start, restoreFocus.end);
           }
-        } catch (_) {}
+        } catch (_) { }
       }
     }
     var form = document.getElementById('hbcPageOrderForm');
@@ -1064,7 +1165,14 @@
       fd.append('CustomerName', customer.name);
       fd.append('Mobile', customer.phone);
       fd.append('Email', customer.email);
+      if (confirmation.billing_address || customer.billing_address) {
+        fd.append('BillingAddress', confirmation.billing_address || customer.billing_address);
+      }
       fd.append('Subtotal', fmtINR(confirmation.subtotal_amount || confirmation.total_amount));
+      if (Number(confirmation.combo_discount || 0) > 0) {
+        fd.append('ComboDiscount', '-' + fmtINR(confirmation.combo_discount));
+        if (confirmation.combo_summary) fd.append('ComboSummary', confirmation.combo_summary);
+      }
       if (Number(confirmation.coupon_discount || 0) > 0) {
         fd.append('Coupon', (confirmation.coupon_code || '') + ' (-' + fmtINR(confirmation.coupon_discount) + ')');
       }
@@ -1081,6 +1189,15 @@
         if (it.age_band) bits.push('Age: ' + it.age_band + ' yrs');
         if (it.product_type) bits.push('Edition: ' + it.product_type);
         if (it.child_name) bits.push('Child Name: ' + it.child_name);
+        if (it.customization_details && typeof it.customization_details === 'object') {
+          Object.keys(it.customization_details).forEach(function (ck) {
+            var cv = it.customization_details[ck];
+            if (cv === null || cv === undefined || cv === '' || cv === false) return;
+            var label = ck.replace(/_/g, ' ');
+            var valStr = Array.isArray(cv) ? cv.join(', ') : (typeof cv === 'object' ? JSON.stringify(cv) : String(cv));
+            bits.push(label + ': ' + valStr);
+          });
+        }
         if (it.has_photo_attachment) bits.push('[Photo Attached]');
         return (idx + 1) + '. ' + bits.join(' | ');
       }).join('\n');
@@ -1106,7 +1223,7 @@
         return { ok: false, attachCount: attachCount, error: 'HTTP ' + (resp ? resp.status : 0) };
       }
       var parsed = null;
-      try { parsed = await resp.json(); } catch (_) {}
+      try { parsed = await resp.json(); } catch (_) { }
       if (parsed && (parsed.success === false || String(parsed.success).toLowerCase() === 'false')) {
         return { ok: false, attachCount: attachCount, error: String(parsed.message || 'Email attachment rejected') };
       }
@@ -1133,7 +1250,7 @@
         }),
         keepalive: true
       });
-    } catch (_) {}
+    } catch (_) { }
   }
 
   async function handlePlaceOrder(ev) {
@@ -1161,7 +1278,7 @@
     if (!items.length) { errEl.textContent = 'Your cart is empty.'; errEl.style.display = 'block'; return; }
 
     if (_photosHydrating) {
-      try { await _photosHydrating; } catch (_) {}
+      try { await _photosHydrating; } catch (_) { }
     }
 
     for (var i = 0; i < items.length; i++) {
@@ -1189,7 +1306,7 @@
       var uploadedPhotoPaths = {};
       var authUser = _bpUser;
       if (!authUser && global.HBLAuth && global.HBLAuth.getUser) {
-        try { authUser = await global.HBLAuth.getUser(); } catch (_) {}
+        try { authUser = await global.HBLAuth.getUser(); } catch (_) { }
       }
       if (authUser && authUser.id) {
         for (var u = 0; u < items.length; u++) {
@@ -1291,7 +1408,7 @@
         formSubmitOk = Boolean(fsRes && fsRes.status === 'fulfilled' && fsRes.value && fsRes.value.ok === true);
       }
 
-      var photoDeliveryWarning = missingStorageUploads.length > 0 && !formSubmitOk;
+      var photoDeliveryWarning = !confirmation.duplicate && missingStorageUploads.length > 0 && !formSubmitOk;
       var photoDeliveryStatus = 'none';
       if (photoItems.length > 0) {
         if (photoDeliveryWarning) {
@@ -1309,7 +1426,7 @@
         ? missingStorageUploads.map(function (it) { return it.title || it.product_slug || 'Customized item'; })
         : [];
 
-      try { global.sessionStorage.setItem('hbl_last_order', JSON.stringify(confirmation)); } catch (_) {}
+      try { global.sessionStorage.setItem('hbl_last_order', JSON.stringify(confirmation)); } catch (_) { }
       syncAbandonedCart(confirmation.order_number);
 
       if (photoDeliveryWarning && global.HBLTracker && global.HBLTracker.notifyTelegram) {
@@ -1320,10 +1437,23 @@
       }
 
       if (global.HBLTracker) {
-        global.HBLTracker.track('order_placed', {
-          metadata: { order_number: confirmation.order_number, total_amount: confirmation.total_amount, item_count: totalCount(items) },
-          keepalive: true
-        });
+        if (typeof global.gtag === 'function') {
+          try {
+            global.gtag('event', 'order_placed', {
+              value: Number(confirmation.total_amount || 0),
+              currency: 'INR',
+              item_count: totalCount(items)
+            });
+          } catch (_) { }
+        }
+        if (typeof global.fbq === 'function') {
+          try {
+            global.fbq('track', 'Contact', {
+              content_name: 'Order ' + confirmation.order_number,
+              content_category: 'order'
+            });
+          } catch (_) { }
+        }
       }
 
       if (!photoDeliveryWarning) {
@@ -1375,7 +1505,7 @@
       try {
         var cachedAddr = (global.localStorage.getItem(ADDR_KEY) || '').trim();
         if (cachedAddr) _formDraft.address = cachedAddr;
-      } catch (_) {}
+      } catch (_) { }
       // Pre-fill signed-in user name & email and load verified Bee Points
       if (global.HBLAuth && global.HBLAuth.getUser) {
         try {
@@ -1386,7 +1516,7 @@
             if (!_formDraft.name) _formDraft.name = meta.full_name || meta.name || '';
             if (!_formDraft.email) _formDraft.email = user.email || '';
           }
-        } catch (_) {}
+        } catch (_) { }
       }
       renderPage();
       var cartItemsNow = loadCart();
@@ -1405,6 +1535,25 @@
       }
       if (_bpUser) {
         loadMyVerifiedBeePoints(true);
+      }
+      // QA-Audit V2 BUG-035: Keep signed-in user & Bee Points synced across tabs
+      if (global.HBLAuth && typeof global.HBLAuth.onAuthChange === 'function') {
+        global.HBLAuth.onAuthChange(function (nextUser) {
+          var prevId = _bpUser && _bpUser.id;
+          var nextId = nextUser && nextUser.id;
+          if (prevId === nextId) return;
+          _bpUser = nextUser || null;
+          if (!_bpUser) {
+            _bpBalance = 0;
+            _bpPointsLoaded = false;
+            _redeemPts = 0;
+            _bpMsg = '';
+            _bpErr = false;
+            renderPage();
+          } else {
+            loadMyVerifiedBeePoints(true);
+          }
+        });
       }
     }
   }

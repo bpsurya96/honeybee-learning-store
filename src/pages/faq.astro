@@ -1,4 +1,5 @@
 ---
+import { withBase } from "../utils/url";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import BeeMascot from "../components/BeeMascot.astro";
 
@@ -57,7 +58,7 @@ const categories: FaqCategory[] = [
       {
         id: "preview",
         q: "Do I get to see a preview before printing?",
-        a: "Yes! Once you confirm your order and payment is arranged directly with our team (by phone or email), we will share a digital preview of the cover page with your child's name. Only after your approval do we proceed to printing. Your satisfaction is guaranteed before we press print!",
+        a: "Yes! Once you confirm your order and complete the 50% advance payment with our team, we will share a digital preview of the cover page with your child's name. Only after your approval (and full balance payment before delivery) do we dispatch your order.",
       },
       {
         id: "change-name",
@@ -111,12 +112,12 @@ const categories: FaqCategory[] = [
       {
         id: "how-to-pay",
         q: "How do I pay?",
-        a: "We accept UPI, GPay, PhonePe, and bank transfer. Payment is confirmed before we begin the personalisation and printing process. No advance without a preview — you see your child's name in the design first!",
+        a: "We accept UPI, GPay, PhonePe, and bank transfer. We collect half (50%) payment before sharing the digital preview, and the remaining balance (full payment) before delivery/dispatch. Delivery charges are separate and vary based on your location.",
       },
       {
         id: "payment-secure",
         q: "Is my payment secure?",
-        a: "Yes. We use standard UPI / bank transfer — the same systems trusted across India. We never ask for card details. No online payment is taken on our website — payments are only made after you approve the preview and confirm your order with our team.",
+        a: "Yes. We use standard UPI / bank transfer — the same systems trusted across India. We never ask for card details. No online payment is taken on our website — payment is arranged directly with our team (50% before preview, balance before delivery).",
       },
     ],
   },
@@ -353,7 +354,7 @@ const quickFacts = [
             <p>Send us an enquiry or call our Chennai team directly — we're happy to help you pick the right book or gift combo.</p>
           </div>
           <div class="fq-help-actions">
-            <a href="/enquiry.html" class="fq-btn-primary">Send an Enquiry →</a>
+            <a href={withBase("/enquiry.html")} class="fq-btn-primary">Send an Enquiry →</a>
             <a href="tel:+918883624873" class="fq-btn-secondary">Call +91 88836 24873</a>
           </div>
         </div>

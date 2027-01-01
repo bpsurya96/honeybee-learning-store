@@ -18,18 +18,18 @@ const canonicalUrl = "https://honeybeelearning.co.in/order-confirmation";
   <main class="oc-wrap">
     <div id="ocContent" class="oc-card">
       <div class="oc-head">
-        <div style="font-size:3rem;">🎉</div>
-        <h1 style="font-family:'Fredoka One',cursive;color:var(--sf-green);margin:6px 0;">Order Received!</h1>
-        <p style="margin:0;color:var(--sf-muted);font-weight:600;">Thank you for ordering with HoneyBee Learning.</p>
+        <div id="ocEmoji" style="font-size:3rem;">🎉</div>
+        <h1 id="ocHeading" style="font-family:'Fredoka One',cursive;color:var(--sf-green);margin:6px 0;">Order Received!</h1>
+        <p id="ocSubheading" style="margin:0;color:var(--sf-muted);font-weight:600;">Thank you for ordering with HoneyBee Learning.</p>
         <div id="ocOrderNum" class="oc-ref">—</div>
-        <div>
+        <div id="ocStatusBadgeWrap">
           <span style="display:inline-block;background:#fff6e0;color:#b45309;border:1px solid #f5d691;padding:4px 12px;border-radius:999px;font-size:0.78rem;font-weight:800;">
             Status: Pending Confirmation
           </span>
         </div>
       </div>
 
-      <p style="font-size:0.92rem;color:#3d403e;line-height:1.6;text-align:center;margin:0 0 20px;">
+      <p id="ocIntro" style="font-size:0.92rem;color:#3d403e;line-height:1.6;text-align:center;margin:0 0 20px;">
         Our HoneyBee team will review your order and confirm the details shortly. A confirmation email has been queued for your inbox. <strong>No online payment has been taken.</strong>
       </p>
 
@@ -69,10 +69,15 @@ const canonicalUrl = "https://honeybeelearning.co.in/order-confirmation";
               ? 'Action needed — please email photo'
               : 'Sent via email attachment');
         var photoWarningHtml = stored.photo_delivery_warning
-          ? '<div class="oc-box" role="alert" style="background:#fffbeb;border:1.5px solid #f59e0b;color:#92400e;">' +
+          ? '<div class="oc-box" id="ocPhotoRecovery" role="alert" style="background:#fffbeb;border:1.5px solid #f59e0b;color:#92400e;">' +
               '<strong style="display:block;margin-bottom:6px;">Action needed: please send your child\'s photo</strong>' +
-              '<p style="margin:0 0 10px;font-size:0.88rem;line-height:1.5;">Your order <strong>' + esc(stored.order_number) + '</strong> is confirmed (do not place it again), but we could not attach your child\'s photo automatically. We kept it saved in this browser for your reference. Please email it to us referencing your order number:</p>' +
-              '<a href="mailto:support@honeybeelearning.co.in?subject=' + encodeURIComponent('Child Photo for Order ' + (stored.order_number || '')) + '" class="sf-btn sf-btn-outline sf-btn-sm">Email Photo to support@honeybeelearning.co.in</a>' +
+              '<p style="margin:0 0 10px;font-size:0.88rem;line-height:1.5;">Your order <strong>' + esc(stored.order_number) + '</strong> is confirmed (do not place it again), but we could not attach your child\'s photo automatically. We kept it saved in this browser for your reference:</p>' +
+              '<div id="ocSavedPhotos" style="display:flex;flex-wrap:wrap;gap:10px;margin:0 0 10px;"></div>' +
+              '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">' +
+                '<button type="button" id="ocRetryPhotosBtn" class="sf-btn sf-btn-primary sf-btn-sm" style="display:none;">Retry Sending Photo</button>' +
+                '<a href="mailto:support@honeybeelearning.co.in?subject=' + encodeURIComponent('Child Photo for Order ' + (stored.order_number || '')) + '" class="sf-btn sf-btn-outline sf-btn-sm">Email Photo to support@honeybeelearning.co.in</a>' +
+              '</div>' +
+              '<p id="ocRetryStatus" style="margin:8px 0 0;font-size:0.84rem;display:none;"></p>' +
             '</div>'
           : '';
         var itemsHtml = (stored.items || []).map(function (it) {
@@ -114,10 +119,93 @@ const canonicalUrl = "https://honeybeelearning.co.in/order-confirmation";
             (Number(stored.points_discount || 0) > 0 ? '<div class="oc-row" style="color:var(--sf-green);"><span>Bee Points (' + esc(stored.points_redeemed || 0) + ' pts)</span><strong>−' + fmtINR(stored.points_discount) + '</strong></div>' : '') +
             '<div class="oc-row"><span>Order Total</span><strong style="color:var(--sf-green);font-size:1.05rem;">' + fmtINR(stored.total_amount) + '</strong></div>' +
           '</div>' + itemsHtml;
+
+        if (stored.photo_delivery_warning && window.indexedDB) {
+          try {
+            var req = window.indexedDB.open('hbl_cart_photos_v1', 1);
+            req.onsuccess = function () {
+              var db = req.result;
+              if (!db.objectStoreNames.contains('files')) return;
+              var tx = db.transaction('files', 'readonly');
+              var store = tx.objectStore('files');
+              var allReq = store.getAll();
+              allReq.onsuccess = function () {
+                var records = (allReq.result || []).filter(function (r) { return r && r.blob; });
+                var listEl = document.getElementById('ocSavedPhotos');
+                var retryBtn = document.getElementById('ocRetryPhotosBtn');
+                var statusEl = document.getElementById('ocRetryStatus');
+                if (!records.length || !listEl) return;
+                records.forEach(function (rec, idx) {
+                  var url = URL.createObjectURL(rec.blob);
+                  var wrap = document.createElement('div');
+                  wrap.style.cssText = 'display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #fcd34d;border-radius:10px;padding:6px 10px;';
+                  var img = document.createElement('img');
+                  img.src = url;
+                  img.alt = rec.name || ('Child photo ' + (idx + 1));
+                  img.style.cssText = 'width:44px;height:44px;object-fit:cover;border-radius:6px;';
+                  var dl = document.createElement('a');
+                  dl.href = url;
+                  dl.download = rec.name || ('order-' + (stored.order_number || 'photo') + '-' + (idx + 1) + '.jpg');
+                  dl.className = 'sf-btn sf-btn-outline sf-btn-sm';
+                  dl.textContent = 'Download';
+                  wrap.appendChild(img);
+                  wrap.appendChild(dl);
+                  listEl.appendChild(wrap);
+                });
+                if (retryBtn) {
+                  retryBtn.style.display = 'inline-flex';
+                  retryBtn.onclick = async function () {
+                    retryBtn.disabled = true;
+                    retryBtn.textContent = 'Sending…';
+                    if (statusEl) { statusEl.style.display = 'block'; statusEl.textContent = 'Uploading saved photo(s)…'; }
+                    try {
+                      var fd = new FormData();
+                      fd.append('_subject', 'Child Photo Retry — Order ' + (stored.order_number || ''));
+                      fd.append('_template', 'table');
+                      fd.append('_captcha', 'false');
+                      fd.append('OrderNumber', stored.order_number || '');
+                      fd.append('CustomerName', stored.customer_name || '');
+                      fd.append('CustomerEmail', stored.customer_email || '');
+                      records.forEach(function (rec, i) {
+                        var ext = rec.type === 'image/png' ? 'png' : (rec.type === 'image/webp' ? 'webp' : 'jpg');
+                        fd.append('ChildPhoto_' + (i + 1), rec.blob, rec.name || ('child-photo-' + (i + 1) + '.' + ext));
+                      });
+                      var resp = await fetch('https://formsubmit.co/ajax/support@honeybeelearning.co.in', { method: 'POST', body: fd, headers: { Accept: 'application/json' } });
+                      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+                      try {
+                        var cTx = db.transaction('files', 'readwrite');
+                        cTx.objectStore('files').clear();
+                      } catch (_) {}
+                      stored.photo_delivery_warning = false;
+                      stored.photo_delivery_status = 'emailed';
+                      try { sessionStorage.setItem('hbl_last_order', JSON.stringify(stored)); } catch (_) {}
+                      if (statusEl) { statusEl.style.color = '#15803d'; statusEl.textContent = 'Photo sent successfully! Thank you.'; }
+                      retryBtn.style.display = 'none';
+                    } catch (_e) {
+                      retryBtn.disabled = false;
+                      retryBtn.textContent = 'Retry Sending Photo';
+                      if (statusEl) { statusEl.style.color = '#b91c1c'; statusEl.textContent = 'Could not send automatically. Please download and email the photo.'; }
+                    }
+                  };
+                }
+              };
+            };
+          } catch (_) {}
+        }
       } else if (queryRef) {
         numEl.textContent = queryRef;
         detEl.innerHTML = '<div class="oc-box" style="text-align:center;color:var(--sf-muted);">Your order reference is <strong>' + esc(queryRef) + '</strong>. Please check your email for your full order summary.</div>';
       } else {
+        var emojiEl = document.getElementById('ocEmoji');
+        var headingEl = document.getElementById('ocHeading');
+        var subEl = document.getElementById('ocSubheading');
+        var badgeEl = document.getElementById('ocStatusBadgeWrap');
+        var introEl = document.getElementById('ocIntro');
+        if (emojiEl) emojiEl.textContent = '📦';
+        if (headingEl) { headingEl.textContent = 'No Recent Order Found'; headingEl.style.color = '#3d403e'; }
+        if (subEl) subEl.textContent = 'We could not find an order confirmation in this browser session.';
+        if (badgeEl) badgeEl.style.display = 'none';
+        if (introEl) introEl.textContent = 'If you already placed an order, please check your email confirmation or visit My Orders after signing in.';
         numEl.textContent = 'No recent order';
         detEl.innerHTML = '<div class="oc-box" style="text-align:center;color:var(--sf-muted);">Browse our themes to place a new order.</div>';
       }

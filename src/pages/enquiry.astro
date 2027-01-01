@@ -1,4 +1,5 @@
 ---
+import { withBase } from "../utils/url";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import BeeMascot from "../components/BeeMascot.astro";
 
@@ -130,6 +131,7 @@ const topics = [
                     <option value="Ocean Kits">Ocean Learning Kits</option>
                     <option value="Divine Stories">Divine Story Books &amp; Combos</option>
                     <option value="Return Gifts (Bulk)">Birthday Return Gifts (Bulk)</option>
+                    <option value="Reusable Charts">Reusable Learning Charts</option>
                     <option value="School / Corporate Order">School / Corporate / Temple Order</option>
                   </select>
                 </label>
@@ -178,7 +180,7 @@ const topics = [
             <p>Thank you for reaching out to HoneyBee Learning. Our team will review your message and get back to you by email or phone shortly.</p>
             <div class="enq-success-actions">
               <button type="button" id="enqResetBtn" class="sf-btn sf-btn-outline">Send Another Enquiry</button>
-              <a href="/products.html" class="sf-btn sf-btn-primary">Explore All Products →</a>
+              <a href={withBase("/products.html")} class="sf-btn sf-btn-primary">Explore All Products →</a>
             </div>
           </div>
         </div>
@@ -484,8 +486,21 @@ const topics = [
         var email = document.getElementById('enqEmail').value.trim();
         var phone = document.getElementById('enqPhone').value.trim();
         var message = msgInp.value.trim();
+        var emailOk = !email || /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email);
+        var phoneDigits = phone.replace(/[^0-9]/g, '');
+        var phoneOk = !phone || phoneDigits.length >= 10;
         if (!name || !message || (!email && !phone)) {
           errEl.textContent = 'Please enter your name, message, and either an email address or phone number.';
+          errEl.style.display = 'block';
+          return;
+        }
+        if (!emailOk) {
+          errEl.textContent = 'Please enter a valid email address.';
+          errEl.style.display = 'block';
+          return;
+        }
+        if (!phoneOk) {
+          errEl.textContent = 'Please enter a valid 10-digit phone number.';
           errEl.style.display = 'block';
           return;
         }

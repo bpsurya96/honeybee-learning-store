@@ -14,14 +14,16 @@
     state.reviews = res.data || [];
     renderStats();
     renderTable();
+    A.warnIfTruncated('revStats', state.reviews.length, 300, 'reviews');
   }
 
   function renderStats() {
     var pending = state.reviews.filter(function (r) { return r.status === 'pending'; }).length;
     var approved = state.reviews.filter(function (r) { return r.status === 'approved'; }).length;
     var featured = state.reviews.filter(function (r) { return r.is_featured; }).length;
-    var avg = state.reviews.length
-      ? (state.reviews.reduce(function (s, r) { return s + Number(r.overall_rating || 5); }, 0) / state.reviews.length).toFixed(2)
+    var approvedRows = state.reviews.filter(function (r) { return r.status === 'approved'; });
+    var avg = approvedRows.length
+      ? (approvedRows.reduce(function (s, r) { return s + Number(r.overall_rating || 5); }, 0) / approvedRows.length).toFixed(2)
       : '—';
     document.getElementById('revStats').innerHTML =
       '<div class="hba-kpi"><div class="hba-kpi-label">Total Reviews</div><div class="hba-kpi-val">' + state.reviews.length + '</div></div>' +

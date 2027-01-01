@@ -152,7 +152,7 @@
   function initAddButtonFeedback() {
     document.addEventListener('click', function (ev) {
       var target = ev.target && ev.target.closest
-        ? ev.target.closest('[data-quick-add], [data-ds-add], [data-okm-add], [data-ch-add], [data-rg-add], [data-add-cart], #pdAddCartBtn, #colCartBtn')
+        ? ev.target.closest('[data-quick-add], [data-ds-add], [data-okm-add], [data-ch-add], [data-rg-add], [data-add-cart], #pdAddCartBtn, #colCartBtn, #rgbAddCartBtn')
         : null;
       if (!target || target.disabled) return;
 

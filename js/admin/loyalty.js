@@ -6,13 +6,20 @@
   var state = { tab: 'customers', customers: [], txs: [], search: '', txType: 'all', rules: null };
 
   function setTab(tab) {
-    state.tab = tab;
+    var allowed = ['customers', 'transactions', 'rules'];
+    var next = allowed.indexOf(tab) !== -1 ? tab : 'customers';
+    state.tab = next;
     document.querySelectorAll('[data-bp-tab]').forEach(function (b) {
-      b.classList.toggle('active', b.getAttribute('data-bp-tab') === tab);
+      b.classList.toggle('active', b.getAttribute('data-bp-tab') === next);
     });
-    document.getElementById('bpViewCustomers').style.display = tab === 'customers' ? 'block' : 'none';
-    document.getElementById('bpViewTx').style.display = tab === 'transactions' ? 'block' : 'none';
-    document.getElementById('bpViewRules').style.display = tab === 'rules' ? 'block' : 'none';
+    document.getElementById('bpViewCustomers').style.display = next === 'customers' ? 'block' : 'none';
+    document.getElementById('bpViewTx').style.display = next === 'transactions' ? 'block' : 'none';
+    document.getElementById('bpViewRules').style.display = next === 'rules' ? 'block' : 'none';
+  }
+
+  function setTabFromHash() {
+    var h = (global.location.hash || '').replace(/^#/, '');
+    setTab(h || 'customers');
   }
 
   async function loadAll() {
@@ -31,6 +38,8 @@
     renderCustomers();
     renderTxs();
     renderRules();
+    A.warnIfTruncated('bpStats', state.customers.length, 500, 'Bee Points customers');
+    A.warnIfTruncated('bpStats', state.txs.length, 300, 'Bee Points transactions (KPI sums capped)');
   }
 
   function renderStats() {
@@ -189,9 +198,15 @@
       }).select('id').single();
       if (ins.error) { A.toast(ins.error.message, 'err'); return; }
       if (openPts > 0 && ins.data) {
-        await A.client().rpc('record_bee_points_transaction', {
+        var txRes = await A.client().rpc('record_bee_points_transaction', {
           p_customer_id: ins.data.id, p_tx_type: 'earn', p_points_delta: openPts, p_notes: 'Opening balance'
         });
+        if (txRes.error) {
+          A.closeDrawer();
+          A.toast('Customer created, but opening points failed: ' + txRes.error.message, 'err');
+          loadAll();
+          return;
+        }
       }
       A.closeDrawer();
       A.toast('Bee Points customer created', 'ok');
@@ -201,8 +216,14 @@
 
   A.onReady(function () {
     document.querySelectorAll('[data-bp-tab]').forEach(function (b) {
-      b.addEventListener('click', function () { setTab(b.getAttribute('data-bp-tab')); });
+      b.addEventListener('click', function () {
+        var next = b.getAttribute('data-bp-tab');
+        global.location.hash = next;
+        setTab(next);
+      });
     });
+    global.addEventListener('hashchange', setTabFromHash);
+    setTabFromHash();
     var searchEl = document.getElementById('hbaTopSearch');
     if (searchEl) searchEl.addEventListener('input', A.debounce(function () { state.search = searchEl.value; renderCustomers(); }, 180));
     document.getElementById('bpTxTypeFilter').addEventListener('change', function (e) { state.txType = e.target.value; renderTxs(); });

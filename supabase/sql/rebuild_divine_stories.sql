@@ -43,6 +43,7 @@ BEGIN
     FROM public.products p
     WHERE p.category_slug = 'divine_stories'
       AND p.is_archived = false
+      AND coalesce(p.attributes->>'sub_type', '') NOT IN ('devotional_special', 'devotional_combo')
     ORDER BY p.slug
   LOOP
     SELECT (

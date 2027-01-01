@@ -157,8 +157,15 @@
   function renderStats() {
     var byCat = function (slug) { return state.products.filter(function (p) { return p.category_slug === slug; }).length; };
     var vars = allVariationsFlat();
-    var low = vars.filter(function (x) { return x.variation.is_active && x.variation.stock_qty > 0 && x.variation.stock_qty <= x.variation.low_stock_threshold; }).length;
-    var out = vars.filter(function (x) { return x.variation.is_active && x.variation.stock_qty === 0; }).length;
+    var prodLow = state.products.filter(function (p) {
+      var thr = p.low_stock_threshold != null ? Number(p.low_stock_threshold) : 5;
+      return !p.is_archived && p.is_active && p.category_slug !== 'theme_books' && p.stock_qty != null && p.stock_qty > 0 && p.stock_qty <= thr;
+    }).length;
+    var prodOut = state.products.filter(function (p) {
+      return !p.is_archived && p.is_active && p.category_slug !== 'theme_books' && p.stock_qty != null && p.stock_qty === 0;
+    }).length;
+    var low = vars.filter(function (x) { return x.variation.is_active && x.variation.stock_qty > 0 && x.variation.stock_qty <= x.variation.low_stock_threshold; }).length + prodLow;
+    var out = vars.filter(function (x) { return x.variation.is_active && x.variation.stock_qty === 0; }).length + prodOut;
     document.getElementById('invStats').innerHTML =
       '<div class="hba-kpi"><div class="hba-kpi-label">Theme Books</div><div class="hba-kpi-val">' + byCat('theme_books') + '</div></div>' +
       '<div class="hba-kpi"><div class="hba-kpi-label">Ocean Kits</div><div class="hba-kpi-val">' + byCat('ocean_kits') + '</div></div>' +
@@ -264,7 +271,7 @@
     rows.map(function (p, idx) {
       var thumb = p.default_thumbnail_url || p.default_image_url;
       var thumbHtml = thumb
-        ? '<img class="hba-thumb" src="' + A.esc(imgSrc(thumb)) + '" alt="' + A.esc(p.name) + '" loading="lazy" onerror="this.src=\'' + A.url('/images/logo/logo.png') + '\'" />'
+        ? '<img class="hba-thumb" src="' + A.esc(imgSrc(thumb)) + '" alt="' + A.esc(p.name) + '" loading="lazy" onerror="this.onerror=null;this.src=\'' + A.url('/images/logo/logo.png') + '\'" />'
         : '<div class="hba-thumb" style="display:flex;align-items:center;justify-content:center;font-size:1.25rem;">' + A.esc(p.fallback_emoji || '📦') + '</div>';
       return '<tr>' +
         '<td><div style="display:flex;align-items:center;gap:10px;">' + thumbHtml +
@@ -332,7 +339,7 @@
     if (idx < 0 || swapIdx < 0 || swapIdx >= rows.length) return;
     var a = rows[idx];
     var b = rows[swapIdx];
-    var orderA = Number(b.sort_order || swapIdx * 10);
+    var orderA = b.sort_order != null ? Number(b.sort_order) : swapIdx * 10;
     var orderB = Number(a.sort_order || idx * 10);
     if (orderA === orderB) {
       orderA = dir < 0 ? orderB - 1 : orderB + 1;
@@ -381,7 +388,7 @@
     var cur = [];
     var cell = '';
     var inQuotes = false;
-    var s = String(text || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+    var s = String(text || '').replace(/^\uFEFF/, '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
     for (var i = 0; i < s.length; i++) {
       var ch = s[i];
       if (inQuotes) {
@@ -583,8 +590,9 @@
       }
     });
     state.products.forEach(function (p) {
-      if (!p.is_archived && p.is_active && p.category_slug !== 'theme_books' && p.stock_qty != null && p.stock_qty <= (p.low_stock_threshold || 5)) {
-        alerts.push({ label: p.name, stock_qty: p.stock_qty, threshold: p.low_stock_threshold || 5 });
+      var thr = p.low_stock_threshold != null ? Number(p.low_stock_threshold) : 5;
+      if (!p.is_archived && p.is_active && p.category_slug !== 'theme_books' && p.stock_qty != null && p.stock_qty <= thr) {
+        alerts.push({ label: p.name, stock_qty: p.stock_qty, threshold: thr });
       }
     });
     if (!alerts.length) { A.toast('All tracked items are above low-stock thresholds!', 'ok'); return; }
@@ -623,12 +631,13 @@
     }
     wrap.innerHTML = '<table class="hba-table"><thead><tr><th>Product</th><th>Category</th><th>Stock Qty</th><th>Min Threshold</th><th>Reason</th><th>Save</th></tr></thead><tbody>' +
       list.map(function (p) {
-        var low = p.stock_qty != null && p.stock_qty <= (p.low_stock_threshold || 5);
+        var thrRow = p.low_stock_threshold != null ? Number(p.low_stock_threshold) : 5;
+        var low = p.stock_qty != null && p.stock_qty <= thrRow;
         return '<tr>' +
           '<td class="hba-cell-main">' + A.esc(p.name) + '</td>' +
           '<td class="hba-cell-sub">' + A.esc(p.category_slug.replace(/_/g, ' ')) + '</td>' +
           '<td><input type="number" min="0" class="hba-input hba-num' + (low ? ' warn' : '') + '" data-ps-qty="' + A.esc(p.id) + '" value="' + (p.stock_qty != null ? Number(p.stock_qty) : '') + '" placeholder="Untracked" /></td>' +
-          '<td><input type="number" min="0" class="hba-input hba-num" data-ps-thr="' + A.esc(p.id) + '" value="' + Number(p.low_stock_threshold || 5) + '" /></td>' +
+          '<td><input type="number" min="0" class="hba-input hba-num" data-ps-thr="' + A.esc(p.id) + '" value="' + thrRow + '" /></td>' +
           '<td><input type="text" class="hba-input" data-ps-reason="' + A.esc(p.id) + '" placeholder="Restock / count" style="min-width:130px;" /></td>' +
           '<td><button type="button" class="hba-btn hba-btn-sm hba-btn-primary" data-ps-save="' + A.esc(p.id) + '">Save</button></td>' +
         '</tr>';
@@ -1522,7 +1531,7 @@
         fallback_emoji: d.fallback_emoji || '📚',
         is_featured: Boolean(d.is_featured),
         is_active: Boolean(d.is_active),
-        sort_order: Number(d.sort_order || 100),
+        sort_order: (d.sort_order != null && d.sort_order !== '' && Number.isFinite(Number(d.sort_order))) ? Number(d.sort_order) : 100,
         min_order_qty: Math.max(1, Number(d.min_order_qty || 1)),
         is_customizable: Boolean(d.is_customizable),
         default_image_url: defaultImgRow ? defaultImgRow.public_url : (d.default_image_url || null),
@@ -1536,6 +1545,9 @@
         var ins = await c.from('products').insert(prodPayload).select('id').single();
         if (ins.error) throw ins.error;
         prodId = ins.data.id;
+        // QA-Audit V2 BUG-016: Mark product persisted immediately so retry after a child-row error won't hit duplicate slug
+        d.isNew = false;
+        d.id = prodId;
       } else {
         var upd = await c.from('products').update(prodPayload).eq('id', prodId);
         if (upd.error) throw upd.error;
@@ -1546,8 +1558,12 @@
       if (d.category_slug === 'theme_books') {
         var existingAgIds = d.age_groups.filter(function (a) { return isRealUuid(a.id); }).map(function (a) { return a.id; });
         var curAgRes = await c.from('product_age_groups').select('id').eq('product_id', prodId);
+        if (curAgRes.error) throw curAgRes.error;
         var toDelAg = (curAgRes.data || []).map(function (r) { return r.id; }).filter(function (id) { return existingAgIds.indexOf(id) === -1; });
-        if (toDelAg.length) await c.from('product_age_groups').delete().in('id', toDelAg);
+        if (toDelAg.length) {
+          var delAg = await c.from('product_age_groups').delete().in('id', toDelAg);
+          if (delAg.error) throw delAg.error;
+        }
 
         for (var i = 0; i < d.age_groups.length; i++) {
           var ag = d.age_groups[i];
@@ -1572,6 +1588,14 @@
 
       // 3. Sync Variations (Theme Books + Divine Stories Standard/Customized)
       if (d.category_slug === 'divine_stories' && d.attributes.sub_type !== 'devotional_special' && d.attributes.sub_type !== 'devotional_combo' && d.variations.length) {
+        var keepDivVarIds = d.variations.filter(function (v) { return isRealUuid(v.id); }).map(function (v) { return v.id; });
+        var curDivVarRes = await c.from('product_variations').select('id').eq('product_id', prodId);
+        if (curDivVarRes.error) throw curDivVarRes.error;
+        var toDelDivVar = (curDivVarRes.data || []).map(function (r) { return r.id; }).filter(function (id) { return keepDivVarIds.indexOf(id) === -1; });
+        if (toDelDivVar.length) {
+          var delDivVar = await c.from('product_variations').delete().in('id', toDelDivVar);
+          if (delDivVar.error) throw delDivVar.error;
+        }
         for (var dj = 0; dj < d.variations.length; dj++) {
           var dv = d.variations[dj];
           var dEd = dv.edition_type === 'customized' ? 'customized' : 'standard';
@@ -1606,8 +1630,12 @@
       } else if (d.category_slug === 'theme_books') {
         var keepVarIds = d.variations.filter(function (v) { return isRealUuid(v.id); }).map(function (v) { return v.id; });
         var curVarRes = await c.from('product_variations').select('id').eq('product_id', prodId);
+        if (curVarRes.error) throw curVarRes.error;
         var toDelVar = (curVarRes.data || []).map(function (r) { return r.id; }).filter(function (id) { return keepVarIds.indexOf(id) === -1; });
-        if (toDelVar.length) await c.from('product_variations').delete().in('id', toDelVar);
+        if (toDelVar.length) {
+          var delVar = await c.from('product_variations').delete().in('id', toDelVar);
+          if (delVar.error) throw delVar.error;
+        }
 
         for (var j = 0; j < d.variations.length; j++) {
           var v = d.variations[j];
@@ -1647,8 +1675,12 @@
       // 4. Sync Images
       var keepImgIds = d.images.filter(function (im) { return isRealUuid(im.id); }).map(function (im) { return im.id; });
       var curImgRes = await c.from('product_images').select('id').eq('product_id', prodId);
+      if (curImgRes.error) throw curImgRes.error;
       var toDelImg = (curImgRes.data || []).map(function (r) { return r.id; }).filter(function (id) { return keepImgIds.indexOf(id) === -1; });
-      if (toDelImg.length) await c.from('product_images').delete().in('id', toDelImg);
+      if (toDelImg.length) {
+        var delImg = await c.from('product_images').delete().in('id', toDelImg);
+        if (delImg.error) throw delImg.error;
+      }
 
       for (var k = 0; k < d.images.length; k++) {
         var im = d.images[k];
@@ -1684,8 +1716,12 @@
         var validItems = d.included_items.filter(function (it) { return it.name && it.name.trim(); });
         var keepItIds = validItems.filter(function (it) { return isRealUuid(it.id); }).map(function (it) { return it.id; });
         var curItRes = await c.from('product_included_items').select('id').eq('product_id', prodId);
+        if (curItRes.error) throw curItRes.error;
         var toDelIt = (curItRes.data || []).map(function (r) { return r.id; }).filter(function (id) { return keepItIds.indexOf(id) === -1; });
-        if (toDelIt.length) await c.from('product_included_items').delete().in('id', toDelIt);
+        if (toDelIt.length) {
+          var delIt = await c.from('product_included_items').delete().in('id', toDelIt);
+          if (delIt.error) throw delIt.error;
+        }
 
         for (var m = 0; m < validItems.length; m++) {
           var it = validItems[m];
@@ -1875,9 +1911,11 @@
         var item = allVariationsFlat().find(function (x) { return x.variation.id === id; });
         if (!item) return;
         var price = Number(document.querySelector('[data-sv-price="' + id + '"]').value);
-        var stock = parseInt(document.querySelector('[data-sv-stock="' + id + '"]').value, 10);
+        var rawStock = String(document.querySelector('[data-sv-stock="' + id + '"]').value || '').trim();
+        var stock = parseInt(rawStock, 10);
         var active = document.querySelector('[data-sv-on="' + id + '"]').checked;
         if (!Number.isFinite(price) || price <= 0) { A.toast('Price must be > 0', 'err'); return; }
+        if (rawStock === '' || !Number.isInteger(stock) || stock < 0) { A.toast('Stock must be a whole number >= 0', 'err'); return; }
         var u = await A.client().from('product_variations').update({ price_inr: price, is_active: active }).eq('id', id);
         if (u.error) { A.toast(u.error.message, 'err'); return; }
         if (stock !== item.variation.stock_qty) {

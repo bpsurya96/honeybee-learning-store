@@ -285,20 +285,7 @@
         }
       } catch (_) {}
     }
-    if (!global.HBLAuth || !global.HBLAuth.getClient()) return;
-    try {
-      var res = await global.HBLAuth.getClient()
-        .from('product_variants')
-        .select('*')
-        .eq('theme_id', themeId)
-        .eq('is_active', true);
-      if (!res.error && Array.isArray(res.data) && res.data.length) {
-        state.variants = res.data;
-        var minP = Math.min.apply(null, res.data.map(function (v) { return Number(v.price_inr); }));
-        document.getElementById('pdStartingPrice').textContent = 'From ' + fmtINR(minP);
-        renderUI();
-      }
-    } catch (_) {}
+    // Legacy product_variants table was dropped in 20261223000001; HBLCatalog handles unified catalog above.
   }
 
   function init() {

@@ -34,7 +34,48 @@
 
   var state = { products: [], categories: [] };
 
+  function parseFallbackFromDom(grid, catEl) {
+    var cards = Array.from(grid.querySelectorAll('article.product-card'));
+    var catSet = {};
+    var parsed = cards.map(function (card, idx) {
+      var cat = card.getAttribute('data-category') || 'other';
+      catSet[cat] = true;
+      var titleEl = card.querySelector('.card-title');
+      var descEl = card.querySelector('.card-desc');
+      var subEl = card.querySelector('.card-sub-label');
+      var imgEl = card.querySelector('img.product-thumbnail');
+      var linkEl = card.querySelector('a.card-media-box, a.btn-details');
+      var mrpEl = card.querySelector('.price-mrp');
+      var price = Number(card.getAttribute('data-price') || 0);
+      var orig = mrpEl ? Number(String(mrpEl.textContent || '').replace(/[^0-9.]/g, '')) || price : price;
+      var href = linkEl ? (linkEl.getAttribute('href') || '#') : '#';
+      return {
+        id: 'ssr-' + idx,
+        slug: '',
+        category_slug: cat,
+        name: titleEl ? titleEl.textContent.trim() : (card.getAttribute('data-title') || 'Product'),
+        short_description: descEl ? descEl.textContent.trim() : (card.getAttribute('data-desc') || ''),
+        badge: subEl ? subEl.textContent.trim() : '',
+        base_price: orig,
+        discount_price: price < orig ? price : null,
+        default_thumbnail_url: imgEl ? imgEl.getAttribute('src') : '',
+        default_image_url: imgEl ? imgEl.getAttribute('src') : '',
+        sort_order: idx,
+        _ssrHref: href,
+        _ssrHtml: card.outerHTML,
+        attributes: {}
+      };
+    });
+    var cats = Object.keys(catSet).map(function (slug) {
+      var opt = catEl ? catEl.querySelector('option[value="' + slug + '"]') : null;
+      var label = opt ? opt.textContent.replace(/\s*\(\d+\)\s*$/, '').trim() : (CAT_META[slug] ? CAT_META[slug].label : slug);
+      return { slug: slug, label: label };
+    });
+    return { products: parsed, categories: cats };
+  }
+
   function renderCard(p) {
+    if (p._ssrHtml) return p._ssrHtml;
     var meta = CAT_META[p.category_slug] || { label: p.category_slug, icon: '📦', cls: 'badge-standard' };
     var hasVars = hasActiveVariations(p);
     var eff = productPrice(p);
@@ -179,16 +220,22 @@
     if (!grid) return;
 
     var [pRes, cRes] = await Promise.all([C.fetchProducts(), C.fetchCategories()]);
-    if (pRes.error || !Array.isArray(pRes.data) || !pRes.data.length) return;
-
-    state.products = pRes.data;
-    state.categories = Array.isArray(cRes.data) ? cRes.data : [];
-
     var catEl = document.getElementById('categoryFilter');
     var priceEl = document.getElementById('priceFilter');
     var sortEl = document.getElementById('sortFilter');
     var searchEl = document.getElementById('productSearchInput');
     var params = new URLSearchParams(global.location.search);
+
+    if (!pRes.error && Array.isArray(pRes.data) && pRes.data.length) {
+      state.products = pRes.data;
+      state.categories = Array.isArray(cRes.data) ? cRes.data : [];
+    } else {
+      // QA-Audit V2 BUG-010: Keep filters/search/sort working over SSR cards on DB failure
+      var fb = parseFallbackFromDom(grid, catEl);
+      if (!fb.products.length) return;
+      state.products = fb.products;
+      state.categories = fb.categories;
+    }
 
     if (catEl) {
       var opts = '<option value="all">All Products (' + state.products.length + ')</option>';

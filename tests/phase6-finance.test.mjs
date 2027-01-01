@@ -23,9 +23,11 @@ test("Finance module calculates Net Sales, Order Contribution, Operating Profit,
   const js = fs.readFileSync(path.join(ROOT, "js/admin/finance.js"), "utf8");
   assert.ok(astro.includes("finPaneProducts"));
   assert.ok(js.includes("netSales = grossSales - discounts - refunds"));
-  assert.ok(js.includes("orderContribution = netSales - cogs.total"));
+  assert.ok(js.includes("totalRevenue = netSales + shippingRevenue + packingRevenue"));
+  assert.ok(js.includes("orderContribution = totalRevenue - cogs.total"));
   assert.ok(js.includes("operatingProfit = orderContribution - opexTotal"));
   assert.ok(js.includes("Cash Received (Paid Orders Only)"));
-  assert.ok(js.includes("Shipping Revenue (separate from cost)"));
+  assert.ok(js.includes("Plus: Shipping Revenue"));
+  assert.ok(js.includes("Plus: Packing Revenue"));
   assert.ok(js.includes("createSignedUrl"));
 });

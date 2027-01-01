@@ -1,4 +1,5 @@
 ---
+import { withBase } from "../utils/url";
 import BaseLayout from "../layouts/BaseLayout.astro";
 
 const title = "Ocean Learning Kits — Screen-Free Combo Kits for Kids | HoneyBee Learning";
@@ -14,7 +15,7 @@ const fallbackKits = [
     age: "Ages 3–4 Years",
     price: 340,
     worth: 500,
-    img: "images/ocean-kits/starter-kit.jpg",
+    img: "images/ocean-kits/starter-kit.webp",
     emoji: "🐠",
     featured: false,
     desc: "Introduce your toddler to the joy of learning! Colorful ocean pages that help explore shapes, colors, and simple activities while improving motor skills.",
@@ -29,7 +30,7 @@ const fallbackKits = [
     age: "Ages 4–5 Years",
     price: 440,
     worth: 650,
-    img: "images/ocean-kits/skill-builder-kit.jpg",
+    img: "images/ocean-kits/skill-builder-kit.webp",
     emoji: "🌊",
     featured: false,
     desc: "Build confidence and early writing skills through engaging tracing and coloring. Kids learn letters, shapes, and patterns in a fun ocean-themed world.",
@@ -44,7 +45,7 @@ const fallbackKits = [
     age: "Ages 5–7 Years",
     price: 600,
     worth: 850,
-    img: "images/ocean-kits/brain-booster-kit.jpg",
+    img: "images/ocean-kits/brain-booster-kit.webp",
     emoji: "🧠",
     featured: false,
     desc: "A perfect blend of learning and fun! Writing practice, maze puzzles, and coloring designed to improve focus and logical thinking in growing minds.",
@@ -59,7 +60,7 @@ const fallbackKits = [
     age: "Ages 8–12 Years",
     price: 650,
     worth: 950,
-    img: "images/ocean-kits/genius-kit.jpg",
+    img: "images/ocean-kits/genius-kit.webp",
     emoji: "🚀",
     featured: true,
     desc: "For kids who love challenges! Advanced maze puzzles, word search and crossword games that strengthen vocabulary and problem-solving skills.",
@@ -83,7 +84,7 @@ const fallbackKits = [
         "name": "Ocean Learning Kits for Kids (Ages 3–12)",
         "description": "Ocean-themed screen-free combo learning kits for kids aged 3–12 years with reusable laminated books, tracing, maze puzzles, and colouring.",
         "brand": { "@type": "Brand", "name": "HoneyBee Learning" },
-        "image": "https://honeybeelearning.co.in/images/ocean-kits/hero-banner.png",
+        "image": "https://honeybeelearning.co.in/images/ocean-kits/hero-banner.webp",
         "offers": {
           "@type": "AggregateOffer",
           "priceCurrency": "INR",
@@ -100,7 +101,7 @@ const fallbackKits = [
     <meta property="og:url" content={canonicalUrl} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
-    <meta property="og:image" content="https://honeybeelearning.co.in/images/ocean-kits/hero-banner.png" />
+    <meta property="og:image" content="https://honeybeelearning.co.in/images/ocean-kits/hero-banner.webp" />
   </Fragment>
 
   <main class="okm-page">
@@ -126,7 +127,7 @@ const fallbackKits = [
         </div>
         <div class="okm-hero-visual">
           <div class="okm-hero-3d" id="okmHero3d">
-            <img src="/images/ocean-kits/hero-banner.png" alt="HoneyBee Learning Ocean Learning Kits" class="okm-hero-img" loading="eager" />
+            <img src={withBase("/images/ocean-kits/hero-banner.webp")} alt="HoneyBee Learning Ocean Learning Kits" class="okm-hero-img" loading="eager" />
             <span class="okm-hero-chip okm-hc-1">♻️ Reusable Book</span>
             <span class="okm-hero-chip okm-hc-2">🎁 Free Stationery</span>
           </div>
@@ -275,7 +276,7 @@ const fallbackKits = [
 
   <style is:global>
     .okm-page {
-      padding-top: 58px;
+      padding-top: 66px;
       background: #f4faff;
       color: var(--sf-text);
     }
@@ -623,5 +624,5 @@ const fallbackKits = [
     }
   </style>
 
-  <script is:inline src="/js/ocean-kits-dynamic.js" slot="scripts"></script>
+  <script is:inline src={withBase("/js/ocean-kits-dynamic.js")} slot="scripts"></script>
 </BaseLayout>

@@ -16,11 +16,14 @@
 CREATE EXTENSION IF NOT EXISTS pg_cron;
 CREATE EXTENSION IF NOT EXISTS pg_net;
 
--- 1. Daily Business Summary (checks configured time in store_settings every 15 min
---    between 09:00 and 23:45 IST, idempotent — sends at most ONCE per IST date)
+-- 1. Daily Business Summary (once a day at 21:00 IST = 15:30 UTC; idempotent per IST date)
+SELECT cron.unschedule(jobid)
+FROM cron.job
+WHERE jobname = 'hbl-daily-telegram-summary';
+
 SELECT cron.schedule(
   'hbl-daily-telegram-summary',
-  '*/15 * * * *',
+  '30 15 * * *',
   $$
   SELECT net.http_post(
     url := (SELECT decrypted_secret FROM vault.decrypted_secrets WHERE name = 'hbl_supabase_url') || '/functions/v1/daily-summary',
@@ -54,6 +57,10 @@ SELECT cron.schedule(
 );
 
 -- 3. Analytics & Old Notification Log Retention Cleanup (Weekly, Sunday 03:30 IST = Saturday 22:00 UTC)
+SELECT cron.unschedule(jobid)
+FROM cron.job
+WHERE jobname = 'hbl-analytics-retention-weekly';
+
 SELECT cron.schedule(
   'hbl-analytics-retention-weekly',
   '0 22 * * 6',

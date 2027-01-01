@@ -1,0 +1,26 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+const base = (import.meta.env.BASE_URL || "/").replace(/\/$/, "");
+const withBase = (p: string) => `${base}${p.startsWith("/") ? p : "/" + p}`;
+---
+<BaseLayout
+  title="Page Not Found — HoneyBee Learning"
+  description="Sorry, we couldn't find that page. Explore personalised activity books, Divine Stories, Ocean Kits, Reusable Charts, and Return Gifts."
+  canonicalUrl="https://honeybeelearning.co.in/404.html"
+>
+  <Fragment slot="head">
+    <meta name="robots" content="noindex, nofollow" />
+  </Fragment>
+  <main style="padding:110px 20px 80px;min-height:70vh;display:flex;align-items:center;justify-content:center;background:#fff8e8;">
+    <div style="max-width:520px;width:100%;background:#fff;border:1.5px solid #ede3cb;border-radius:24px;padding:42px 28px;text-align:center;box-shadow:0 16px 40px rgba(38,50,56,0.08);">
+      <div style="font-size:3.5rem;line-height:1;margin-bottom:14px;" aria-hidden="true">🐝</div>
+      <p style="margin:0 0 6px;font-size:0.78rem;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;color:#0f766e;">Error 404</p>
+      <h1 style="margin:0 0 10px;font-family:'Fredoka One',cursive;font-size:clamp(1.7rem,4vw,2.2rem);color:#263238;">Oops! Page Not Found</h1>
+      <p style="margin:0 0 24px;font-size:0.95rem;color:#546e7a;line-height:1.55;">The link you followed may have moved or no longer exists. Jump back into our handcrafted learning collections below!</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;">
+        <a href={withBase("/")} class="sf-btn sf-btn-primary">← Back to Home</a>
+        <a href={withBase("/products.html")} class="sf-btn sf-btn-outline">Browse All Products</a>
+      </div>
+    </div>
+  </main>
+</BaseLayout>

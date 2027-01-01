@@ -48,6 +48,8 @@
     renderReferrals();
     renderCarts();
     renderAutomation();
+    A.warnIfTruncated('mktStats', state.usages.length, 500, 'coupon usages');
+    A.warnIfTruncated('mktStats', state.carts.length, 300, 'abandoned carts');
   }
 
   function renderStats() {
@@ -66,11 +68,18 @@
       '<div class="hba-kpi is-good"><div class="hba-kpi-label">Cart Conversion</div><div class="hba-kpi-val">' + recRate + '%</div></div>';
   }
 
+  function matchesSearch(fields) {
+    var q = String(state.search || '').toLowerCase().trim();
+    if (!q) return true;
+    return fields.join(' ').toLowerCase().indexOf(q) !== -1;
+  }
+
   function renderCoupons() {
     var wrap = document.getElementById('mktCouponsTable');
-    if (!state.coupons.length) { wrap.innerHTML = '<div class="hba-empty"><strong>No coupons yet</strong></div>'; return; }
+    var list = state.coupons.filter(function (c) { return matchesSearch([c.code, c.description, c.category_slug]); });
+    if (!list.length) { wrap.innerHTML = '<div class="hba-empty"><strong>' + (state.coupons.length ? 'No matching coupons' : 'No coupons yet') + '</strong></div>'; return; }
     wrap.innerHTML = '<table class="hba-table"><thead><tr><th>Code</th><th>Discount</th><th>Min Order</th><th>Usage</th><th>Rules</th><th>Status</th><th>Action</th></tr></thead><tbody>' +
-      state.coupons.map(function (c) {
+      list.map(function (c) {
         var disc = c.discount_type === 'percent' ? (c.discount_value + '%' + (c.max_discount ? ' (max ₹' + c.max_discount + ')' : '')) : ('₹' + c.discount_value);
         var rules = [c.is_first_order_only ? 'First order' : '', c.per_customer_limit ? ('Max ' + c.per_customer_limit + '/cust') : '', c.category_slug ? ('Cat: ' + c.category_slug) : '', c.expires_at ? ('Exp ' + A.fmtDate(c.expires_at)) : ''].filter(Boolean).join(' · ') || 'Standard';
         return '<tr><td class="hba-cell-main">' + A.esc(c.code) + '<div class="hba-cell-sub">' + A.esc(c.description || '') + '</div></td><td><strong>' + A.esc(disc) + '</strong></td><td>' + A.fmtINR(c.min_order_amount) + '</td><td>' + (c.used_count || 0) + (c.usage_limit ? (' / ' + c.usage_limit) : ' / ∞') + '</td><td class="hba-cell-sub">' + A.esc(rules) + '</td><td>' + (c.is_active ? '<span class="hba-badge green">Active</span>' : '<span class="hba-badge red">Off</span>') + '</td><td><button type="button" class="hba-btn hba-btn-sm" data-cp-edit="' + A.esc(c.code) + '">Edit</button></td></tr>';
@@ -104,11 +113,14 @@
     });
     document.getElementById('cpForm').onsubmit = async function (ev) {
       ev.preventDefault();
+      var dType = document.getElementById('cfType').value;
+      var dVal = Math.max(1, Number(document.getElementById('cfVal').value || 1));
+      if (dType === 'percent' && dVal > 100) { A.toast('Percentage discount cannot exceed 100%.', 'err'); return; }
       var payload = {
         code: document.getElementById('cfCode').value.trim().toUpperCase(),
         description: document.getElementById('cfDesc').value.trim() || null,
-        discount_type: document.getElementById('cfType').value,
-        discount_value: Math.max(1, Number(document.getElementById('cfVal').value || 1)),
+        discount_type: dType,
+        discount_value: dVal,
         min_order_amount: Math.max(0, Number(document.getElementById('cfMin').value || 0)),
         max_discount: document.getElementById('cfMax').value !== '' ? Math.max(0, Number(document.getElementById('cfMax').value)) : null,
         usage_limit: document.getElementById('cfLim').value !== '' ? Math.max(1, parseInt(document.getElementById('cfLim').value, 10)) : null,
@@ -128,14 +140,20 @@
 
   function renderCampaigns() {
     var wrap = document.getElementById('mktCampaignsTable');
-    if (!state.campaigns.length) { wrap.innerHTML = '<div class="hba-empty"><strong>No campaigns yet</strong></div>'; return; }
+    var list = state.campaigns.filter(function (cm) { return matchesSearch([cm.name, cm.channel, cm.utm_campaign, cm.status]); });
+    if (!list.length) { wrap.innerHTML = '<div class="hba-empty"><strong>' + (state.campaigns.length ? 'No matching campaigns' : 'No campaigns yet') + '</strong></div>'; return; }
     wrap.innerHTML = '<table class="hba-table"><thead><tr><th>Campaign</th><th>Channel</th><th>Budget</th><th>UTM Link</th><th>Status</th></tr></thead><tbody>' +
-      state.campaigns.map(function (cm) {
+      list.map(function (cm) {
         var url = 'https://honeybeelearning.co.in/?utm_source=' + encodeURIComponent(cm.channel) + '&utm_campaign=' + encodeURIComponent(cm.utm_campaign);
         return '<tr><td class="hba-cell-main">' + A.esc(cm.name) + '</td><td>' + A.esc(cm.channel) + '</td><td>' + A.fmtINR(cm.budget_inr) + '</td><td><button type="button" class="hba-btn hba-btn-sm" data-copy-utm="' + A.esc(url) + '">Copy URL</button></td><td>' + A.statusBadge(cm.status) + '</td></tr>';
       }).join('') + '</tbody></table>';
     wrap.querySelectorAll('[data-copy-utm]').forEach(function (b) {
-      b.onclick = function () { navigator.clipboard.writeText(b.getAttribute('data-copy-utm')).then(function () { A.toast('Campaign UTM URL copied!', 'ok'); }); };
+      b.onclick = function () {
+        if (!navigator.clipboard || !navigator.clipboard.writeText) { A.toast('Clipboard unavailable.', 'err'); return; }
+        navigator.clipboard.writeText(b.getAttribute('data-copy-utm'))
+          .then(function () { A.toast('Campaign UTM URL copied!', 'ok'); })
+          .catch(function () { A.toast('Could not copy URL.', 'err'); });
+      };
     });
   }
 
@@ -160,9 +178,10 @@
 
   function renderReferrals() {
     var wrap = document.getElementById('mktReferralsTable');
-    if (!state.referrals.length) { wrap.innerHTML = '<div class="hba-empty"><strong>No referral codes yet</strong></div>'; return; }
+    var list = state.referrals.filter(function (r) { return matchesSearch([r.code, r.referrer_name, r.referrer_phone, r.referrer_email]); });
+    if (!list.length) { wrap.innerHTML = '<div class="hba-empty"><strong>' + (state.referrals.length ? 'No matching referral codes' : 'No referral codes yet') + '</strong></div>'; return; }
     wrap.innerHTML = '<table class="hba-table"><thead><tr><th>Code</th><th>Referrer</th><th>Reward (Bee Pts)</th><th>Friend Discount</th><th>Uses</th><th>Status</th></tr></thead><tbody>' +
-      state.referrals.map(function (r) {
+      list.map(function (r) {
         return '<tr><td class="hba-cell-main">' + A.esc(r.code) + '</td><td>' + A.esc(r.referrer_name) + '<div class="hba-cell-sub">' + A.esc(r.referrer_phone || r.referrer_email || '') + '</div></td><td>' + r.reward_points + ' pts</td><td>' + A.fmtINR(r.friend_discount_inr) + '</td><td>' + r.used_count + (r.usage_limit ? (' / ' + r.usage_limit) : ' / ∞') + '</td><td>' + (r.is_active ? '<span class="hba-badge green">Active</span>' : '<span class="hba-badge red">Off</span>') + '</td></tr>';
       }).join('') + '</tbody></table>';
   }
@@ -189,9 +208,10 @@
 
   function renderCarts() {
     var wrap = document.getElementById('mktCartsTable');
-    if (!state.carts.length) { wrap.innerHTML = '<div class="hba-empty"><strong>No abandoned carts recorded yet</strong></div>'; return; }
+    var list = state.carts.filter(function (ct) { return matchesSearch([ct.customer_email, ct.customer_name, ct.converted_order_number, ct.status]); });
+    if (!list.length) { wrap.innerHTML = '<div class="hba-empty"><strong>' + (state.carts.length ? 'No matching abandoned carts' : 'No abandoned carts recorded yet') + '</strong></div>'; return; }
     wrap.innerHTML = '<table class="hba-table"><thead><tr><th>Last Activity</th><th>Customer (Opt-in Only)</th><th>Items</th><th>Value</th><th>Consent</th><th>Status</th><th>Reminders</th></tr></thead><tbody>' +
-      state.carts.map(function (ct) {
+      list.map(function (ct) {
         return '<tr><td class="hba-cell-sub">' + A.fmtDateTime(ct.last_activity_at) + '</td><td>' + A.esc(ct.customer_email || ct.customer_name || 'Anonymous') + (ct.converted_order_number ? '<div class="hba-cell-sub">Order: ' + A.esc(ct.converted_order_number) + '</div>' : '') + '</td><td>' + ct.item_count + '</td><td><strong>' + A.fmtINR(ct.cart_value) + '</strong></td><td>' + (ct.communication_consent ? '<span class="hba-badge green">Opt-in</span>' : '<span class="hba-badge">No</span>') + '</td><td>' + A.statusBadge(ct.status) + '</td><td>' + (ct.reminder_count || 0) + '</td></tr>';
       }).join('') + '</tbody></table>';
   }
@@ -227,12 +247,15 @@
   function renderCombos() {
     var wrap = document.getElementById('mktCombosTable');
     if (!wrap) return;
-    if (!state.combos.length) {
-      wrap.innerHTML = '<div class="hba-empty"><strong>No combo rules loaded</strong>Apply migration <code>20261226000001_divine_combo_pricing_rules.sql</code> or click "+ Add Combo Rule".</div>';
+    var list = state.combos.filter(function (r) { return matchesSearch([r.label, r.category_slug, r.edition_type, r.notes]); });
+    if (!list.length) {
+      wrap.innerHTML = state.combos.length
+        ? '<div class="hba-empty"><strong>No matching combo rules</strong></div>'
+        : '<div class="hba-empty"><strong>No combo rules loaded</strong>Apply migration <code>20261226000001_divine_combo_pricing_rules.sql</code> or click "+ Add Combo Rule".</div>';
       return;
     }
     wrap.innerHTML = '<table class="hba-table"><thead><tr><th>Label</th><th>Category</th><th>Edition</th><th>Pack Qty</th><th>Combo Price</th><th>Savings Hint</th><th>Status</th><th>Actions</th></tr></thead><tbody>' +
-      state.combos.map(function (r) {
+      list.map(function (r) {
         return '<tr>' +
           '<td class="hba-cell-main">' + A.esc(r.label) + '<div class="hba-cell-sub">' + A.esc(r.notes || '') + '</div></td>' +
           '<td>' + A.esc(r.category_slug) + '</td>' +
@@ -311,6 +334,17 @@
     });
     global.addEventListener('hashchange', setTabFromHash);
     setTabFromHash();
+    var searchEl = document.getElementById('hbaTopSearch');
+    if (searchEl) {
+      searchEl.addEventListener('input', A.debounce(function () {
+        state.search = searchEl.value;
+        renderCoupons();
+        renderCombos();
+        renderCampaigns();
+        renderReferrals();
+        renderCarts();
+      }, 180));
+    }
     document.getElementById('mktAddCouponBtn').addEventListener('click', function () { openCouponDrawer(null); });
     document.getElementById('mktAddComboBtn').addEventListener('click', function () { openComboDrawer(null); });
     document.getElementById('mktAddCampBtn').addEventListener('click', openCampaignDrawer);

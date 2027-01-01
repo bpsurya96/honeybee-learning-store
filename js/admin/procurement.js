@@ -36,6 +36,7 @@
     renderMaterials();
     renderMovements();
     renderEstimates();
+    A.warnIfTruncated('prcStats', state.movements.length, 200, 'material movements');
   }
 
   function renderStats() {

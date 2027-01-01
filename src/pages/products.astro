@@ -1,4 +1,5 @@
 ---
+import { withBase } from "../utils/url";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import productsActivity from "../../data/products_activity.json";
 import productsReusable from "../../data/products_reusable.json";
@@ -39,25 +40,25 @@ const SLUG_BY_NUMERIC_ID: Record<string, string> = {
 };
 
 const AI_THEME_COVERS: Record<string, string> = {
-  dino: "images/themes-ai/dino.jpg",
-  krishna: "images/themes-ai/krishna.jpg",
-  space: "images/themes-ai/space.jpg",
-  ocean: "images/themes-ai/ocean.jpg",
-  unicorn: "images/themes-ai/unicorn.jpg",
-  jungle: "images/themes-ai/jungle.jpg",
-  princess: "images/themes-ai/princess.jpg",
-  butterfly: "images/themes-ai/butterfly.jpg",
-  murugan: "images/themes-ai/murugan.jpg",
-  "radha-krishna": "images/themes-ai/radha-krishna.jpg",
-  dora: "images/themes-ai/dora.jpg",
-  christmas: "images/themes-ai/christmas.jpg",
-  singham: "images/themes-ai/singham.jpg",
-  thomas: "images/themes-ai/thomas.jpg",
-  batman: "images/themes-ai/batman.jpg",
-  cars: "images/themes-ai/cars.jpg",
-  cocomelon: "images/themes-ai/cocomelon.jpg",
-  hulk: "images/themes-ai/hulk.jpg",
-  "vir-robot": "images/themes-ai/vir-robot.jpg",
+  dino: "images/themes-ai/dino.webp",
+  krishna: "images/themes-ai/krishna.webp",
+  space: "images/themes-ai/space.webp",
+  ocean: "images/themes-ai/ocean.webp",
+  unicorn: "images/themes-ai/unicorn.webp",
+  jungle: "images/themes-ai/jungle.webp",
+  princess: "images/themes-ai/princess.webp",
+  butterfly: "images/themes-ai/butterfly.webp",
+  murugan: "images/themes-ai/murugan.webp",
+  "radha-krishna": "images/themes-ai/radha-krishna.webp",
+  dora: "images/themes-ai/dora.webp",
+  christmas: "images/themes-ai/christmas.webp",
+  singham: "images/themes-ai/singham.webp",
+  thomas: "images/themes-ai/thomas.webp",
+  batman: "images/themes-ai/batman.webp",
+  cars: "images/themes-ai/cars.webp",
+  cocomelon: "images/themes-ai/cocomelon.webp",
+  hulk: "images/themes-ai/hulk.webp",
+  "vir-robot": "images/themes-ai/vir-robot.webp",
 };
 
 // 1. Customized Products (Activity + Reusable) - 25 items
@@ -152,8 +153,8 @@ const normalizedReturnGifts = returnGifts.map((g: any) => ({
   id: String(g.id),
   title: g.name,
   price: Number(g.price) || 39,
-  mrp: Number(g.price) ? Number(g.price) + 20 : 59,
-  mrpLabel: g.mrpLabel || `Under Rs.${(Number(g.price) || 39) + 20}`,
+  mrp: g.mrp ? Number(g.mrp) : null,
+  mrpLabel: g.mrpLabel || "Party Pack",
   category: "return-gifts",
   canonicalCategory: "Return Gifts",
   categoryLabel: "Return Gifts",
@@ -265,7 +266,7 @@ const catalogSchema = {
           </div>
           <div class="trust-chip">
             <span class="trust-icon">&#11088;</span>
-            <span>4.9/5 Rating</span>
+            <span>4.8/5 Rating</span>
           </div>
         </div>
       </header>
@@ -369,7 +370,7 @@ const catalogSchema = {
                   {p.categoryIcon} {p.categoryLabel}
                 </span>
 
-                {p.mrp > p.price && (
+                {p.mrp && p.mrp > p.price && (
                   <span class="discount-badge">
                     {Math.round(((p.mrp - p.price) / p.mrp) * 100)}% OFF
                   </span>
@@ -413,7 +414,7 @@ const catalogSchema = {
                 <div class="card-price-row">
                   <div class="price-stack">
                     <span class="price-current">&#8377;{p.price}</span>
-                    {p.mrp > p.price && (
+                    {p.mrp && p.mrp > p.price && (
                       <span class="price-mrp">&#8377;{p.mrp}</span>
                     )}
                   </div>
@@ -748,7 +749,7 @@ const catalogSchema = {
       line-height: 1;
       opacity: 0.7;
     }
-    :global(.filter-chip-remove:hover) {
+    .filter-chip-remove:hover {
       opacity: 1;
     }
 
@@ -1233,5 +1234,5 @@ const catalogSchema = {
 
   </style>
 
-  <script is:inline src="/js/products-catalog-dynamic.js" slot="scripts"></script>
+  <script is:inline src={withBase("/js/products-catalog-dynamic.js")} slot="scripts"></script>
 </BaseLayout>

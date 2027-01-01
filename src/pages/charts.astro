@@ -1,4 +1,5 @@
 ---
+import { withBase } from "../utils/url";
 import BaseLayout from "../layouts/BaseLayout.astro";
 
 const title = "Reusable Wipe-Clean Learning Charts — ₹60 Each w/ Free Marker | HoneyBee Learning";
@@ -39,7 +40,7 @@ const activeNav = "charts.html";
           </div>
           <div class="ch-hero-actions">
             <a href="#ch-catalog" class="sf-btn sf-btn-honey">Explore Charts ↓</a>
-            <a href="/enquiry.html?product=School%20%2F%20Corporate%20Order&subject=Bulk%20Reusable%20Charts%20(MOQ%2015)" class="ch-btn-ghost">Bulk / School Quote</a>
+            <a href={withBase("/enquiry.html?product=School%20%2F%20Corporate%20Order&subject=Bulk%20Reusable%20Charts%20(MOQ%2015)")} class="ch-btn-ghost">Bulk / School Quote</a>
           </div>
         </div>
         <div class="ch-hero-preview">
@@ -47,6 +48,8 @@ const activeNav = "charts.html";
             src="https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/charts/chart-english-ocean-alphabet/main.webp"
             alt="Double-sided reusable laminated Ocean Alphabet Tracing Chart with free whiteboard marker"
             loading="eager"
+            style="color:#0d5c56;"
+            onerror="this.onerror=null;this.src='/images/logo/logo.png';"
           />
         </div>
       </div>
@@ -80,7 +83,7 @@ const activeNav = "charts.html";
 
         <div id="chGrid" class="ch-grid">
           <div style="grid-column:1/-1;text-align:center;padding:40px 20px;color:var(--sf-muted);font-weight:700;">
-            Loading reusable charts…
+            Loading reusable charts… If charts do not appear in a moment, please refresh or <a href={withBase("/enquiry.html?product=School%20%2F%20Corporate%20Order&subject=Reusable%20Charts")} style="color:var(--sf-green);text-decoration:underline;">send an enquiry</a>.
           </div>
         </div>
       </div>
@@ -95,7 +98,7 @@ const activeNav = "charts.html";
             <h2>Need 15+ Charts or Custom School Branding?</h2>
             <p>Mix and match across English, Math &amp; Tamil topics — or request custom child names, school logos, or custom themes for bulk gifting.</p>
           </div>
-          <a href="/enquiry.html?product=School%20%2F%20Corporate%20Order&subject=Bulk%20or%20Custom%20Reusable%20Charts" class="sf-btn sf-btn-primary">Send Bulk Enquiry →</a>
+          <a href={withBase("/enquiry.html?product=School%20%2F%20Corporate%20Order&subject=Bulk%20or%20Custom%20Reusable%20Charts")} class="sf-btn sf-btn-primary">Send Bulk Enquiry →</a>
         </div>
       </div>
     </section>
@@ -123,7 +126,7 @@ const activeNav = "charts.html";
   </main>
 
   <style is:global>
-    .ch-page { padding-top: 58px; background: var(--hb-bg, #fff8e8); color: var(--sf-text); }
+    .ch-page { padding-top: 66px; background: var(--hb-bg, #fff8e8); color: var(--sf-text); }
     .ch-hero {
       background: linear-gradient(135deg, #0d5c56 0%, #0f766e 56%, #14968c 100%);
       color: #fff; padding: 42px 0 46px;
@@ -224,5 +227,5 @@ const activeNav = "charts.html";
     }
   </style>
 
-  <script is:inline src="/js/charts-dynamic.js" slot="scripts"></script>
+  <script is:inline src={withBase("/js/charts-dynamic.js")} slot="scripts"></script>
 </BaseLayout>

@@ -40,7 +40,7 @@ test("BUG-033: Tracker forwards current view/order events and SQL blocks anon au
   assert.match(sql, /v_event_name IN \('login', 'logout', 'registration', 'profile_updated'\) AND v_auth_uid IS NULL/i);
 });
 
-test("BUG-034: Production fetches newest 500, Finance filters dates in IST, Loyalty surfaces tx errors, Procurement rejects negative/zero adjustment", () => {
+test("BUG-034: Production fetches oldest 500 active orders, Finance filters dates in IST, Loyalty surfaces tx errors, Procurement rejects negative/zero adjustment", () => {
   const prod = fs.readFileSync(path.join(ROOT, "js/admin/production.js"), "utf8");
   const fin = fs.readFileSync(path.join(ROOT, "js/admin/finance.js"), "utf8");
   const loy = fs.readFileSync(path.join(ROOT, "js/admin/loyalty.js"), "utf8");
@@ -48,7 +48,7 @@ test("BUG-034: Production fetches newest 500, Finance filters dates in IST, Loya
     path.join(ROOT, "supabase/migrations/20261229000012_p3_p4_hardening_and_drift.sql"),
     "utf8"
   );
-  assert.match(prod, /\.order\('created_at', \{ ascending: false \}\)/);
+  assert.match(prod, /\.order\('created_at', \{ ascending: true \}\)/);
   assert.match(fin, /timeZone:\s*'Asia\/Kolkata'/);
   assert.match(loy, /if \(tRes\.error\)/);
   assert.match(loy, /<option value="refund">Refund \(\+\)<\/option>/);

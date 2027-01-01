@@ -26,7 +26,7 @@ test("BUG-025: Divine qty clear preserves child inputs and Cart warns on failed 
   const pd = fs.readFileSync(path.join(ROOT, "js/product-dynamic.js"), "utf8");
   const cart = fs.readFileSync(path.join(ROOT, "js/cart.js"), "utf8");
   assert.match(pd, /function syncDivineControls\(truncateChildren\)/);
-  assert.match(pd, /addEventListener\('input',\s*function\s*\(\)\s*\{\s*syncDivineControls\(false\);/);
+  assert.match(pd, /addEventListener\('input',\s*function\s*\(\)\s*\{[\s\S]{0,120}syncDivineControls\(false\);/);
   assert.match(pd, /addEventListener\('change',\s*function\s*\(\)\s*\{\s*syncDivineControls\(true\);/);
   assert.match(cart, /_photoDbPromise = null; resolve\(null\);/);
   assert.match(cart, /idbPutPhoto\(item\.cart_key,\s*photoFile\)\.then/);

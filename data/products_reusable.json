@@ -5,12 +5,12 @@
         "price": 449,
         "badge": "Reusable",
         "badgeType": "default",
-        "image": "images/products/101/1.png",
+        "image": "images/products/101/1.webp",
         "images": [
-            "images/products/101/1.png",
-            "images/products/101/2.png",
-            "images/products/101/3.png",
-            "images/products/101/4.png"
+            "images/products/101/1.webp",
+            "images/products/101/2.webp",
+            "images/products/101/3.webp",
+            "images/products/101/4.webp"
         ],
         "fallbackEmoji": "🚂",
         "shortDesc": "Thomas & Friends reusable wipe-and-learn book — laminated, waterproof and tear-proof for 100+ practice sessions.",
@@ -43,12 +43,12 @@
         "price": 449,
         "badge": "Reusable",
         "badgeType": "default",
-        "image": "images/products/102/1.png",
+        "image": "images/products/102/1.webp",
         "images": [
-            "images/products/102/1.png",
-            "images/products/102/2.png",
-            "images/products/102/3.png",
-            "images/products/102/4.png"
+            "images/products/102/1.webp",
+            "images/products/102/2.webp",
+            "images/products/102/3.webp",
+            "images/products/102/4.webp"
         ],
         "fallbackEmoji": "🦇",
         "shortDesc": "Superhero wipe-and-learn reusable book — laminated, waterproof and tear-proof for unlimited tracing practice.",
@@ -81,12 +81,12 @@
         "price": 449,
         "badge": "Reusable",
         "badgeType": "default",
-        "image": "images/products/103/1.png",
+        "image": "images/products/103/1.webp",
         "images": [
-            "images/products/103/1.png",
-            "images/products/103/2.png",
-            "images/products/103/3.png",
-            "images/products/103/4.png"
+            "images/products/103/1.webp",
+            "images/products/103/2.webp",
+            "images/products/103/3.webp",
+            "images/products/103/4.webp"
         ],
         "fallbackEmoji": "🦄",
         "shortDesc": "Magical unicorn reusable learning book — wipe, trace and practise 100+ times.",
@@ -119,12 +119,12 @@
         "price": 449,
         "badge": "Reusable",
         "badgeType": "default",
-        "image": "images/products/104/1.png",
+        "image": "images/products/104/1.webp",
         "images": [
-            "images/products/104/1.png",
-            "images/products/104/2.png",
-            "images/products/104/3.png",
-            "images/products/104/4.png"
+            "images/products/104/1.webp",
+            "images/products/104/2.webp",
+            "images/products/104/3.webp",
+            "images/products/104/4.webp"
         ],
         "fallbackEmoji": "🚗",
         "shortDesc": "Transport-themed reusable tracing book with roads, cars and traffic learning.",
@@ -157,12 +157,12 @@
         "price": 449,
         "badge": "Reusable",
         "badgeType": "warning",
-        "image": "images/products/105/1.png",
+        "image": "images/products/105/1.webp",
         "images": [
-            "images/products/105/1.png",
-            "images/products/105/2.png",
-            "images/products/105/3.png",
-            "images/products/105/4.png"
+            "images/products/105/1.webp",
+            "images/products/105/2.webp",
+            "images/products/105/3.webp",
+            "images/products/105/4.webp"
         ],
         "fallbackEmoji": "🍉",
         "shortDesc": "Fun Cocomelon wipe-and-learn reusable book with tracing, numbers and name practice.",
@@ -195,12 +195,12 @@
         "price": 449,
         "badge": "Reusable",
         "badgeType": "warning",
-        "image": "images/products/106/1.png",
+        "image": "images/products/106/1.webp",
         "images": [
-            "images/products/106/1.png",
-            "images/products/106/2.png",
-            "images/products/106/3.png",
-            "images/products/106/4.png"
+            "images/products/106/1.webp",
+            "images/products/106/2.webp",
+            "images/products/106/3.webp",
+            "images/products/106/4.webp"
         ],
         "fallbackEmoji": "🧭",
         "shortDesc": "Adventure-themed Dora Buji wipe-and-learn reusable book with tracing, numbers, mazes and name practice.",
@@ -234,12 +234,12 @@
         "price": 449,
         "badge": "Reusable",
         "badgeType": "default",
-        "image": "images/products/107/1.png",
+        "image": "images/products/107/1.webp",
         "images": [
-            "images/products/107/1.png",
-            "images/products/107/2.png",
-            "images/products/107/3.png",
-            "images/products/107/4.png"
+            "images/products/107/1.webp",
+            "images/products/107/2.webp",
+            "images/products/107/3.webp",
+            "images/products/107/4.webp"
         ],
         "fallbackEmoji": "🦸‍♂️",
         "shortDesc": "Hulk smash and learn reusable book — laminated, waterproof and tear-proof for unlimited tracing practice.",
@@ -272,13 +272,13 @@
         "price": 449,
         "badge": "Reusable",
         "badgeType": "default",
-        "image": "images/products/108/1.png",
+        "image": "images/products/108/1.webp",
         "images": [
-            "images/products/108/1.png",
-            "images/products/108/2.png",
+            "images/products/108/1.webp",
+            "images/products/108/2.webp",
             "images/products/108/3.png",
-            "images/products/108/4.png",
-            "images/products/108/5.png"
+            "images/products/108/4.webp",
+            "images/products/108/5.webp"
         ],
         "fallbackEmoji": "🕸️",
         "shortDesc": "Spiderman web-slinging reusable book — laminated, waterproof and tear-proof for unlimited tracing practice.",
@@ -311,12 +311,12 @@
         "price": 449,
         "badge": "Reusable",
         "badgeType": "default",
-        "image": "images/products/109/1.png",
+        "image": "images/products/109/1.webp",
         "images": [
-            "images/products/109/1.png",
-            "images/products/109/2.png",
-            "images/products/109/3.png",
-            "images/products/109/4.png"
+            "images/products/109/1.webp",
+            "images/products/109/2.webp",
+            "images/products/109/3.webp",
+            "images/products/109/4.webp"
         ],
         "fallbackEmoji": "🤖",
         "shortDesc": "Reusable Vir The Robot Boy wipe-and-learn book with 15 laminated pages for repeated practice, personalised name option and marker-friendly learning.",
@@ -349,13 +349,13 @@
         "price": 499,
         "badge": "Reusable",
         "badgeType": "default",
-        "image": "images/products/110/1.png",
+        "image": "images/products/110/1.webp",
         "images": [
-            "images/products/110/1.png",
-            "images/products/110/2.png",
-            "images/products/110/3.png",
+            "images/products/110/1.webp",
+            "images/products/110/2.webp",
+            "images/products/110/3.webp",
             "images/products/110/4.png",
-            "images/products/110/5.png"
+            "images/products/110/5.webp"
         ],
         "shortDesc": "Reusable Jungle Safari Write & Wipe workbook with fun animal-themed tracing activities that help children develop pencil control, handwriting and fine motor skills.",
         "fullDesc": "Join a jungle adventure filled with friendly animals while learning to write!\n\nThe Jungle Safari Theme workbook makes early writing exciting through engaging safari-themed tracing activities. Children strengthen pencil grip, improve hand-eye coordination and build confidence while practising lines, curves and pre-writing patterns.\n\n✨ FEATURES\n• Jungle Safari Theme\n• Friendly Animal Illustrations\n• Reusable Write & Wipe Pages\n• Line & Curve Tracing\n• Pre-Writing Activities\n• Premium Laminated Pages\n\n🎯 BENEFITS\n✔ Improves pencil grip\n✔ Develops fine motor skills\n✔ Builds handwriting confidence\n✔ Encourages independent learning\n✔ Makes learning fun through play\n\n👶 Recommended Age: 2.5–5 Years",
@@ -387,13 +387,13 @@
         "price": 499,
         "badge": "Reusable",
         "badgeType": "default",
-        "image": "images/products/111/1.png",
+        "image": "images/products/111/1.webp",
         "images": [
-            "images/products/111/1.png",
-            "images/products/111/2.png",
+            "images/products/111/1.webp",
+            "images/products/111/2.webp",
             "images/products/111/3.png",
             "images/products/111/4.png",
-            "images/products/111/5.png"
+            "images/products/111/5.webp"
         ],
         "shortDesc": "Reusable DORA-themed Write & Wipe workbook with colourful tracing activities for lines, shapes, letters and numbers.",
         "fullDesc": "Bright colours, happy learning!\n\nChildren trace lines, shapes, letters and numbers while exploring a colourful DORA-themed world designed to make handwriting enjoyable and engaging. Every page encourages children to practise writing while developing confidence, pencil control and fine motor skills.\n\n✨ FEATURES\n• DORA Theme\n• Reusable Write & Wipe Pages\n• Line & Shape Tracing\n• Letter Practice\n• Number Practice\n• Bright Colourful Activities\n• Premium Laminated Pages\n\n🎯 BENEFITS\n✔ Improves handwriting skills\n✔ Develops pencil control\n✔ Enhances fine motor skills\n✔ Encourages independent learning\n✔ Makes learning colourful and fun\n\n👶 Recommended Age: 2.5–5 Years",
@@ -425,11 +425,11 @@
         "price": 499,
         "badge": "Reusable",
         "badgeType": "default",
-        "image": "images/products/112/1.png",
+        "image": "images/products/112/1.webp",
         "images": [
-            "images/products/112/1.png",
-            "images/products/112/2.png",
-            "images/products/112/3.png",
+            "images/products/112/1.webp",
+            "images/products/112/2.webp",
+            "images/products/112/3.webp",
             "images/products/112/4.png"
         ],
         "shortDesc": "Reusable COCOMELON-themed Write & Wipe workbook with colourful tracing activities that help children build handwriting and early writing skills.",

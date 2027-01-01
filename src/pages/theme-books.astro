@@ -1,4 +1,5 @@
 ---
+import { withBase } from "../utils/url";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import BeeMascot from "../components/BeeMascot.astro";
 
@@ -8,26 +9,26 @@ const canonicalUrl = "https://honeybeelearning.co.in/theme-books.html";
 const activeNav = "theme-books.html";
 
 const fallbackThemes = [
-  { slug: "dino", name: "Dino Theme", desc: "Name tracing, matching letters & word search in a fun dinosaur adventure.", price: 299, badge: "Popular", mat: "paper", img: "images/themes-ai/dino.jpg", vibe: "animals" },
-  { slug: "krishna", name: "Krishna Theme", desc: "Tracing, colouring & early math inspired by Lord Krishna and Vrindavan.", price: 299, badge: "Popular", mat: "paper", img: "images/themes-ai/krishna.jpg", vibe: "devotional" },
-  { slug: "space", name: "Space Theme", desc: "Rockets, planets & stars for curious little astronauts and explorers.", price: 299, badge: "STEM", mat: "paper", img: "images/themes-ai/space.jpg", vibe: "vehicles" },
-  { slug: "ocean", name: "Ocean Theme", desc: "Underwater tracing, colouring & counting with friendly sea creatures.", price: 299, badge: "Learning", mat: "paper", img: "images/themes-ai/ocean.jpg", vibe: "animals" },
-  { slug: "unicorn", name: "Unicorn Magic", desc: "Magical rainbows, stars & castles that make early learning sparkle.", price: 299, badge: "Bestseller", mat: "paper", img: "images/themes-ai/unicorn.jpg", vibe: "magic" },
-  { slug: "jungle", name: "Jungle Safari", desc: "Wild learning fun with lion, elephant, monkey & giraffe friends.", price: 299, badge: "Popular", mat: "paper", img: "images/themes-ai/jungle.jpg", vibe: "animals" },
-  { slug: "princess", name: "Barbie Princess", desc: "Crowns, castles & creative learning for confident little readers.", price: 299, badge: "Popular", mat: "paper", img: "images/themes-ai/princess.jpg", vibe: "magic" },
-  { slug: "butterfly", name: "Butterfly Garden", desc: "Colourful nature-inspired tracing, counting & pattern matching.", price: 299, badge: "Learning", mat: "paper", img: "images/themes-ai/butterfly.jpg", vibe: "animals" },
-  { slug: "murugan", name: "Murugan Theme", desc: "Value-based early learning with Vel, peacock & spiritual symbols.", price: 299, badge: "Spiritual", mat: "paper", img: "images/themes-ai/murugan.jpg", vibe: "devotional" },
-  { slug: "radha-krishna", name: "Little Radha Krishna", desc: "Devotional tracing, colouring & cultural learning activities.", price: 299, badge: "Devotional", mat: "paper", img: "images/themes-ai/radha-krishna.jpg", vibe: "devotional" },
-  { slug: "dora", name: "Dora Buji Adventure", desc: "Maps, paths, mazes & problem-solving puzzles for explorers.", price: 299, badge: "Learning", mat: "paper", img: "images/themes-ai/dora.jpg", vibe: "magic" },
-  { slug: "christmas", name: "Christmas Theme", desc: "Festive Santa, bells & stars tracing, colouring and math book.", price: 299, badge: "Festive", mat: "paper", img: "images/themes-ai/christmas.jpg", vibe: "magic" },
-  { slug: "singham", name: "Little Singham", desc: "Action-packed tracing & colouring book built for pencil control.", price: 299, badge: "New", mat: "paper", img: "images/themes-ai/singham.jpg", vibe: "heroes" },
-  { slug: "thomas", name: "Thomas & Friends", desc: "Laminated waterproof wipe-and-learn book for 100+ practice sessions.", price: 349, badge: "Reusable", mat: "reusable", img: "images/themes-ai/thomas.jpg", vibe: "vehicles" },
-  { slug: "batman", name: "Batman", desc: "Superhero laminated wipe-and-learn workbook with marker included.", price: 349, badge: "Reusable", mat: "reusable", img: "images/themes-ai/batman.jpg", vibe: "heroes" },
-  { slug: "cars", name: "Roads & Cars", desc: "Vehicle-themed waterproof wipe-clean tracing workbook.", price: 349, badge: "Reusable", mat: "reusable", img: "images/themes-ai/cars.jpg", vibe: "vehicles" },
-  { slug: "cocomelon", name: "Cocomelon", desc: "Playful laminated wipe-and-learn tracing & numbers workbook.", price: 349, badge: "Reusable", mat: "reusable", img: "images/themes-ai/cocomelon.jpg", vibe: "magic" },
-  { slug: "hulk", name: "Hulk", desc: "Strong superhero laminated wipe-and-learn writing workbook.", price: 349, badge: "Reusable", mat: "reusable", img: "images/themes-ai/hulk.jpg", vibe: "heroes" },
-  { slug: "spiderman", name: "Spiderman", desc: "Web-slinging laminated wipe-and-learn tracing workbook.", price: 349, badge: "Reusable", mat: "reusable", img: "images/products/108/1.png", vibe: "heroes" },
-  { slug: "vir-robot", name: "Vir The Robot Boy", desc: "15 laminated reusable pages for repeated marker practice.", price: 449, badge: "Reusable", mat: "reusable", img: "images/themes-ai/vir-robot.jpg", vibe: "heroes" },
+  { slug: "dino", name: "Dino Theme", desc: "Name tracing, matching letters & word search in a fun dinosaur adventure.", price: 299, badge: "Popular", mat: "paper", img: "images/themes-ai/dino.webp", vibe: "animals" },
+  { slug: "krishna", name: "Krishna Theme", desc: "Tracing, colouring & early math inspired by Lord Krishna and Vrindavan.", price: 299, badge: "Popular", mat: "paper", img: "images/themes-ai/krishna.webp", vibe: "devotional" },
+  { slug: "space", name: "Space Theme", desc: "Rockets, planets & stars for curious little astronauts and explorers.", price: 299, badge: "STEM", mat: "paper", img: "images/themes-ai/space.webp", vibe: "vehicles" },
+  { slug: "ocean", name: "Ocean Theme", desc: "Underwater tracing, colouring & counting with friendly sea creatures.", price: 299, badge: "Learning", mat: "paper", img: "images/themes-ai/ocean.webp", vibe: "animals" },
+  { slug: "unicorn", name: "Unicorn Magic", desc: "Magical rainbows, stars & castles that make early learning sparkle.", price: 299, badge: "Bestseller", mat: "paper", img: "images/themes-ai/unicorn.webp", vibe: "magic" },
+  { slug: "jungle", name: "Jungle Safari", desc: "Wild learning fun with lion, elephant, monkey & giraffe friends.", price: 299, badge: "Popular", mat: "paper", img: "images/themes-ai/jungle.webp", vibe: "animals" },
+  { slug: "princess", name: "Barbie Princess", desc: "Crowns, castles & creative learning for confident little readers.", price: 299, badge: "Popular", mat: "paper", img: "images/themes-ai/princess.webp", vibe: "magic" },
+  { slug: "butterfly", name: "Butterfly Garden", desc: "Colourful nature-inspired tracing, counting & pattern matching.", price: 299, badge: "Learning", mat: "paper", img: "images/themes-ai/butterfly.webp", vibe: "animals" },
+  { slug: "murugan", name: "Murugan Theme", desc: "Value-based early learning with Vel, peacock & spiritual symbols.", price: 299, badge: "Spiritual", mat: "paper", img: "images/themes-ai/murugan.webp", vibe: "devotional" },
+  { slug: "radha-krishna", name: "Little Radha Krishna", desc: "Devotional tracing, colouring & cultural learning activities.", price: 299, badge: "Devotional", mat: "paper", img: "images/themes-ai/radha-krishna.webp", vibe: "devotional" },
+  { slug: "dora", name: "Dora Buji Adventure", desc: "Maps, paths, mazes & problem-solving puzzles for explorers.", price: 299, badge: "Learning", mat: "paper", img: "images/themes-ai/dora.webp", vibe: "magic" },
+  { slug: "christmas", name: "Christmas Theme", desc: "Festive Santa, bells & stars tracing, colouring and math book.", price: 299, badge: "Festive", mat: "paper", img: "images/themes-ai/christmas.webp", vibe: "magic" },
+  { slug: "singham", name: "Little Singham", desc: "Action-packed tracing & colouring book built for pencil control.", price: 299, badge: "New", mat: "paper", img: "images/themes-ai/singham.webp", vibe: "heroes" },
+  { slug: "thomas", name: "Thomas & Friends", desc: "Laminated waterproof wipe-and-learn book for 100+ practice sessions.", price: 349, badge: "Reusable", mat: "reusable", img: "images/themes-ai/thomas.webp", vibe: "vehicles" },
+  { slug: "batman", name: "Batman", desc: "Superhero laminated wipe-and-learn workbook with marker included.", price: 349, badge: "Reusable", mat: "reusable", img: "images/themes-ai/batman.webp", vibe: "heroes" },
+  { slug: "cars", name: "Roads & Cars", desc: "Vehicle-themed waterproof wipe-clean tracing workbook.", price: 349, badge: "Reusable", mat: "reusable", img: "images/themes-ai/cars.webp", vibe: "vehicles" },
+  { slug: "cocomelon", name: "Cocomelon", desc: "Playful laminated wipe-and-learn tracing & numbers workbook.", price: 349, badge: "Reusable", mat: "reusable", img: "images/themes-ai/cocomelon.webp", vibe: "magic" },
+  { slug: "hulk", name: "Hulk", desc: "Strong superhero laminated wipe-and-learn writing workbook.", price: 349, badge: "Reusable", mat: "reusable", img: "images/themes-ai/hulk.webp", vibe: "heroes" },
+  { slug: "spiderman", name: "Spiderman", desc: "Web-slinging laminated wipe-and-learn tracing workbook.", price: 349, badge: "Reusable", mat: "reusable", img: "images/products/108/1.webp", vibe: "heroes" },
+  { slug: "vir-robot", name: "Vir The Robot Boy", desc: "15 laminated reusable pages for repeated marker practice.", price: 449, badge: "Reusable", mat: "reusable", img: "images/themes-ai/vir-robot.webp", vibe: "heroes" },
 ];
 
 const schema = {
@@ -72,7 +73,7 @@ const schema = {
     <meta property="og:url" content={canonicalUrl} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
-    <meta property="og:image" content="https://honeybeelearning.co.in/images/themes-ai/dino.jpg" />
+    <meta property="og:image" content="https://honeybeelearning.co.in/images/themes-ai/dino.webp" />
   </Fragment>
 
   <main class="tb-page">
@@ -99,20 +100,20 @@ const schema = {
 
         <div class="tb-hero-stage" id="tbCoverflow" aria-label="3D featured themes carousel">
           <div class="tb-cf-track">
-            <a href="/products/detail.html?slug=unicorn" class="tb-cf-item" data-cf-idx="0" data-cf-label="Unicorn Magic">
-              <img src="/images/themes-ai/unicorn.jpg" alt="Unicorn Magic" loading="eager" />
+            <a href={withBase("/products/detail.html?slug=unicorn")} class="tb-cf-item" data-cf-idx="0" data-cf-label="Unicorn Magic">
+              <img src={withBase("/images/themes-ai/unicorn.webp")} alt="Unicorn Magic" loading="eager" />
             </a>
-            <a href="/products/detail.html?slug=dino" class="tb-cf-item" data-cf-idx="1" data-cf-label="Dino Theme">
-              <img src="/images/themes-ai/dino.jpg" alt="Dino Theme" loading="eager" />
+            <a href={withBase("/products/detail.html?slug=dino")} class="tb-cf-item" data-cf-idx="1" data-cf-label="Dino Theme">
+              <img src={withBase("/images/themes-ai/dino.webp")} alt="Dino Theme" loading="eager" />
             </a>
-            <a href="/products/detail.html?slug=thomas" class="tb-cf-item" data-cf-idx="2" data-cf-label="Thomas &amp; Friends">
-              <img src="/images/themes-ai/thomas.jpg" alt="Thomas & Friends" loading="eager" />
+            <a href={withBase("/products/detail.html?slug=thomas")} class="tb-cf-item" data-cf-idx="2" data-cf-label="Thomas &amp; Friends">
+              <img src={withBase("/images/themes-ai/thomas.webp")} alt="Thomas & Friends" loading="eager" />
             </a>
-            <a href="/products/detail.html?slug=krishna" class="tb-cf-item" data-cf-idx="3" data-cf-label="Krishna Theme">
-              <img src="/images/themes-ai/krishna.jpg" alt="Krishna Theme" loading="lazy" />
+            <a href={withBase("/products/detail.html?slug=krishna")} class="tb-cf-item" data-cf-idx="3" data-cf-label="Krishna Theme">
+              <img src={withBase("/images/themes-ai/krishna.webp")} alt="Krishna Theme" loading="lazy" />
             </a>
-            <a href="/products/detail.html?slug=space" class="tb-cf-item" data-cf-idx="4" data-cf-label="Space Theme">
-              <img src="/images/themes-ai/space.jpg" alt="Space Theme" loading="lazy" />
+            <a href={withBase("/products/detail.html?slug=space")} class="tb-cf-item" data-cf-idx="4" data-cf-label="Space Theme">
+              <img src={withBase("/images/themes-ai/space.webp")} alt="Space Theme" loading="lazy" />
             </a>
           </div>
           <button type="button" class="tb-cf-nav tb-cf-prev" id="tbCfPrev" aria-label="Previous theme">‹</button>
@@ -584,5 +585,5 @@ const schema = {
     }
   </style>
 
-  <script is:inline src="/js/theme-books-dynamic.js" slot="scripts"></script>
+  <script is:inline src={withBase("/js/theme-books-dynamic.js")} slot="scripts"></script>
 </BaseLayout>

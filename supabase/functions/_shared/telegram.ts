@@ -20,11 +20,26 @@
 
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 
-export const CORS_HEADERS = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-cron-secret",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
+export const ALLOWED_CORS_ORIGINS = new Set([
+  "https://honeybeelearning.co.in",
+  "https://honeybee-learning-store-git-main-bpsurya96.vercel.app",
+  "http://localhost:4321",
+]);
+
+export function getCorsHeaders(req?: Request): Record<string, string> {
+  const origin = req?.headers?.get("origin")?.trim().replace(/\/+$/, "") || "";
+  const allowedOrigin = ALLOWED_CORS_ORIGINS.has(origin)
+    ? origin
+    : "https://honeybeelearning.co.in";
+  return {
+    "Access-Control-Allow-Origin": allowedOrigin,
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-cron-secret",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Vary": "Origin",
+  };
+}
+
+export const CORS_HEADERS = getCorsHeaders();
 
 export type TelegramChannel = "orders" | "activity" | "crm" | "system" | "daily_summary" | string;
 
@@ -563,7 +578,7 @@ export function formatNewOrderMessage(
     "",
     `<b>Order:</b> <code>${escHtml(order.order_number)}</code>`,
     `<b>Customer:</b> ${escHtml(order.customer_name)}`,
-    `<b>Phone:</b> ${escHtml(order.customer_phone || "—")}`,
+    `<b>Phone:</b> ${escHtml(maskPhone(order.customer_phone || ""))}`,
     `<b>Email:</b> ${escHtml(maskEmail(order.customer_email))}`,
     "",
     `<b>Items (${items.length}):</b>`,

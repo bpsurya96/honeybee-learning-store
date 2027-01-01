@@ -151,14 +151,19 @@
     if (chNm) chNm.textContent = childName.trim() || 'Your Child';
     if (badge) badge.textContent = 'Scene ' + (curScene + 1) + ' / ' + story.scenes.length;
     if (nextBtn) nextBtn.textContent = curScene === story.scenes.length - 1 ? 'Replay ↺' : 'Next ▶';
-    if (orderBtn) orderBtn.href = '/products/detail.html?slug=' + encodeURIComponent(story.slug);
+    if (orderBtn) {
+      var bp = (typeof global.HBL_BASE_PATH === 'string' ? global.HBL_BASE_PATH : '').replace(/\/+$/, '');
+      orderBtn.href = bp + '/products/detail.html?slug=' + encodeURIComponent(story.slug);
+    }
     if (replyEl) { replyEl.textContent = ''; replyEl.classList.remove('is-show'); }
     if (lesson) {
       var isLast = curScene === story.scenes.length - 1;
       lesson.style.display = isLast ? 'flex' : 'none';
       if (isLast) {
-        document.getElementById('spLessonIcon').textContent = story.lessonEmoji;
-        document.getElementById('spLessonValue').textContent = story.lesson;
+        var li = document.getElementById('spLessonIcon');
+        var lv = document.getElementById('spLessonValue');
+        if (li) li.textContent = story.lessonEmoji;
+        if (lv) lv.textContent = story.lesson;
       }
     }
 

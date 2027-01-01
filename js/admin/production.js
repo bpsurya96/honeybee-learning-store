@@ -29,7 +29,7 @@
       .from('orders')
       .select('id, order_number, customer_name, order_status, payment_status, production_stage, production_assigned_to, production_started_at, production_completed_at, estimated_completion_date, production_notes, created_at, order_items(product_name_snapshot, product_type, age_band, child_name, quantity)')
       .not('order_status', 'in', '(cancelled,refunded)')
-      .order('created_at', { ascending: false })
+      .order('created_at', { ascending: true })
       .limit(500);
 
     if (res.error) {
@@ -42,6 +42,7 @@
     populateStaffFilter();
     renderStats();
     renderTable();
+    A.warnIfTruncated('prodStats', state.orders.length, 500, 'active production orders');
   }
 
   function populateStaffFilter() {

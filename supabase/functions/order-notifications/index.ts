@@ -20,6 +20,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import {
   CORS_HEADERS,
+  getCorsHeaders,
   escHtml,
   fmtINR,
   formatActivityEventMessage,
@@ -333,20 +334,30 @@ async function sendResendEmail(params: {
   html: string;
   replyTo?: string;
 }): Promise<{ ok: boolean; id?: string; error?: string }> {
-  const res = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${params.apiKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      from: params.from,
-      to: [params.to],
-      subject: params.subject,
-      html: params.html,
-      reply_to: params.replyTo,
-    }),
-  });
+  const ac = new AbortController();
+  const timer = setTimeout(() => ac.abort(), 10000);
+  let res: Response;
+  try {
+    res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${params.apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        from: params.from,
+        to: [params.to],
+        subject: params.subject,
+        html: params.html,
+        reply_to: params.replyTo,
+      }),
+      signal: ac.signal,
+    });
+  } catch (err) {
+    return { ok: false, error: `Resend request failed: ${err instanceof Error ? err.message : "timeout/network"}` };
+  } finally {
+    clearTimeout(timer);
+  }
   const text = await res.text();
   if (!res.ok) {
     return { ok: false, error: `Resend HTTP ${res.status}: ${text.slice(0, 300)}` };
@@ -360,13 +371,14 @@ async function sendResendEmail(params: {
 }
 
 Deno.serve(async (req) => {
+  const cors = getCorsHeaders(req);
   if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: CORS_HEADERS });
+    return new Response("ok", { headers: cors });
   }
   if (req.method !== "POST") {
     return new Response(JSON.stringify({ error: "Method not allowed" }), {
       status: 405,
-      headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
+      headers: { ...cors, "Content-Type": "application/json" },
     });
   }
 
@@ -410,7 +422,7 @@ Deno.serve(async (req) => {
       const authHeader = req.headers.get("Authorization") ?? "";
       const token = authHeader.replace(/^Bearer\s+/i, "");
       const { data: userData, error: userErr } = await admin.auth.getUser(token);
-      if (userErr || !userData?.user?.email) {
+      if (userErr || !userData?.user?.email || !userData.user.email_confirmed_at) {
         return new Response(JSON.stringify({ error: "Unauthorized" }), {
           status: 401,
           headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
@@ -483,12 +495,45 @@ Deno.serve(async (req) => {
 
     // ─── ADMIN-TRIGGERED CUSTOMER STATUS / TRACKING / BEE POINTS EMAIL ───
     if (isStatusUpdate) {
+      if (!emailEnabled) {
+        return new Response(JSON.stringify({ ok: false, error: "Email notifications are disabled in settings." }), {
+          status: 400,
+          headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
+        });
+      }
       if (!resendKey) {
         return new Response(JSON.stringify({ ok: false, error: "RESEND_API_KEY not configured." }), {
           status: 500,
           headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
         });
       }
+      // QA-Audit V2 BUG-023: Atomic pre-send claim prevents duplicate emails on double-click
+      const staleBefore = new Date(Date.now() - 5 * 60 * 1000).toISOString();
+      const { data: existingLog } = await admin
+        .from("notification_logs")
+        .select("id, attempts, delivery_status, updated_at")
+        .eq("order_id", order.id)
+        .eq("notification_type", "email_status_update")
+        .maybeSingle();
+
+      if (existingLog?.delivery_status === "sending" && existingLog.updated_at && existingLog.updated_at > staleBefore) {
+        return new Response(JSON.stringify({ ok: false, error: "Status email is already being sent. Please wait a moment." }), {
+          status: 409,
+          headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
+        });
+      }
+      const nextAttempts = Number(existingLog?.attempts || 0) + 1;
+      await admin.from("notification_logs").upsert(
+        {
+          order_id: order.id,
+          notification_type: "email_status_update",
+          recipient: order.customer_email,
+          delivery_status: "sending",
+          attempts: nextAttempts,
+        },
+        { onConflict: "order_id,notification_type" }
+      );
+
       const customNote = String(body.custom_note || "").trim().slice(0, 600);
       const stMeta = STATUS_META[order.order_status] || { label: order.order_status, color: "#4a2511", bg: "#fef3c7", headline: "Order Update" };
       const subject = `Order Update: ${stMeta.label} – ${order.order_number} | HoneyBee Learning`;
@@ -501,26 +546,13 @@ Deno.serve(async (req) => {
         replyTo: supportEmail,
       });
 
-      const { data: existingLog } = await admin
-        .from("notification_logs")
-        .select("id, attempts")
-        .eq("order_id", order.id)
-        .eq("notification_type", "email_status_update")
-        .maybeSingle();
-
-      await admin.from("notification_logs").upsert(
-        {
-          order_id: order.id,
-          notification_type: "email_status_update",
-          recipient: order.customer_email,
-          delivery_status: outcome.ok ? "sent" : "failed",
-          attempts: Number(existingLog?.attempts || 0) + 1,
-          provider_message_id: outcome.id ?? null,
-          error_message: outcome.ok ? null : (outcome.error ?? "Delivery failed"),
-          sent_at: outcome.ok ? new Date().toISOString() : null,
-        },
-        { onConflict: "order_id,notification_type" }
-      );
+      await admin.from("notification_logs").update({
+        delivery_status: outcome.ok ? "sent" : "failed",
+        attempts: nextAttempts,
+        provider_message_id: outcome.id ?? null,
+        error_message: outcome.ok ? null : (outcome.error ?? "Delivery failed"),
+        sent_at: outcome.ok ? new Date().toISOString() : null,
+      }).eq("order_id", order.id).eq("notification_type", "email_status_update");
 
       if (outcome.ok) {
         await admin.from("orders").update({ last_customer_email_sent_at: new Date().toISOString() }).eq("id", order.id);
@@ -633,7 +665,11 @@ Deno.serve(async (req) => {
           }
         }
       } else if (log.notification_type === "telegram_orders") {
-        const channel = resolveChannelForEvent("order_created", tgConfig) ?? "orders";
+        // QA-Audit V2 BUG-023: Honor explicit disabled routing instead of forcing ?? "orders"
+        const channel = resolveChannelForEvent("order_created", tgConfig);
+        if (!channel) {
+          outcome = { ok: false, status: "skipped", error: "Telegram order_created routing disabled in settings." };
+        } else {
         const isHighValue = tgConfig.highValueThresholdInr > 0 && Number(order.total_amount || 0) >= tgConfig.highValueThresholdInr;
         const msg = formatNewOrderMessage(
           order as OrderRow,
@@ -656,6 +692,7 @@ Deno.serve(async (req) => {
           status: tgRes.status === "skipped" ? "skipped" : (tgRes.ok || tgRes.status === "duplicate" ? "sent" : "failed"),
           error: tgRes.error,
         };
+        }
       }
 
       const finalStatus = outcome.status || (outcome.ok ? "sent" : "failed");

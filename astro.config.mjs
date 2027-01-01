@@ -38,18 +38,28 @@ export default defineConfig({
               "/admin/loyalty",
               "/admin/settings",
             ];
+            const storefrontCleanRoutes = [
+              "/order-confirmation",
+              "/cart",
+              "/theme-books",
+              "/charts",
+              "/profile",
+              "/about",
+              "/divine-stories",
+              "/enquiry",
+              "/faq",
+              "/login",
+              "/my-orders",
+              "/ocean-kits",
+              "/return-gifts",
+              "/write-review",
+              "/product",
+              "/products",
+            ];
             if (pathname === "/admin" || pathname === "/admin/") {
               req.url = "/admin/index.html" + qs;
-            } else if (pathname === "/order-confirmation" || pathname === "/order-confirmation/") {
-              req.url = "/order-confirmation.html" + qs;
-            } else if (pathname === "/cart" || pathname === "/cart/") {
-              req.url = "/cart.html" + qs;
-            } else if (pathname === "/theme-books" || pathname === "/theme-books/") {
-              req.url = "/theme-books.html" + qs;
-            } else if (pathname === "/charts" || pathname === "/charts/") {
-              req.url = "/charts.html" + qs;
-            } else if (pathname === "/profile" || pathname === "/profile/") {
-              req.url = "/profile.html" + qs;
+            } else if (storefrontCleanRoutes.includes(pathname.replace(/\/$/, ""))) {
+              req.url = pathname.replace(/\/$/, "") + ".html" + qs;
             } else if (adminRoutes.includes(pathname.replace(/\/$/, ""))) {
               req.url = pathname.replace(/\/$/, "") + ".html" + qs;
             } else if (/^\/products\/[^/]+\/?$/.test(pathname)) {

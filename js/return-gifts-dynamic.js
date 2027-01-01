@@ -160,66 +160,6 @@
     }).join('');
   }
 
-  /* Interactive Party Budget Calculator */
-  function updateCalculator() {
-    var bInp = document.getElementById('rgCalcBudget');
-    var rInp = document.getElementById('rgCalcRange');
-    var qInp = document.getElementById('rgCalcQty');
-    var lbl = document.getElementById('rgCalcBudgetLabel');
-    var out = document.getElementById('rgCalcResult');
-    if (!bInp || !qInp || !out) return;
-
-    var budget = Math.max(1, Number(bInp.value) || 100);
-    var qty = Math.max(10, Math.min(500, parseInt(qInp.value, 10) || 10));
-    if (lbl) lbl.textContent = fmtINR(budget);
-    if (rInp) rInp.value = String(Math.max(39, Math.min(250, budget)));
-
-    document.querySelectorAll('[data-rg-preset]').forEach(function (c) {
-      c.classList.toggle('is-active', Number(c.getAttribute('data-rg-preset')) === budget);
-    });
-
-    if (!state.gifts.length) return;
-    var sorted = state.gifts.slice().sort(function (a, b) {
-      return C.effectivePrice(a.base_price, a.discount_price) - C.effectivePrice(b.base_price, b.discount_price);
-    });
-    var affordable = sorted.filter(function (g) { return C.effectivePrice(g.base_price, g.discount_price) <= budget; });
-    var nextPack = sorted.find(function (g) { return C.effectivePrice(g.base_price, g.discount_price) > budget; });
-
-    var statusHtml = '';
-    var picks = [];
-    if (!affordable.length) {
-      var minG = sorted[0];
-      statusHtml = '<div class="rgc-status warn">Packs start at ' + fmtINR(C.effectivePrice(minG.base_price, minG.discount_price)) + '/child — closest match:</div>';
-      picks = [minG];
-    } else {
-      picks = affordable.slice(-2).reverse();
-      var bestP = C.effectivePrice(picks[0].base_price, picks[0].discount_price);
-      var save = Math.round(budget - bestP);
-      statusHtml = '<div class="rgc-status">✅ Best match' + (picks.length > 1 ? 'es' : '') + ' within ' + fmtINR(budget) + '/child' + (save > 0 ? ' (save ' + fmtINR(save * qty) + ' total!)' : '') + '</div>';
-    }
-
-    var picksHtml = picks.map(function (g) {
-      var eff = C.effectivePrice(g.base_price, g.discount_price);
-      var isPrem = Boolean((g.attributes || {}).is_premium || eff >= 200);
-      var firstItem = ((g.product_included_items || [])[0] || {}).name || 'Personalised gift set';
-      return '<div class="rgc-pick' + (isPrem ? ' is-premium' : '') + '">' +
-        '<div class="rgc-pick-info">' +
-          '<div class="rgc-pick-name">' + esc((g.fallback_emoji || '🎁') + ' ' + g.name) + ' — ' + fmtINR(eff) + '</div>' +
-          '<div class="rgc-pick-meta">' + esc(firstItem) + '</div>' +
-          '<div class="rgc-pick-total">Total for ' + qty + ' kids: ' + fmtINR(eff * qty) + '</div>' +
-        '</div>' +
-        '<button type="button" class="sf-btn sf-btn-primary sf-btn-xs" data-rg-add="' + buildPayload(g, qty) + '">Add ' + qty + ' Sets</button>' +
-      '</div>';
-    }).join('');
-
-    var noteHtml = nextPack
-      ? '<div class="rgc-note">💡 Upgrade tip: Add just <strong>' + fmtINR(C.effectivePrice(nextPack.base_price, nextPack.discount_price) - budget) + '/child</strong> to unlock <strong>' + esc(nextPack.name) + '</strong> (' + fmtINR(C.effectivePrice(nextPack.base_price, nextPack.discount_price)) + '/set).</div>'
-      : '<div class="rgc-note">🎉 Your budget unlocks our top premium celebration pack!</div>';
-
-    out.innerHTML = statusHtml + picksHtml + noteHtml;
-    bindAddButtons(out);
-  }
-
   /* Lightweight 3D Hero Gift Box + Delegated Card Tilt */
   function bind3DInteractions() {
     var reduced = global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -293,7 +233,8 @@
     bindFilters();
     bind3DInteractions();
     try {
-      var res = await C.fetchProducts({ categorySlug: 'return_gifts' });
+      var fetchP = global.__hblReturnGiftsPromise || (global.__hblReturnGiftsPromise = C.fetchProducts({ categorySlug: 'return_gifts' }));
+      var res = await fetchP;
       if (res.error || !Array.isArray(res.data) || !res.data.length) return;
       state.gifts = res.data;
       var allBtn = document.querySelector('#rgFilters [data-tier="all"]');

@@ -215,7 +215,7 @@
     var c = A.client();
     var [cRes, oRes, eRes, fRes, rRes, apRes] = await Promise.all([
       c.from('bee_points_customers').select('*').order('updated_at', { ascending: false }).limit(500),
-      c.from('orders').select('order_number, customer_name, customer_email, customer_phone, customer_notes, total_amount, order_status, payment_status, traffic_source, created_at, order_items(item_kind, quantity)').order('created_at', { ascending: false }).limit(800),
+      c.from('orders').select('order_number, user_id, customer_name, customer_email, customer_phone, customer_notes, total_amount, order_status, payment_status, traffic_source, created_at, order_items(item_kind, quantity)').order('created_at', { ascending: false }).limit(800),
       c.from('customer_enquiries').select('*').order('created_at', { ascending: false }).limit(500),
       c.from('enquiry_followups').select('*').order('followup_at', { ascending: true }).limit(500),
       c.from('store_settings').select('value_json').eq('key', 'crm_segmentation_rules').maybeSingle(),
@@ -239,6 +239,10 @@
     renderEnquiries();
     renderFollowups();
     renderContacts();
+    A.warnIfTruncated('crmStats', state.orders.length, 800, 'CRM orders');
+    A.warnIfTruncated('crmStats', state.customers.length, 500, 'loyalty profiles');
+    A.warnIfTruncated('crmStats', state.enquiries.length, 500, 'enquiries');
+    A.warnIfTruncated('crmStats', state.followups.length, 500, 'follow-ups');
   }
 
   function renderStats() {

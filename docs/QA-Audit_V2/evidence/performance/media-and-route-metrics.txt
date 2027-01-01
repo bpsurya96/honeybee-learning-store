@@ -1,0 +1,46 @@
+HoneyBee Learning Store — Media, CSS & Route Performance Metrics (QA-Audit V2)
+================================================================================
+
+1. Directory Sizes
+   images/   : 295 MB (377 files: 280 PNG, 82 JPG/JPEG, 0 WebP, 15 other)
+   reviews/  : 13 MB  (15 files)
+   data/     : 220 KB (7 JSON files)
+   css/      : 392 KB (11 files; 3 unused dead files = 73.2 KB)
+   js/       : 872 KB (36 unminified files)
+   src/      : 792 KB
+   supabase/ : 1.3 MB
+   dist/     : 313 MB (107 HTML files)
+
+2. Media Bloat Summary (`images/` + `reviews/` = 305.70 MB)
+   - Files > 1 MB : 97 (237.98 MB combined)
+   - Files > 2 MB : 39
+   - Files > 5 MB : 13
+   - Non-ASCII filenames in images/return_gifts/: 7 (en-dash + rupee sign)
+   - Top 5 largest:
+       7,124,958 B  reviews/videos/honeybee_reel.mp4
+       6,183,165 B  images/divine/divine_other/calnder/1.png
+       6,002,579 B  images/return_gifts/12. HoneyBee Premium Celebration Pack – ₹250.png
+       5,733,302 B  images/return_gifts/8. HoneyBee Little Learner Fun Pack – ₹109.png
+       5,680,971 B  images/return_gifts/9. HoneyBee Learning Gift Pack – ₹125.png
+
+3. Dead CSS Files Shipped to `dist/`
+   - css/divine-stories.css : 45.0 KB (1,745 lines, unreferenced)
+   - css/ocean-kits.css     : 25.1 KB (996 lines, unreferenced)
+   - css/pages.css          :  3.1 KB (127 lines, unreferenced)
+
+4. Core CSS Loaded on Every Storefront Page
+   - 5 files, 9,300 lines, 222.0 KB uncompressed, 472 `!important` declarations.
+
+5. Headless Chromium Offline/Write-Blocked Route Metrics (1440x900)
+   - /                      : 15 imgs, 40 reqs, 6,652 KB transfer, DCL 181 ms, CLS 0.000
+   - /products.html         : 64 imgs, 45 reqs, 8,930 KB transfer, DCL  83 ms, CLS 0.000
+   - /ocean-kits.html       :  8 imgs, 40 reqs,   810 KB transfer, DCL  51 ms, CLS 0.000
+   - /product.html?id=dino  : 15 imgs, 55 reqs,   740 KB transfer, DCL  57 ms, CLS 0.396 (POOR)
+   - /about.html            :  7 imgs, 49 reqs,   314 KB transfer, DCL  48 ms, CLS 0.000
+   - /products/dino.html    :  7 imgs, 46 reqs,   101 KB transfer, DCL  58 ms, CLS 0.000
+   - /admin/inventory       :  2 imgs, 10 reqs,   118 KB transfer, DCL  26 ms, CLS 0.000
+
+6. Responsive Overflow Check (18 routes x 6 viewports = 108 checks)
+   - Viewports: 320x640, 375x812, 430x932, 768x1024, 1024x768, 1440x900
+   - Horizontal overflows detected: 0 / 108 (note: html/body overflow-x: hidden applied globally)
+   - Blocked external OPTIONS .../rpc/record_analytics_event across ~145 navigations: 3,045 calls (offline queue retry amplification)

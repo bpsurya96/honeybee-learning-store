@@ -63,9 +63,13 @@
   document.getElementById('colQty').addEventListener('input', refresh);
   refresh();
 
-  if (global.HBLAuth && global.HBLAuth.getClient()) {
-    global.HBLAuth.getClient().from('legacy_catalog_items').select('price_inr').eq('id', itemId).maybeSingle().then(function (r) {
-      if (!r.error && r.data && r.data.price_inr) { unitPrice = Number(r.data.price_inr); refresh(); }
-    });
+  // QA-Audit V2 BUG-012: Query unified public.products instead of dropped legacy_catalog_items
+  if (global.HBLCatalog && typeof global.HBLCatalog.fetchProductBySlug === 'function' && itemId) {
+    global.HBLCatalog.fetchProductBySlug(itemId).then(function (r) {
+      if (!r || r.error || !r.data) return;
+      var p = r.data;
+      var eff = global.HBLCatalog.effectivePrice(p.base_price, p.discount_price);
+      if (eff > 0) { unitPrice = Number(eff); refresh(); }
+    }).catch(function () {});
   }
 })(window);

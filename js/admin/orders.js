@@ -27,12 +27,24 @@
     page: 1
   };
 
+  var _deepLinkHandled = false;
+
+  function toIstDateKey(iso) {
+    if (!iso) return '';
+    try {
+      return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(iso));
+    } catch (_) {
+      return String(iso).slice(0, 10);
+    }
+  }
+
   function setTabFromHash() {
     var h = (global.location.hash || '').replace(/^#/, '');
     state.tab = ['all', 'pending', 'active', 'completed', 'cancelled'].indexOf(h) !== -1 ? h : 'all';
     document.querySelectorAll('[data-ord-tab]').forEach(function (b) {
       b.classList.toggle('active', b.getAttribute('data-ord-tab') === state.tab);
     });
+    state.selectedIds = {};
     state.page = 1;
     renderTable();
   }
@@ -58,12 +70,19 @@
     populateProductFilter();
     renderStats();
     renderTable();
+    A.warnIfTruncated('ordTable', state.orders.length, 500, 'orders');
+    if (!expRes.error && Array.isArray(expRes.data)) {
+      A.warnIfTruncated('ordTable', expRes.data.length, 1000, 'order expense records');
+    }
 
-    // Support direct deep link ?order=HB-YYYYMMDD-0001
-    var orderParam = new URLSearchParams(global.location.search).get('order');
-    if (orderParam) {
-      var match = state.orders.find(function (o) { return o.order_number === orderParam; });
-      if (match) openOrderDrawer(match.id);
+    // Support direct deep link ?order=HB-YYYYMMDD-0001 (once on initial boot only)
+    if (!_deepLinkHandled) {
+      _deepLinkHandled = true;
+      var orderParam = new URLSearchParams(global.location.search).get('order');
+      if (orderParam) {
+        var match = state.orders.find(function (o) { return o.order_number === orderParam; });
+        if (match) openOrderDrawer(match.id);
+      }
     }
   }
 
@@ -109,8 +128,8 @@
       if (state.tab === 'cancelled' && ['cancelled', 'refunded'].indexOf(o.order_status) === -1) return false;
       if (state.payFilter !== 'all' && o.payment_status !== state.payFilter) return false;
       if (state.productFilter !== 'all' && !(o.order_items || []).some(function (it) { return it.product_name_snapshot === state.productFilter; })) return false;
-      if (state.dateFrom && String(o.created_at).slice(0, 10) < state.dateFrom) return false;
-      if (state.dateTo && String(o.created_at).slice(0, 10) > state.dateTo) return false;
+      if (state.dateFrom && toIstDateKey(o.created_at) < state.dateFrom) return false;
+      if (state.dateTo && toIstDateKey(o.created_at) > state.dateTo) return false;
       if (q) {
         var itemsTxt = (o.order_items || []).map(function (i) { return (i.product_name_snapshot || '') + ' ' + (i.child_name || ''); }).join(' ');
         var hay = [o.order_number, o.customer_name, o.customer_phone, o.customer_email, itemsTxt].join(' ').toLowerCase();
@@ -197,13 +216,21 @@
     var selAll = document.getElementById('ordSelAll');
     if (selAll) {
       selAll.addEventListener('change', function () {
-        slice.forEach(function (o) { state.selectedIds[o.id] = selAll.checked; });
+        var checked = Boolean(selAll.checked);
+        slice.forEach(function (o) {
+          if (checked) state.selectedIds[o.id] = true;
+          else delete state.selectedIds[o.id];
+        });
         renderTable();
       });
     }
     wrap.querySelectorAll('[data-sel-ord]').forEach(function (chk) {
       chk.addEventListener('change', function () {
-        state.selectedIds[chk.getAttribute('data-sel-ord')] = chk.checked;
+        var oid = chk.getAttribute('data-sel-ord');
+        if (chk.checked) state.selectedIds[oid] = true;
+        else delete state.selectedIds[oid];
+        var allBtn = document.getElementById('ordSelAll');
+        if (allBtn) allBtn.checked = slice.length > 0 && slice.every(function (o) { return Boolean(state.selectedIds[o.id]); });
         refreshBulkBtn();
       });
     });
@@ -327,7 +354,8 @@
   function fmtInvoiceDate(iso) {
     try {
       var d = iso ? new Date(iso) : new Date();
-      return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear();
+      var ist = new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', day: '2-digit', month: '2-digit', year: 'numeric' }).format(d);
+      return ist;
     } catch (_) { return ''; }
   }
 
@@ -590,6 +618,7 @@
             '<div style="display:flex;justify-content:space-between;font-size:1.05rem;margin-top:4px;"><strong>Grand Total</strong><strong id="coTot" style="color:#1f6e43;">₹0</strong></div>' +
             '<div id="coWords" class="hba-muted-sm" style="margin-top:4px;">Zero Rupees Only</div>' +
           '</div>' +
+          '<label class="hba-form-full" style="display:flex;align-items:center;gap:8px;font-size:0.84rem;font-weight:700;"><input type="checkbox" id="coDeductStock" /> Deduct inventory stock for linked catalog products</label>' +
           '<label class="hba-form-full" style="display:flex;align-items:center;gap:8px;font-size:0.84rem;font-weight:700;"><input type="checkbox" id="coSendEmail" checked /> Send automatic email (with Google Sign-in tracking link) &amp; Telegram alert</label>' +
           '<div class="hba-form-full"><button type="submit" id="coSubmitBtn" class="hba-btn hba-btn-honey">Create Order</button></div>' +
         '</form>'
@@ -671,6 +700,7 @@
         packing_amount: Number(document.getElementById('coPacking').value) || 0,
         shipping_amount: Number(document.getElementById('coShipping').value) || 0,
         manual_discount: Number(document.getElementById('coDiscount').value) || 0,
+        deduct_stock: Boolean(document.getElementById('coDeductStock') && document.getElementById('coDeductStock').checked),
         customer_notes: document.getElementById('coNotes').value.trim() || null,
         items: draftItems.map(function (it) {
           return {
@@ -697,12 +727,14 @@
       if (document.getElementById('coSendEmail').checked) {
         try {
           var cfg = global.HBL_CONFIG || {};
+          var sess = global.HBLAuth ? await global.HBLAuth.getSession() : null;
+          var authTok = (sess && sess.access_token) || cfg.SUPABASE_ANON_KEY;
           var fnRes = await fetch(cfg.SUPABASE_URL + '/functions/v1/order-notifications', {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
               apikey: cfg.SUPABASE_ANON_KEY,
-              Authorization: 'Bearer ' + cfg.SUPABASE_ANON_KEY
+              Authorization: 'Bearer ' + authTok
             },
             body: JSON.stringify({
               order_number: created.order_number,
@@ -863,6 +895,11 @@
         var okRef = await A.confirm({ title: 'Mark ' + o.order_number + ' as Refunded?', message: 'Refunding restores deducted stock, reverses awarded Bee Points, and updates revenue reports.', confirmText: 'Mark Refunded' });
         if (!okRef) return;
       }
+      var rawTrackUrl = document.getElementById('odTrackUrl').value.trim();
+      if (rawTrackUrl && !/^https?:\/\//i.test(rawTrackUrl)) {
+        A.toast('Tracking link must start with https:// or http://', 'err');
+        return;
+      }
       var res = await A.client().rpc('admin_update_order', {
         p_order_id: o.id,
         p_order_status: nextSt,
@@ -1017,14 +1054,14 @@
     setTabFromHash();
 
     var searchEl = document.getElementById('hbaTopSearch');
-    if (searchEl) searchEl.addEventListener('input', A.debounce(function () { state.search = searchEl.value; state.page = 1; renderTable(); }, 180));
+    if (searchEl) searchEl.addEventListener('input', A.debounce(function () { state.search = searchEl.value; state.selectedIds = {}; state.page = 1; renderTable(); }, 180));
 
-    document.getElementById('ordPayFilter').addEventListener('change', function (e) { state.payFilter = e.target.value; state.page = 1; renderTable(); });
-    document.getElementById('ordProductFilter').addEventListener('change', function (e) { state.productFilter = e.target.value; state.page = 1; renderTable(); });
-    document.getElementById('ordDateFrom').addEventListener('change', function (e) { state.dateFrom = e.target.value; state.page = 1; renderTable(); });
-    document.getElementById('ordDateTo').addEventListener('change', function (e) { state.dateTo = e.target.value; state.page = 1; renderTable(); });
+    document.getElementById('ordPayFilter').addEventListener('change', function (e) { state.payFilter = e.target.value; state.selectedIds = {}; state.page = 1; renderTable(); });
+    document.getElementById('ordProductFilter').addEventListener('change', function (e) { state.productFilter = e.target.value; state.selectedIds = {}; state.page = 1; renderTable(); });
+    document.getElementById('ordDateFrom').addEventListener('change', function (e) { state.dateFrom = e.target.value; state.selectedIds = {}; state.page = 1; renderTable(); });
+    document.getElementById('ordDateTo').addEventListener('change', function (e) { state.dateTo = e.target.value; state.selectedIds = {}; state.page = 1; renderTable(); });
     document.getElementById('ordClearFilters').addEventListener('click', function () {
-      state.payFilter = 'all'; state.productFilter = 'all'; state.dateFrom = ''; state.dateTo = ''; state.search = ''; state.page = 1;
+      state.payFilter = 'all'; state.productFilter = 'all'; state.dateFrom = ''; state.dateTo = ''; state.search = ''; state.selectedIds = {}; state.page = 1;
       document.getElementById('ordPayFilter').value = 'all';
       document.getElementById('ordProductFilter').value = 'all';
       document.getElementById('ordDateFrom').value = '';

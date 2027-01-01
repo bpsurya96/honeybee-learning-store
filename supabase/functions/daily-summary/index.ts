@@ -14,7 +14,7 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import {
-  CORS_HEADERS,
+  getCorsHeaders,
   formatDailySummaryMessage,
   formatSystemErrorMessage,
   getISTDateString,
@@ -23,10 +23,10 @@ import {
   sendAndLogTelegram,
 } from "../_shared/telegram.ts";
 
-function json(data: unknown, status = 200) {
+function json(data: unknown, status = 200, req?: Request) {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
+    headers: { ...getCorsHeaders(req), "Content-Type": "application/json" },
   });
 }
 
@@ -35,7 +35,7 @@ async function isAdminRequest(req: Request, admin: ReturnType<typeof createClien
   const anonKey = (Deno.env.get("SUPABASE_ANON_KEY") ?? "").trim();
   if (!token || token === anonKey) return false;
   const { data, error } = await admin.auth.getUser(token);
-  if (error || !data?.user?.email) return false;
+  if (error || !data?.user?.email || !data.user.email_confirmed_at) return false;
   const { data: allowRow } = await admin
     .from("admin_allowlist")
     .select("email, is_active")
@@ -63,7 +63,7 @@ function isCronRequest(req: Request): boolean {
 }
 
 Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS_HEADERS });
+  if (req.method === "OPTIONS") return new Response("ok", { headers: getCorsHeaders(req) });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
@@ -90,8 +90,10 @@ Deno.serve(async (req) => {
     if (isCron && body.check_schedule) {
       const nowIst = new Date(Date.now() + 5.5 * 60 * 60 * 1000);
       const currentHHMM = `${String(nowIst.getUTCHours()).padStart(2, "0")}:${String(nowIst.getUTCMinutes()).padStart(2, "0")}`;
-      if (currentHHMM < config.dailySummaryTime) {
-        return json({ ok: true, status: "waiting", current_ist_time: currentHHMM, scheduled_time: config.dailySummaryTime });
+      const [sh = "21", sm = "00"] = String(config.dailySummaryTime || "21:00").trim().split(":");
+      const normScheduled = `${sh.padStart(2, "0")}:${sm.padStart(2, "0")}`;
+      if (currentHHMM < normScheduled) {
+        return json({ ok: true, status: "waiting", current_ist_time: currentHHMM, scheduled_time: normScheduled }, 200, req);
       }
     }
 

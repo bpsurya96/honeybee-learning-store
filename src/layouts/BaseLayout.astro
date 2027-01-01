@@ -45,6 +45,11 @@ const withBase = (p: string) => `${base}${p.startsWith("/") ? p : "/" + p}`;
   <link rel="canonical" href={canonicalUrl}>
   <link rel="alternate" type="text/plain" href="https://honeybeelearning.co.in/llms.txt" title="HoneyBee Learning AI & LLM Summary">
   <link rel="icon" href={withBase("/images/logo/logo.png")} type="image/png">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="HoneyBee Learning">
+  <meta property="og:url" content={canonicalUrl}>
+  <meta property="og:title" content={title}>
+  <meta property="og:description" content={description}>
   <meta property="og:image" content={ogImage}>
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content={title}>
@@ -65,7 +70,7 @@ const withBase = (p: string) => `${base}${p.startsWith("/") ? p : "/" + p}`;
     </Fragment>
   )}
   {extraStylesheets.map((sheet) => (
-    <link rel="stylesheet" href={sheet.startsWith("http") || sheet.startsWith("/") ? sheet : withBase("/" + sheet)}>
+    <link rel="stylesheet" href={sheet.startsWith("http") ? sheet : withBase(sheet.startsWith("/") ? sheet : "/" + sheet)}>
   ))}
 
   {!disableTracking && (

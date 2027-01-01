@@ -1,4 +1,5 @@
 ---
+import { withBase } from "../utils/url";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import ReturnGiftVideoReviews from "../components/ReturnGiftVideoReviews.astro";
 import reviewsData from "../../data/reviews.json";
@@ -90,8 +91,8 @@ function catMeta(cat: string) {
             Real stories, unboxing photos, and video testimonials from families using our screen-free personalised activity books, Ocean Kits, return gifts, and Divine Stories.
           </p>
           <div class="rv-hero-actions">
-            <a href="/write-review.html" class="sf-btn sf-btn-primary">⭐ Write a Review</a>
-            <a href="/products.html" class="sf-btn sf-btn-outline">Explore Books →</a>
+            <a href={withBase("/write-review.html")} class="sf-btn sf-btn-primary">⭐ Write a Review</a>
+            <a href={withBase("/products.html")} class="sf-btn sf-btn-outline">Explore Books →</a>
           </div>
         </div>
 
@@ -309,7 +310,7 @@ function catMeta(cat: string) {
             const stars = Math.max(1, Math.min(5, Number(p.stars || 5)));
             const starsStr = "★".repeat(stars) + "☆".repeat(5 - stars);
             const cm = catMeta(p.category);
-            const imgSrc = String(p.img || "").startsWith("/") ? p.img : "/" + p.img;
+            const imgSrc = withBase(String(p.img || "").startsWith("/") ? p.img : "/" + p.img);
             return (
               <button
                 type="button"
@@ -371,8 +372,8 @@ function catMeta(cat: string) {
         <h2>Loved Your HoneyBee Learning Book?</h2>
         <p>Share your honest experience and help other parents discover joyful screen-free learning.</p>
         <div class="rv-cta-actions">
-          <a href="/write-review.html" class="sf-btn sf-btn-honey">⭐ Share Your Review</a>
-          <a href="/products.html" class="sf-btn rv-btn-ghost">Browse All Books →</a>
+          <a href={withBase("/write-review.html")} class="sf-btn sf-btn-honey">⭐ Share Your Review</a>
+          <a href={withBase("/products.html")} class="sf-btn rv-btn-ghost">Browse All Books →</a>
         </div>
       </section>
     </div>
@@ -926,7 +927,7 @@ function catMeta(cat: string) {
         var rating = ratingSelect ? ratingSelect.value : 'all';
         var items = document.querySelectorAll('.review-item');
 
-        var visAll = 0, visW = 0, visV = 0, visP = 0;
+        var visAll = 0, visRated = 0, visW = 0, visV = 0, visP = 0;
         items.forEach(function (el) {
           var t = el.getAttribute('data-type');
           var c = el.getAttribute('data-category') || '';
@@ -934,6 +935,7 @@ function catMeta(cat: string) {
           var n = el.getAttribute('data-name') || '';
           var l = el.getAttribute('data-loc') || '';
           var tx = el.getAttribute('data-text') || '';
+          var isUncountedShort = el.getAttribute('data-uncounted-short') === 'true';
 
           var okF = currentFormat === 'all' || t === currentFormat;
           var okC = cat === 'all' || c.indexOf(cat) !== -1;
@@ -948,6 +950,7 @@ function catMeta(cat: string) {
           }
           if (show) {
             visAll++;
+            if (!isUncountedShort) visRated++;
             if (t === 'written') visW++;
             else if (t === 'videos') visV++;
             else if (t === 'photos') visP++;
@@ -957,7 +960,7 @@ function catMeta(cat: string) {
         if (writtenBlock) writtenBlock.style.display = visW > 0 ? '' : 'none';
         if (videoBlock) videoBlock.style.display = visV > 0 ? '' : 'none';
         if (photoBlock) photoBlock.style.display = visP > 0 ? '' : 'none';
-        if (visibleCountEl) visibleCountEl.textContent = String(visAll);
+        if (visibleCountEl) visibleCountEl.textContent = String(visRated);
         if (emptyState) emptyState.style.display = visAll === 0 ? '' : 'none';
 
         tabs.forEach(function (tb) {

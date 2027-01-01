@@ -76,10 +76,10 @@
 
     "seed": {
       // If enabled, seeds the database after migrations during a db reset.
-      "enabled": true,
+      "enabled": false,
       // Specifies an ordered list of seed files to load during db reset.
       // Supports glob patterns relative to supabase directory: "./seeds/*.sql"
-      "sql_paths": ["./seed.sql"]
+      "sql_paths": []
     },
 
     "network_restrictions": {
@@ -494,5 +494,12 @@
       // and column/key alignment. Set to "null" to emit raw, unformatted SQL.
       // "format_options": "{\"keywordCase\":\"upper\",\"indent\":2,\"maxWidth\":180,\"commaStyle\":\"trailing\"}",
     }
+  },
+
+  "functions": {
+    "order-notifications": { "verify_jwt": false },
+    "telegram-notify": { "verify_jwt": false },
+    "daily-summary": { "verify_jwt": false },
+    "review-notify": { "verify_jwt": false }
   }
 }

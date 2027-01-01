@@ -310,8 +310,22 @@
       errEl.textContent = '';
       var file = e.target.files && e.target.files[0];
       if (!file) { state.photoFile = null; document.getElementById('pdPhotoPreview').style.display = 'none'; return; }
-      if (ALLOWED.indexOf(file.type) === -1) { errEl.textContent = 'Only JPEG, PNG, or WebP images allowed.'; e.target.value = ''; return; }
-      if (file.size > MAX_BYTES) { errEl.textContent = 'Image must be under 5 MB.'; e.target.value = ''; return; }
+      if (ALLOWED.indexOf(file.type) === -1) {
+        errEl.textContent = 'Only JPEG, PNG, or WebP images allowed.';
+        e.target.value = '';
+        state.photoFile = null;
+        if (state.previewUrl) { try { URL.revokeObjectURL(state.previewUrl); } catch (_) {} state.previewUrl = null; }
+        document.getElementById('pdPhotoPreview').style.display = 'none';
+        return;
+      }
+      if (file.size > MAX_BYTES) {
+        errEl.textContent = 'Image must be under 5 MB.';
+        e.target.value = '';
+        state.photoFile = null;
+        if (state.previewUrl) { try { URL.revokeObjectURL(state.previewUrl); } catch (_) {} state.previewUrl = null; }
+        document.getElementById('pdPhotoPreview').style.display = 'none';
+        return;
+      }
       if (state.previewUrl) { try { URL.revokeObjectURL(state.previewUrl); } catch (_) {} }
       state.photoFile = file;
       state.previewUrl = URL.createObjectURL(file);
@@ -430,7 +444,8 @@
     var vStd = findVar(null, null, 'standard');
     var vCust = findVar(null, null, 'customized');
     var stdPrice = vStd ? C.effectivePrice(vStd.price_inr, vStd.discount_price_inr) : C.effectivePrice(p.base_price, p.discount_price);
-    var custPrice = vCust ? C.effectivePrice(vCust.price_inr, vCust.discount_price_inr) : (stdPrice + 15);
+    // QA-Audit V2 BUG-033: Never invent +15 fallback when no customized variation exists
+    var custPrice = vCust ? C.effectivePrice(vCust.price_inr, vCust.discount_price_inr) : stdPrice;
     if (!state.editionType) state.editionType = 'standard';
 
     var gal = currentGallery();
@@ -551,8 +566,16 @@
     function renderChildInputs() {
       var listEl = document.getElementById('pdDivineChildrenList');
       if (!listEl) return;
-      var qty = Math.max(1, Math.min(50, parseInt(document.getElementById('divQty').value, 10) || 1));
+      var maxQ = state.editionType === 'customized' ? 30 : 50;
+      var rawInput = String(document.getElementById('divQty').value || '').trim();
+      var qty = Math.max(1, Math.min(maxQ, parseInt(rawInput, 10) || 1));
       ensureChildrenCount(qty);
+      // QA-Audit V2 BUG-033: Preserve existing DOM rows when typing multi-digit quantities
+      var existingCount = listEl.querySelectorAll('.pd-child-card').length;
+      if (existingCount === qty && !state._forceRebuildChildren) {
+        return;
+      }
+      state._forceRebuildChildren = false;
       listEl.innerHTML = state.divineChildren.map(function (ch, idx) {
         var heading = qty > 1 ? ('Book ' + (idx + 1) + ' — Child Details') : 'Child Details';
         return '<div class="pd-child-card" data-child-idx="' + idx + '">' +
@@ -633,9 +656,14 @@
       var qtyEl = document.getElementById('divQty');
       var rawVal = String(qtyEl.value || '').trim();
       var parsed = parseInt(rawVal, 10);
-      var qty = Math.max(1, Math.min(50, parsed || 1));
-      state.qty = qty;
       var isCust = state.editionType === 'customized';
+      var maxAllowed = isCust ? 30 : 50;
+      if (qtyEl) qtyEl.setAttribute('max', String(maxAllowed));
+      var qty = Math.max(1, Math.min(maxAllowed, parsed || 1));
+      if (isCust && parsed > 30) {
+        qtyEl.value = '30';
+      }
+      state.qty = qty;
       var unit = isCust ? custPrice : stdPrice;
 
       root.querySelectorAll('[data-div-ed]').forEach(function (b) {
@@ -660,14 +688,25 @@
         syncDivineControls(true);
       });
     });
-    document.getElementById('divQty').addEventListener('input', function () { syncDivineControls(false); });
+    document.getElementById('divQty').addEventListener('input', function () {
+      var raw = String(this.value || '').trim();
+      if (raw === '') return;
+      syncDivineControls(false);
+    });
     document.getElementById('divQty').addEventListener('change', function () { syncDivineControls(true); });
 
     document.getElementById('pdDivineForm').addEventListener('submit', function (ev) {
       ev.preventDefault();
       var errBox = document.getElementById('pdFormError');
       errBox.style.display = 'none';
-      var qty = Math.max(1, Math.min(50, parseInt(document.getElementById('divQty').value, 10) || 1));
+      var maxAllowed = state.editionType === 'customized' ? 30 : 50;
+      var rawQty = parseInt(document.getElementById('divQty').value, 10) || 1;
+      if (state.editionType === 'customized' && rawQty > 30) {
+        errBox.innerHTML = 'Online checkout supports up to 30 customized books per order. For bulk orders (31+), please submit a <a href="' + esc(global.HBL_BASE_PATH || '') + '/enquiry.html" style="color:inherit;text-decoration:underline;font-weight:800;">Bulk Enquiry</a>.';
+        errBox.style.display = 'block';
+        return;
+      }
+      var qty = Math.max(1, Math.min(maxAllowed, rawQty));
       var chosenImg = (gal[0] && gal[0].url) || p.default_image_url || '';
 
       if (state.editionType === 'standard') {
@@ -883,7 +922,13 @@
       return;
     }
 
-    var res = await C.fetchProductBySlug(slug);
+    var res;
+    try {
+      res = await C.fetchProductBySlug(slug);
+    } catch (_err) {
+      root.innerHTML = '<div style="text-align:center;padding:64px 20px;"><h2>Could not load product details</h2><p style="color:var(--sf-muted);">Please check your connection and try again.</p><button type="button" class="sf-btn sf-btn-primary" onclick="location.reload()">Retry</button></div>';
+      return;
+    }
     if (res.error || !res.data) {
       root.innerHTML = '<div style="text-align:center;padding:64px 20px;"><h2>Product not found</h2><p style="color:var(--sf-muted);">This item may be unavailable or hidden.</p><a href="/products.html" class="sf-btn sf-btn-primary">Browse All Products</a></div>';
       return;

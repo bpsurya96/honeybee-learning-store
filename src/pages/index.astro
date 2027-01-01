@@ -1,4 +1,5 @@
 ---
+import { withBase } from "../utils/url";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import HeroCarousel from "../components/HeroCarousel.astro";
 import BeeMascot from "../components/BeeMascot.astro";
@@ -80,7 +81,7 @@ const benefits = [
             <h2 class="sf-csec-title" id="sfSecThemesTitle">Theme Based Books</h2>
             <p class="sf-csec-sub" id="sfSecThemesSub">Paper or Reusable · Standard or Customized (Name &amp; Photo) · Ages 2–12</p>
           </div>
-          <a href="/theme-books.html" id="sfSecThemesCta" class="sf-btn sf-btn-outline sf-btn-sm">View All Themes →</a>
+          <a href={withBase("/theme-books.html")} id="sfSecThemesCta" class="sf-btn sf-btn-outline sf-btn-sm">View All Themes →</a>
         </div>
       </div>
       <div id="sfHomeThemesGrid" class="sf-marquee-rows">
@@ -95,7 +96,7 @@ const benefits = [
             <h2 class="sf-csec-title" id="sfSecDivineTitle">Divine Stories</h2>
             <p class="sf-csec-sub" id="sfSecDivineSub">Personalised moral bedtime tales</p>
           </div>
-          <a href="/divine-stories.html" id="sfSecDivineCta" class="sf-btn sf-btn-outline sf-btn-sm">View All →</a>
+          <a href={withBase("/divine-stories.html")} id="sfSecDivineCta" class="sf-btn sf-btn-outline sf-btn-sm">View All →</a>
         </div>
       </div>
       <div id="sfDivineGrid" class="sf-marquee-rows">
@@ -110,7 +111,7 @@ const benefits = [
             <h2 class="sf-csec-title" id="sfSecOceanTitle">Ocean Learning Kits</h2>
             <p class="sf-csec-sub" id="sfSecOceanSub">Screen-free marine activity combos</p>
           </div>
-          <a href="/ocean-kits.html" id="sfSecOceanCta" class="sf-btn sf-btn-outline sf-btn-sm">Explore Kits →</a>
+          <a href={withBase("/ocean-kits.html")} id="sfSecOceanCta" class="sf-btn sf-btn-outline sf-btn-sm">Explore Kits →</a>
         </div>
       </div>
       <div id="sfOceanGrid" class="sf-marquee-rows">
@@ -125,7 +126,7 @@ const benefits = [
             <h2 class="sf-csec-title" id="sfSecGiftsTitle">Return Gifts</h2>
             <p class="sf-csec-sub" id="sfSecGiftsSub">Educational birthday return gift packs</p>
           </div>
-          <a href="/return-gifts.html" id="sfSecGiftsCta" class="sf-btn sf-btn-outline sf-btn-sm">View All →</a>
+          <a href={withBase("/return-gifts.html")} id="sfSecGiftsCta" class="sf-btn sf-btn-outline sf-btn-sm">View All →</a>
         </div>
       </div>
       <div id="sfGiftsGrid" class="sf-marquee-rows">
@@ -140,7 +141,7 @@ const benefits = [
             <h2 class="sf-csec-title" id="sfSecChartsTitle">Reusable Learning Charts</h2>
             <p class="sf-csec-sub" id="sfSecChartsSub">Double-sided laminated wipe &amp; clean · ₹60 with free marker</p>
           </div>
-          <a href="/charts.html" id="sfSecChartsCta" class="sf-btn sf-btn-outline sf-btn-sm">View All Charts →</a>
+          <a href={withBase("/charts.html")} id="sfSecChartsCta" class="sf-btn sf-btn-outline sf-btn-sm">View All Charts →</a>
         </div>
       </div>
       <div id="sfChartsGrid" class="sf-marquee-rows">
@@ -182,8 +183,8 @@ const benefits = [
           <p>Browse our handcrafted learning books, combo kits, reusable charts, and birthday return gifts — no upfront online payment required.</p>
         </div>
         <div class="hbv2-final-actions">
-          <a href="/products.html" class="hbv2-btn-primary">Explore All Products →</a>
-          <a href="/enquiry.html" class="hbv2-btn-secondary">Ask a Question</a>
+          <a href={withBase("/products.html")} class="hbv2-btn-primary">Explore All Products →</a>
+          <a href={withBase("/enquiry.html")} class="hbv2-btn-secondary">Ask a Question</a>
         </div>
       </div>
     </section>
@@ -313,5 +314,5 @@ const benefits = [
     }
   </style>
 
-  <script is:inline src="/js/home-themes.js" slot="scripts"></script>
+  <script is:inline src={withBase("/js/home-themes.js")} slot="scripts"></script>
 </BaseLayout>

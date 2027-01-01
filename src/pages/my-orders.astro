@@ -1,4 +1,5 @@
 ---
+import { withBase } from "../utils/url";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import BeeMascot from "../components/BeeMascot.astro";
 
@@ -34,7 +35,7 @@ const canonicalUrl = "https://honeybeelearning.co.in/my-orders.html";
         </div>
         <div class="mo-hero-actions">
           <a href="/admin/orders" id="ordersAdminBtn" class="sf-btn sf-btn-outline sf-btn-sm" style="display:none;">Admin Orders</a>
-          <a href="/products.html" class="sf-btn sf-btn-primary sf-btn-sm">Shop Books →</a>
+          <a href={withBase("/products.html")} class="sf-btn sf-btn-primary sf-btn-sm">Shop Books →</a>
           <button type="button" id="ordersSignOutBtn" class="mo-out-btn" style="display:none;">Sign Out</button>
         </div>
       </div>
@@ -46,7 +47,7 @@ const canonicalUrl = "https://honeybeelearning.co.in/my-orders.html";
         <div class="mo-gate-mascot" aria-hidden="true"><BeeMascot size={82} variant="empty" /></div>
         <h2>Sign in with Google to view your orders</h2>
         <p>Your orders, tracking details, and customised child photos are strictly private to your Google account.</p>
-        <a href="/login.html?next=my-orders.html" class="sf-btn sf-btn-primary">Continue with Google →</a>
+        <a href={withBase("/login.html?next=my-orders.html")} class="sf-btn sf-btn-primary">Continue with Google →</a>
       </div>
 
       <!-- Setup Notice -->
@@ -86,7 +87,7 @@ const canonicalUrl = "https://honeybeelearning.co.in/my-orders.html";
             <button type="button" class="mo-tab" data-mo-tab="completed">Completed</button>
             <button type="button" class="mo-tab" data-mo-tab="cancelled">Cancelled</button>
           </div>
-          <a href="/profile.html" class="mo-rewards-link">My Bee Points &amp; Profile →</a>
+          <a href={withBase("/profile.html")} class="mo-rewards-link">My Bee Points &amp; Profile →</a>
         </div>
 
         <!-- Orders List -->
@@ -463,7 +464,7 @@ const canonicalUrl = "https://honeybeelearning.co.in/my-orders.html";
           listEl.innerHTML = '<div class="mo-gate"><div class="mo-gate-icon">🛍️</div><h2>' +
             (allOrders.length ? 'No orders in this filter' : 'No orders yet!') +
             '</h2><p>' + (allOrders.length ? 'Switch tabs above to view your other orders.' : 'Explore personalised activity books, Ocean Kits, Divine Stories & return gifts.') +
-            '</p><a href="/products.html" class="sf-btn sf-btn-primary sf-btn-sm">Browse Products →</a></div>';
+            '</p><a href="' + ((window.HBL_BASE_PATH || '').replace(/\/+$/, '')) + '/products.html" class="sf-btn sf-btn-primary sf-btn-sm">Browse Products →</a></div>';
           return;
         }
 
@@ -636,15 +637,10 @@ const canonicalUrl = "https://honeybeelearning.co.in/my-orders.html";
           if (!myEmail) {
             allOrders = [];
           } else {
-            var escapedEmail = myEmail.replace(/[\\%_]/g, '\\$&');
-            var ordRes = await client
-              .from('orders')
-              .select('*, order_items(*), notification_logs(notification_type, delivery_status, sent_at)')
-              .ilike('customer_email', escapedEmail)
-              .order('created_at', { ascending: false });
-
+            // QA-Audit V2 BUG-020: Read own orders through whitelisted get_my_orders() RPC (excludes internal staff notes/UTMs)
+            var ordRes = await client.rpc('get_my_orders');
             if (ordRes.error) throw ordRes.error;
-            allOrders = (ordRes.data || []).filter(function (o) {
+            allOrders = (Array.isArray(ordRes.data) ? ordRes.data : []).filter(function (o) {
               return String(o.customer_email || '').trim().toLowerCase() === myEmail;
             });
           }

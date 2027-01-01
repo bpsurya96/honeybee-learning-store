@@ -462,14 +462,20 @@ const isCollectionsActive = ["products.html", "theme-books.html", "divine-storie
   @media (max-width: 480px) {
     header.hb-top-header nav.hb-top-nav { padding: 8px 10px; gap: 6px; }
     .hb-logo-img { width: 32px; height: 32px; }
-    .hb-logo-name { font-size: clamp(0.88rem, 4.1vw, 1rem); }
-    .hb-nav-right { gap: 5px; }
-    .hb-cart-btn { padding: 6px 8px; font-size: 0.78rem; }
+    .hb-logo-name { font-size: clamp(0.84rem, 4.1vw, 1rem); }
+    .hb-nav-right { gap: 4px; }
+    .hb-cart-btn { padding: 6px 8px; font-size: 0.78rem; min-height: 40px; }
     .hb-cart-count { min-width: 18px; height: 18px; font-size: 0.68rem; }
-    #hbAuthLink { padding: 6px 9px; min-width: 34px; justify-content: center; }
+    #hbAuthLink { padding: 6px 9px; min-width: 40px; min-height: 40px; justify-content: center; }
     #hbAuthLink > span { display: none; }
-    .hb-avatar-btn { width: 36px; height: 36px; min-width: 36px; min-height: 36px !important; font-size: 0.96rem; }
-    .hb-menu-btn { width: 34px; height: 34px; }
+    .hb-avatar-btn { width: 40px; height: 40px; min-width: 40px; min-height: 40px !important; font-size: 0.96rem; }
+    .hb-menu-btn { width: 40px; height: 40px; }
+  }
+  @media (max-width: 360px) {
+    header.hb-top-header nav.hb-top-nav { padding: 8px 8px; gap: 4px; }
+    .hb-logo-img { width: 26px; height: 26px; }
+    .hb-logo-link { gap: 5px; }
+    .hb-logo-name { font-size: 0.8rem; letter-spacing: -0.02em; }
   }
 </style>
 

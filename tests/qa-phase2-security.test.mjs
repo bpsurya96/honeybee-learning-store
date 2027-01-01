@@ -59,6 +59,6 @@ test("BUG-015: order-notifications requires idempotency_key or internal secret f
 test("BUG-011: my-orders scopes query strictly to signed-in user's email even for admins", () => {
   const myOrders = fs.readFileSync(path.join(ROOT, "src/pages/my-orders.astro"), "utf8");
   assert.match(myOrders, /var myEmail = String\(user\.email \|\| ''\)\.trim\(\)\.toLowerCase\(\)/);
-  assert.match(myOrders, /\.ilike\('customer_email',\s*escapedEmail\)/);
+  assert.match(myOrders, /client\.rpc\('get_my_orders'\)/);
   assert.match(myOrders, /String\(o\.customer_email \|\| ''\)\.trim\(\)\.toLowerCase\(\) === myEmail/);
 });

@@ -252,6 +252,10 @@
       document.getElementById('hdSave').onclick = async function () {
         sync();
         if (!s.title) { A.toast('Title is required.', 'err'); return; }
+        if (s.cta_url && !/^(https?:\/\/|\/(?!\/)|#)/i.test(s.cta_url)) {
+          A.toast('CTA URL must start with https://, http://, /, or #', 'err');
+          return;
+        }
         var payload = {
           content_key: s.content_key,
           content_type: 'hero_slide',
@@ -297,12 +301,17 @@
       '</form>';
     document.getElementById('promoForm').addEventListener('submit', async function (ev) {
       ev.preventDefault();
+      var pmCtaU = document.getElementById('pmCtaU').value.trim();
+      if (pmCtaU && !/^(https?:\/\/|\/(?!\/)|#)/i.test(pmCtaU)) {
+        A.toast('Promo CTA URL must start with https://, http://, /, or #', 'err');
+        return;
+      }
       var res = await A.client().from('site_content').upsert({
         content_key: 'promo_banner',
         content_type: 'promo_banner',
         subtitle: document.getElementById('pmText').value.trim(),
         cta_label: document.getElementById('pmCtaL').value.trim() || null,
-        cta_url: document.getElementById('pmCtaU').value.trim() || null,
+        cta_url: pmCtaU || null,
         is_active: document.getElementById('pmActive').checked,
         updated_by: A.getState().user.email
       }, { onConflict: 'content_key' });

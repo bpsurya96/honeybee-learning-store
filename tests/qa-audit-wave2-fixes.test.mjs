@@ -36,7 +36,7 @@ test("Cart enforces scoped coupon check, avoids duplicate address in notes, guar
   const oc = fs.readFileSync(path.join(ROOT, "src/pages/order-confirmation.astro"), "utf8");
   assert.match(cart, /function couponMatchesCart\(/);
   assert.match(cart, /var notes = extraNotes;/);
-  assert.match(cart, /var photoDeliveryWarning = missingStorageUploads\.length > 0 && !formSubmitOk;/);
+  assert.match(cart, /var photoDeliveryWarning = !confirmation\.duplicate && missingStorageUploads\.length > 0 && !formSubmitOk;/);
   assert.match(oc, /stored\.coupon_warning/);
   assert.match(oc, /stored\.billing_address/);
 });
@@ -77,8 +77,8 @@ test("Profile mobile save preserves address, [slug].astro uses legacyItem.id & p
   assert.match(prof, /address:\s*_profileState\.address \|\| ''/);
   assert.match(slug, /legacyItem\?\.id \|\| ""/);
   assert.match(slug, /divine_story:\s*"divine_stories"/);
-  assert.match(login, /src="\/images\/logo\/logo\.png"/);
-  assert.match(login, /href="\/products\.html"/);
+  assert.match(login, /src=\{withBase\("\/images\/logo\/logo\.png"\)\}|src="\/images\/logo\/logo\.png"/);
+  assert.match(login, /href=\{withBase\("\/products\.html"\)\}|href="\/products\.html"/);
   assert.match(wr, /\^https\?:\\\/\\\/\\S\+\$/);
   assert.match(ds, /safeEqual\(secret,\s*provided\)/);
   assert.match(prods, /p\.link\.startsWith\("\/"\)/);

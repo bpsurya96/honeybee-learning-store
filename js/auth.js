@@ -70,8 +70,9 @@
       return global.HBL_BASE_PATH.replace(/\/+$/, '');
     }
     var p = (global.location && global.location.pathname) || '/';
-    var idx = p.indexOf('/admin');
-    if (idx > 0) return p.slice(0, idx).replace(/\/+$/, '');
+    // QA-Audit V2 BUG-036: Match /admin path segment boundary (do not match /products/admin-test)
+    var m = p.match(/^(.*?)\/admin(?:\/|$|\.html$)/);
+    if (m && m[1]) return m[1].replace(/\/+$/, '');
     return '';
   }
 
@@ -182,6 +183,12 @@
         await client.auth.signOut();
       } catch (_) {}
     }
+    // QA-Audit V2 BUG-036: Clear cached customer PII from browser storage on sign-out
+    try {
+      global.localStorage.removeItem('hbl_saved_mobile');
+      global.localStorage.removeItem('hbl_saved_address');
+      global.sessionStorage.removeItem('hbl_last_order');
+    } catch (_) {}
     updateHeaderAuthUI(null);
     if (redirectTo) {
       var safe = sanitizeReturnPath(redirectTo);

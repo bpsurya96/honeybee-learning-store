@@ -18,3 +18,4 @@ Thumbs.db
 # Supabase CLI local cache
 supabase/.temp/
 supabase/.branches/
+assets-originals/ 

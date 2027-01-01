@@ -6,7 +6,11 @@
   var state = { tab: 'overview', data: null, from: '', to: '' };
 
   function isoDate(d) {
-    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    try {
+      return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+    } catch (_) {
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
   }
 
   function applyPreset(preset) {
@@ -84,8 +88,8 @@
   async function loadAnalytics() {
     var errEl = document.getElementById('anError');
     errEl.style.display = 'none';
-    var fromIso = state.from ? (state.from + 'T00:00:00+05:30') : null;
-    var toIso = state.to ? (state.to + 'T23:59:59+05:30') : null;
+    var fromIso = state.from ? (state.from + 'T00:00:00.000+05:30') : null;
+    var toIso = state.to ? (state.to + 'T23:59:59.999+05:30') : null;
     var source = document.getElementById('anSource').value || 'all';
 
     var res = await A.client().rpc('get_v2_bi_analytics', {

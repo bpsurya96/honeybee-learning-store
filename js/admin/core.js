@@ -107,6 +107,11 @@
     opts = opts || {};
     var modal = document.getElementById('hbaConfirmModal');
     if (!modal) return Promise.resolve(global.confirm(opts.message || 'Are you sure?'));
+    if (_confirmResolver) {
+      var prev = _confirmResolver;
+      _confirmResolver = null;
+      prev(false);
+    }
     document.getElementById('hbaConfirmTitle').textContent = opts.title || 'Confirm action';
     document.getElementById('hbaConfirmMessage').textContent = opts.message || 'Are you sure you want to continue?';
     var okBtn = document.getElementById('hbaConfirmOk');
@@ -303,9 +308,13 @@
 
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') {
+        var modal = document.getElementById('hbaConfirmModal');
+        if (modal && modal.style.display !== 'none') {
+          resolveConfirm(false);
+          return;
+        }
         closePopovers();
         closeDrawer();
-        resolveConfirm(false);
       }
     });
 
@@ -368,9 +377,25 @@
 
     var c = client();
     var chk = await c.rpc('is_hbl_admin');
-    if (chk.error || !chk.data) {
+    if (chk.error) {
+      showGate('denied', 'Could not verify admin access due to a network or server error (' + (chk.error.message || 'Please retry') + '). Refresh the page to try again.');
+      return;
+    }
+    if (!chk.data) {
       showGate('denied', 'Signed in as ' + user.email + ', which is not an active admin in public.admin_allowlist.');
       return;
+    }
+
+    if (global.HBLAuth.onAuthChange && !_state.authWatchBound) {
+      _state.authWatchBound = true;
+      global.HBLAuth.onAuthChange(function (event, session) {
+        if (event === 'SIGNED_OUT' || !session || !session.user) {
+          _state.user = null;
+          _state.booted = false;
+          closeDrawer();
+          showGate('login');
+        }
+      });
     }
 
     // Load admin profile & directory (RLS allows active admins to read directory)
@@ -405,6 +430,23 @@
     });
   }
 
+  function warnIfTruncated(target, count, limit, label) {
+    var el = typeof target === 'string' ? document.getElementById(target) : target;
+    if (!el) return;
+    var parent = el.parentElement || el;
+    var key = 'data-trunc-warn-' + String(label || 'rows').replace(/[^a-z0-9]/gi, '_').toLowerCase();
+    var existing = parent.querySelector('[' + key + ']');
+    if (existing) existing.remove();
+    if (Number(count) >= Number(limit)) {
+      var banner = document.createElement('div');
+      banner.setAttribute(key, '1');
+      banner.className = 'hba-alert warn';
+      banner.style.margin = '0 0 12px';
+      banner.textContent = 'Showing first ' + limit + ' ' + label + ' (results may be truncated). Narrow filters or export/archive older records.';
+      parent.insertBefore(banner, el);
+    }
+  }
+
   global.HBLAdmin = {
     onReady: onReady,
     client: client,
@@ -422,6 +464,7 @@
     openDrawer: openDrawer,
     closeDrawer: closeDrawer,
     csvExport: csvExport,
+    warnIfTruncated: warnIfTruncated,
     refreshNotifications: loadNotifications,
     getState: function () { return _state; }
   };

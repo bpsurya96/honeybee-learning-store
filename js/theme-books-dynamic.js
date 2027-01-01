@@ -136,6 +136,7 @@
     var empty = document.getElementById('tbEmpty');
     var countBar = document.getElementById('tbCountBar');
     if (!grid) return;
+    if (!state.themes.length) return;
 
     var list = filteredThemes();
     updateMatcherSummary(list);

@@ -1,0 +1,51 @@
+HoneyBee Learning Store — Static Checks & Security Summary (QA-Audit V2)
+=========================================================================
+Commit: 4002827 (2027-01-01 04:42:55 +0000)
+Audit mode: Strictly read-only (no secrets or PII included).
+
+1. Automated Tests (`npm test` -> `node --test tests/*.test.mjs`)
+   - Exit code: 0
+   - Tests: 90 | Pass: 90 | Fail: 0 | Skipped: 0 | Duration: 189 ms
+   - Scope limitation: All 90 tests are static/source-invariant or pure unit checks.
+     Zero DB integration, Edge Function runtime, or browser E2E tests exist.
+
+2. Type/Diagnostics Check (`npm run check` -> `astro check`)
+   - Exit code: 0
+   - Result (106 files): 0 errors, 0 warnings, 14 hints
+   - Notable hints:
+     * js/product.js:46,410,497,538,549,772 (unused legacy WhatsApp msg/waLink vars)
+     * js/product.js:575 (deprecated document.execCommand('copy'))
+     * js/admin/orders.js:385,549 (deprecated w.document.write)
+     * js/auth.js:198,243 (unused base, unused escapeHtml)
+     * js/return-gifts-dynamic.js:164 (unused dead updateCalculator)
+     * js/tracker.js:355 (postRpc async hint)
+     * src/components/ReturnGiftCustomBuilder.astro:290 (false positive for Astro define:vars fallbackPacksRaw)
+
+3. JS Syntax Check (`node --check js/*.js js/admin/*.js`)
+   - 36 files checked, 0 syntax failures.
+
+4. JSON Validation (`data/*.json`)
+   - products_activity.json: array (13) — valid
+   - products_other.json: array (10) — valid (broken ref: images/products/205/6.png; disk has 6.jpeg)
+   - products_reusable.json: array (12) — valid
+   - products_stories.json: array (14) — valid
+   - return-gifts.json: array (12) — valid
+   - reviews.json: object (instagram, text, photos, videos) — valid
+   - v2_sample_catalog.json: object (themes: 20, variants: 109) — valid
+
+5. Git-tracked Secrets Scan
+   - Matches for .env / secret / credential / service_role / .pem / .key: only `.env.example`.
+   - Zero service_role keys, Resend keys, or Telegram bot tokens found in frontend code, scripts, or migrations.
+
+6. Key Mathematical & Runtime Reproductions (Non-Destructive)
+   - admin_zindex (live computed CSS on /admin): modalBackdropZ=60, drawerZ=65 -> modalHiddenBehindDrawer=true (BUG-002)
+   - admin_mobile_search (live computed CSS on /admin/orders @ 375px): display=none (BUG-017)
+   - header_320 (live on / @ 320px): "HoneyBee Learning" scrollW=120 > clientW=116 -> truncated=true (BUG-050)
+   - cleanMobile("09876543210") -> "0987654321" (last digit dropped!) (BUG-007)
+   - cleanMobile("00919876543210") -> "0091987654" (BUG-007)
+   - compute_bundle_discount('divine_stories','standard',1000,75000) -> clampedQty=500, bestTotal=33950, discount=41050 (54.7% off!) (BUG-001)
+   - compute_bundle_discount('divine_stories','standard',2000,150000) -> clampedQty=500, bestTotal=33950, discount=116050 (77.4% off!) (BUG-001)
+   - cart addItem two tag_options -> distinctRows=1, mergedQty=20, mergedTag="Birthday Boy" (BUG-028)
+   - cart addItem 32 customized divine stories -> totalItems=33 (exceeds server >30 cap!) (BUG-009)
+   - legacy /product.html?id=1 related links -> /products/detail.html?slug=11,5,12,3 (numeric IDs) (BUG-011)
+   - /nonexistent-page-check -> 404 default server error page; /favicon.ico -> 404 (BUG-042, BUG-053)

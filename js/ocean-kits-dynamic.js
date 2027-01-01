@@ -158,12 +158,13 @@
           var attrs = k.attributes || {};
           var eff = C.effectivePrice(k.base_price, k.discount_price);
           var items = k.product_included_items || [];
+          var totalBooks = items.reduce(function (sum, it) { return sum + (Number(it && it.quantity) || 1); }, 0);
           var freebies = Array.isArray(attrs.freebies) ? attrs.freebies.join(', ') : '—';
           var isPop = /popular/i.test(String(k.badge || ''));
           return '<tr' + (isPop ? ' class="is-featured"' : '') + '>' +
             '<td><strong>' + esc((k.fallback_emoji || '🌊') + ' ' + k.name) + '</strong></td>' +
             '<td>' + esc(attrs.age_group || '—') + '</td>' +
-            '<td>' + items.length + ' Book(s)</td>' +
+            '<td>' + totalBooks + ' Book(s)</td>' +
             '<td>' + esc(freebies) + '</td>' +
             '<td><strong class="okm-t-price">' + fmtINR(eff) + '</strong></td>' +
             '<td><a href="' + esc(C.productHref(k.slug)) + '" class="sf-btn sf-btn-primary sf-btn-xs">View →</a></td>' +

@@ -1,4 +1,5 @@
 ---
+import { withBase } from "../utils/url";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import BeeMascot from "../components/BeeMascot.astro";
 
@@ -87,7 +88,7 @@ const highlightChips = [
           <div class="wr-panel">
             <h2 class="wr-panel-title">Want to Read Reviews First?</h2>
             <p class="wr-panel-sub">See what families across India say about HoneyBee Learning.</p>
-            <a href="/reviews.html" class="sf-btn sf-btn-outline sf-btn-block">Browse Customer Reviews →</a>
+            <a href={withBase("/reviews.html")} class="sf-btn sf-btn-outline sf-btn-block">Browse Customer Reviews →</a>
           </div>
         </aside>
 
@@ -242,8 +243,8 @@ const highlightChips = [
             <div id="wrSuccessStars" class="wr-success-stars"></div>
             <p id="wrSuccessText">Your review has been saved safely and emailed to our team. It will appear on our Customer Reviews page once approved.</p>
             <div class="wr-success-actions">
-              <a href="/reviews.html" class="sf-btn sf-btn-primary">Read Customer Reviews →</a>
-              <a href="/products.html" class="sf-btn sf-btn-outline">Explore Products</a>
+              <a href={withBase("/reviews.html")} class="sf-btn sf-btn-primary">Read Customer Reviews →</a>
+              <a href={withBase("/products.html")} class="sf-btn sf-btn-outline">Explore Products</a>
               <button type="button" id="wrAnotherBtn" class="sf-btn sf-btn-outline">Write Another Review</button>
             </div>
           </div>
@@ -438,7 +439,7 @@ const highlightChips = [
 
   <script is:inline slot="scripts">
     (function () {
-      var EMAIL_ENDPOINT = 'https://formsubmit.co/ajax/support@honeybeelearning.co.in';
+      var EMAIL_ENDPOINT = ((window.HBL_CONFIG && window.HBL_CONFIG.SUPABASE_URL) || '') + '/functions/v1/review-notify';
       var STAR_LABELS = {
         1: 'Needs improvement',
         2: 'Okay',
@@ -656,33 +657,39 @@ const highlightChips = [
           return;
         }
 
-        // 2. Send email notification to support@honeybeelearning.co.in (non-blocking for saved review)
+        // 2. Send email notification server-side via Resend Edge Function (non-blocking for saved review)
         var emailSent = false;
         var emailPayload = {
-          _subject: '⭐ New HoneyBee Review (' + state.overall + '/5) from ' + name + ' — ' + (CAT_LABELS[state.category] || state.category),
-          _template: 'table',
-          ParentName: name,
-          Location: loc,
-          Contact: phone || 'Not provided',
-          ChildInfo: child || 'Not provided',
-          Category: CAT_LABELS[state.category] || state.category,
-          Product: productName || 'Not specified',
-          OverallRating: state.overall + ' / 5 (' + STAR_LABELS[state.overall] + ')',
-          AspectRatings: Object.keys(state.aspects).length
+          name: name,
+          location: loc,
+          contact: phone || '',
+          child_info: child || '',
+          category: CAT_LABELS[state.category] || state.category,
+          product: productName || '',
+          overall_rating: state.overall,
+          aspect_ratings: Object.keys(state.aspects).length
             ? Object.keys(state.aspects).map(function (k) { return k.replace(/_/g, ' ') + ': ' + state.aspects[k] + '/5'; }).join(' | ')
-            : 'None',
-          Highlights: state.highlights.length ? state.highlights.join(', ') : 'None',
-          Review: parentQuote,
-          Suggestions: openFeedback || 'None',
-          MediaLink: mediaLink || 'None'
+            : '',
+          highlights: state.highlights.length ? state.highlights.join(', ') : '',
+          review: parentQuote,
+          suggestions: openFeedback || '',
+          media_link: mediaLink || ''
         };
         try {
-          var emRes = await fetch(EMAIL_ENDPOINT, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-            body: JSON.stringify(emailPayload)
-          });
-          emailSent = emRes.ok;
+          var cfgFn = window.HBL_CONFIG || {};
+          if (cfgFn.SUPABASE_URL && cfgFn.SUPABASE_ANON_KEY) {
+            var emRes = await fetch(EMAIL_ENDPOINT, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                apikey: cfgFn.SUPABASE_ANON_KEY,
+                Authorization: 'Bearer ' + cfgFn.SUPABASE_ANON_KEY
+              },
+              body: JSON.stringify(emailPayload)
+            });
+            var emJson = await emRes.json().catch(function () { return {}; });
+            emailSent = Boolean(emRes.ok && emJson && emJson.ok === true);
+          }
         } catch (_) {}
 
         if (window.HBLTracker) {

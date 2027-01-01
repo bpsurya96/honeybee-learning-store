@@ -7,7 +7,7 @@
       "short_desc": "Name tracing, matching letters & word search in a fun dinosaur adventure.",
       "category": "activity",
       "badge": "Popular",
-      "image_url": "images/products/1/6.png",
+      "image_url": "images/products/1/6.webp",
       "fallback_emoji": "🦕",
       "sort_order": 10,
       "is_active": true
@@ -19,7 +19,7 @@
       "short_desc": "Tracing, colouring & early math inspired by Lord Krishna and Vrindavan.",
       "category": "activity",
       "badge": "Popular",
-      "image_url": "images/products/3/1.png",
+      "image_url": "images/products/3/1.webp",
       "fallback_emoji": "🪈",
       "sort_order": 20,
       "is_active": true
@@ -31,7 +31,7 @@
       "short_desc": "Rockets, planets & stars for curious little astronauts and explorers.",
       "category": "activity",
       "badge": "STEM",
-      "image_url": "images/products/6/1.png",
+      "image_url": "images/products/6/1.webp",
       "fallback_emoji": "🚀",
       "sort_order": 30,
       "is_active": true
@@ -43,7 +43,7 @@
       "short_desc": "Underwater tracing, colouring & counting with friendly sea creatures.",
       "category": "activity",
       "badge": "Learning",
-      "image_url": "images/products/8/1.png",
+      "image_url": "images/products/8/1.webp",
       "fallback_emoji": "🐳",
       "sort_order": 40,
       "is_active": true
@@ -55,7 +55,7 @@
       "short_desc": "Magical rainbows, stars & castles that make early learning sparkle.",
       "category": "activity",
       "badge": "Bestseller",
-      "image_url": "images/products/12/1.png",
+      "image_url": "images/products/12/1.webp",
       "fallback_emoji": "🦄",
       "sort_order": 50,
       "is_active": true
@@ -67,7 +67,7 @@
       "short_desc": "Wild learning fun with lion, elephant, monkey & giraffe friends.",
       "category": "activity",
       "badge": "Popular",
-      "image_url": "images/products/11/1.png",
+      "image_url": "images/products/11/1.webp",
       "fallback_emoji": "🦁",
       "sort_order": 60,
       "is_active": true
@@ -79,7 +79,7 @@
       "short_desc": "Crowns, castles & creative learning for confident little readers.",
       "category": "activity",
       "badge": "Popular",
-      "image_url": "images/products/9/1.png",
+      "image_url": "images/products/9/1.webp",
       "fallback_emoji": "👑",
       "sort_order": 70,
       "is_active": true
@@ -91,7 +91,7 @@
       "short_desc": "Colourful nature-inspired tracing, counting & pattern matching.",
       "category": "activity",
       "badge": "Learning",
-      "image_url": "images/products/10/1.png",
+      "image_url": "images/products/10/1.webp",
       "fallback_emoji": "🦋",
       "sort_order": 80,
       "is_active": true
@@ -103,7 +103,7 @@
       "short_desc": "Value-based early learning with Vel, peacock & spiritual symbols.",
       "category": "activity",
       "badge": "Spiritual",
-      "image_url": "images/products/7/1.png",
+      "image_url": "images/products/7/1.webp",
       "fallback_emoji": "🦚",
       "sort_order": 90,
       "is_active": true
@@ -115,7 +115,7 @@
       "short_desc": "Devotional tracing, colouring & cultural learning activities.",
       "category": "activity",
       "badge": "Devotional",
-      "image_url": "images/products/5/1.png",
+      "image_url": "images/products/5/1.webp",
       "fallback_emoji": "🦚",
       "sort_order": 100,
       "is_active": true
@@ -127,7 +127,7 @@
       "short_desc": "Maps, paths, mazes & problem-solving puzzles for explorers.",
       "category": "activity",
       "badge": "Learning",
-      "image_url": "images/products/13/1.png",
+      "image_url": "images/products/13/1.webp",
       "fallback_emoji": "🧭",
       "sort_order": 110,
       "is_active": true
@@ -139,7 +139,7 @@
       "short_desc": "Festive Santa, bells & stars tracing, colouring and math book.",
       "category": "activity",
       "badge": "Festive",
-      "image_url": "images/products/4/1.png",
+      "image_url": "images/products/4/1.webp",
       "fallback_emoji": "🎄",
       "sort_order": 120,
       "is_active": true
@@ -151,7 +151,7 @@
       "short_desc": "Action-packed tracing & colouring book built for pencil control.",
       "category": "activity",
       "badge": "New",
-      "image_url": "images/products/14/1.png",
+      "image_url": "images/products/14/1.webp",
       "fallback_emoji": "👮",
       "sort_order": 130,
       "is_active": true
@@ -163,7 +163,7 @@
       "short_desc": "Laminated waterproof wipe-and-learn book for 100+ practice sessions.",
       "category": "reusable",
       "badge": "Reusable",
-      "image_url": "images/products/101/1.png",
+      "image_url": "images/products/101/1.webp",
       "fallback_emoji": "🚂",
       "sort_order": 140,
       "is_active": true
@@ -175,7 +175,7 @@
       "short_desc": "Superhero laminated wipe-and-learn workbook with marker included.",
       "category": "reusable",
       "badge": "Reusable",
-      "image_url": "images/products/102/1.png",
+      "image_url": "images/products/102/1.webp",
       "fallback_emoji": "🦇",
       "sort_order": 150,
       "is_active": true
@@ -187,7 +187,7 @@
       "short_desc": "Vehicle-themed waterproof wipe-clean tracing workbook.",
       "category": "reusable",
       "badge": "Reusable",
-      "image_url": "images/products/104/1.png",
+      "image_url": "images/products/104/1.webp",
       "fallback_emoji": "🚗",
       "sort_order": 160,
       "is_active": true
@@ -199,7 +199,7 @@
       "short_desc": "Playful laminated wipe-and-learn tracing & numbers workbook.",
       "category": "reusable",
       "badge": "Reusable",
-      "image_url": "images/products/105/1.png",
+      "image_url": "images/products/105/1.webp",
       "fallback_emoji": "🍉",
       "sort_order": 170,
       "is_active": true
@@ -211,7 +211,7 @@
       "short_desc": "Strong superhero laminated wipe-and-learn writing workbook.",
       "category": "reusable",
       "badge": "Reusable",
-      "image_url": "images/products/107/1.png",
+      "image_url": "images/products/107/1.webp",
       "fallback_emoji": "🦸‍♂️",
       "sort_order": 180,
       "is_active": true
@@ -223,7 +223,7 @@
       "short_desc": "Web-slinging laminated wipe-and-learn tracing workbook.",
       "category": "reusable",
       "badge": "Reusable",
-      "image_url": "images/products/108/1.png",
+      "image_url": "images/products/108/1.webp",
       "fallback_emoji": "🕸️",
       "sort_order": 190,
       "is_active": true
@@ -235,7 +235,7 @@
       "short_desc": "15 laminated reusable pages for repeated marker practice.",
       "category": "reusable",
       "badge": "Reusable",
-      "image_url": "images/products/109/1.png",
+      "image_url": "images/products/109/1.webp",
       "fallback_emoji": "🤖",
       "sort_order": 200,
       "is_active": true

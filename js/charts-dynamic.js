@@ -71,7 +71,7 @@
       return '<article class="ch-card" data-subject="' + esc(attrs.subject || 'General') + '">' +
         '<a href="' + esc(href) + '" class="ch-card-media">' +
           (img
-            ? '<img src="' + esc(C.resolveAssetUrl(img)) + '" alt="' + esc(ch.name) + '" loading="lazy" />'
+            ? '<img src="' + esc(C.resolveAssetUrl(img)) + '" alt="' + esc(ch.name) + '" loading="lazy" onerror="this.onerror=null;this.src=\'/images/logo/logo.png\';" />'
             : '<div style="font-size:3rem;">' + esc(ch.fallback_emoji || '📋') + '</div>') +
           '<span class="ch-subj-badge" style="background:' + esc(attrs.series_color || '#0369a1') + ';">' + esc((ch.fallback_emoji || '📋') + ' ' + (attrs.subject || 'Chart')) + '</span>' +
           '<span class="ch-price-chip">' + fmtINR(eff) + '</span>' +
@@ -101,7 +101,9 @@
     try {
       var res = await C.fetchProducts({ categorySlug: 'charts' });
       if (res.error || !Array.isArray(res.data) || !res.data.length) {
-        grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:36px 20px;color:var(--sf-muted);font-weight:700;">Charts are being updated right now. Please check back shortly.</div>';
+        if (!grid.querySelector('.ch-card')) {
+          grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:36px 20px;color:var(--sf-muted);font-weight:700;">Charts are temporarily unavailable. <button type="button" class="sf-btn sf-btn-outline sf-btn-xs" style="margin-left:8px;" onclick="location.reload()">Retry</button></div>';
+        }
         return;
       }
       state.charts = res.data;

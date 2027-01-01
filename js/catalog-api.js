@@ -20,7 +20,11 @@
     if (!path) return basePath() + '/images/logo/logo.png';
     var p = String(path).trim();
     if (/^https?:\/\//i.test(p) || /^data:/i.test(p) || /^blob:/i.test(p)) return p;
-    return basePath() + '/' + p.replace(/^\/+/, '');
+    var rel = p.replace(/^\/+/, '');
+    if (/^images\/.+\.(png|jpe?g)$/i.test(rel) && !/^images\/logo\/logo\.(png|jpe?g)$/i.test(rel)) {
+      rel = rel.replace(/\.(png|jpe?g)$/i, '.webp');
+    }
+    return basePath() + '/' + rel;
   }
 
   function effectivePrice(basePrice, discountPrice) {

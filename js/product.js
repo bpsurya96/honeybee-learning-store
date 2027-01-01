@@ -14,11 +14,12 @@ document.addEventListener('DOMContentLoaded', async () => {
 
 async function loadProducts() {
     try {
+        const bp = (typeof window.HBL_BASE_PATH === 'string' ? window.HBL_BASE_PATH : '').replace(/\/+$/, '');
         const [activityRes, reusableRes, otherRes, storiesRes] = await Promise.all([
-            fetch('/data/products_activity.json'),
-            fetch('/data/products_reusable.json'),
-            fetch('/data/products_other.json'),
-            fetch('/data/products_stories.json')
+            fetch(bp + '/data/products_activity.json'),
+            fetch(bp + '/data/products_reusable.json'),
+            fetch(bp + '/data/products_other.json'),
+            fetch(bp + '/data/products_stories.json')
         ]);
         const [activity, reusable, other, stories] = await Promise.all([
             activityRes.json(),
@@ -153,6 +154,13 @@ function initProduct() {
     }
 
     // Freebies Box (Flipkart Style)
+    const escHtml = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    const safeUrl = (u) => {
+        const s = String(u == null ? '' : u).trim();
+        if (!s || /^javascript:|^vbscript:|^data:(?!image\/)/i.test(s)) return '/images/logo/logo.png';
+        return escHtml(s);
+    };
+    const safeColor = (c) => /^#[0-9a-fA-F]{3,8}$/.test(String(c || '').trim()) ? String(c).trim() : '#4A0E8F';
     const freebiesContainer = document.getElementById('productFreebies');
     if (freebiesContainer) {
         let goodies = (p.freebies && p.freebies.length) ? p.freebies : [];
@@ -168,7 +176,7 @@ function initProduct() {
             freebiesContainer.innerHTML = `
                 <div class="freebies-label">🎁 Free Goodies &amp; Inclusions</div>
                 <div class="freebies-items">
-                    ${goodies.map(f => `<span class="freebie-pill">${f}</span>`).join('')}
+                    ${goodies.map(f => `<span class="freebie-pill">${escHtml(f)}</span>`).join('')}
                 </div>`;
             freebiesContainer.style.display = 'block';
         } else {
@@ -201,7 +209,7 @@ function initProduct() {
 
     const tagsEl = document.getElementById('productTags');
     if (tagsEl && p.tags) {
-        tagsEl.innerHTML = p.tags.map(t => `<span class="product-tag">${t}</span>`).join('');
+        tagsEl.innerHTML = p.tags.map(t => `<span class="product-tag">${escHtml(t)}</span>`).join('');
     }
 
     // Build Flipkart-style Gallery
@@ -256,10 +264,12 @@ function buildGallery(images) {
         const thumb = document.createElement('div');
         thumb.className = 'gallery-thumb' + (i === 0 ? ' active' : '');
         
+        const escHtmlG = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        const safeSrc = (!src || /^javascript:|^vbscript:|^data:(?!image\/)/i.test(String(src).trim())) ? '/images/logo/logo.png' : escHtmlG(String(src).trim());
         if (total > 6 && i === 5) {
             thumb.classList.add('has-more');
             thumb.innerHTML = `
-                <img src="${src}" alt="View ${i + 1}" loading="lazy">
+                <img src="${safeSrc}" alt="View ${i + 1}" loading="lazy">
                 <span class="gallery-thumb-more-overlay">+${total - 5} More</span>
             `;
             thumb.onclick = () => {
@@ -271,7 +281,7 @@ function buildGallery(images) {
                 document.body.style.overflow = 'hidden';
             };
         } else {
-            thumb.innerHTML = `<img src="${src}" alt="View ${i + 1}" loading="lazy">`;
+            thumb.innerHTML = `<img src="${safeSrc}" alt="View ${i + 1}" loading="lazy">`;
             thumb.onclick = () => setMainImg(i);
         }
 
@@ -451,8 +461,10 @@ function initDivineProduct(prod) {
 
     const tagsEl = document.getElementById('productTags');
     if (tagsEl) {
-        const tagHTML = (prod.tags || []).map(t => `<span class="product-tag">${t}</span>`).join('');
-        const lessonTag = prod.lesson ? `<span class="product-tag" style="background:#F4EEFF;color:${godColor};font-weight:800;">${prod.lessonEmoji || '✨'} Teaches: ${prod.lesson}</span>` : '';
+        const escHtmlD = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        const safeColorD = /^#[0-9a-fA-F]{3,8}$/.test(String(godColor || '').trim()) ? String(godColor).trim() : '#4A0E8F';
+        const tagHTML = (prod.tags || []).map(t => `<span class="product-tag">${escHtmlD(t)}</span>`).join('');
+        const lessonTag = prod.lesson ? `<span class="product-tag" style="background:#F4EEFF;color:${safeColorD};font-weight:800;">${escHtmlD(prod.lessonEmoji || '✨')} Teaches: ${escHtmlD(prod.lesson)}</span>` : '';
         tagsEl.innerHTML = tagHTML + lessonTag;
     }
 
@@ -494,8 +506,7 @@ function handleMainOrderClick() {
             dedupeKey: 'wa_' + p.id + '_' + Math.floor(Date.now() / 3000),
             metadata: { context: 'product_order_btn_divine' }
         });
-        const msg = `Hi HoneyBee Learning! 🕉️\nI would like to order the Divine Story Book:\n• Story: ${p.title} (₹${p.price})\n• Child's Name: ${childName}\n\nPlease share sample pages & payment details!`;
-        window.open(`/#themes`, '_blank');
+        window.location.href = '/divine-stories.html';
         return;
     }
 
@@ -535,8 +546,7 @@ function handleMainOrderClick() {
             metadata: { context: 'product_order_btn_custom', theme: theme, age: childAge }
         });
 
-        const msg = `Hi HoneyBee Learning! 🐝\nI would like to order a Personalised Book:\n• Book: ${p.title} (₹${p.price})\n• Child's Name: ${childName}\n• Age: ${childAge}\n• Theme: ${theme}\n📸 I will send my child's photo here via our order form!\n\n(Noted: 1st design review included, ₹50 per customization after 1st review).`;
-        window.open(`/#themes`, '_blank');
+        window.location.href = '/theme-books.html';
         return;
     }
 
@@ -546,8 +556,7 @@ function handleMainOrderClick() {
         dedupeKey: 'wa_' + p.id + '_' + Math.floor(Date.now() / 3000),
         metadata: { context: 'product_order_btn_standard' }
     });
-    const msg = `Hi HoneyBee Learning! 🐝\nI want to order:\n• Product: ${p.title} (₹${p.price})\n\nPlease share availability & payment details!`;
-    window.open(`/#themes`, '_blank');
+    window.location.href = '/products.html?q=' + encodeURIComponent(p.title || '');
 }
 
 function shareProduct() {
@@ -654,7 +663,7 @@ function renderRelatedProducts() {
             <div class="lcard-title">${esc(item.title)}</div>
             <div class="lcard-tags" style="margin:6px 0 10px;">${tags}</div>
             <div class="lcard-footer" style="margin-top:auto;padding-top:10px;">
-              <a href="/products/detail.html?slug=${encodeURIComponent(String(item.id || ''))}" class="lcard-btn" style="width:100%;text-align:center;text-decoration:none;">View Details 💡</a>
+              <a href="/product.html?id=${encodeURIComponent(String(item.id || ''))}" class="lcard-btn" style="width:100%;text-align:center;text-decoration:none;">View Details 💡</a>
             </div>
           </div>
         </div>`;
@@ -799,7 +808,6 @@ function submitCustomOrder() {
             metadata: { context: 'custom_bulk_form', quantity: qty, budget: budget }
         });
     }
-    window.open(`/#themes`, '_blank');
 
     // Async post to FormSubmit
     const payload = {
@@ -897,16 +905,17 @@ function updateCustomAgeImage() {
     }
 
     if (matchedData) {
+        const escC = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
         previewDiv.innerHTML = `
             <div class="age-curr-card" style="background:#f8fafc;border:1.5px solid var(--green-pale);border-radius:12px;padding:12px 16px;text-align:left;margin-top:8px;">
-                <div class="curr-header" style="font-weight:800;color:var(--green);margin-bottom:6px;">🎯 Focus: <span>${matchedData.focus}</span></div>
+                <div class="curr-header" style="font-weight:800;color:var(--green);margin-bottom:6px;">🎯 Focus: <span>${escC(matchedData.focus)}</span></div>
                 <div class="curr-body" style="font-size:0.85rem;margin-bottom:6px;">
                     <strong>🧩 Inside the Book:</strong>
                     <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;">
-                        ${matchedData.activities.map(a => `<span style="background:#fff;border:1px solid #e2e8f0;padding:2px 8px;border-radius:12px;font-size:0.75rem;">${a}</span>`).join('')}
+                        ${matchedData.activities.map(a => `<span style="background:#fff;border:1px solid #e2e8f0;padding:2px 8px;border-radius:12px;font-size:0.75rem;">${escC(a)}</span>`).join('')}
                     </div>
                 </div>
-                <div class="curr-footer" style="font-size:0.8rem;color:#64748b;">🌟 <strong>Skills:</strong> ${matchedData.skills}</div>
+                <div class="curr-footer" style="font-size:0.8rem;color:#64748b;">🌟 <strong>Skills:</strong> ${escC(matchedData.skills)}</div>
             </div>
         `;
         previewDiv.style.display = 'block';

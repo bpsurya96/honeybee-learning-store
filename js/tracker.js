@@ -68,8 +68,9 @@
         s.removeItem(KEY_OPT_OUT);
       }
     });
-    if (disabled && global.GA4_MEASUREMENT_ID) {
-      global['ga-disable-' + global.GA4_MEASUREMENT_ID] = true;
+    var gaId = (cfg && cfg.GA4_MEASUREMENT_ID) || global.GA4_MEASUREMENT_ID || '';
+    if (disabled && gaId) {
+      global['ga-disable-' + gaId] = true;
     }
   }
 
@@ -344,7 +345,11 @@
         for (var i = 0; i < rawKeys.length; i++) {
           if (/-auth-token$/.test(rawKeys[i])) {
             var parsed = JSON.parse(global.localStorage.getItem(rawKeys[i]) || '{}');
-            if (parsed && parsed.access_token) return parsed.access_token;
+            if (parsed && parsed.access_token) {
+              var exp = Number(parsed.expires_at || 0);
+              if (exp > 0 && exp <= Math.floor(Date.now() / 1000)) continue;
+              return parsed.access_token;
+            }
           }
         }
       }
@@ -654,17 +659,13 @@
         dedupeKey: 'cat_return_gifts',
         pagePath: path
       });
-    } else if (path.indexOf('products') !== -1 && path.indexOf('product.html') === -1) {
+    } else if (/\/products(\.html|\/)?$/i.test(path)) {
       var catParam = new URLSearchParams(global.location.search).get('category') || 'All Products';
       track('product_category_viewed', {
         productCategory: catParam,
         dedupeKey: 'cat_products_' + catParam,
         pagePath: path
       });
-    }
-
-    if (sessionInfo.isNewSession) {
-      // Initial attribution already saved in sessionInfo & first event
     }
   }
 

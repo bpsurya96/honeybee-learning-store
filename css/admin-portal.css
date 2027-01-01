@@ -378,7 +378,7 @@ button, input, select, textarea { font-family: inherit; }
 .hba-popover-wrap { position: relative; }
 .hba-popover {
   position: absolute; top: calc(100% + 8px); right: 0;
-  width: 300px;
+  width: min(300px, calc(100vw - 24px));
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -571,7 +571,7 @@ button, input, select, textarea { font-family: inherit; }
 .hba-btn-danger:hover:not(:disabled) { background: #fee2e2; }
 
 /* ─── Tables ─── */
-.hba-table-wrap { overflow-x: auto; width: 100%; }
+.hba-table-wrap { overflow-x: auto; overflow-y: auto; max-height: 72vh; width: 100%; }
 .hba-table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
 .hba-table th, .hba-table td {
   padding: 10px 14px;
@@ -704,6 +704,7 @@ button, input, select, textarea { font-family: inherit; }
   padding: 20px;
   backdrop-filter: blur(3px);
   animation: hbaFadeIn 180ms ease;
+  z-index: 80;
 }
 .hba-drawer {
   position: fixed; top: 0; right: 0;
@@ -805,10 +806,14 @@ button, input, select, textarea { font-family: inherit; }
   }
   .hba-sidebar.open { transform: translateX(0); }
   .hba-sidebar-backdrop.open { display: block; }
-  .hba-topbar { padding: 10px 14px; }
+  .hba-topbar { padding: 10px 14px; flex-wrap: wrap; gap: 10px; }
+  .hba-topbar-left { flex: 1 1 auto; min-width: 0; }
+  .hba-topbar-right { display: contents; }
   .hba-content { padding: 16px 14px 36px; }
   .hba-grid-2, .hba-form-grid, .hba-kv-grid { grid-template-columns: 1fr; }
-  .hba-global-search { display: none; }
+  /* QA-Audit V2 BUG-017: Keep search accessible on mobile/tablet as full-width second row */
+  .hba-global-search { order: 3; width: 100%; flex: 1 0 100%; min-width: 0; }
+  .hba-global-search input { width: 100%; }
   .hba-profile-meta { display: none; }
   .hba-bar-row { grid-template-columns: 105px 1fr 56px; }
   .hba-funnel-step { grid-template-columns: 120px 1fr 64px; }

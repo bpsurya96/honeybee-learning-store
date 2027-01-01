@@ -54,8 +54,8 @@ test("BUG-006: Cart validates coupons against post-combo subtotal and create_sto
     "utf8"
   );
 
-  const matches = cartJs.match(/client\.rpc\('validate_coupon',\s*\{\s*p_code:[^,]+,\s*p_subtotal:\s*afterCombo\s*\}\)/g) || [];
-  assert.equal(matches.length, 2, "Both applyCoupon and revalidateCoupon must pass afterCombo");
+  const matches = cartJs.match(/client\.rpc\('validate_coupon',\s*\{\s*p_code:[^,]+,\s*p_subtotal:\s*(?:afterCombo|scopeChk\.subtotal)\s*\}\)/g) || [];
+  assert.ok(matches.length >= 2, "Both applyCoupon and revalidateCoupon must pass post-combo subtotal (afterCombo or scoped qualifying subtotal)");
   assert.match(cartJs, /if \(_coupon && _coupon\.code\) \{\s*revalidateCoupon\(true\);/);
   assert.match(createSql, /'coupon_warning',\s*v_coupon_warning/);
 });

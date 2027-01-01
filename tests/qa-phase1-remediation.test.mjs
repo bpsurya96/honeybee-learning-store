@@ -40,13 +40,13 @@ test("BUG-001: migration relaxes order_items_item_kind_check to accept charts an
   }
 });
 
-test("BUG-002: Admin CRM orders query omits nonexistent orders.user_id and surfaces errors", () => {
+test("BUG-002 / V2 BUG-013: Admin CRM orders query includes orders.user_id FK and surfaces errors", () => {
   const crmJs = fs.readFileSync(path.join(ROOT, "js/admin/crm.js"), "utf8");
   const selectMatch = crmJs.match(/\.from\('orders'\)\.select\('([^']+)'\)/);
   assert.ok(selectMatch, "Expected .from('orders').select(...) query in js/admin/crm.js");
 
   const selectedCols = selectMatch[1];
-  assert.equal(/\buser_id\b/.test(selectedCols), false, "CRM must not select nonexistent orders.user_id column");
+  assert.equal(/\buser_id\b/.test(selectedCols), true, "CRM selects orders.user_id (added in 20270101000004)");
   for (const col of [
     "order_number",
     "customer_name",
@@ -76,7 +76,7 @@ test("BUG-003: Cart checks FormSubmit result, preserves IndexedDB photos on fail
   assert.match(cartJs, /parsed\.success === false/, "Must check FormSubmit soft failure JSON");
 
   // Must preserve IndexedDB photos when neither Storage upload nor FormSubmit succeeded
-  assert.match(cartJs, /var photoDeliveryWarning\s*=\s*missingStorageUploads\.length > 0\s*&&\s*!formSubmitOk/);
+  assert.match(cartJs, /var photoDeliveryWarning\s*=\s*(?:!confirmation\.duplicate\s*&&\s*)?missingStorageUploads\.length > 0\s*&&\s*!formSubmitOk/);
   assert.match(cartJs, /if\s*\(\s*!photoDeliveryWarning\s*\)\s*\{\s*_pendingFiles = \{\};\s*idbClearPhotos\(\);/);
   assert.ok(cartJs.includes("confirmation.photo_delivery_status = photoDeliveryStatus"));
 

@@ -1,4 +1,5 @@
 ---
+import { withBase } from "../utils/url";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import BeeMascot from "../components/BeeMascot.astro";
 
@@ -34,7 +35,7 @@ const canonicalUrl = "https://honeybeelearning.co.in/profile.html";
         </div>
         <h2>Sign in to view your Profile</h2>
         <p>Save your mobile number for quick checkout and automatically fetch your HoneyBee Bee Points in the Cart.</p>
-        <a href="/login.html?next=profile.html" class="sf-btn sf-btn-primary">Continue with Google →</a>
+        <a href={withBase("/login.html?next=profile.html")} class="sf-btn sf-btn-primary">Continue with Google →</a>
       </div>
 
       <!-- Authenticated Profile Card -->
@@ -124,12 +125,12 @@ const canonicalUrl = "https://honeybeelearning.co.in/profile.html";
 
         <!-- Quick Actions -->
         <div class="pf-actions">
-          <a href="/my-orders.html" class="pf-action-card">
+          <a href={withBase("/my-orders.html")} class="pf-action-card">
             <strong>My Orders</strong>
             <small>Track printing, shipping &amp; order history</small>
             <span>View Orders →</span>
           </a>
-          <a href="/cart.html" class="pf-action-card is-honey">
+          <a href={withBase("/cart.html")} class="pf-action-card is-honey">
             <strong>Redeem in Cart</strong>
             <small>Apply Bee Points directly to your order</small>
             <span>Go to Cart →</span>

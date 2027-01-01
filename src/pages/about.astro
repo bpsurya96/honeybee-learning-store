@@ -1,4 +1,5 @@
 ---
+import { withBase } from "../utils/url";
 import BaseLayout from "../layouts/BaseLayout.astro";
 
 const title = "Our Story — HoneyBee Learning | Personalised Kids Books, Chennai";
@@ -11,6 +12,7 @@ const collections = [
   { href: "/divine-stories.html", icon: "🪔", title: "Divine Stories & Combos", desc: "14 bedtime moral tales (Std ₹75 · Cust ₹90), 2027 Murugan Calendar & 48-Day Journal.", tone: "tone-plum" },
   { href: "/return-gifts.html", icon: "🎁", title: "Birthday Return Gifts", desc: "Ready-to-gift personalised packs from ₹39/set (MOQ 10) with custom thank-you cards.", tone: "tone-rose" },
   { href: "/ocean-kits.html", icon: "🌊", title: "Ocean Learning Kits", desc: "Screen-free marine combo kits packed with tracing, mazes, puzzles & free stationery.", tone: "tone-sky" },
+  { href: "/charts.html", icon: "📋", title: "Reusable Learning Charts", desc: "18 double-sided laminated English, Math & Tamil tracing charts (₹60 each w/ free marker).", tone: "tone-teal" },
 ];
 
 const values = [
@@ -22,7 +24,7 @@ const values = [
 
 const milestones = [
   { tag: "2024 · The Spark", title: "A Better Return Gift Idea", desc: "Started from our home studio in Medavakkam, Chennai after wanting birthday return gifts that weren't forgotten plastic toys — something meaningful with each child's name inside." },
-  { tag: "Growing Together", title: "From One Book to Four Collections", desc: "What began as personalised activity books expanded into Reusable Wipe & Clean books, Ocean Learning Kits, Divine Bedtime Stories, and 2027 devotional keepsakes." },
+  { tag: "Growing Together", title: "From One Book to Five Collections", desc: "What began as personalised activity books expanded into Reusable Wipe & Clean books, Ocean Learning Kits, Divine Bedtime Stories, 2027 devotional keepsakes, and Reusable Learning Charts." },
   { tag: "Today · Pan-India", title: "Handcrafted & Shipped With Care", desc: "Every book is thoughtfully designed, printed in-house, reviewed personally before dispatch, and shipped to happy families across India." },
 ];
 ---
@@ -92,7 +94,7 @@ const milestones = [
         <div class="ab-founder-left">
           <div class="ab-photo-ring">
             <img
-              src="/images/shanmugi_PP.jpg.jpeg"
+              src={withBase("/images/shanmugi_PP.jpg.webp")}
               alt="Shanmugi, Founder of HoneyBee Learning"
               loading="eager"
               onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
@@ -114,12 +116,12 @@ const milestones = [
           </p>
 
           <div class="ab-insp-photos">
-            <button type="button" class="ab-rec-photo" data-ab-zoom="/images/record-holder-1.jpeg" aria-label="View record achievement photo 1">
-              <img src="/images/record-holder-1.jpeg" alt="Record Holder achievement photo 1" loading="lazy" />
+            <button type="button" class="ab-rec-photo" data-ab-zoom="/images/record-holder-1.webp" aria-label="View record achievement photo 1">
+              <img src={withBase("/images/record-holder-1.webp")} alt="Record Holder achievement photo 1" loading="lazy" />
               <span class="ab-zoom-hint">Tap to zoom</span>
             </button>
-            <button type="button" class="ab-rec-photo" data-ab-zoom="/images/record-holder-2.jpeg" aria-label="View record achievement photo 2">
-              <img src="/images/record-holder-2.jpeg" alt="Record Holder achievement photo 2" loading="lazy" />
+            <button type="button" class="ab-rec-photo" data-ab-zoom="/images/record-holder-2.webp" aria-label="View record achievement photo 2">
+              <img src={withBase("/images/record-holder-2.webp")} alt="Record Holder achievement photo 2" loading="lazy" />
               <span class="ab-zoom-hint">Tap to zoom</span>
             </button>
           </div>
@@ -195,9 +197,9 @@ const milestones = [
         <h2>Ready to Make It Personal? 🎨</h2>
         <p>Browse our collections or send us your requirements — we’re happy to help you pick the perfect book or party return gift!</p>
         <div class="ab-cta-btns">
-          <a href="/products.html" class="sf-btn sf-btn-honey">📚 Browse All Products</a>
-          <a href="/return-gifts.html" class="ab-cta-ghost">🎁 Return Gifts</a>
-          <a href="/enquiry.html" class="ab-cta-ghost">✉️ Send an Enquiry</a>
+          <a href={withBase("/products.html")} class="sf-btn sf-btn-honey">📚 Browse All Products</a>
+          <a href={withBase("/return-gifts.html")} class="ab-cta-ghost">🎁 Return Gifts</a>
+          <a href={withBase("/enquiry.html")} class="ab-cta-ghost">✉️ Send an Enquiry</a>
         </div>
       </section>
 

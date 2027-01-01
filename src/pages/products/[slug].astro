@@ -72,24 +72,25 @@ const withBase = (p: string) => {
 };
 
 const AI_THEME_COVERS: Record<string, string> = {
-  dino: "images/themes-ai/dino.jpg",
-  krishna: "images/themes-ai/krishna.jpg",
-  space: "images/themes-ai/space.jpg",
-  ocean: "images/themes-ai/ocean.jpg",
-  unicorn: "images/themes-ai/unicorn.jpg",
-  jungle: "images/themes-ai/jungle.jpg",
-  princess: "images/themes-ai/princess.jpg",
-  butterfly: "images/themes-ai/butterfly.jpg",
-  murugan: "images/themes-ai/murugan.jpg",
-  "radha-krishna": "images/themes-ai/radha-krishna.jpg",
-  dora: "images/themes-ai/dora.jpg",
-  christmas: "images/themes-ai/christmas.jpg",
-  singham: "images/themes-ai/singham.jpg",
-  thomas: "images/themes-ai/thomas.jpg",
-  batman: "images/themes-ai/batman.jpg",
-  cars: "images/themes-ai/cars.jpg",
-  cocomelon: "images/themes-ai/cocomelon.jpg",
-  "vir-robot": "images/themes-ai/vir-robot.jpg",
+  dino: "images/themes-ai/dino.webp",
+  krishna: "images/themes-ai/krishna.webp",
+  space: "images/themes-ai/space.webp",
+  ocean: "images/themes-ai/ocean.webp",
+  unicorn: "images/themes-ai/unicorn.webp",
+  jungle: "images/themes-ai/jungle.webp",
+  princess: "images/themes-ai/princess.webp",
+  butterfly: "images/themes-ai/butterfly.webp",
+  murugan: "images/themes-ai/murugan.webp",
+  "radha-krishna": "images/themes-ai/radha-krishna.webp",
+  dora: "images/themes-ai/dora.webp",
+  hulk: "images/themes-ai/hulk.webp",
+  christmas: "images/themes-ai/christmas.webp",
+  singham: "images/themes-ai/singham.webp",
+  thomas: "images/themes-ai/thomas.webp",
+  batman: "images/themes-ai/batman.webp",
+  cars: "images/themes-ai/cars.webp",
+  cocomelon: "images/themes-ai/cocomelon.webp",
+  "vir-robot": "images/themes-ai/vir-robot.webp",
 };
 const isTheme = mode === "theme";
 const aiCover = isTheme ? AI_THEME_COVERS[theme.slug] : undefined;
@@ -127,7 +128,7 @@ const minQty = !isTheme && legacyItem.item_kind === "return_gift" ? 10 : 1;
   description={pageDesc}
   canonicalUrl={canonicalUrl}
   activeNav="products.html"
-  ogImage={`https://honeybeelearning.co.in/${String(mainImg).replace(/^\/+/, "")}`}
+  ogImage={/^https?:\/\//i.test(String(mainImg)) ? String(mainImg) : `https://honeybeelearning.co.in/${String(mainImg).replace(/^\/+/, "")}`}
 >
   <main class="pd-wrap">
     <div class="sf-container">
@@ -259,7 +260,7 @@ const minQty = !isTheme && legacyItem.item_kind === "return_gift" ? 10 : 1;
                   <label for="ordChildPhoto">Child's Photo * (JPEG, PNG, or WebP · max 5 MB)</label>
                   <input id="ordChildPhoto" type="file" class="pd-input" accept="image/jpeg,image/png,image/webp" />
                   <div id="pdPhotoPreview" class="pd-photo-preview" style="display:none;">
-                    <img id="pdPhotoThumb" src="" alt="Child photo preview" />
+                    <img id="pdPhotoThumb" alt="Child photo preview" />
                     <div style="flex:1;min-width:0;">
                       <strong id="pdPhotoName" style="font-size:0.8rem;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></strong>
                       <small style="color:var(--sf-muted);font-size:0.72rem;">Attached to order email on Place Order.</small>
@@ -353,15 +354,15 @@ const minQty = !isTheme && legacyItem.item_kind === "return_gift" ? 10 : 1;
       <script is:inline define:vars={{ initialVariants: variants }}>
         window.HBL_INITIAL_VARIANTS = initialVariants || [];
       </script>
-      <script is:inline src="/js/product-recommendations.js"></script>
-      <script is:inline src="/js/product-extras.js"></script>
-      <script is:inline src="/js/product-order.js"></script>
+      <script is:inline src={withBase("/js/product-recommendations.js")}></script>
+      <script is:inline src={withBase("/js/product-extras.js")}></script>
+      <script is:inline src={withBase("/js/product-order.js")}></script>
     </Fragment>
   ) : (
     <Fragment slot="scripts">
-      <script is:inline src="/js/product-recommendations.js"></script>
-      <script is:inline src="/js/product-extras.js"></script>
-      <script is:inline src="/js/collection-order.js"></script>
+      <script is:inline src={withBase("/js/product-recommendations.js")}></script>
+      <script is:inline src={withBase("/js/product-extras.js")}></script>
+      <script is:inline src={withBase("/js/collection-order.js")}></script>
     </Fragment>
   )}
 </BaseLayout>

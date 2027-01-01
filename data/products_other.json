@@ -2,7 +2,7 @@
     {
         "id": 201,
         "title": "Reusable Laminated Alphabet Chart – Hospital Theme (Wipe & Learn)",
-        "price": 40,
+        "price": 60,
         "badge": "Reusable",
         "badgeType": "success",
         "image": "images/products/201/8.png",
@@ -39,13 +39,13 @@
     {
         "id": 202,
         "title": "Reusable Laminated Alphabet Chart – Space Theme (Wipe & Learn)",
-        "price": 40,
+        "price": 60,
         "badge": "Reusable",
         "badgeType": "success",
-        "image": "images/products/202/15.png",
+        "image": "images/products/202/15.webp",
         "images": [
-            "images/products/202/15.png",
-            "images/products/202/16.png"
+            "images/products/202/15.webp",
+            "images/products/202/16.webp"
         ],
         "fallbackEmoji": "🚀",
         "shortDesc": "Space-themed reusable A–Z alphabet chart with planets, rocket and astronaut – wipe, trace and learn again.",
@@ -79,13 +79,13 @@
         "price": 250,
         "badge": "Customised",
         "badgeType": "primary",
-        "image": "images/products/203/1.png",
+        "image": "images/products/203/1.webp",
         "images": [
-            "images/products/203/1.png",
-            "images/products/203/2.png",
-            "images/products/203/3.png",
-            "images/products/203/4.png",
-            "images/products/203/5.png"
+            "images/products/203/1.webp",
+            "images/products/203/2.webp",
+            "images/products/203/3.webp",
+            "images/products/203/4.webp",
+            "images/products/203/5.webp"
         ],
         "fallbackEmoji": "✍️",
         "shortDesc": "Personalised 25-page A4 name tracing workbook in English, Tamil & Hindi with child photo and alphabet practice.",
@@ -120,12 +120,12 @@
         "price": 250,
         "badge": "Preschool Bestseller",
         "badgeType": "success",
-        "image": "images/products/204/1.png",
+        "image": "images/products/204/1.webp",
         "images": [
-            "images/products/204/1.png",
+            "images/products/204/1.webp",
             "images/products/204/2.png",
-            "images/products/204/3.png",
-            "images/products/204/4.png"
+            "images/products/204/3.webp",
+            "images/products/204/4.webp"
         ],
         "fallbackEmoji": "🐝",
         "shortDesc": "Personalised A4 strokes & patterns workbook with name, photo and positive affirmations. 25 pages of pre-writing practice for preschool kids.",
@@ -160,15 +160,15 @@
         "price": 350,
         "badge": "Reusable",
         "badgeType": "success",
-        "image": "images/products/205/1.png",
+        "image": "images/products/205/1.webp",
         "images": [
-            "images/products/205/1.png",
-            "images/products/205/2.png",
-            "images/products/205/3.png",
-            "images/products/205/4.png",
-            "images/products/205/5.png",
-            "images/products/205/6.png",
-            "images/products/205/7.png"
+            "images/products/205/1.webp",
+            "images/products/205/2.webp",
+            "images/products/205/3.webp",
+            "images/products/205/4.webp",
+            "images/products/205/5.webp",
+            "images/products/205/6.webp",
+            "images/products/205/7.webp"
         ],
         "fallbackEmoji": "🧮",
         "shortDesc": "Reusable math practice book with addition, subtraction and cheat sheet – wipe and learn 100+ times.",
@@ -201,13 +201,13 @@
         "price": 350,
         "badge": "Visual Learning",
         "badgeType": "primary",
-        "image": "images/products/206/1.png",
+        "image": "images/products/206/1.webp",
         "images": [
-            "images/products/206/1.png",
-            "images/products/206/2.png",
-            "images/products/206/3.png",
-            "images/products/206/4.png",
-            "images/products/206/5.png"
+            "images/products/206/1.webp",
+            "images/products/206/2.webp",
+            "images/products/206/3.webp",
+            "images/products/206/4.webp",
+            "images/products/206/5.webp"
         ],
         "fallbackEmoji": "👶",
         "shortDesc": "A4 laminated visual recognition book for babies 0–1 year featuring animals, fruits, colors and family.",
@@ -240,12 +240,12 @@
         "price": 350,
         "badge": "Personalised",
         "badgeType": "primary",
-        "image": "images/products/207/1.png",
+        "image": "images/products/207/1.webp",
         "images": [
-            "images/products/207/1.png",
-            "images/products/207/2.png",
+            "images/products/207/1.webp",
+            "images/products/207/2.webp",
             "images/products/207/3.png",
-            "images/products/207/4.png"
+            "images/products/207/4.webp"
         ],
         "fallbackEmoji": "✍️",
         "shortDesc": "Personalised A5 reusable Tamil name and letter tracing workbook with 247 letters – write and wipe.",
@@ -274,57 +274,18 @@
         ]
     },
     {
-        "id": 208,
-        "title": "Personalised Honeybee Learning Jungle Phonics Book",
-        "price": 350,
-        "badge": "New",
-        "badgeType": "new",
-        "image": "images/products/208/1.png",
-        "images": [
-            "images/products/208/1.png",
-            "images/products/208/2.png",
-            "images/products/208/3.png",
-            "images/products/208/4.png"
-        ],
-        "fallbackEmoji": "🐵",
-        "shortDesc": "Jungle Phonics book for preschool kids with A–Z sounds, tracing, action-based learning and fun jungle activities. Personalized name sound page included.",
-        "fullDesc": "Make phonics fun with our Honeybee Learning Jungle Phonics Book!\n\nDesigned specially for preschool & kindergarten kids to learn:\n• A-Z Letter Sounds\n• Phonics Actions\n• Letter Tracing\n• Sound Recognition\n• Beginning Sounds\n• Fun Jungle Activities\n• Revision & Practice Pages\n• Personalized Name Sound Page\n\nWHAT’S INSIDE?\n✨ 60+ Interactive Pages\n✨ Jungle Animal Theme\n✨ Action-Based Phonics Learning\n✨ Coloring & Fun Activities\n✨ Sound Revision Challenges\n✨ Parent-Friendly Learning System\n\nBENEFITS\n✔️ Improves pronunciation\n✔️ Builds early reading skills\n✔️ Develops pencil control\n✔️ Enhances memory through actions\n✔️ Screen-free learning fun\n\nAGE GROUP\nPerfect for Ages 3–6 Years",
-        "tags": [
-            "🔤 Jungle Phonics",
-            "✍️ Letter Tracing",
-            "🐝 Honeybee Learning",
-            "🦁 Jungle Theme",
-            "📚 60+ Pages"
-        ],
-        "productType": "other",
-        "seoTitle": "Jungle Phonics Book for Kids | Honeybee Learning Personalized Phonics Workbook",
-        "metaDescription": "Buy the Honeybee Learning Jungle Phonics Book for preschool kids. 60+ pages of A-Z sounds, tracing, phonics actions and jungle activities. Personalized name sound page.",
-        "keywords": [
-            "jungle phonics book",
-            "phonics book for preschool",
-            "personalised phonics workbook",
-            "jungle alphabet learning",
-            "sound recognition book for kids"
-        ],
-        "freebies": [
-            "✏️ Pencil",
-            "🧹 Eraser",
-            "🌟 Motivational Stickers"
-        ]
-    },
-    {
         "id": 209,
         "title": "Personalised Honeybee Learning Jungle Phonics Book",
         "price": 395,
         "badge": "New",
         "badgeType": "new",
-        "image": "images/products/209/1.png",
+        "image": "images/products/209/1.webp",
         "images": [
-            "images/products/209/1.png",
-            "images/products/209/2.png",
-            "images/products/209/3.png",
-            "images/products/209/4.png",
-            "images/products/209/5.png"
+            "images/products/209/1.webp",
+            "images/products/209/2.webp",
+            "images/products/209/3.webp",
+            "images/products/209/4.webp",
+            "images/products/209/5.webp"
         ],
         "fallbackEmoji": "🐵",
         "shortDesc": "Jungle Phonics book for preschool kids with A–Z sounds, tracing, action-based learning and fun jungle activities. Personalized name sound page included.",
@@ -358,13 +319,13 @@
         "price": 499,
         "badge": "New",
         "badgeType": "new",
-        "image": "images/products/210/1.png",
+        "image": "images/products/210/1.webp",
         "images": [
-            "images/products/210/1.png",
+            "images/products/210/1.webp",
             "images/products/210/2.png",
             "images/products/210/3.png",
             "images/products/210/4.png",
-            "images/products/210/5.png"
+            "images/products/210/5.webp"
         ],
         "fallbackEmoji": "🐵",
         "shortDesc": "Reusable Write & Wipe Tamil workbook for kids with pre-writing practice, உயிர் எழுத்துகள், மெய் எழுத்துகள், guided tracing and independent writing. Perfect for ages 2.5–5 years.",

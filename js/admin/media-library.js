@@ -64,12 +64,24 @@
     btn.textContent = 'Scanning…';
     try {
       var c = A.client();
-      var [pRes, imgRes, itRes, scRes, catRes] = await Promise.all([
-        c.from('products').select('default_image_path, default_thumbnail_url'),
-        c.from('product_images').select('storage_path, thumbnail_path'),
-        c.from('product_included_items').select('image_path'),
-        c.from('site_content').select('image_path, gallery'),
-        c.from('product_categories').select('banner_path, thumbnail_path')
+      var fetchAllRows = async function (table, cols) {
+        var rows = [];
+        var pageSize = 1000;
+        for (var from = 0; from < 20000; from += pageSize) {
+          var r = await c.from(table).select(cols).range(from, from + pageSize - 1);
+          if (r.error) throw r.error;
+          var chunk = Array.isArray(r.data) ? r.data : [];
+          rows = rows.concat(chunk);
+          if (chunk.length < pageSize) break;
+        }
+        return rows;
+      };
+      var [pRows, imgRows, itRows, scRows, catRows] = await Promise.all([
+        fetchAllRows('products', 'default_image_path, default_thumbnail_url'),
+        fetchAllRows('product_images', 'storage_path, thumbnail_path'),
+        fetchAllRows('product_included_items', 'image_path'),
+        fetchAllRows('site_content', 'image_path, gallery'),
+        fetchAllRows('product_categories', 'banner_path, thumbnail_path')
       ]);
       var used = {};
       var mark = function (p) {
@@ -80,16 +92,16 @@
         var thumb = s.replace(/(\.[^./]+)$/, '_thumb$1');
         if (thumb !== s && s.indexOf('_thumb.') === -1) used[thumb] = true;
       };
-      (pRes.data || []).forEach(function (r) {
+      pRows.forEach(function (r) {
         mark(r.default_image_path);
         var tu = String(r.default_thumbnail_url || '');
         var idx = tu.indexOf('/product-images/');
         if (idx !== -1) mark(tu.slice(idx + '/product-images/'.length));
       });
-      (imgRes.data || []).forEach(function (r) { mark(r.storage_path); mark(r.thumbnail_path); });
-      (itRes.data || []).forEach(function (r) { mark(r.image_path); });
-      (catRes.data || []).forEach(function (r) { mark(r.banner_path); mark(r.thumbnail_path); });
-      (scRes.data || []).forEach(function (r) {
+      imgRows.forEach(function (r) { mark(r.storage_path); mark(r.thumbnail_path); });
+      itRows.forEach(function (r) { mark(r.image_path); });
+      catRows.forEach(function (r) { mark(r.banner_path); mark(r.thumbnail_path); });
+      scRows.forEach(function (r) {
         mark(r.image_path);
         (Array.isArray(r.gallery) ? r.gallery : []).forEach(function (g) {
           if (g) { mark(g.path); mark(g.thumbnail_path); }

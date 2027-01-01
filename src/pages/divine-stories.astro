@@ -1,4 +1,5 @@
 ---
+import { withBase } from "../utils/url";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import storiesData from "../../data/products_stories.json";
 
@@ -18,7 +19,7 @@ const fallbackStories = (storiesData as any[]).map((s) => ({
   slug: String(s.id),
   name: String(s.title),
   desc: String(s.shortDesc || ""),
-  price: Number(s.price || 86),
+  price: Number(s.price || 75),
   series: String(s.godCharacter || "Divine"),
   emoji: String(s.godEmoji || "🪔"),
   lesson: String(s.lesson || ""),
@@ -90,13 +91,13 @@ const divineSchema = {
           </div>
           <div class="ds-hero-actions">
             <a href="#ds-catalog" class="sf-btn sf-btn-honey">Explore Stories ↓</a>
-            <a href="/products.html?category=divine_stories" class="ds-btn-ghost">View in Catalog</a>
+            <a href={withBase("/products.html?category=divine_stories")} class="ds-btn-ghost">View in Catalog</a>
           </div>
         </div>
         <div class="ds-hero-fan" aria-hidden="true">
-          <div class="ds-fan-card ds-fan-l"><img src="https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/ds-002/cover.webp" alt="" loading="eager" /></div>
-          <div class="ds-fan-card ds-fan-c"><img src="https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/ds-001/cover.webp" alt="" loading="eager" /></div>
-          <div class="ds-fan-card ds-fan-r"><img src="https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/ds-008/cover.webp" alt="" loading="eager" /></div>
+          <div class="ds-fan-card ds-fan-l"><img src="https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/ds-002/cover.webp" alt="" loading="eager" onerror="this.onerror=null;this.src='/images/logo/logo.png';" /></div>
+          <div class="ds-fan-card ds-fan-c"><img src="https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/ds-001/cover.webp" alt="" loading="eager" onerror="this.onerror=null;this.src='/images/logo/logo.png';" /></div>
+          <div class="ds-fan-card ds-fan-r"><img src="https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/ds-008/cover.webp" alt="" loading="eager" onerror="this.onerror=null;this.src='/images/logo/logo.png';" /></div>
         </div>
       </div>
     </section>
@@ -164,7 +165,7 @@ const divineSchema = {
             <button type="button" id="spPrevBtn" class="sp-btn-ghost">◀ Prev</button>
             <button type="button" id="spAutoBtn" class="sf-btn sf-btn-honey sf-btn-sm">▶ Auto Play</button>
             <button type="button" id="spNextBtn" class="sp-btn-ghost">Next ▶</button>
-            <a id="spOrderBtn" href="/products/detail.html?slug=ds-001" class="sf-btn sf-btn-primary sf-btn-sm">Order This Book — From ₹75 →</a>
+            <a id="spOrderBtn" href={withBase("/products/detail.html?slug=ds-001")} class="sf-btn sf-btn-primary sf-btn-sm">Order This Book — From ₹75 →</a>
           </div>
         </div>
       </div>
@@ -266,7 +267,7 @@ const divineSchema = {
 
         <p class="ds-combo-note">
           💡 Add any 3, 5, 8, 10, or 13 stories to your cart (no online payment now) — our team confirms your combo discount &amp; delivery charges before dispatch!
-          <a href="/enquiry" style="color:#6b21a8;font-weight:800;text-decoration:underline;margin-left:6px;">Need a custom/bulk quote? →</a>
+          <a href={withBase("/enquiry")} style="color:#6b21a8;font-weight:800;text-decoration:underline;margin-left:6px;">Need a custom/bulk quote? →</a>
         </p>
       </div>
     </section>
@@ -281,27 +282,27 @@ const divineSchema = {
         </div>
         <div id="dsSpecialsGrid" class="ds-specials-grid">
           <article class="ds-special-card">
-            <a href="/products/detail.html?slug=murugan-calendar-2027" class="ds-special-media">
-              <img src="https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/murugan-calendar-2027/cover.webp" alt="Divine Lord Murugan 2027 Wall Calendar" loading="lazy" />
+            <a href={withBase("/products/detail.html?slug=murugan-calendar-2027")} class="ds-special-media">
+              <img src="https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/murugan-calendar-2027/cover.webp" alt="Divine Lord Murugan 2027 Wall Calendar" loading="lazy" onerror="this.onerror=null;this.src='/images/logo/logo.png';" />
               <span class="ds-series-badge" style="background:#b45309;">2027 Calendar</span>
             </a>
             <div class="ds-special-body">
               <h3 class="ds-special-title">Divine Lord Murugan 2027 Wall Calendar</h3>
               <p class="ds-special-desc">13-page full glossy wall calendar with 2027 festival dates &amp; scannable 'Om Saravana Bhava' QR audio chant.</p>
               <div class="ds-special-price-row"><strong class="ds-special-price">₹189</strong><span class="ds-moq-note">Bulk MOQ 15</span></div>
-              <div class="ds-card-actions"><a href="/products/detail.html?slug=murugan-calendar-2027" class="sf-btn sf-btn-primary sf-btn-xs" style="grid-column:1/-1;">View Details &amp; Order →</a></div>
+              <div class="ds-card-actions"><a href={withBase("/products/detail.html?slug=murugan-calendar-2027")} class="sf-btn sf-btn-primary sf-btn-xs" style="grid-column:1/-1;">View Details &amp; Order →</a></div>
             </div>
           </article>
           <article class="ds-special-card">
-            <a href="/products/detail.html?slug=om-saravana-bhava-48-days" class="ds-special-media">
-              <img src="https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/om-saravana-bhava-48-days/cover.webp" alt="48 Days Om Saravana Bhava Chanting & Writing Practice Book" loading="lazy" />
+            <a href={withBase("/products/detail.html?slug=om-saravana-bhava-48-days")} class="ds-special-media">
+              <img src="https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/om-saravana-bhava-48-days/cover.webp" alt="48 Days Om Saravana Bhava Chanting & Writing Practice Book" loading="lazy" onerror="this.onerror=null;this.src='/images/logo/logo.png';" />
               <span class="ds-series-badge" style="background:#9a3412;">48-Day Journal</span>
             </a>
             <div class="ds-special-body">
               <h3 class="ds-special-title">48 Days Om Saravana Bhava Practice Book</h3>
               <p class="ds-special-desc">56-page bilingual Tamil &amp; English Likhita Japa journal with 48-day tracker, 2027 vratam dates &amp; 108x QR chant.</p>
               <div class="ds-special-price-row"><strong class="ds-special-price">₹199</strong><span class="ds-moq-note">Bulk MOQ 15</span></div>
-              <div class="ds-card-actions"><a href="/products/detail.html?slug=om-saravana-bhava-48-days" class="sf-btn sf-btn-primary sf-btn-xs" style="grid-column:1/-1;">View Details &amp; Order →</a></div>
+              <div class="ds-card-actions"><a href={withBase("/products/detail.html?slug=om-saravana-bhava-48-days")} class="sf-btn sf-btn-primary sf-btn-xs" style="grid-column:1/-1;">View Details &amp; Order →</a></div>
             </div>
           </article>
         </div>
@@ -312,25 +313,25 @@ const divineSchema = {
     <section class="sf-csec ds-section ds-murugan-combos" id="ds-murugan-combos">
       <div class="sf-container">
         <div class="ds-head">
-          <span class="sf-eyebrow">✨ Free TN Shipping</span>
+          <span class="sf-eyebrow">🪔 Devotional Combos</span>
           <h2 class="sf-section-title">2027 Murugan Devotional Combos</h2>
-          <p class="sf-section-sub">Bring Lord Murugan's blessings to Amma, Appa &amp; Kids with our curated family sets.</p>
+          <p class="sf-section-sub">Curated family keepsake sets for Amma, Appa &amp; Kids. Delivery charges are separate and vary by location.</p>
         </div>
         <div class="ds-combo-showcase">
           <div class="ds-combo-poster">
-            <img src="https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/murugan-combo/poster.webp" alt="2027 Murugan Devotional Combos" loading="lazy" />
+            <img src="https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/murugan-combo/poster.webp" alt="2027 Murugan Devotional Combos" loading="lazy" onerror="this.onerror=null;this.src='/images/logo/logo.png';" />
           </div>
           <div id="dsCombosGrid" class="ds-combos-stack">
             <article class="ds-special-card is-combo">
               <div class="ds-special-body">
-                <span class="ds-combo-pill">Free TN Shipping</span>
+                <span class="ds-combo-pill">Parents' Set · 2-in-1</span>
                 <h3 class="ds-special-title">Combo 1: Parents' Set (2-in-1)</h3>
                 <ul class="ds-special-inc">
                   <li><span style="color:var(--sf-green);">✔</span><span>48 Days Om Saravana Bhava QR Writing Book</span></li>
                   <li><span style="color:var(--sf-green);">✔</span><span>2027 Murugan Devotional Wall Calendar</span></li>
                 </ul>
                 <div class="ds-special-price-row"><strong class="ds-special-price">₹458</strong><s class="ds-special-mrp">MRP ₹565</s></div>
-                <div class="ds-card-actions"><a href="/products/detail.html?slug=murugan-combo-parents" class="sf-btn sf-btn-primary sf-btn-xs" style="grid-column:1/-1;">View &amp; Order →</a></div>
+                <div class="ds-card-actions"><a href={withBase("/products/detail.html?slug=murugan-combo-parents")} class="sf-btn sf-btn-primary sf-btn-xs" style="grid-column:1/-1;">View &amp; Order →</a></div>
               </div>
             </article>
             <article class="ds-special-card is-combo">
@@ -343,7 +344,7 @@ const divineSchema = {
                   <li><span style="color:var(--sf-green);">✔</span><span>Murugan's Gentle Blessing Bedtime Storybook</span></li>
                 </ul>
                 <div class="ds-special-price-row"><strong class="ds-special-price">₹525</strong><s class="ds-special-mrp">MRP ₹650</s></div>
-                <div class="ds-card-actions"><a href="/products/detail.html?slug=murugan-combo-family" class="sf-btn sf-btn-primary sf-btn-xs" style="grid-column:1/-1;">View &amp; Order →</a></div>
+                <div class="ds-card-actions"><a href={withBase("/products/detail.html?slug=murugan-combo-family")} class="sf-btn sf-btn-primary sf-btn-xs" style="grid-column:1/-1;">View &amp; Order →</a></div>
               </div>
             </article>
           </div>
@@ -826,6 +827,6 @@ const divineSchema = {
     }
   </style>
 
-  <script is:inline src="/js/divine-stories-player.js" slot="scripts"></script>
-  <script is:inline src="/js/divine-stories-dynamic.js" slot="scripts"></script>
+  <script is:inline src={withBase("/js/divine-stories-player.js")} slot="scripts"></script>
+  <script is:inline src={withBase("/js/divine-stories-dynamic.js")} slot="scripts"></script>
 </BaseLayout>

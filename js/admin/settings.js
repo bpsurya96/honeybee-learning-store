@@ -223,9 +223,21 @@
       c.from('store_settings').select('*'),
       c.from('admin_allowlist').select('email, role, display_name, is_active, created_at').order('role', { ascending: false }).order('email', { ascending: true })
     ]);
+    // QA-Audit V2 BUG-015: Never allow saving over unloaded settings (would wipe notification_config / Telegram routing)
+    state.settingsLoaded = !sRes.error && Array.isArray(sRes.data);
+    document.querySelectorAll('#setStoreForm button[type="submit"], #setNotifForm button[type="submit"], #setTelegramForm button[type="submit"], #setProdForm button[type="submit"], #setAnalyticsForm button[type="submit"]').forEach(function (btn) {
+      btn.disabled = !state.settingsLoaded;
+    });
+    if (sRes.error) {
+      A.toast('Failed to load store settings: ' + (sRes.error.message || 'unknown error') + ' — saving disabled to protect existing config.', 'err');
+      return;
+    }
+    if (aRes.error) {
+      A.toast('Failed to load admin allowlist: ' + (aRes.error.message || 'unknown error'), 'err');
+    }
     state.settings = {};
     (sRes.data || []).forEach(function (row) { state.settings[row.key] = row.value_json || {}; });
-    state.admins = aRes.data || [];
+    state.admins = (!aRes.error && Array.isArray(aRes.data)) ? aRes.data : [];
 
     var sp = state.settings.store_profile || {};
     document.getElementById('stName').value = sp.name || '';
@@ -339,17 +351,18 @@
 
     document.getElementById('setNotifForm').addEventListener('submit', async function (ev) {
       ev.preventDefault();
+      if (!state.settingsLoaded) { A.toast('Settings not loaded — refresh before saving.', 'err'); return; }
       try {
         var existing = Object.assign({}, state.settings.notification_config || {});
         existing.admin_order_email = document.getElementById('ntAdminEmail').value.trim();
         existing.email_enabled = document.getElementById('ntEmailOn').checked;
+        var existingLoyalty = Object.assign({}, state.settings.loyalty_rules || {});
+        existingLoyalty.points_per_100_inr = Math.max(1, parseInt(document.getElementById('bpRate').value, 10) || 10);
+        if (existingLoyalty.expiry_enabled === undefined) existingLoyalty.expiry_enabled = false;
+        existingLoyalty.redemption_channel = document.getElementById('bpChan').value.trim() || 'Cart Checkout';
         await Promise.all([
           saveSetting('notification_config', 'store', existing, false),
-          saveSetting('loyalty_rules', 'loyalty', {
-            points_per_100_inr: Math.max(1, parseInt(document.getElementById('bpRate').value, 10) || 10),
-            expiry_enabled: false,
-            redemption_channel: document.getElementById('bpChan').value.trim() || 'Order Form Notes'
-          }, true)
+          saveSetting('loyalty_rules', 'loyalty', existingLoyalty, true)
         ]);
         A.toast('Email & Loyalty settings saved', 'ok');
       } catch (err) { A.toast(err.message, 'err'); }
