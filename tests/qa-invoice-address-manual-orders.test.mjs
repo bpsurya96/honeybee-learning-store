@@ -45,6 +45,7 @@ test("Saved customer address wired across SQL, Profile, Cart, and Admin CRM", ()
   assert.match(cart, /renderPage\(true\);/);
   assert.match(cart, /hbl_saved_address/);
   assert.match(cart, /billing_address:\s*address/);
+  assert.match(crm, /address:\s*seed\.address \|\| ''/);
   assert.match(crm, /cepAddress/);
   assert.match(crm, /p_address:\s*newAddr \|\| null/);
 });

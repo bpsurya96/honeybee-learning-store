@@ -55,6 +55,7 @@
           name: seed.name || 'Customer',
           email: seed.email || '',
           phone: seed.phone || '',
+          address: seed.address || '',
           profileMobile: seed.profileMobile || '',
           profileMobileUpdatedAt: seed.profileMobileUpdatedAt || null,
           city: seed.city || '',
