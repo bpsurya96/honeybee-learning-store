@@ -83,6 +83,7 @@
         name: ap.full_name || (ap.email ? ap.email.split('@')[0] : 'Customer'),
         email: ap.email || '',
         phone: ap.mobile || '',
+        address: ap.address || '',
         profileMobile: ap.mobile || '',
         profileMobileUpdatedAt: ap.mobile_updated_at || null,
         created_at: ap.created_at || null,
@@ -275,6 +276,7 @@
               '<div class="hba-field"><label>Registered Mobile (10 digits)</label><input id="cepMobile" class="hba-input" maxlength="10" inputmode="numeric" value="' + A.esc(p.profileMobile || p.phone || '') + '" placeholder="10-digit mobile" /></div>' +
               (p.id ? '<div class="hba-field"><label>City</label><input id="cepCity" class="hba-input" value="' + A.esc(p.city || '') + '" /></div>' : '') +
               '<div class="hba-field hba-form-full"><label>Contact Email <span class="hba-muted-sm" style="font-weight:400;">(does not change Google login email)</span></label><input id="cepEmail" type="email" class="hba-input" value="' + A.esc(p.email || '') + '" /></div>' +
+              '<div class="hba-field hba-form-full"><label>Billing / Delivery Address</label><textarea id="cepAddress" class="hba-textarea" style="min-height:68px;" placeholder="House/Flat, Street, Area, City, State & Pincode">' + A.esc(p.address || '') + '</textarea></div>' +
               '<div class="hba-form-full"><button type="submit" class="hba-btn hba-btn-honey hba-btn-sm">Save Profile Changes</button></div>' +
             '</form>'
           : '';
@@ -291,6 +293,7 @@
               '<div><dt>Preferred Categories</dt><dd>' + A.esc(p.topCategories.join(', ').replace(/_/g, ' ') || '—') + '</dd></div>' +
               '<div><dt>Bee Points</dt><dd>' + A.fmtNum(p.points) + ' pts</dd></div>' +
               '<div><dt>Acquisition Source</dt><dd>' + A.esc(p.source) + '</dd></div>' +
+              (p.address ? '<div style="grid-column:1 / -1;"><dt>Billing / Delivery Address</dt><dd style="white-space:pre-line;">' + A.esc(p.address) + '</dd></div>' : '') +
             '</dl>' +
             editHtml +
             '<h3 style="margin:0 0 8px;font-size:0.9rem;">Orders (' + p.orders.length + ')</h3>' +
@@ -309,6 +312,8 @@
             var newName = nameEl ? (nameEl.value || '').trim() : p.name;
             var emailEl = document.getElementById('cepEmail');
             var newEmail = emailEl ? (emailEl.value || '').trim().toLowerCase() : (p.email || '');
+            var addrEl = document.getElementById('cepAddress');
+            var newAddr = addrEl ? (addrEl.value || '').trim() : (p.address || '');
             if (mob && mob.length !== 10) { A.toast('Enter a valid 10-digit mobile number (or leave blank).', 'err'); return; }
             if (newEmail && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(newEmail)) { A.toast('Enter a valid contact email address.', 'err'); return; }
             var hadError = false;
@@ -317,7 +322,8 @@
                 p_auth_user_id: p.authUserId,
                 p_mobile: mob || null,
                 p_email: newEmail || null,
-                p_full_name: newName || null
+                p_full_name: newName || null,
+                p_address: newAddr || null
               });
               if (pr.error) { A.toast(pr.error.message || 'Could not update registered profile.', 'err'); hadError = true; }
             }

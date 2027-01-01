@@ -689,6 +689,9 @@
           if (prow.full_name && !_formDraft.name) {
             _formDraft.name = String(prow.full_name).trim();
           }
+          if (prow.address && !_formDraft.address) {
+            _formDraft.address = String(prow.address).trim();
+          }
         }
       } catch (_) {}
 
@@ -910,6 +913,9 @@
               '<div class="pd-price-row pd-price-total"><span>Total Payable</span><strong>' + fmtINR(totals.total) + '</strong></div>' +
             '</div>' +
             (totals.comboHint ? '<div class="hbc-feedback ok" style="margin:0 0 10px;background:#faf5ff;border-color:#e9d5ff;color:#6b21a8;">💡 ' + esc(totals.comboHint) + '</div>' : '') +
+            '<div style="border-top:1px dashed #e6d7b8;margin:14px 0 12px;padding-top:12px;">' +
+              '<h3 class="hbc-side-title" style="margin:0 0 8px;">Billing &amp; Delivery Address</h3>' +
+            '</div>' +
             '<form id="hbcPageOrderForm" class="hbc-form" novalidate>' +
               '<input type="text" id="hbcPageName" class="pd-input" placeholder="Parent / Customer Name *" value="' + esc(_formDraft.name) + '" required />' +
               '<input type="tel" id="hbcPagePhone" class="pd-input" placeholder="10-digit Mobile Number *" maxlength="15" inputmode="tel" value="' + esc(_formDraft.phone || _bpMobile) + '" required />' +
@@ -1206,6 +1212,7 @@
           name: name,
           email: email,
           phone: phone,
+          billing_address: address,
           notes: notes,
           coupon_code: _coupon ? _coupon.code : '',
           redeem_points: totals.usedPts

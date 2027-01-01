@@ -37,10 +37,17 @@ interface OrderRow {
   customer_email: string;
   customer_phone: string;
   subtotal_amount?: number | null;
+  combo_discount?: number | null;
   coupon_code?: string | null;
   coupon_discount?: number | null;
+  manual_discount?: number | null;
+  packing_amount?: number | null;
+  shipping_amount?: number | null;
   points_redeemed?: number | null;
   points_discount?: number | null;
+  payment_method?: string | null;
+  order_source?: string | null;
+  billing_address?: string | null;
   total_amount: number;
   order_status: string;
   payment_status: string;
@@ -236,14 +243,20 @@ function buildAdminEmailHtml(order: OrderRow, items: OrderItemRow[], adminUrl: s
 </html>`;
 }
 
-function buildCustomerEmailHtml(order: OrderRow, items: OrderItemRow[], supportEmail: string, supportPhone: string): string {
+function buildCustomerEmailHtml(
+  order: OrderRow,
+  items: OrderItemRow[],
+  supportEmail: string,
+  supportPhone: string,
+  accountExists = true
+): string {
   const rows = items
     .map(
       (it) => `
       <tr>
         <td style="padding:12px;border-bottom:1px solid #eee4d0;">
           <strong>${escHtml(it.product_name_snapshot)}</strong><br/>
-          <span style="color:#666;font-size:12px;">${escHtml(it.product_type === "customized" ? "Customized Edition" : "Standard Edition")} · Age: ${escHtml(it.child_age ? `${it.child_age} yrs` : (it.age_band ? `${it.age_band} yrs` : "—"))}</span>
+          <span style="color:#666;font-size:12px;">${escHtml(it.product_type === "customized" ? "Customized Edition" : "Standard Edition")}${it.child_age || it.age_band ? ` · Age: ${escHtml(it.child_age ? `${it.child_age} yrs` : `${it.age_band} yrs`)}` : ""}</span>
           ${it.child_name ? `<br/><span style="color:#1f6e43;font-size:12px;"><strong>Personalised for:</strong> ${escHtml(it.child_name)}</span>` : ""}
         </td>
         <td style="padding:12px;border-bottom:1px solid #eee4d0;text-align:center;">${it.quantity}</td>
@@ -252,6 +265,27 @@ function buildCustomerEmailHtml(order: OrderRow, items: OrderItemRow[], supportE
     )
     .join("");
 
+  const packAmt = Number(order.packing_amount || 0);
+  const shipAmt = Number(order.shipping_amount || 0);
+  const discAmt = Number(order.combo_discount || 0) + Number(order.coupon_discount || 0) + Number(order.points_discount || 0) + Number(order.manual_discount || 0);
+  const extraRows =
+    (packAmt > 0 ? `<tr><td colspan="2" style="padding:8px 12px;border-bottom:1px solid #eee4d0;text-align:right;color:#555;">Packing</td><td style="padding:8px 12px;border-bottom:1px solid #eee4d0;text-align:right;font-weight:700;">${fmtINR(packAmt)}</td></tr>` : "") +
+    (shipAmt > 0 ? `<tr><td colspan="2" style="padding:8px 12px;border-bottom:1px solid #eee4d0;text-align:right;color:#555;">Shipping</td><td style="padding:8px 12px;border-bottom:1px solid #eee4d0;text-align:right;font-weight:700;">${fmtINR(shipAmt)}</td></tr>` : "") +
+    (discAmt > 0 ? `<tr><td colspan="2" style="padding:8px 12px;border-bottom:1px solid #eee4d0;text-align:right;color:#15803d;">Discount / Savings</td><td style="padding:8px 12px;border-bottom:1px solid #eee4d0;text-align:right;font-weight:700;color:#15803d;">−${fmtINR(discAmt)}</td></tr>` : "");
+
+  const isManual = Boolean(order.order_source && order.order_source !== "website");
+  const trackBlock = !accountExists
+    ? `<div style="background:#e6f6f4;border:1.5px solid #99d6ce;border-radius:12px;padding:16px 18px;margin:16px 0;text-align:center;">
+        <div style="font-size:14px;font-weight:800;color:#0f514b;margin-bottom:6px;">📲 Track Your Order Online Anytime!</div>
+        <p style="margin:0 0 12px;font-size:13px;color:#264643;line-height:1.55;">
+          Sign in with Google using <strong>${escHtml(order.customer_email)}</strong> to view live production progress, dispatch updates, tracking details, and past orders.
+        </p>
+        <a href="https://honeybeelearning.co.in/login.html?next=my-orders.html" style="display:inline-block;background:#0f766e;color:#fff;text-decoration:none;font-weight:800;padding:11px 22px;border-radius:99px;font-size:13px;">Sign In with Google to Track Order →</a>
+      </div>`
+    : `<div style="text-align:center;margin:16px 0;">
+        <a href="https://honeybeelearning.co.in/my-orders.html" style="display:inline-block;background:#f4a227;color:#2b1806;text-decoration:none;font-weight:800;padding:11px 22px;border-radius:99px;font-size:13px;">View Order in My Orders →</a>
+      </div>`;
+
   return `<!DOCTYPE html>
 <html>
 <body style="margin:0;padding:24px;background:#fffaf0;font-family:Inter,Arial,sans-serif;color:#1f2421;">
@@ -259,15 +293,16 @@ function buildCustomerEmailHtml(order: OrderRow, items: OrderItemRow[], supportE
     <div style="background:linear-gradient(135deg,#fff6d6,#fde4a1);padding:26px 24px;text-align:center;">
       <div style="font-size:34px;">🐝</div>
       <h1 style="margin:6px 0 4px;font-size:22px;color:#3d2410;">Thank You for Your Order!</h1>
-      <p style="margin:0;font-size:14px;color:#6b4423;">We've received your request and will review &amp; confirm it shortly.</p>
+      <p style="margin:0;font-size:14px;color:#6b4423;">${isManual ? "Your order has been logged with HoneyBee Learning." : "We've received your request and will review &amp; confirm it shortly."}</p>
     </div>
     <div style="padding:24px;">
-      <div style="background:#fcfaf5;border:1px solid #e7e1d4;border-radius:10px;padding:14px 16px;margin-bottom:18px;font-size:13px;">
+      <div style="background:#fcfaf5;border:1px solid #e7e1d4;border-radius:10px;padding:14px 16px;margin-bottom:18px;font-size:13px;line-height:1.6;">
         <strong>Order Reference:</strong> ${escHtml(order.order_number)}<br/>
-        <strong>Status:</strong> <span style="color:#b45309;font-weight:700;">Pending Confirmation</span><br/>
-        <strong>Payment:</strong> No online payment taken yet — our team will confirm next steps shortly.
+        <strong>Status:</strong> <span style="color:#b45309;font-weight:700;">${escHtml((STATUS_META[order.order_status]?.label) || "Pending Confirmation")}</span><br/>
+        <strong>Payment:</strong> ${escHtml(order.payment_status === "paid" ? `Paid${order.payment_method ? ` (${order.payment_method})` : ""}` : "No online payment taken yet — our team will confirm next steps shortly.")}
+        ${order.billing_address ? `<br/><strong>Billing / Delivery Address:</strong><br/><span style="white-space:pre-line;color:#444;">${escHtml(order.billing_address)}</span>` : ""}
       </div>
-      <table style="width:100%;border-collapse:collapse;font-size:13px;margin-bottom:16px;">
+      <table style="width:100%;border-collapse:collapse;font-size:13px;margin-bottom:14px;">
         <thead>
           <tr style="background:#f3efe6;text-align:left;font-size:11px;text-transform:uppercase;color:#666;">
             <th style="padding:10px 12px;">Item</th>
@@ -275,11 +310,12 @@ function buildCustomerEmailHtml(order: OrderRow, items: OrderItemRow[], supportE
             <th style="padding:10px 12px;text-align:right;">Amount</th>
           </tr>
         </thead>
-        <tbody>${rows}</tbody>
+        <tbody>${rows}${extraRows}</tbody>
       </table>
-      <div style="text-align:right;font-size:18px;font-weight:800;color:#1f6e43;margin-bottom:18px;">Estimated Total: ${fmtINR(order.total_amount)}</div>
-      ${order.customer_notes ? `<p style="font-size:13px;color:#555;background:#f8f6f0;padding:10px 12px;border-radius:8px;"><strong>Your notes:</strong> ${escHtml(order.customer_notes)}</p>` : ""}
-      <p style="font-size:13px;color:#666;line-height:1.6;margin:18px 0 0;border-top:1px solid #eee4d0;padding-top:14px;">
+      <div style="text-align:right;font-size:18px;font-weight:800;color:#1f6e43;margin-bottom:14px;">Total: ${fmtINR(order.total_amount)}</div>
+      ${trackBlock}
+      ${order.customer_notes ? `<p style="font-size:13px;color:#555;background:#f8f6f0;padding:10px 12px;border-radius:8px;white-space:pre-line;"><strong>Order notes:</strong> ${escHtml(order.customer_notes)}</p>` : ""}
+      <p style="font-size:12px;color:#666;line-height:1.6;margin:18px 0 0;border-top:1px solid #eee4d0;padding-top:14px;">
         Questions? Reply to <a href="mailto:${escHtml(supportEmail)}" style="color:#1f6e43;font-weight:600;">${escHtml(supportEmail)}</a> or call us at <strong>${escHtml(supportPhone)}</strong>.<br/>
         Warmly,<br/><strong>Team HoneyBee Learning</strong> · Medavakkam, Chennai
       </p>
@@ -560,12 +596,20 @@ Deno.serve(async (req) => {
         } else if (!resendKey) {
           outcome = { ok: false, error: "RESEND_API_KEY not configured in Supabase Edge Function secrets." };
         } else {
+          let accountExists = true;
+          try {
+            const { data: existsFlag } = await admin.rpc("auth_user_exists_by_email", { p_email: order.customer_email });
+            if (typeof existsFlag === "boolean") accountExists = existsFlag;
+          } catch { /* default true so email still sends cleanly */ }
+          const subjPrefix = (order.order_source && order.order_source !== "website" && order.payment_status === "paid")
+            ? "Order Confirmed"
+            : "Order Received";
           outcome = await sendResendEmail({
             apiKey: resendKey,
             from: resendFrom,
             to: order.customer_email,
-            subject: `Order Received – ${order.order_number} | HoneyBee Learning`,
-            html: buildCustomerEmailHtml(order as OrderRow, (items ?? []) as OrderItemRow[], supportEmail, supportPhone),
+            subject: `${subjPrefix} – ${order.order_number} | HoneyBee Learning`,
+            html: buildCustomerEmailHtml(order as OrderRow, (items ?? []) as OrderItemRow[], supportEmail, supportPhone, accountExists),
             replyTo: supportEmail,
           });
         }

@@ -97,6 +97,31 @@ const canonicalUrl = "https://honeybeelearning.co.in/profile.html";
           <span id="profMsg" class="pf-save-msg" role="status"></span>
         </div>
 
+        <!-- Saved Billing / Delivery Address (editable anytime, synced with Cart & Invoice) -->
+        <div class="pf-section-box">
+          <div class="pf-form-head">
+            <h3>Billing / Delivery Address</h3>
+            <p class="pf-monthly-note">Saved automatically when you place an order. Pre-filled in your Cart &amp; Bill of Supply invoices.</p>
+          </div>
+
+          <div id="profAddrView" class="pf-mobile-display">
+            <div style="flex:1;min-width:0;">
+              <strong id="profAddrText" class="pf-mobile-num" style="font-family:inherit;font-size:0.9rem;white-space:pre-line;display:block;">Not saved yet</strong>
+              <small class="pf-mobile-meta">You can edit this anytime — no waiting period.</small>
+            </div>
+            <button type="button" id="profEditAddrBtn" class="sf-btn sf-btn-outline sf-btn-sm">Edit</button>
+          </div>
+
+          <form id="profAddrForm" class="pf-mobile-edit" style="display:none;">
+            <textarea id="profAddress" class="pd-textarea" style="min-height:84px;width:100%;" maxlength="1000" placeholder="House/Flat, Street, Area, City, State &amp; Pincode" aria-label="Billing and delivery address" required></textarea>
+            <div class="pf-mobile-row" style="margin-top:8px;">
+              <button type="submit" id="profSaveAddrBtn" class="sf-btn sf-btn-primary">Save Address</button>
+              <button type="button" id="profCancelAddrBtn" class="sf-btn sf-btn-outline">Cancel</button>
+            </div>
+          </form>
+          <span id="profAddrMsg" class="pf-save-msg" role="status"></span>
+        </div>
+
         <!-- Quick Actions -->
         <div class="pf-actions">
           <a href="/my-orders.html" class="pf-action-card">
@@ -459,6 +484,26 @@ const canonicalUrl = "https://honeybeelearning.co.in/profile.html";
         if (formBox) formBox.style.display = 'none';
       }
 
+      function setAddrMsg(text, isErr) {
+        var el = document.getElementById('profAddrMsg');
+        if (!el) return;
+        el.textContent = text || '';
+        el.classList.toggle('is-err', Boolean(isErr));
+      }
+      function renderAddressState() {
+        var tEl = document.getElementById('profAddrText');
+        var btn = document.getElementById('profEditAddrBtn');
+        var vBox = document.getElementById('profAddrView');
+        var fBox = document.getElementById('profAddrForm');
+        var inp = document.getElementById('profAddress');
+        var addr = String(_profileState.address || '').trim();
+        if (tEl) tEl.textContent = addr || 'Not saved yet';
+        if (inp) inp.value = addr;
+        if (btn) btn.textContent = addr ? 'Edit' : 'Add Address';
+        if (vBox) vBox.style.display = 'flex';
+        if (fBox) fBox.style.display = 'none';
+      }
+
       async function loadProfileMobile() {
         var c = window.HBLAuth.getClient();
         var loadedFromServer = false;
@@ -508,6 +553,8 @@ const canonicalUrl = "https://honeybeelearning.co.in/profile.html";
             } else if (ceEl) {
               ceEl.remove();
             }
+            _profileState.address = row.address ? String(row.address).trim() : '';
+            renderAddressState();
           }
         } catch (_) {}
 
@@ -679,6 +726,53 @@ const canonicalUrl = "https://honeybeelearning.co.in/profile.html";
           }
           loadVerifiedPoints(user);
         });
+        var editAddrBtn = document.getElementById('profEditAddrBtn');
+        var cancelAddrBtn = document.getElementById('profCancelAddrBtn');
+        var addrViewBox = document.getElementById('profAddrView');
+        var addrFormBox = document.getElementById('profAddrForm');
+        var saveAddrBtn = document.getElementById('profSaveAddrBtn');
+        if (editAddrBtn) {
+          editAddrBtn.addEventListener('click', function () {
+            setAddrMsg('');
+            if (addrViewBox) addrViewBox.style.display = 'none';
+            if (addrFormBox) addrFormBox.style.display = 'block';
+            var ainp = document.getElementById('profAddress');
+            if (ainp) { ainp.value = _profileState.address || ''; ainp.focus(); }
+          });
+        }
+        if (cancelAddrBtn) {
+          cancelAddrBtn.addEventListener('click', function () {
+            setAddrMsg('');
+            renderAddressState();
+          });
+        }
+        if (addrFormBox) {
+          addrFormBox.addEventListener('submit', async function (ev) {
+            ev.preventDefault();
+            var addrVal = (document.getElementById('profAddress').value || '').trim();
+            if (addrVal.length < 10) {
+              setAddrMsg('Please enter your complete billing / delivery address (including city & pincode).', true);
+              return;
+            }
+            saveAddrBtn.disabled = true;
+            saveAddrBtn.textContent = 'Saving…';
+            setAddrMsg('');
+            try {
+              var c = window.HBLAuth.getClient();
+              if (!c) throw new Error('Account service is temporarily unavailable.');
+              var ar = await c.rpc('update_my_profile_address', { p_address: addrVal });
+              if (ar.error) throw ar.error;
+              _profileState.address = addrVal;
+              renderAddressState();
+              setAddrMsg('Billing / delivery address saved!', false);
+            } catch (err) {
+              setAddrMsg((err && err.message) || 'Could not save address. Please try again.', true);
+            }
+            saveAddrBtn.disabled = false;
+            saveAddrBtn.textContent = 'Save Address';
+          });
+        }
+
         document.getElementById('profLogout').addEventListener('click', function () {
           window.HBLAuth.signOut('index.html');
         });
