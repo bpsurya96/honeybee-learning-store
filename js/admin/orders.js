@@ -28,6 +28,13 @@
   };
 
   var _deepLinkHandled = false;
+  var _activeDrawerOrderId = null;
+  var _inFlight = {
+    createOrder: false,
+    updateOrder: false,
+    bulkStatus: false,
+    saveExpenses: false
+  };
 
   function toIstDateKey(iso) {
     if (!iso) return '';
@@ -59,13 +66,17 @@
       A.client().from('order_expenses').select('*')
     ]);
     if (res.error) {
-      document.getElementById('ordTable').innerHTML = '<div class="hba-alert err" style="margin:16px;">Could not load orders: ' + A.esc(res.error.message) + '</div>';
+      var ordTableEl = document.getElementById('ordTable');
+      ordTableEl.innerHTML = '<div class="hba-alert err" style="margin:16px;">Could not load orders: ' + A.esc(res.error.message) + ' <button type="button" class="hba-btn hba-btn-sm" data-ord-retry="1" style="margin-left:8px;">Retry</button></div>';
+      ordTableEl.querySelector('[data-ord-retry]').addEventListener('click', loadOrders);
       return;
     }
     state.orders = res.data || [];
     state.expenses = {};
     if (!expRes.error && Array.isArray(expRes.data)) {
       expRes.data.forEach(function (ex) { state.expenses[ex.order_id] = ex; });
+    } else if (expRes.error) {
+      A.toast('Orders loaded, but private order costs failed to load: ' + expRes.error.message, 'err');
     }
     populateProductFilter();
     renderStats();
@@ -382,7 +393,7 @@
 
   function openPrintDoc(o, mode) {
     var isPack = mode === 'packing';
-    var items = o.order_items || [];
+    var items = Array.isArray(o.order_items) ? o.order_items : [];
     if (isPack) {
       var pRows = items.map(function (it, idx) {
         var meta = [it.material, it.product_type, it.age_band].filter(Boolean).join(' · ');
@@ -403,7 +414,7 @@
         '</div>' +
         '<div style="display:flex;justify-content:space-between;gap:16px;margin-top:14px;font-size:13px;">' +
           '<div><strong>Ship To</strong><div>' + A.esc(o.customer_name) + '</div><div>' + A.esc(o.customer_phone) + '</div><div style="white-space:pre-line;">' + A.esc(resolveBillingAddress(o)) + '</div></div>' +
-          '<div style="text-align:right;"><strong>Status:</strong> ' + A.esc(String(o.order_status).replace(/_/g, ' ')) + '<br/><strong>Payment:</strong> ' + A.esc(o.payment_status) + (o.courier_name ? '<br/><strong>Courier:</strong> ' + A.esc(o.courier_name) : '') + (o.tracking_number ? '<br/><strong>Tracking:</strong> ' + A.esc(o.tracking_number) : '') + (o.estimated_dispatch_date ? '<br/><strong>Est. Dispatch:</strong> ' + A.esc(o.estimated_dispatch_date) : '') + '</div>' +
+          '<div style="text-align:right;"><strong>Status:</strong> ' + A.esc(String(o.order_status || '—').replace(/_/g, ' ')) + '<br/><strong>Payment:</strong> ' + A.esc(o.payment_status || '—') + (o.courier_name ? '<br/><strong>Courier:</strong> ' + A.esc(o.courier_name) : '') + (o.tracking_number ? '<br/><strong>Tracking:</strong> ' + A.esc(o.tracking_number) : '') + (o.estimated_dispatch_date ? '<br/><strong>Est. Dispatch:</strong> ' + A.esc(o.estimated_dispatch_date) : '') + '</div>' +
         '</div>' +
         '<table><thead><tr><th style="width:36px;">#</th><th>Item</th><th style="width:60px;text-align:center;">Qty</th><th style="width:70px;text-align:center;">Packed</th></tr></thead><tbody>' + pRows + '</tbody></table>' +
         '<p style="margin-top:26px;font-size:11px;color:#777;text-align:center;">Thank you for supporting joyful screen-free learning with HoneyBee Learning!</p>' +
@@ -686,87 +697,117 @@
 
     document.getElementById('coForm').addEventListener('submit', async function (ev) {
       ev.preventDefault();
+      if (_inFlight.createOrder) return;
       var btn = document.getElementById('coSubmitBtn');
+      var cName = document.getElementById('coName').value.trim();
+      var cPhone = document.getElementById('coPhone').value.trim();
+      var cEmail = document.getElementById('coEmail').value.trim();
+      var cAddr = document.getElementById('coAddr').value.trim();
+      var phoneDigits = cPhone.replace(/[^0-9]/g, '');
+      if (phoneDigits.length === 12 && phoneDigits.indexOf('91') === 0) phoneDigits = phoneDigits.slice(2);
+      else if (phoneDigits.length === 14 && phoneDigits.indexOf('0091') === 0) phoneDigits = phoneDigits.slice(4);
+      else if (phoneDigits.length === 11 && phoneDigits.indexOf('0') === 0) phoneDigits = phoneDigits.slice(1);
+      if (!cName) { A.toast('Customer name is required.', 'err'); return; }
+      if (phoneDigits.length < 10 || phoneDigits.length > 15) { A.toast('Valid 10-digit mobile number is required.', 'err'); return; }
+      if (!cEmail || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(cEmail)) { A.toast('Valid customer Gmail / email is required.', 'err'); return; }
+      if (!cAddr) { A.toast('Billing address is required.', 'err'); return; }
+      var cleanItems = draftItems.map(function (it) {
+        return {
+          product_id: it.product_id || null,
+          name: String(it.name || '').trim(),
+          item_kind: it.item_kind || 'custom',
+          product_type: it.product_type || 'standard',
+          child_name: String(it.child_name || '').trim() || null,
+          quantity: Number(it.quantity),
+          unit_price: Number(it.unit_price)
+        };
+      });
+      if (!cleanItems.length || cleanItems.some(function (it) { return !it.name; })) {
+        A.toast('Each order item must have a product name.', 'err'); return;
+      }
+      if (cleanItems.some(function (it) { return !Number.isInteger(it.quantity) || it.quantity < 1 || it.quantity > 500; })) {
+        A.toast('Item quantity must be between 1 and 500.', 'err'); return;
+      }
+      if (cleanItems.some(function (it) { return !Number.isFinite(it.unit_price) || it.unit_price < 0; })) {
+        A.toast('Item unit price must be 0 or greater.', 'err'); return;
+      }
+
+      _inFlight.createOrder = true;
       btn.disabled = true; btn.textContent = 'Creating…';
-      var payload = {
-        order_source: document.getElementById('coSource').value,
-        payment_method: document.getElementById('coPayMethod').value,
-        customer_name: document.getElementById('coName').value.trim(),
-        customer_phone: document.getElementById('coPhone').value.trim(),
-        customer_email: document.getElementById('coEmail').value.trim(),
-        billing_address: document.getElementById('coAddr').value.trim(),
-        order_status: document.getElementById('coStatus').value,
-        payment_status: document.getElementById('coPayStatus').value,
-        packing_amount: Number(document.getElementById('coPacking').value) || 0,
-        shipping_amount: Number(document.getElementById('coShipping').value) || 0,
-        manual_discount: Number(document.getElementById('coDiscount').value) || 0,
-        deduct_stock: Boolean(document.getElementById('coDeductStock') && document.getElementById('coDeductStock').checked),
-        customer_notes: document.getElementById('coNotes').value.trim() || null,
-        items: draftItems.map(function (it) {
-          return {
-            product_id: it.product_id || null,
-            name: String(it.name || '').trim(),
-            item_kind: it.item_kind || 'custom',
-            product_type: it.product_type || 'standard',
-            child_name: String(it.child_name || '').trim() || null,
-            quantity: Number(it.quantity) || 1,
-            unit_price: Number(it.unit_price) || 0
-          };
-        })
-      };
+      try {
+        var payload = {
+          order_source: document.getElementById('coSource').value,
+          payment_method: document.getElementById('coPayMethod').value,
+          customer_name: cName,
+          customer_phone: cPhone,
+          customer_email: cEmail,
+          billing_address: cAddr,
+          order_status: document.getElementById('coStatus').value,
+          payment_status: document.getElementById('coPayStatus').value,
+          packing_amount: Number(document.getElementById('coPacking').value) || 0,
+          shipping_amount: Number(document.getElementById('coShipping').value) || 0,
+          manual_discount: Number(document.getElementById('coDiscount').value) || 0,
+          deduct_stock: Boolean(document.getElementById('coDeductStock') && document.getElementById('coDeductStock').checked),
+          customer_notes: document.getElementById('coNotes').value.trim() || null,
+          items: cleanItems
+        };
 
-      var res = await A.client().rpc('admin_create_manual_order', { p_payload: payload });
-      if (res.error || !res.data || !res.data.order_number) {
-        A.toast((res.error && res.error.message) || 'Could not create order.', 'err');
-        btn.disabled = false; btn.textContent = 'Create Order';
-        return;
-      }
-
-      var created = res.data;
-      var emailWarn = '';
-      if (document.getElementById('coSendEmail').checked) {
-        try {
-          var cfg = global.HBL_CONFIG || {};
-          var sess = global.HBLAuth ? await global.HBLAuth.getSession() : null;
-          var authTok = (sess && sess.access_token) || cfg.SUPABASE_ANON_KEY;
-          var fnRes = await fetch(cfg.SUPABASE_URL + '/functions/v1/order-notifications', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              apikey: cfg.SUPABASE_ANON_KEY,
-              Authorization: 'Bearer ' + authTok
-            },
-            body: JSON.stringify({
-              order_number: created.order_number,
-              idempotency_key: created.idempotency_key
-            })
-          });
-          if (!fnRes.ok) {
-            emailWarn = 'Notification service returned HTTP ' + fnRes.status + '. Please retry from the order drawer.';
-          }
-        } catch (fnErr) {
-          emailWarn = 'Could not reach notification service. Please retry from the order drawer.';
+        var res = await A.client().rpc('admin_create_manual_order', { p_payload: payload });
+        if (res.error || !res.data || !res.data.order_number) {
+          A.toast((res.error && res.error.message) || 'Could not create order.', 'err');
+          return;
         }
-      }
 
-      A.closeDrawer();
-      if (emailWarn) {
-        A.toast('Order ' + created.order_number + ' created, but email/Telegram failed: ' + emailWarn, 'err');
-      } else {
-        A.toast(
-          'Order ' + created.order_number + ' created! ' +
-          (created.account_exists ? 'Linked to existing Google account.' : 'Tracking sign-in email queued.'),
-          'ok'
-        );
+        var created = res.data;
+        var emailWarn = '';
+        if (document.getElementById('coSendEmail').checked) {
+          try {
+            var cfg = global.HBL_CONFIG || {};
+            var sess = global.HBLAuth ? await global.HBLAuth.getSession() : null;
+            var authTok = (sess && sess.access_token) || cfg.SUPABASE_ANON_KEY;
+            var fnRes = await fetch(cfg.SUPABASE_URL + '/functions/v1/order-notifications', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                apikey: cfg.SUPABASE_ANON_KEY,
+                Authorization: 'Bearer ' + authTok
+              },
+              body: JSON.stringify({
+                order_number: created.order_number,
+                idempotency_key: created.idempotency_key
+              })
+            });
+            if (!fnRes.ok) {
+              emailWarn = 'Notification service returned HTTP ' + fnRes.status + '. Please retry from the order drawer.';
+            }
+          } catch (fnErr) {
+            emailWarn = 'Could not reach notification service. Please retry from the order drawer.';
+          }
+        }
+
+        A.closeDrawer();
+        if (emailWarn) {
+          A.toast('Order ' + created.order_number + ' created, but email/Telegram failed: ' + emailWarn, 'err');
+        } else {
+          A.toast(
+            'Order ' + created.order_number + ' created! ' +
+            (created.account_exists ? 'Linked to existing Google account.' : 'Tracking sign-in email queued.'),
+            'ok'
+          );
+        }
+        await loadOrders();
+        openOrderDrawer(created.order_id);
+      } finally {
+        _inFlight.createOrder = false;
+        if (btn && btn.isConnected) { btn.disabled = false; btn.textContent = 'Create Order'; }
       }
-      await loadOrders();
-      openOrderDrawer(created.order_id);
     });
   }
 
   async function openOrderDrawer(id) {
     var o = state.orders.find(function (x) { return x.id === id; });
     if (!o) return;
+    _activeDrawerOrderId = o.id;
 
     var statusOpts = STATUSES.map(function (st) {
       return '<option value="' + st + '"' + (o.order_status === st ? ' selected' : '') + '>' + st + '</option>';
@@ -885,77 +926,91 @@
 
     document.getElementById('ordUpdateForm').addEventListener('submit', async function (ev) {
       ev.preventDefault();
+      if (_inFlight.updateOrder) return;
+      var saveBtn = ev.target.querySelector('button[type="submit"]');
       var nextSt = document.getElementById('odStatus').value;
       var nextPay = document.getElementById('odPay').value;
       var statusNote = document.getElementById('odStatusNote').value.trim() || null;
-      if (nextSt === 'cancelled' && o.order_status !== 'cancelled') {
-        var ok = await A.confirm({ title: 'Cancel ' + o.order_number + '?', message: 'Cancelling restores deducted variant/product stock and refunds redeemed Bee Points automatically.', confirmText: 'Cancel Order' });
-        if (!ok) return;
-      } else if (nextSt === 'refunded' && o.order_status !== 'refunded') {
-        var okRef = await A.confirm({ title: 'Mark ' + o.order_number + ' as Refunded?', message: 'Refunding restores deducted stock, reverses awarded Bee Points, and updates revenue reports.', confirmText: 'Mark Refunded' });
-        if (!okRef) return;
-      }
-      var rawTrackUrl = document.getElementById('odTrackUrl').value.trim();
-      if (rawTrackUrl && !/^https?:\/\//i.test(rawTrackUrl)) {
-        A.toast('Tracking link must start with https:// or http://', 'err');
-        return;
-      }
-      var res = await A.client().rpc('admin_update_order', {
-        p_order_id: o.id,
-        p_order_status: nextSt,
-        p_payment_status: nextPay,
-        p_admin_notes: document.getElementById('odAdminNotes').value,
-        p_status_note: statusNote,
-        p_courier_name: document.getElementById('odCourier').value,
-        p_tracking_number: document.getElementById('odTrackNo').value,
-        p_tracking_url: document.getElementById('odTrackUrl').value,
-        p_bee_points_awarded: parseInt(document.getElementById('odBpAwarded').value, 10) || 0
-      });
-      if (res.error) { A.toast(res.error.message, 'err'); return; }
-      var estDisp = document.getElementById('odEstDispatch').value || null;
-      var cancelRsn = document.getElementById('odCancelReason').value.trim() || null;
-      if (estDisp !== (o.estimated_dispatch_date || null) || cancelRsn !== (o.cancellation_reason || null)) {
-        var metaRes = await A.client().rpc('admin_update_order_dispatch_meta', {
-          p_order_id: o.id,
-          p_estimated_dispatch_date: estDisp,
-          p_cancellation_reason: cancelRsn
-        });
-        if (metaRes.error) {
-          A.toast('Order saved, but dispatch/cancellation details failed: ' + metaRes.error.message, 'err');
+      _inFlight.updateOrder = true;
+      if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = 'Saving…'; }
+      try {
+        if (nextSt === 'cancelled' && o.order_status !== 'cancelled') {
+          var ok = await A.confirm({ title: 'Cancel ' + o.order_number + '?', message: 'Cancelling restores deducted variant/product stock and refunds redeemed Bee Points automatically.', confirmText: 'Cancel Order' });
+          if (!ok) return;
+        } else if (nextSt === 'refunded' && o.order_status !== 'refunded') {
+          var okRef = await A.confirm({ title: 'Mark ' + o.order_number + ' as Refunded?', message: 'Refunding restores deducted stock, reverses awarded Bee Points, and updates revenue reports.', confirmText: 'Mark Refunded' });
+          if (!okRef) return;
         }
-      }
-      // Non-blocking Telegram alert for status / payment / cancellation updates
-      if (nextSt !== o.order_status || nextPay !== o.payment_status) {
-        var evType = nextSt === 'cancelled'
-          ? 'order_cancelled'
-          : (nextPay !== o.payment_status ? 'payment_status_changed' : 'order_status_changed');
-        global.HBLAuth.getSession().then(function (sess) {
-          var cfg = global.HBL_CONFIG || {};
-          if (!sess || !sess.access_token || !cfg.SUPABASE_URL) return;
-          fetch(cfg.SUPABASE_URL + '/functions/v1/telegram-notify', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              apikey: cfg.SUPABASE_ANON_KEY,
-              Authorization: 'Bearer ' + sess.access_token
-            },
-            body: JSON.stringify({
-              action: 'event',
-              event_type: evType,
-              metadata: {
-                order_number: o.order_number,
-                old_order_status: o.order_status,
-                old_payment_status: o.payment_status,
-                note: statusNote || ''
-              }
-            })
+        var rawTrackUrl = document.getElementById('odTrackUrl').value.trim();
+        if (rawTrackUrl && !/^https?:\/\//i.test(rawTrackUrl)) {
+          A.toast('Tracking link must start with https:// or http://', 'err');
+          return;
+        }
+        var res = await A.client().rpc('admin_update_order', {
+          p_order_id: o.id,
+          p_order_status: nextSt,
+          p_payment_status: nextPay,
+          p_admin_notes: document.getElementById('odAdminNotes').value,
+          p_status_note: statusNote,
+          p_courier_name: document.getElementById('odCourier').value,
+          p_tracking_number: document.getElementById('odTrackNo').value,
+          p_tracking_url: document.getElementById('odTrackUrl').value,
+          p_bee_points_awarded: parseInt(document.getElementById('odBpAwarded').value, 10) || 0
+        });
+        if (res.error) { A.toast(res.error.message, 'err'); return; }
+        var estDisp = document.getElementById('odEstDispatch').value || null;
+        var cancelRsn = document.getElementById('odCancelReason').value.trim() || null;
+        var metaErr = '';
+        if (estDisp !== (o.estimated_dispatch_date || null) || cancelRsn !== (o.cancellation_reason || null)) {
+          var metaRes = await A.client().rpc('admin_update_order_dispatch_meta', {
+            p_order_id: o.id,
+            p_estimated_dispatch_date: estDisp,
+            p_cancellation_reason: cancelRsn
+          });
+          if (metaRes.error) {
+            metaErr = metaRes.error.message || 'Unknown error';
+          }
+        }
+        // Non-blocking Telegram alert for status / payment / cancellation updates
+        if (nextSt !== o.order_status || nextPay !== o.payment_status) {
+          var evType = nextSt === 'cancelled'
+            ? 'order_cancelled'
+            : (nextPay !== o.payment_status ? 'payment_status_changed' : 'order_status_changed');
+          global.HBLAuth.getSession().then(function (sess) {
+            var cfg = global.HBL_CONFIG || {};
+            if (!sess || !sess.access_token || !cfg.SUPABASE_URL) return;
+            fetch(cfg.SUPABASE_URL + '/functions/v1/telegram-notify', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                apikey: cfg.SUPABASE_ANON_KEY,
+                Authorization: 'Bearer ' + sess.access_token
+              },
+              body: JSON.stringify({
+                action: 'event',
+                event_type: evType,
+                metadata: {
+                  order_number: o.order_number,
+                  old_order_status: o.order_status,
+                  old_payment_status: o.payment_status,
+                  note: statusNote || ''
+                }
+              })
+            }).catch(function () {});
           }).catch(function () {});
-        }).catch(function () {});
+        }
+        if (metaErr) {
+          A.toast('Order saved, but dispatch/cancellation details failed: ' + metaErr, 'err');
+        } else {
+          A.toast('Order updated', 'ok');
+        }
+        A.refreshNotifications();
+        await loadOrders();
+        openOrderDrawer(o.id);
+      } finally {
+        _inFlight.updateOrder = false;
+        if (saveBtn && saveBtn.isConnected) { saveBtn.disabled = false; saveBtn.textContent = 'Save Changes'; }
       }
-      A.toast('Order updated', 'ok');
-      A.refreshNotifications();
-      await loadOrders();
-      openOrderDrawer(o.id);
     });
 
     var sendEmailBtn = document.getElementById('odSendEmailBtn');
@@ -994,6 +1049,8 @@
     if (expForm) {
       expForm.addEventListener('submit', async function (ev) {
         ev.preventDefault();
+        if (_inFlight.saveExpenses) return;
+        var expBtn = ev.target.querySelector('button[type="submit"]');
         var payload = {
           order_id: o.id,
           printing_cost: Math.max(0, Number(document.getElementById('oePrint').value || 0)),
@@ -1006,11 +1063,18 @@
           updated_by: (A.getState().user && A.getState().user.email) || 'admin',
           updated_at: new Date().toISOString()
         };
-        var eRes = await A.client().from('order_expenses').upsert(payload, { onConflict: 'order_id' });
-        if (eRes.error) { A.toast(eRes.error.message, 'err'); return; }
-        A.toast('Private order costs saved!', 'ok');
-        await loadOrders();
-        openOrderDrawer(o.id);
+        _inFlight.saveExpenses = true;
+        if (expBtn) expBtn.disabled = true;
+        try {
+          var eRes = await A.client().from('order_expenses').upsert(payload, { onConflict: 'order_id' });
+          if (eRes.error) { A.toast(eRes.error.message, 'err'); return; }
+          A.toast('Private order costs saved!', 'ok');
+          await loadOrders();
+          openOrderDrawer(o.id);
+        } finally {
+          _inFlight.saveExpenses = false;
+          if (expBtn && expBtn.isConnected) expBtn.disabled = false;
+        }
       });
     }
 
@@ -1035,7 +1099,9 @@
     });
 
     var hRes = await A.client().from('order_status_history').select('*').eq('order_id', o.id).order('changed_at', { ascending: false });
+    if (_activeDrawerOrderId !== o.id) return;
     var hEl = document.getElementById('odHistory');
+    if (!hEl) return;
     var list = (!hRes.error && hRes.data) ? hRes.data : [];
     hEl.innerHTML = list.length
       ? list.map(function (h) {
@@ -1071,27 +1137,36 @@
     });
     document.getElementById('ordBulkStatus').addEventListener('change', refreshBulkBtn);
     document.getElementById('ordBulkApplyBtn').addEventListener('click', async function () {
+      if (_inFlight.bulkStatus) return;
+      var bulkBtn = document.getElementById('ordBulkApplyBtn');
       var ids = selectedOrderIds();
       var nextSt = document.getElementById('ordBulkStatus').value;
       if (!ids.length || !nextSt) return;
-      var ok = await A.confirm({
-        title: 'Bulk update ' + ids.length + ' order(s)?',
-        message: 'Set selected order(s) to "' + nextSt.replace(/_/g, ' ') + '". Cancelling/refunding restores stock and Bee Points automatically.',
-        confirmText: 'Apply Bulk Update',
-        danger: ['cancelled', 'refunded'].indexOf(nextSt) !== -1
-      });
-      if (!ok) return;
-      var res = await A.client().rpc('admin_bulk_update_order_status', {
-        p_order_ids: ids,
-        p_order_status: nextSt,
-        p_note: 'Bulk status update from Orders'
-      });
-      if (res.error) { A.toast(res.error.message, 'err'); return; }
-      state.selectedIds = {};
-      document.getElementById('ordBulkStatus').value = '';
-      A.toast('Updated ' + ((res.data && res.data.updated) || ids.length) + ' order(s)!', 'ok');
-      A.refreshNotifications();
-      loadOrders();
+      _inFlight.bulkStatus = true;
+      if (bulkBtn) bulkBtn.disabled = true;
+      try {
+        var ok = await A.confirm({
+          title: 'Bulk update ' + ids.length + ' order(s)?',
+          message: 'Set selected order(s) to "' + nextSt.replace(/_/g, ' ') + '". Cancelling/refunding restores stock and Bee Points automatically.',
+          confirmText: 'Apply Bulk Update',
+          danger: ['cancelled', 'refunded'].indexOf(nextSt) !== -1
+        });
+        if (!ok) return;
+        var res = await A.client().rpc('admin_bulk_update_order_status', {
+          p_order_ids: ids,
+          p_order_status: nextSt,
+          p_note: 'Bulk status update from Orders'
+        });
+        if (res.error) { A.toast(res.error.message, 'err'); return; }
+        state.selectedIds = {};
+        document.getElementById('ordBulkStatus').value = '';
+        A.toast('Updated ' + ((res.data && res.data.updated) || ids.length) + ' order(s)!', 'ok');
+        A.refreshNotifications();
+        await loadOrders();
+      } finally {
+        _inFlight.bulkStatus = false;
+        refreshBulkBtn();
+      }
     });
     document.getElementById('ordExportBtn').addEventListener('click', function () {
       A.csvExport('honeybee-orders.csv',

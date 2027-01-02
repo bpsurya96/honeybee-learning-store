@@ -1311,3 +1311,245 @@ export const MOCK_STORAGE_ERROR = {
   error: 'Internal Server Error',
   message: 'Simulated Storage failure.',
 };
+
+/* ─── Synthetic Admin Orders Management Fixtures (T35) ─── */
+
+export const MOCK_ORD_IDS = {
+  ord1: '00000000-0000-4000-8000-000000001001',
+  ord2: '00000000-0000-4000-8000-000000001002',
+  ord3: '00000000-0000-4000-8000-000000001003',
+  ord4: '00000000-0000-4000-8000-000000001004',
+  manualCreated: '00000000-0000-4000-8000-000000001099',
+  prodPick: '00000000-0000-4000-8000-000000001101',
+};
+
+export function mockAdminOrders() {
+  return [
+    {
+      id: MOCK_ORD_IDS.ord1,
+      order_number: 'HB-20270102-E001',
+      customer_name: 'E2E Order Parent One',
+      customer_phone: '9000000011',
+      customer_email: 'e2e-order1@example.test',
+      billing_address: '12 Synthetic Street, Adyar, Chennai 600020',
+      order_status: 'order_received',
+      payment_status: 'paid',
+      payment_method: 'UPI TRANSACTION',
+      subtotal_amount: 1000,
+      combo_discount: 100,
+      coupon_code: 'E2E10',
+      coupon_discount: 50,
+      points_redeemed: 25,
+      points_discount: 25,
+      manual_discount: 0,
+      packing_amount: 30,
+      shipping_amount: 70,
+      total_amount: 925,
+      traffic_source: 'Instagram',
+      utm_campaign: 'e2e-winter',
+      landing_page: '/theme-books.html',
+      customer_notes: 'Pack with ribbon',
+      admin_notes: 'VIP synthetic test order',
+      courier_name: '',
+      tracking_number: '',
+      tracking_url: '',
+      bee_points_awarded: 0,
+      estimated_dispatch_date: null,
+      cancellation_reason: null,
+      created_at: '2027-01-02T07:00:00.000Z',
+      order_items: [
+        {
+          id: '00000000-0000-4000-8000-000000001201',
+          product_name_snapshot: 'E2E Dino Activity Book',
+          material: 'paper',
+          product_type: 'customized',
+          age_band: '2-5',
+          child_name: 'Aarav',
+          has_photo_attachment: true,
+          customization_details: { cover_note: 'Happy Birthday' },
+          quantity: 2,
+          unit_price: 500,
+          total_price: 1000,
+        },
+      ],
+      notification_logs: [
+        {
+          notification_type: 'email_customer',
+          recipient: 'e2e-order1@example.test',
+          delivery_status: 'sent',
+          attempts: 1,
+          sent_at: '2027-01-02T07:01:00.000Z',
+          error_message: null,
+        },
+        {
+          notification_type: 'telegram_orders',
+          recipient: 'telegram:orders',
+          delivery_status: 'failed',
+          attempts: 2,
+          sent_at: null,
+          error_message: 'Simulated Telegram timeout',
+        },
+      ],
+    },
+    {
+      id: MOCK_ORD_IDS.ord2,
+      order_number: 'HB-20270101-E002',
+      customer_name: 'E2E Order Parent Two',
+      customer_phone: '9000000012',
+      customer_email: 'e2e-order2@example.test',
+      billing_address: '88 Mock Road, Velachery, Chennai 600042',
+      order_status: 'shipped',
+      payment_status: 'unpaid',
+      payment_method: 'CASH',
+      subtotal_amount: 440,
+      combo_discount: 0,
+      coupon_code: null,
+      coupon_discount: 0,
+      points_redeemed: 0,
+      points_discount: 0,
+      manual_discount: 0,
+      packing_amount: 0,
+      shipping_amount: 0,
+      total_amount: 440,
+      traffic_source: 'Direct',
+      customer_notes: '',
+      admin_notes: '',
+      courier_name: 'DTDC',
+      tracking_number: 'E2ETRK123',
+      tracking_url: 'https://example.test/track/E2ETRK123',
+      bee_points_awarded: 10,
+      estimated_dispatch_date: '2027-01-03',
+      cancellation_reason: null,
+      created_at: '2027-01-01T10:00:00.000Z',
+      order_items: [
+        {
+          id: '00000000-0000-4000-8000-000000001202',
+          product_name_snapshot: 'E2E Ocean Discovery Kit',
+          material: 'reusable',
+          product_type: 'standard',
+          age_band: '3-6',
+          child_name: null,
+          has_photo_attachment: false,
+          customization_details: {},
+          quantity: 1,
+          unit_price: 440,
+          total_price: 440,
+        },
+      ],
+      notification_logs: [],
+    },
+    {
+      id: MOCK_ORD_IDS.ord3,
+      order_number: 'HB-20261231-E003',
+      customer_name: 'E2E Order Parent Three',
+      customer_phone: '9000000013',
+      customer_email: 'e2e-order3@example.test',
+      billing_address: '45 Completed Lane, Chennai 600001',
+      order_status: 'delivered',
+      payment_status: 'paid',
+      subtotal_amount: 300,
+      total_amount: 300,
+      traffic_source: 'Direct',
+      created_at: '2026-12-31T08:00:00.000Z',
+      order_items: [
+        {
+          id: '00000000-0000-4000-8000-000000001203',
+          product_name_snapshot: 'E2E Chart Pack',
+          material: 'reusable',
+          product_type: 'standard',
+          quantity: 2,
+          unit_price: 150,
+          total_price: 300,
+        },
+      ],
+      notification_logs: [],
+    },
+    {
+      id: MOCK_ORD_IDS.ord4,
+      order_number: 'HB-20261230-E004',
+      customer_name: 'E2E Order Cancelled',
+      customer_phone: '9000000014',
+      customer_email: 'e2e-order4@example.test',
+      billing_address: '9 Cancel Lane, Chennai 600010',
+      order_status: 'cancelled',
+      payment_status: 'refunded',
+      subtotal_amount: 200,
+      total_amount: 200,
+      traffic_source: 'Direct',
+      created_at: '2026-12-30T08:00:00.000Z',
+      order_items: [],
+      notification_logs: [],
+    },
+  ];
+}
+
+export function mockAdminOrdersMany(count = 17) {
+  const base = mockAdminOrders()[0];
+  return Array.from({ length: count }, (_, idx) => ({
+    ...base,
+    id: `00000000-0000-4000-8000-00000000b${String(idx + 1).padStart(3, '0')}`,
+    order_number: `HB-20270102-P${String(idx + 1).padStart(3, '0')}`,
+    customer_name: `E2E Paged Buyer ${idx + 1}`,
+    customer_phone: `900000${String(1000 + idx)}`,
+    customer_email: `e2e-paged-${idx + 1}@example.test`,
+    created_at: new Date(Date.UTC(2027, 0, 2, 12, 0 - idx, 0)).toISOString(),
+  }));
+}
+
+export function mockOrderExpenses() {
+  return [
+    {
+      order_id: MOCK_ORD_IDS.ord1,
+      printing_cost: 200,
+      binding_cost: 50,
+      packaging_cost: 30,
+      shipping_cost: 70,
+      stationery_cost: 20,
+      other_cost: 0,
+      total_cost: 370,
+      notes: 'Synthetic batch cost',
+    },
+  ];
+}
+
+export function mockManualOrderProducts() {
+  return [
+    {
+      id: MOCK_ORD_IDS.prodPick,
+      name: 'E2E Quick Pick Book',
+      category_slug: 'theme_books',
+      base_price: 399,
+      discount_price: 349,
+    },
+  ];
+}
+
+export function mockOrderStatusHistory(orderId: string, label: string) {
+  return [
+    {
+      id: `hist-${orderId}`,
+      order_id: orderId,
+      old_status: 'order_received',
+      new_status: 'payment_confirmed',
+      note: label,
+      changed_by: 'e2e-admin@example.test',
+      changed_at: '2027-01-02T07:30:00.000Z',
+    },
+  ];
+}
+
+export function mockManualOrderCreatedResponse() {
+  return {
+    order_id: MOCK_ORD_IDS.manualCreated,
+    order_number: 'HB-20270102-MAN1',
+    idempotency_key: 'admin-e2e-idem-0001',
+    account_exists: false,
+    stock_deducted: false,
+    subtotal_amount: 698,
+    manual_discount: 48,
+    packing_amount: 20,
+    shipping_amount: 50,
+    total_amount: 720,
+    created_at: '2027-01-02T09:00:00.000Z',
+  };
+}
