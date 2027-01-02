@@ -71,11 +71,12 @@ All five upload scripts in `scripts/` require `SUPABASE_SERVICE_ROLE_KEY` and ta
   - `scripts/upload-existing-images-to-supabase.mjs:21`
 - **Safety ruling:** **Never** invoke any `scripts/upload-*.{py,mjs}` script from automated test suites. Only `scripts/copy-assets.mjs` is safe for local build steps.
 
-### 3.5 Edge Function Auth Contract Note (Important for T44)
+### 3.5 Edge Function Auth Contract Note (Updated — Safe T44 Design)
 - `supabase/config.jsonc` deploys all 4 Edge Functions (`order-notifications`, `telegram-notify`, `daily-summary`, `review-notify`) with `verify_jwt: false`; authentication is enforced **inside** each Deno handler:
-  - `daily-summary/index.ts:68-78`: returns **`405`** for non-`POST`, **`403`** (`Unauthorized (Admin JWT or CRON_SECRET required)`) for unauthenticated `POST`.
-  - `telegram-notify/index.ts:121-135`: returns **`405`** for non-`POST`, reads `action` from JSON body (e.g. `POST { "action": "status" }`, **not** `?action=status` query param!), and returns **`403`** (`Admin access required`) for unauthenticated `POST` on `status`/`test`/`retry`/`cleanup`.
-  - Note: `TEST_COVERAGE_MATRIX.md` currently says `telegram-notify?action=status` and `401/403` — T44 implementation should test **`POST` JSON `{ action: "status" }`** and expect **`403`** (and `405` on `GET`).
+  - `daily-summary/index.ts:68-78,106-108`: returns **`405`** for non-`POST`, **`403`** for unauthenticated `POST`. Only `{ "preview": true }` is permitted in Gate A1 (early-returns before any DB write or Telegram send even if auth were bypassed).
+  - `telegram-notify/index.ts:121-147`: returns **`405`** for non-`POST`, expects `action` in JSON body (**not** `?action=status`), returns **`403`** for unauthenticated `POST { "action": "status" }` (read-only booleans only). Actions `test`, `retry`, `cleanup`, `activity_digest`, and `event` are **prohibited** in Gate A1.
+  - `order-notifications/index.ts:378-383`: returns **`405`** for non-`POST`. `POST` actions (`retry`, `send_status_update`, fresh order JSON, `send_order_photos`) are **deferred** — only `GET` (`405`) runs in Gate A1.
+  - `review-notify/index.ts:23-25`: returns **`405`** for non-`POST`. `POST` is **deferred** (hits `api_rate_limits` and can send email; also carries the known `parent_name` bug at line 95). Only `GET` (`405`) runs in Gate A1.
 
 ### 3.6 Repository Hygiene Status (Updated — Phase 3 Stage 1)
 - **`.auth/` Git-ignore protection implemented:** `.gitignore` now ignores `.auth/`, `*.auth.json`, and `storageState*.json` (verified via `git check-ignore`). Zero real authentication storage state files have been created yet, and **Gate B remains blocked** until Test Customer A and B are provisioned manually.
@@ -116,7 +117,7 @@ For any future approved isolated write test (e.g. T40 mutate→verify→restore)
 
 No Phase 3 test may run until the owner explicitly approves the corresponding gate:
 
-- **Gate A1 — Anon Read-Only & Unauth Guard Checks (Lowest Risk):** Explicit approval to run **T40 Part 1 (read-only parity)**, **T41 (anon RLS)**, and **T44 (unauthenticated `POST` `403` / `GET` `405` checks)** against `ahoxenaspjpnddpnctss`. Zero accounts, zero writes, zero alerts.
+- **Gate A1 — Anon Read-Only & Unauth Guard Checks (Lowest Risk):** Explicit approval to run **T40 Part 1 (read-only parity)**, **T41 (`HEAD` + `Prefer: count=exact` zero-row metadata probes — zero PII retrieved)**, and **T44 (`GET` `405` on all 4 Edge Functions + `POST` `403` strictly for `telegram-notify` `{ "action": "status" }` and `daily-summary` `{ "preview": true }`; `test`/`retry`/`cleanup`/`activity_digest`/`order-notifications POST`/`review-notify POST` prohibited/deferred)** against `ahoxenaspjpnddpnctss`. Zero accounts, zero writes, zero alerts.
 - **Gate A2 — Negative Write Probes (Separate Explicit Approval):** Explicit approval to run **T43** negative write probes strictly against sentinel/nil targets (`00000000-0000-4000-8000-000000000000`, `__E2E_NOOP_NONEXISTENT__`, `e2e-noop@invalid.test`). Not classified as strictly read-only; immediate abort if any write unexpectedly returns `2xx`.
 - **Gate B — Authenticated Read-Only Isolation (BLOCKED):** `.auth/` Git-ignore protection is complete (Blocker #1 resolved), but **Gate B remains blocked** until live schema drift verification completes (Blocker #6) and Test Customer A and B are manually provisioned with local `storageState` files (Blocker #2). Approves **T42** cross-customer RLS checks.
 - **Gate C1 — Isolated Write Sync, No Public Exposure (Default):** Requires Blockers #2–#4 + live schema drift check (#6). Operates on inactive `[PH3_TEST_...]` SKU (`is_active = false` at **all** times), verifies sync via Admin UI / API read-back / local controlled test page, **retains** immutable `inventory_adjustments` audit rows (reported explicitly), and restores/cleans up test objects in `finally`.

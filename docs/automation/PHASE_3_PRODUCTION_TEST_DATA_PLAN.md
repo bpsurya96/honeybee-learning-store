@@ -205,8 +205,8 @@ admin_allowlist (ACCT-ADM — manually added by owner via /admin/settings, role=
 
 ## 7. Test Execution Sequence (`workers: 1` Strictly Sequential)
 
-1. **T41** *(Gate A1)* — Anonymous private-table RLS & revoked `lookup_bee_points` check (Node `fetch`, zero mutations).
-2. **T44** *(Gate A1)* — Unauthenticated Edge Function `403`/`405` auth guard checks (Node `fetch`, zero mutations).
+1. **T41** *(Gate A1)* — Anonymous private-table RLS baseline via zero-row `HEAD` + `Prefer: count=exact` metadata probes (zero PII retrieved, never `GET ?limit=1`; response bodies never logged) & revoked `lookup_bee_points` status check. Note: `*/0` alone does not prove RLS policy strength without live `pg_policies` + Gate B T42.
+2. **T44** *(Gate A1)* — Unauthenticated non-mutating Edge Function checks only: `GET` (`405`) on all 4 functions + `POST` (`403`) strictly for `telegram-notify` `{ "action": "status" }` and `daily-summary` `{ "preview": true }`. Actions `test`/`retry`/`cleanup`/`activity_digest`/`event` and `POST` to `order-notifications`/`review-notify` are prohibited or deferred.
 3. **T40 Part 1** *(Gate A1)* — Read-only DB → storefront price/stock/image parity (Playwright + `safety-guard.ts`).
 4. **T43** *(Gate A2 — separate approval)* — Unauthorized negative write probes on sentinel/nil UUIDs only (Node `fetch`; immediate abort if any `2xx` write succeeds).
 5. **T42** *(Gate B)* — Cross-customer isolation (`ACCT-A` ↔ `ACCT-B` symmetric `orders`, `order_items`, `child-photos` signed URL probes).
@@ -248,7 +248,7 @@ Never use `TRUNCATE`, never run unqualified `DELETE`/`UPDATE`. Every statement m
 
 ## 10. Explicit Owner Approval Checklist (Required Before Any Live Execution)
 
-- [ ] **Gate A1 Approved (Read-Only / Unauth Guards):** Execute **T40 Part 1**, **T41**, and **T44** against `ahoxenaspjpnddpnctss` (zero accounts, zero writes).
+- [ ] **Gate A1 Approved (Read-Only / Unauth Guards):** Execute **T40 Part 1**, **T41** (`HEAD` + `Prefer: count=exact` zero-row metadata probes, no `GET ?limit=1`), and **T44** (`GET` `405` on all 4 functions + `POST` `403` strictly for `telegram-notify` `{ "action": "status" }` and `daily-summary` `{ "preview": true }`; `test`/`retry`/`cleanup`/`activity_digest`/`order-notifications POST`/`review-notify POST` prohibited/deferred) against `ahoxenaspjpnddpnctss`. Zero accounts, zero writes.
 - [ ] **Gate A2 Approved (Negative Write Probes — SEPARATE):** Execute **T43** negative write probes strictly against sentinel/nil UUIDs, with immediate abort if any probe unexpectedly returns `2xx`.
 - [ ] **Live Schema Drift Check Completed (Prerequisite for B / C1 / C2):** Confirm read-only live production schema, FKs/delete rules, RLS policies, Storage buckets/policies, and triggers/functions match Git migrations.
 - [ ] **Gate B Approved (T42):** Confirm `ACCT-A` and `ACCT-B` are manually provisioned, `.auth/` files saved locally (gitignored), and owner approves inserting/deleting `ORD-A`, `ORD-B`, `PHO-A`, `PHO-B` with marker `PH3_TEST_20270102_<RUN_ID>`.

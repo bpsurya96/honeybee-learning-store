@@ -51,19 +51,26 @@
 
 ---
 
-### T41 — Anonymous Access & Private-Table RLS (`READ-ONLY` — Gate A1)
+### T41 — Anonymous Access & Private-Table RLS (`READ-ONLY METADATA PROBE` — Gate A1)
 
 1. **Account / Permission:** Anonymous caller using public publishable key only (zero JWT).
 2. **Environment:** Node script (`fetch` against `https://ahoxenaspjpnddpnctss.supabase.co/rest/v1/*`) — no browser required.
 3. **Resources Involved:**
-   - Private tables (`SELECT ?limit=1`): `orders`, `order_items`, `order_status_history`, `order_daily_counters`, `production_history`, `inventory_adjustments`, `bee_points_customers`, `bee_points_transactions`, `coupons`, `coupon_usages`, `customer_profiles`, `customer_enquiries`, `enquiry_followups`, `customer_reviews`, `abandoned_carts`, `marketing_campaigns`, `referral_codes`, `automation_rules`, `automation_logs`, `raw_materials`, `raw_material_movements`, `order_expenses`, `operating_expenses`, `analytics_sessions`, `analytics_events`, `notification_logs`, `telegram_notifications`, `daily_summary_runs`, `admin_allowlist`, `api_rate_limits`.
-   - Public-subset table: `store_settings` (must return **only** `is_public = true` rows; zero `notification_config` / private keys).
-   - RPC checks: `POST /rpc/lookup_bee_points` (revoked in `20261229000003_revoke_lookup_bee_points.sql`), `POST /rpc/is_hbl_admin`, `POST /rpc/is_hbl_owner`.
-4. **Read-Only or Write:** **Read-Only.**
-5. **Isolation Strategy:** Uses `GET` with `limit=1` (and safe dummy mobile `0000000000` for `lookup_bee_points`); never logs raw customer data if an unexpected row ever appears (only table name + HTTP status + row count).
+   - Private tables (30): `orders`, `order_items`, `order_status_history`, `order_daily_counters`, `production_history`, `inventory_adjustments`, `bee_points_customers`, `bee_points_transactions`, `coupons`, `coupon_usages`, `customer_profiles`, `customer_enquiries`, `enquiry_followups`, `customer_reviews`, `abandoned_carts`, `marketing_campaigns`, `referral_codes`, `automation_rules`, `automation_logs`, `raw_materials`, `raw_material_movements`, `order_expenses`, `operating_expenses`, `analytics_sessions`, `analytics_events`, `notification_logs`, `telegram_notifications`, `daily_summary_runs`, `admin_allowlist`, `api_rate_limits`.
+   - Public-subset table: `store_settings` filtered to `is_public=eq.false` (metadata check only — never fetch `value_json`).
+   - RPC checks: `POST /rpc/lookup_bee_points` (dummy mobile `0000000000`; revoked in `20261229000003_revoke_lookup_bee_points.sql`), `POST /rpc/is_hbl_admin`, `POST /rpc/is_hbl_owner`.
+4. **Read-Only or Write:** **Read-Only (Zero-Row Metadata Only).**
+5. **Isolation & No-PII Strategy:**
+   - **Never use `GET ?limit=1`** — an unexpectedly permissive RLS policy could retrieve real customer/order PII.
+   - Use **`HEAD /rest/v1/<table>?limit=0`** with header **`Prefer: count=exact`** (returns zero response body bytes and only `Content-Range` count metadata + HTTP status).
+   - For `store_settings`, use **`HEAD /rest/v1/store_settings?is_public=eq.false&limit=0`** with `Prefer: count=exact`.
+   - **Never log response bodies** from any private table or from `lookup_bee_points` — log strictly `{ target, method, status, contentRange }`.
 6. **Cleanup Requirements:** None.
-7. **Expected Result:** Every private table returns HTTP `401`/`403` or `200 []` (0 rows); `store_settings` returns zero `is_public = false` rows; `lookup_bee_points` is rejected (`401`/`403`/`404` permission denied); `is_hbl_admin` and `is_hbl_owner` return `false`.
-8. **Abort Conditions:** Any private table returns `>= 1` row (critical security finding — stop immediately, do **not** print PII, report table name and HTTP status only).
+7. **Expected Result:** Every private table returns HTTP `401`/`403` (or `200` with `Content-Range: */0`); `store_settings?is_public=eq.false` returns `401`/`403` or `*/0`; `lookup_bee_points` is rejected (`401`/`403`/`404` — log status only); `is_hbl_admin` and `is_hbl_owner` return `false`.
+8. **Limitations (Important — Do Not Overclaim):**
+   - A `200` with `limit=0` / `*/0` does **NOT** prove an RLS policy is secure — it is indistinguishable from an empty table when `GRANT SELECT` exists and only `pg_policies` filters rows.
+   - Therefore, **Gate A1 T41 establishes baseline table GRANT posture, revoked `lookup_bee_points`, `is_hbl_admin`/`is_hbl_owner = false`, and detects any non-empty exposed private table (`Content-Range: */N` where `N > 0`) without retrieving PII.** Definitive row-level isolation proof requires **Live Schema Drift Check (`pg_policies`)** + **Gate B (T42 with dedicated synthetic `ORD-A`/`ORD-B` rows)**.
+9. **Abort Conditions:** Any private table returns `Content-Range` total `> 0` (critical security finding — halt immediately, log **only** table name, HTTP status, and count; zero row data). Any `lookup_bee_points` response returns HTTP `200`.
 
 ---
 
@@ -100,23 +107,28 @@
 
 ---
 
-### T44 — Edge Function Authentication Guards (`UNAUTHENTICATED GUARD CHECK` — Gate A1)
+### T44 — Edge Function Authentication Guards (`UNAUTHENTICATED NON-MUTATING CHECK` — Gate A1)
 
 1. **Account / Permission:** **None** (explicitly unauthenticated — no user JWT, no `CRON_SECRET`, no `x-cron-secret`).
 2. **Environment:** Node `fetch` against `https://ahoxenaspjpnddpnctss.supabase.co/functions/v1/*`.
-3. **Resources Involved:**
-   - `POST /functions/v1/daily-summary` (body: `{ "preview": true }`) — verifies unauthenticated rejection (`403`) without sending Telegram.
-   - `GET /functions/v1/daily-summary` — verifies method guard (`405`).
-   - `POST /functions/v1/telegram-notify` (body: `{ "action": "status" }`) — verifies Admin-only guard (`403`). **Note:** `action` is sent in JSON body, not query string.
-   - `POST /functions/v1/telegram-notify` (body: `{ "action": "test", "channel": "orders" }`, `{ "action": "retry" }`, `{ "action": "cleanup" }`, `{ "action": "activity_digest" }`) — verifies Admin/Cron guard (`403`).
-   - `GET /functions/v1/telegram-notify` — verifies method guard (`405`).
-   - `POST /functions/v1/order-notifications` (body: `{ "order_number": "E2E-NOOP-NONEXISTENT", "action": "retry" }`) — verifies rejection (`401`/`403`) without triggering Resend or Telegram.
-   - *Note:* Do **not** hit `telegram-notify` with `{ "action": "event", "event_type": "client_error" }` unauthenticated (that is an allowlisted public event that would emit a real Telegram message!). Do **not** hit `review-notify` unauthenticated (writes `api_rate_limits`).
-4. **Read-Only or Write:** **Read-Only Guard Check** (zero emails, zero Telegram alerts, zero rate-limit hits).
-5. **Isolation Strategy:** Sends unauthenticated requests only to endpoints that perform auth checks **before** any DB write, rate-limit hit, Resend call, or Telegram call.
-6. **Cleanup Requirements:** None.
-7. **Expected Result:** All unauthenticated admin/cron actions return `403` (or `401` on `order-notifications` if stricter); all `GET` calls return `405`; response bodies contain **zero** secret values, tokens, chat IDs, or stack traces.
-8. **Abort Conditions:** Any guard returns `200`, leaks any secret/env key, or dispatches any notification.
+3. **Permitted Gate A1 Probes (Zero Side Effects Even If Auth Failed):**
+   - **HTTP Method Guards (`GET` — zero business logic executed):**
+     - `GET /functions/v1/telegram-notify` → expect **`405`**
+     - `GET /functions/v1/daily-summary` → expect **`405`**
+     - `GET /functions/v1/order-notifications` → expect **`405`**
+     - `GET /functions/v1/review-notify` → expect **`405`**
+   - **Safe Non-Mutating `POST` Auth Guards:**
+     - `POST /functions/v1/telegram-notify` with `{ "action": "status" }` → expect **`403`** (`action` is in JSON body, not query param). Even if auth were bypassed, `status` returns only boolean config flags and performs zero writes/sends.
+     - `POST /functions/v1/daily-summary` with `{ "preview": true }` → expect **`403`**. Even if auth were bypassed, `preview: true` returns early at `daily-summary/index.ts:106-108` before any `daily_summary_runs` write or Telegram send. *(Never send `preview: false` or `force: true`.)*
+4. **Prohibited / Deferred From Gate A1:**
+   - **Prohibited (side-effect risk if auth bypassed):** `telegram-notify` `POST` actions `test`, `retry`, `cleanup`, `activity_digest`, and `event` (public allowlisted events such as `client_error` emit real Telegram messages).
+   - **Deferred (no side-effect-free `POST` probe):** `order-notifications` `POST` (`retry`, `send_status_update`, fresh order JSON, `send_order_photos`) — could trigger Resend/Telegram or rate-limit writes if bypassed.
+   - **Deferred (writes `api_rate_limits` / email risk):** `review-notify` `POST` (also carries known `parent_name` bug at line 95).
+5. **Read-Only or Write:** **Unauthenticated Guard Check** (zero emails, zero Telegram alerts, zero rate-limit hits, zero DB mutations).
+6. **Isolation & Logging Strategy:** Do not log full response bodies on unexpected `200` (log HTTP status and top-level JSON key names only, because `daily-summary` `preview` returns aggregate business metrics).
+7. **Cleanup Requirements:** None.
+8. **Expected Result:** All 4 `GET` requests return `405`; both permitted `POST` probes return `403`; zero secret values, tokens, chat IDs, or stack traces appear.
+9. **Abort Conditions:** Any permitted probe returns `200`, leaks any secret/env key, or triggers any notification.
 
 ---
 
