@@ -443,5 +443,18 @@ test("BUG-027/043/047/049/055/059: Batch 10 seed migration, copy alignment, WebP
   assert.ok(rgJs.includes("__hblReturnGiftsPromise"));
 
   assert.ok(fs.existsSync(path.join(ROOT, "favicon.ico")));
-  assert.ok(fs.existsSync(path.join(ROOT, "assets-originals/images")));
+  // QA_Audit_V3 CI fix: assets-originals/ is a local-only gitignored backup (not required by app/CI).
+  // Verify the committed BUG-047 deliverable directly: WebP assets exist and zero non-ASCII filenames remain.
+  const imgFiles = [];
+  const walkImgs = (dir) => {
+    for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+      assert.ok(/^[\x00-\x7F]*$/.test(ent.name), `Non-ASCII filename found: ${ent.name}`);
+      const full = path.join(dir, ent.name);
+      if (ent.isDirectory()) walkImgs(full);
+      else imgFiles.push(full);
+    }
+  };
+  walkImgs(path.join(ROOT, "images"));
+  assert.ok(imgFiles.some((f) => f.endsWith(".webp")), "Expected committed WebP assets under images/");
+  assert.ok(!imgFiles.some((f) => f.includes("assets-originals")));
 });

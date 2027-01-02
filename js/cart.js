@@ -344,7 +344,7 @@
         p_customer_phone: consent ? (_formDraft.phone || null) : null,
         p_consent: consent,
         p_converted_order_number: convertedOrderNumber || null
-      }).catch(function () { });
+      }).then(function () { }, function () { });
     } catch (_) { }
   }
 
@@ -1544,8 +1544,7 @@
           if (prevId === nextId) return;
           _bpUser = nextUser || null;
           if (!_bpUser) {
-            _bpBalance = 0;
-            _bpPointsLoaded = false;
+            _bpCustomer = null;
             _redeemPts = 0;
             _bpMsg = '';
             _bpErr = false;

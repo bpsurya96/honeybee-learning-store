@@ -1,0 +1,28 @@
+QA_Audit_V3 Security & Hygiene Evidence Summary (2027-01-02)
+-------------------------------------------------------------
+1. email_verified / email_confirmed_at:
+   - supabase/migrations/20270101000003_fix_bug005_email_verified.sql (is_auth_email_verified)
+   - supabase/functions/order-notifications/index.ts:425
+   - supabase/functions/daily-summary/index.ts:38
+   - supabase/functions/telegram-notify/index.ts:88,285
+2. telegram-notify AUTH_REQUIRED_EVENTS:
+   - login, logout, registration, profile_updated (line 61, enforced line 285)
+3. maskPhone():
+   - supabase/functions/_shared/telegram.ts:581
+4. CORS allowlist:
+   - supabase/functions/_shared/telegram.ts:35 (no Access-Control-Allow-Origin: *)
+5. Open FormSubmit.co refs remaining (BUG-049):
+   - js/cart.js:19 (order photo email)
+   - src/pages/order-confirmation.astro:173 (retry photo email)
+   - js/product.js:827 (legacy custom bulk enquiry)
+6. Unauthenticated Edge Function without rate limit (BUG-V3-006 / BUG-022):
+   - supabase/functions/review-notify/index.ts (public POST -> Resend email)
+7. Dropped table refs remaining (BUG-012):
+   - src/pages/products/[slug].astro:18 (product_variants)
+   - src/pages/products/[slug].astro:19 (legacy_catalog_items)
+8. Unpinned CDN without SRI (BUG-060):
+   - src/layouts/BaseLayout.astro:116 (@supabase/supabase-js@2)
+   - src/layouts/AdminLayout.astro:451 (@supabase/supabase-js@2)
+9. S-02 opt-out bypass (BUG-V3-005):
+   - js/tracker.js:390 notifyTelegram() lacks isOptedOut() check
+10. Automated security tests: PASS (111/111 in npm test)

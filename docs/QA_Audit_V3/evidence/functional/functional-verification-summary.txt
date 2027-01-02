@@ -1,0 +1,27 @@
+QA_Audit_V3 Functional & Suspected Issues Evidence Summary (2027-01-02)
+--------------------------------------------------------------------
+S-01 (js/cart.js:343 upsert_abandoned_cart):
+  SDK: https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2 (v2.121.0)
+  typeof client.rpc('upsert_abandoned_cart', {}).then  === 'function'
+  typeof client.rpc('upsert_abandoned_cart', {}).catch === 'undefined'
+  Result: CONFIRMED BUG (BUG-V3-002) -> FIXED in V3 using .then(fn, fn)
+
+BUG-010 (Offline /products.html filters with Supabase blocked):
+  Cards before: 60
+  After search "dino" (#productSearchInput): 1
+  After #categoryFilter selection: 25
+  Result: VERIFIED FIXED
+
+BUG-035 (js/cart.js:1547 onAuthChange strict-mode crash):
+  Undeclared _bpBalance / _bpPointsLoaded replaced with _bpCustomer = null
+  Backend price validation verified in 20270101000002_fix_create_store_order_tier1.sql
+
+BUG-018 / BUG-V3-007 (Local image ref audit):
+  Unique local refs checked: 209
+  Missing before V3 fix: images/products/112/4.png (0-byte original skipped by sharp)
+  (data/products_other.json:170 already points to images/products/205/6.webp)
+  Missing after V3 fix: 0
+
+HTTP checks (dist/):
+  /favicon.ico -> 200
+  /nonexistent-qa-v3-check -> 404 (404.html served)

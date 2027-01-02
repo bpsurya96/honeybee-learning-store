@@ -254,12 +254,12 @@
     document.getElementById('ntEmailOn').checked = nt.email_enabled !== false;
 
     var bp = state.settings.loyalty_rules || {};
-    document.getElementById('bpRate').value = bp.points_per_100_inr || 10;
-    document.getElementById('bpChan').value = bp.redemption_channel || 'Order Form Notes';
+    document.getElementById('bpRate').value = bp.points_per_100_inr != null ? bp.points_per_100_inr : 10;
+    document.getElementById('bpChan').value = bp.redemption_channel || 'Cart Checkout';
 
     var pc = state.settings.product_config || {};
-    document.getElementById('pcMinGift').value = pc.min_return_gift_qty || 10;
-    document.getElementById('pcLowStock').value = pc.low_stock_default_threshold || 5;
+    document.getElementById('pcMinGift').value = pc.min_return_gift_qty != null ? pc.min_return_gift_qty : 10;
+    document.getElementById('pcLowStock').value = pc.low_stock_default_threshold != null ? pc.low_stock_default_threshold : 5;
 
     var an = state.settings.analytics_config || {};
     document.getElementById('anGa4').value = an.ga4_measurement_id || '';
@@ -370,6 +370,7 @@
 
     document.getElementById('setTelegramForm').addEventListener('submit', async function (ev) {
       ev.preventDefault();
+      if (!state.settingsLoaded) { A.toast('Settings not loaded — refresh before saving.', 'err'); return; }
       try {
         var existing = Object.assign({}, state.settings.notification_config || {});
         var channels = Object.assign({}, DEFAULT_CHANNELS, existing.telegram_channels || {});
@@ -403,7 +404,7 @@
         await Promise.all([
           saveSetting('product_config', 'products', {
             min_return_gift_qty: Math.max(1, parseInt(document.getElementById('pcMinGift').value, 10) || 10),
-            low_stock_default_threshold: Math.max(0, parseInt(document.getElementById('pcLowStock').value, 10) || 5)
+            low_stock_default_threshold: (function () { var v = parseInt(document.getElementById('pcLowStock').value, 10); return Number.isFinite(v) && v >= 0 ? v : 5; })()
           }, false),
           saveSetting('analytics_config', 'analytics', {
             ga4_measurement_id: document.getElementById('anGa4').value.trim(),

@@ -38,6 +38,7 @@
 html {
   scroll-behavior: smooth;
   overflow-x: hidden;
+  overflow-x: clip;
   width: 100%;
 }
 
@@ -51,6 +52,7 @@ body {
   background: var(--cream);
   color: var(--text);
   overflow-x: hidden;
+  overflow-x: clip;
   width: 100%;
 }
 
@@ -3866,7 +3868,9 @@ footer {
   /* Improved Mobile Table */
   .rg-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 10px; }
   .rg-table th, .rg-table td { white-space: nowrap; }
-  .rg-table td:first-child, .rg-table th:first-child { position: sticky; left: 0; z-index: 2; background: inherit; }
+  .rg-table td:first-child, .rg-table th:first-child { position: sticky; left: 0; z-index: 2; background: #fff; }
+  .rg-table tr.rg-table-bw td:first-child { background: #f9f9f9; }
+  .rg-table tr.rg-table-col td:first-child { background: #fffbf0; }
   .rg-table th:first-child { background: var(--green); z-index: 3; }
   .rg-table td:first-child::after, .rg-table th:first-child::after { content: ''; position: absolute; top: 0; right: -6px; bottom: 0; width: 6px; background: linear-gradient(to right, rgba(0,0,0,0.08), transparent); pointer-events: none; }
   .rg-table tr { background: inherit; } /* ensures inherit works on td */

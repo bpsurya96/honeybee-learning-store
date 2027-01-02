@@ -1,0 +1,138 @@
+05:14:35 [content] Syncing content
+05:14:35 [content] Synced content
+05:14:35 [types] Generated 31ms
+05:14:35 [check] Getting diagnostics for Astro files in /home/bpsurya96/projects/honeybee_learning_store...
+[96mjs/auth.js[0m:[93m250[0m:[93m12[0m - [93mwarning[0m[90m ts(6133): [0m'escapeHtml' is declared but its value is never read.
+
+[7m250[0m   function escapeHtml(str) {
+[7m   [0m [93m           ~~~~~~~~~~[0m
+[96mjs/auth.js[0m:[93m205[0m:[93m9[0m - [93mwarning[0m[90m ts(6133): [0m'base' is declared but its value is never read.
+
+[7m205[0m     var base = getSiteBase();
+[7m   [0m [93m        ~~~~[0m
+
+[96mjs/cart.js[0m:[93m712[0m:[93m12[0m - [93mwarning[0m[90m ts(6133): [0m'couponMatchesCart' is declared but its value is never read.
+
+[7m712[0m   function couponMatchesCart(couponData, items) {
+[7m   [0m [93m           ~~~~~~~~~~~~~~~~~[0m
+
+[96mjs/product-order.js[0m:[93m19[0m:[93m7[0m - [93mwarning[0m[90m ts(6133): [0m'themeId' is declared but its value is never read.
+
+[7m19[0m   var themeId = form.getAttribute('data-theme-id') || '';
+[7m  [0m [93m      ~~~~~~~[0m
+
+[96mjs/product.js[0m:[93m781[0m:[93m11[0m - [93mwarning[0m[90m ts(6133): [0m'msg' is declared but its value is never read.
+
+[7m781[0m     const msg = `Hi HoneyBee Learning! 🐝\nI would like to place a Custom / Bulk Enquiry:\n` +
+[7m   [0m [93m          ~~~[0m
+[96mjs/product.js[0m:[93m584[0m:[93m20[0m - [93mwarning[0m[90m ts(6387): [0mThe signature '(commandId: string, showUI?: boolean | undefined, value?: string | undefined): boolean' of 'document.execCommand' is deprecated.
+
+[7m584[0m     try { document.execCommand('copy'); } catch(e) {}
+[7m   [0m [93m                   ~~~~~~~~~~~[0m
+[96mjs/product.js[0m:[93m497[0m:[93m15[0m - [93mwarning[0m[90m ts(6133): [0m'childName' is declared but its value is never read.
+
+[7m497[0m         const childName = (nameEl ? nameEl.value.trim() : '') || 'My Child';
+[7m   [0m [93m              ~~~~~~~~~[0m
+[96mjs/product.js[0m:[93m420[0m:[93m11[0m - [93mwarning[0m[90m ts(6133): [0m'waLink' is declared but its value is never read.
+
+[7m420[0m     const waLink = buildDivineWALink(prod);
+[7m   [0m [93m          ~~~~~~[0m
+[96mjs/product.js[0m:[93m163[0m:[93m11[0m - [93mwarning[0m[90m ts(6133): [0m'safeColor' is declared but its value is never read.
+
+[7m163[0m     const safeColor = (c) => /^#[0-9a-fA-F]{3,8}$/.test(String(c || '').trim()) ? String(c).trim() : '#4A0E8F';
+[7m   [0m [93m          ~~~~~~~~~[0m
+[96mjs/product.js[0m:[93m158[0m:[93m11[0m - [93mwarning[0m[90m ts(6133): [0m'safeUrl' is declared but its value is never read.
+
+[7m158[0m     const safeUrl = (u) => {
+[7m   [0m [93m          ~~~~~~~[0m
+[96mjs/product.js[0m:[93m47[0m:[93m11[0m - [93mwarning[0m[90m ts(6133): [0m'msg' is declared but its value is never read.
+
+[7m47[0m     const msg = encodeURIComponent(
+[7m  [0m [93m          ~~~[0m
+
+[96mjs/tracker.js[0m:[93m613[0m:[93m9[0m - [93mwarning[0m[90m ts(6133): [0m'sessionInfo' is declared but its value is never read.
+
+[7m613[0m     var sessionInfo = getOrCreateSession(visitorInfo);
+[7m   [0m [93m        ~~~~~~~~~~~[0m
+[96mjs/tracker.js[0m:[93m360[0m:[93m12[0m - [93mwarning[0m[90m ts(80006): [0mThis may be converted to an async function.
+
+[7m360[0m   function postRpc(rpcName, payload, useKeepAlive) {
+[7m   [0m [93m           ~~~~~~~[0m
+
+[96mjs/admin/orders.js[0m:[93m577[0m:[93m16[0m - [93mwarning[0m[90m ts(6387): [0mThe signature '(...text: string[]): void' of 'w.document.write' is deprecated.
+
+[7m577[0m     w.document.write(html);
+[7m   [0m [93m               ~~~~~[0m
+[96mjs/admin/orders.js[0m:[93m413[0m:[93m57[0m - [93mwarning[0m[90m ts(6387): [0mThe signature '(...text: string[]): void' of 'pw.document.write' is deprecated.
+
+[7m413[0m       pw.opener = null; pw.document.open(); pw.document.write(pHtml); pw.document.close();
+[7m   [0m [93m                                                        ~~~~~[0m
+
+[96msrc/components/ReturnGiftCustomBuilder.astro[0m:[93m291[0m:[93m38[0m - [93mwarning[0m[90m ts(2570): [0mCould not find name 'fallbackPacksRaw'. Did you mean 'fallbackPacks'?
+
+[7m291[0m     try { fallbackPacks = JSON.parse(fallbackPacksRaw || '[]'); } catch (_) {}
+[7m   [0m [93m                                     ~~~~~~~~~~~~~~~~[0m
+
+[96msrc/pages/charts.astro[0m:[93m52[0m:[93m45[0m - [93mwarning[0m[90m ts(6133): [0m'src' is declared but its value is never read.
+
+[7m52[0m             onerror="this.onerror=null;this.src='/images/logo/logo.png';"
+[7m  [0m [93m                                            ~~~[0m
+[96msrc/pages/charts.astro[0m:[93m52[0m:[93m27[0m - [93mwarning[0m[90m ts(6133): [0m'onerror' is declared but its value is never read.
+
+[7m52[0m             onerror="this.onerror=null;this.src='/images/logo/logo.png';"
+[7m  [0m [93m                          ~~~~~~~[0m
+
+[96msrc/pages/divine-stories.astro[0m:[93m322[0m:[93m230[0m - [93mwarning[0m[90m ts(6133): [0m'src' is declared but its value is never read.
+
+[7m322[0m             <img src="https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/murugan-combo/poster.webp" alt="2027 Murugan Devotional Combos" loading="lazy" onerror="this.onerror=null;this.src='/images/logo/logo.png';" />
+[7m   [0m [93m                                                                                                                                                                                                                                     ~~~[0m
+[96msrc/pages/divine-stories.astro[0m:[93m322[0m:[93m212[0m - [93mwarning[0m[90m ts(6133): [0m'onerror' is declared but its value is never read.
+
+[7m322[0m             <img src="https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/murugan-combo/poster.webp" alt="2027 Murugan Devotional Combos" loading="lazy" onerror="this.onerror=null;this.src='/images/logo/logo.png';" />
+[7m   [0m [93m                                                                                                                                                                                                                   ~~~~~~~[0m
+[96msrc/pages/divine-stories.astro[0m:[93m298[0m:[93m271[0m - [93mwarning[0m[90m ts(6133): [0m'src' is declared but its value is never read.
+
+[7m298[0m               <img src="https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/om-saravana-bhava-48-days/cover.webp" alt="48 Days Om Saravana Bhava Chanting & Writing Practice Book" loading="lazy" onerror="this.onerror=null;this.src='/images/logo/logo.png';" />
+[7m   [0m [93m                                                                                                                                                                                                                                                                              ~~~[0m
+[96msrc/pages/divine-stories.astro[0m:[93m298[0m:[93m253[0m - [93mwarning[0m[90m ts(6133): [0m'onerror' is declared but its value is never read.
+
+[7m298[0m               <img src="https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/om-saravana-bhava-48-days/cover.webp" alt="48 Days Om Saravana Bhava Chanting & Writing Practice Book" loading="lazy" onerror="this.onerror=null;this.src='/images/logo/logo.png';" />
+[7m   [0m [93m                                                                                                                                                                                                                                                            ~~~~~~~[0m
+[96msrc/pages/divine-stories.astro[0m:[93m286[0m:[93m247[0m - [93mwarning[0m[90m ts(6133): [0m'src' is declared but its value is never read.
+
+[7m286[0m               <img src="https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/murugan-calendar-2027/cover.webp" alt="Divine Lord Murugan 2027 Wall Calendar" loading="lazy" onerror="this.onerror=null;this.src='/images/logo/logo.png';" />
+[7m   [0m [93m                                                                                                                                                                                                                                                      ~~~[0m
+[96msrc/pages/divine-stories.astro[0m:[93m286[0m:[93m229[0m - [93mwarning[0m[90m ts(6133): [0m'onerror' is declared but its value is never read.
+
+[7m286[0m               <img src="https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/murugan-calendar-2027/cover.webp" alt="Divine Lord Murugan 2027 Wall Calendar" loading="lazy" onerror="this.onerror=null;this.src='/images/logo/logo.png';" />
+[7m   [0m [93m                                                                                                                                                                                                                                    ~~~~~~~[0m
+[96msrc/pages/divine-stories.astro[0m:[93m100[0m:[93m225[0m - [93mwarning[0m[90m ts(6133): [0m'src' is declared but its value is never read.
+
+[7m100[0m           <div class="ds-fan-card ds-fan-r"><img src="https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/ds-008/cover.webp" alt="" loading="eager" onerror="this.onerror=null;this.src='/images/logo/logo.png';" /></div>
+[7m   [0m [93m                                                                                                                                                                                                                                ~~~[0m
+[96msrc/pages/divine-stories.astro[0m:[93m100[0m:[93m207[0m - [93mwarning[0m[90m ts(6133): [0m'onerror' is declared but its value is never read.
+
+[7m100[0m           <div class="ds-fan-card ds-fan-r"><img src="https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/ds-008/cover.webp" alt="" loading="eager" onerror="this.onerror=null;this.src='/images/logo/logo.png';" /></div>
+[7m   [0m [93m                                                                                                                                                                                                              ~~~~~~~[0m
+[96msrc/pages/divine-stories.astro[0m:[93m99[0m:[93m225[0m - [93mwarning[0m[90m ts(6133): [0m'src' is declared but its value is never read.
+
+[7m99[0m           <div class="ds-fan-card ds-fan-c"><img src="https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/ds-001/cover.webp" alt="" loading="eager" onerror="this.onerror=null;this.src='/images/logo/logo.png';" /></div>
+[7m  [0m [93m                                                                                                                                                                                                                                ~~~[0m
+[96msrc/pages/divine-stories.astro[0m:[93m99[0m:[93m207[0m - [93mwarning[0m[90m ts(6133): [0m'onerror' is declared but its value is never read.
+
+[7m99[0m           <div class="ds-fan-card ds-fan-c"><img src="https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/ds-001/cover.webp" alt="" loading="eager" onerror="this.onerror=null;this.src='/images/logo/logo.png';" /></div>
+[7m  [0m [93m                                                                                                                                                                                                              ~~~~~~~[0m
+[96msrc/pages/divine-stories.astro[0m:[93m98[0m:[93m225[0m - [93mwarning[0m[90m ts(6133): [0m'src' is declared but its value is never read.
+
+[7m98[0m           <div class="ds-fan-card ds-fan-l"><img src="https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/ds-002/cover.webp" alt="" loading="eager" onerror="this.onerror=null;this.src='/images/logo/logo.png';" /></div>
+[7m  [0m [93m                                                                                                                                                                                                                                ~~~[0m
+[96msrc/pages/divine-stories.astro[0m:[93m98[0m:[93m207[0m - [93mwarning[0m[90m ts(6133): [0m'onerror' is declared but its value is never read.
+
+[7m98[0m           <div class="ds-fan-card ds-fan-l"><img src="https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/divine-stories/ds-002/cover.webp" alt="" loading="eager" onerror="this.onerror=null;this.src='/images/logo/logo.png';" /></div>
+[7m  [0m [93m                                                                                                                                                                                                              ~~~~~~~[0m
+
+Result (110 files): 
+- 0 errors
+- 0 warnings
+- 30 hints
+

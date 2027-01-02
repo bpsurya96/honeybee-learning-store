@@ -1,0 +1,569 @@
+
+> honeybee-learning@1.0.0 test
+> node --test tests/*.test.mjs
+
+TAP version 13
+# Subtest: Divine Stories Standard combo pricing matches exact combo sheet
+ok 1 - Divine Stories Standard combo pricing matches exact combo sheet
+  ---
+  duration_ms: 1.372639
+  ...
+# Subtest: Divine Stories Customized combo pricing matches exact combo sheet
+ok 2 - Divine Stories Customized combo pricing matches exact combo sheet
+  ---
+  duration_ms: 0.181565
+  ...
+# Subtest: Combo pricing migration enables RLS, sets search_path, and preserves Phase 1 security
+ok 3 - Combo pricing migration enables RLS, sets search_path, and preserves Phase 1 security
+  ---
+  duration_ms: 0.845881
+  ...
+# Subtest: Cart, Admin Marketing, and Divine page are wired to bundle_pricing_rules
+ok 4 - Cart, Admin Marketing, and Divine page are wired to bundle_pricing_rules
+  ---
+  duration_ms: 0.809757
+  ...
+# Subtest: Mobile touch-target rule excludes hero carousel tabs and divine story dots
+ok 5 - Mobile touch-target rule excludes hero carousel tabs and divine story dots
+  ---
+  duration_ms: 5.197006
+  ...
+# Subtest: Return Gifts 3D box scopes hover rules to hover-capable devices so taps toggle closed on mobile
+ok 6 - Return Gifts 3D box scopes hover rules to hover-capable devices so taps toggle closed on mobile
+  ---
+  duration_ms: 0.51255
+  ...
+# Subtest: Standalone /bee-points page is removed and Bee Points savings live on /profile
+ok 7 - Standalone /bee-points page is removed and Bee Points savings live on /profile
+  ---
+  duration_ms: 1.904245
+  ...
+# Subtest: Phase 2 migration defines archive, product-level stock, duplicate, and bulk price RPCs
+ok 8 - Phase 2 migration defines archive, product-level stock, duplicate, and bulk price RPCs
+  ---
+  duration_ms: 2.308142
+  ...
+# Subtest: Inventory admin UI exposes duplicate, archive, bulk price, CSV import, and low-stock alert
+ok 9 - Inventory admin UI exposes duplicate, archive, bulk price, CSV import, and low-stock alert
+  ---
+  duration_ms: 2.997762
+  ...
+# Subtest: Image Library page is wired into AdminLayout and Astro dev middleware
+ok 10 - Image Library page is wired into AdminLayout and Astro dev middleware
+  ---
+  duration_ms: 1.204845
+  ...
+# Subtest: telegram-notify restricts low_stock_alert to admin-only events
+ok 11 - telegram-notify restricts low_stock_alert to admin-only events
+  ---
+  duration_ms: 0.544291
+  ...
+# Subtest: Phase 3 migration defines 7-stage workflow, production_history, and admin-only RPCs
+ok 12 - Phase 3 migration defines 7-stage workflow, production_history, and admin-only RPCs
+  ---
+  duration_ms: 1.96043
+  ...
+# Subtest: Orders module includes bulk updates, printable invoice, packing slip, and dispatch meta
+ok 13 - Orders module includes bulk updates, printable invoice, packing slip, and dispatch meta
+  ---
+  duration_ms: 0.719892
+  ...
+# Subtest: Production Management page is wired into AdminLayout and Astro config
+ok 14 - Production Management page is wired into AdminLayout and Astro config
+  ---
+  duration_ms: 1.858367
+  ...
+# Subtest: Order notifications Edge Function maps all 7 workflow stages + refunded
+ok 15 - Order notifications Edge Function maps all 7 workflow stages + refunded
+  ---
+  duration_ms: 0.369204
+  ...
+# Subtest: Phase 4 migration creates RLS-protected enquiries, follow-ups, and segmentation rules
+ok 16 - Phase 4 migration creates RLS-protected enquiries, follow-ups, and segmentation rules
+  ---
+  duration_ms: 1.811052
+  ...
+# Subtest: Public enquiry page submits via RPC and contains no WhatsApp flow
+ok 17 - Public enquiry page submits via RPC and contains no WhatsApp flow
+  ---
+  duration_ms: 0.491672
+  ...
+# Subtest: CRM admin computes CLV without cancelled/refunded orders and supports all 5 segments
+ok 18 - CRM admin computes CLV without cancelled/refunded orders and supports all 5 segments
+  ---
+  duration_ms: 1.362956
+  ...
+# Subtest: Phase 5 migration defines get_v2_bi_analytics with strict admin guard and verified AI attribution
+ok 19 - Phase 5 migration defines get_v2_bi_analytics with strict admin guard and verified AI attribution
+  ---
+  duration_ms: 2.10542
+  ...
+# Subtest: Analytics UI exposes date presets, Product Analytics, Customer Analytics, and Traffic attribution
+ok 20 - Analytics UI exposes date presets, Product Analytics, Customer Analytics, and Traffic attribution
+  ---
+  duration_ms: 0.417692
+  ...
+# Subtest: Phase 6 migration adds private receipt storage and salaries/rent/electricity categories
+ok 21 - Phase 6 migration adds private receipt storage and salaries/rent/electricity categories
+  ---
+  duration_ms: 1.857385
+  ...
+# Subtest: Finance module calculates Net Sales, Order Contribution, Operating Profit, Cash Received, and Product Profit
+ok 22 - Finance module calculates Net Sales, Order Contribution, Operating Profit, Cash Received, and Product Profit
+  ---
+  duration_ms: 0.510072
+  ...
+# Subtest: Phase 7 migration creates marketing tables, consent-gated abandoned carts, and automation rules
+ok 23 - Phase 7 migration creates marketing tables, consent-gated abandoned carts, and automation rules
+  ---
+  duration_ms: 2.067574
+  ...
+# Subtest: Marketing admin hub is wired into AdminLayout and Astro config
+ok 24 - Marketing admin hub is wired into AdminLayout and Astro config
+  ---
+  duration_ms: 0.396855
+  ...
+# Subtest: Cart abandoned-cart sync requires explicit opt-in consent and marks converted on order
+ok 25 - Cart abandoned-cart sync requires explicit opt-in consent and marks converted on order
+  ---
+  duration_ms: 0.647875
+  ...
+# Subtest: Phase 8 migration creates strictly admin-only raw materials & movements with transactional RPC
+ok 26 - Phase 8 migration creates strictly admin-only raw materials & movements with transactional RPC
+  ---
+  duration_ms: 1.649145
+  ...
+# Subtest: Procurement admin module is wired into AdminLayout and Astro config
+ok 27 - Procurement admin module is wired into AdminLayout and Astro config
+  ---
+  duration_ms: 0.389888
+  ...
+# Subtest: Personalized cover preview uses real product image with transparent disclaimer
+ok 28 - Personalized cover preview uses real product image with transparent disclaimer
+  ---
+  duration_ms: 1.136028
+  ...
+# Subtest: Catalog effectivePrice applies valid discount strictly below base
+ok 29 - Catalog effectivePrice applies valid discount strictly below base
+  ---
+  duration_ms: 2.587
+  ...
+# Subtest: Catalog themeMinPrice picks lowest active variation price
+ok 30 - Catalog themeMinPrice picks lowest active variation price
+  ---
+  duration_ms: 1.687675
+  ...
+# Subtest: Catalog productHref encodes slug safely
+ok 31 - Catalog productHref encodes slug safely
+  ---
+  duration_ms: 0.97283
+  ...
+# Subtest: Coupon discount respects minimum order, percent cap, and flat ceiling
+ok 32 - Coupon discount respects minimum order, percent cap, and flat ceiling
+  ---
+  duration_ms: 0.318591
+  ...
+# Subtest: Bee Points redemption caps at balance and order remainder
+ok 33 - Bee Points redemption caps at balance and order remainder
+  ---
+  duration_ms: 0.147403
+  ...
+# Subtest: Profitability formulas compute Net Sales, Contribution, and Operating Profit
+ok 34 - Profitability formulas compute Net Sales, Contribution, and Operating Profit
+  ---
+  duration_ms: 0.100025
+  ...
+# Subtest: 20261229000016 fixes P0 coupon schema regression, child_age clamp, path guard, auth_email & CRM clear
+ok 35 - 20261229000016 fixes P0 coupon schema regression, child_age clamp, path guard, auth_email & CRM clear
+  ---
+  duration_ms: 1.894592
+  ...
+# Subtest: my-orders.astro supports 7-stage & manual statuses, billing_address, and full discount breakdown
+ok 36 - my-orders.astro supports 7-stage & manual statuses, billing_address, and full discount breakdown
+  ---
+  duration_ms: 0.972599
+  ...
+# Subtest: Cart enforces scoped coupon check, avoids duplicate address in notes, guards duplicate photo retry, and confirmation shows warnings
+ok 37 - Cart enforces scoped coupon check, avoids duplicate address in notes, guards duplicate photo retry, and confirmation shows warnings
+  ---
+  duration_ms: 0.420858
+  ...
+# Subtest: Admin CRM keeps authEmail matching, hides address editor for guests, and allows clearing fields
+ok 38 - Admin CRM keeps authEmail matching, hides address editor for guests, and allows clearing fields
+  ---
+  duration_ms: 0.281067
+  ...
+# Subtest: Admin Finance includes manual_discount & packing_amount and avoids refunded double-counting
+ok 39 - Admin Finance includes manual_discount & packing_amount and avoids refunded double-counting
+  ---
+  duration_ms: 0.293456
+  ...
+# Subtest: Admin Orders removes duplicate listener, checks Edge Fn & dispatch-meta errors, shows billing_address
+ok 40 - Admin Orders removes duplicate listener, checks Edge Fn & dispatch-meta errors, shows billing_address
+  ---
+  duration_ms: 0.463535
+  ...
+# Subtest: Profile mobile save preserves address, [slug].astro uses legacyItem.id & plural category, login uses root paths, write-review validates URL
+ok 41 - Profile mobile save preserves address, [slug].astro uses legacyItem.id & plural category, login uses root paths, write-review validates URL
+  ---
+  duration_ms: 1.44724
+  ...
+# Subtest: Bill of Supply invoice renders logo, Bill To/From, Packing/Shipping, Indian words, signature & disclaimer
+ok 42 - Bill of Supply invoice renders logo, Bill To/From, Packing/Shipping, Indian words, signature & disclaimer
+  ---
+  duration_ms: 1.374314
+  ...
+# Subtest: Indian number-to-words converts 4272 to Four Thousand Two Hundred and Seventy-two Rupees Only
+ok 43 - Indian number-to-words converts 4272 to Four Thousand Two Hundred and Seventy-two Rupees Only
+  ---
+  duration_ms: 0.527255
+  ...
+# Subtest: Saved customer address wired across SQL, Profile, Cart, and Admin CRM
+ok 44 - Saved customer address wired across SQL, Profile, Cart, and Admin CRM
+  ---
+  duration_ms: 1.567223
+  ...
+# Subtest: Admin Create Manual/WhatsApp Order RPC, UI, and customer login-to-track email wired
+ok 45 - Admin Create Manual/WhatsApp Order RPC, UI, and customer login-to-track email wired
+  ---
+  duration_ms: 1.095402
+  ...
+# Subtest: BUG-016: record_bee_points_transaction treats refund & earn as positive and rejects 0 delta
+ok 46 - BUG-016: record_bee_points_transaction treats refund & earn as positive and rejects 0 delta
+  ---
+  duration_ms: 2.001406
+  ...
+# Subtest: BUG-017: Coupon category_slug/product_id scope enforced in create_store_order and returned by validate_coupon
+ok 47 - BUG-017: Coupon category_slug/product_id scope enforced in create_store_order and returned by validate_coupon
+  ---
+  duration_ms: 1.085472
+  ...
+# Subtest: BUG-018: DP combo optimization beats greedy at qty 15, 16, and 18 in cart.js and SQL
+ok 48 - BUG-018: DP combo optimization beats greedy at qty 15, 16, and 18 in cart.js and SQL
+  ---
+  duration_ms: 1.219558
+  ...
+# Subtest: BUG-019 & BUG-020: charts wired into Admin Inventory/Media/Marketing and bulk pricing updates variations
+ok 49 - BUG-019 & BUG-020: charts wired into Admin Inventory/Media/Marketing and bulk pricing updates variations
+  ---
+  duration_ms: 1.19501
+  ...
+# Subtest: BUG-021: order-notifications retries email_status_update
+ok 50 - BUG-021: order-notifications retries email_status_update
+  ---
+  duration_ms: 0.520049
+  ...
+# Subtest: BUG-022: CRM follow-up datetime-local converts UTC ISO to local time
+ok 51 - BUG-022: CRM follow-up datetime-local converts UTC ISO to local time
+  ---
+  duration_ms: 0.276361
+  ...
+# Subtest: BUG-023: is_storage_path_referenced and media-library protect _thumb siblings & order_items
+ok 52 - BUG-023: is_storage_path_referenced and media-library protect _thumb siblings & order_items
+  ---
+  duration_ms: 2.003094
+  ...
+# Subtest: BUG-024: Settings Telegram save merges into existing telegram_event_routing
+ok 53 - BUG-024: Settings Telegram save merges into existing telegram_event_routing
+  ---
+  duration_ms: 1.706135
+  ...
+# Subtest: BUG-025: Divine qty clear preserves child inputs and Cart warns on failed idbPutPhoto
+ok 54 - BUG-025: Divine qty clear preserves child inputs and Cart warns on failed idbPutPhoto
+  ---
+  duration_ms: 3.378465
+  ...
+# Subtest: BUG-026 & BUG-029: Review insert locks moderation cols, archived child RLS enforced, orphaned RPC dropped, customer_profiles TO authenticated
+ok 55 - BUG-026 & BUG-029: Review insert locks moderation cols, archived child RLS enforced, orphaned RPC dropped, customer_profiles TO authenticated
+  ---
+  duration_ms: 0.91309
+  ...
+# Subtest: BUG-027: telegram-notify escapes row.label, dedupes profile_updated, and _shared/telegram uses atomic claim + stale recovery
+ok 56 - BUG-027: telegram-notify escapes row.label, dedupes profile_updated, and _shared/telegram uses atomic claim + stale recovery
+  ---
+  duration_ms: 1.081944
+  ...
+# Subtest: BUG-028: URL scheme validation, gallery escaping, and CSV formula injection guard
+ok 57 - BUG-028: URL scheme validation, gallery escaping, and CSV formula injection guard
+  ---
+  duration_ms: 0.73567
+  ...
+# Subtest: BUG-030: Mobile inputs allow pasting +91 prefix before stripping
+ok 58 - BUG-030: Mobile inputs allow pasting +91 prefix before stripping
+  ---
+  duration_ms: 2.115235
+  ...
+# Subtest: BUG-031: Cart syncs opted-in abandoned cart edits and preserves input focus across re-renders
+ok 59 - BUG-031: Cart syncs opted-in abandoned cart edits and preserves input focus across re-renders
+  ---
+  duration_ms: 0.599976
+  ...
+# Subtest: BUG-032: Storefront removes dead \#book-builder link, hardcoded ₹86 CTA, and SQL filename leak
+ok 60 - BUG-032: Storefront removes dead \#book-builder link, hardcoded ₹86 CTA, and SQL filename leak
+  ---
+  duration_ms: 0.545918
+  ...
+# Subtest: BUG-033: Tracker forwards current view/order events and SQL blocks anon auth/profile event spoofing
+ok 61 - BUG-033: Tracker forwards current view/order events and SQL blocks anon auth/profile event spoofing
+  ---
+  duration_ms: 0.493477
+  ...
+# Subtest: BUG-034: Production fetches oldest 500 active orders, Finance filters dates in IST, Loyalty surfaces tx errors, Procurement rejects negative/zero adjustment
+ok 62 - BUG-034: Production fetches oldest 500 active orders, Finance filters dates in IST, Loyalty surfaces tx errors, Procurement rejects negative/zero adjustment
+  ---
+  duration_ms: 0.672051
+  ...
+# Subtest: BUG-035: Constant-time CRON_SECRET, hardened sanitizeReturnPath, w.opener=null, search_path on set_updated_at, random photo_token
+ok 63 - BUG-035: Constant-time CRON_SECRET, hardened sanitizeReturnPath, w.opener=null, search_path on set_updated_at, random photo_token
+  ---
+  duration_ms: 2.723008
+  ...
+# Subtest: BUG-036, BUG-037 & BUG-038: UI fixes, legacy copy/dead-code cleanup, and loyalty/category drift migration
+ok 64 - BUG-036, BUG-037 & BUG-038: UI fixes, legacy copy/dead-code cleanup, and loyalty/category drift migration
+  ---
+  duration_ms: 2.081825
+  ...
+# Subtest: BUG-001: migration relaxes order_items_item_kind_check to accept charts and dynamic category slugs
+ok 65 - BUG-001: migration relaxes order_items_item_kind_check to accept charts and dynamic category slugs
+  ---
+  duration_ms: 2.495089
+  ...
+# Subtest: BUG-002 / V2 BUG-013: Admin CRM orders query includes orders.user_id FK and surfaces errors
+ok 66 - BUG-002 / V2 BUG-013: Admin CRM orders query includes orders.user_id FK and surfaces errors
+  ---
+  duration_ms: 0.535444
+  ...
+# Subtest: BUG-003: Cart checks FormSubmit result, preserves IndexedDB photos on failure, and warns on confirmation page
+ok 67 - BUG-003: Cart checks FormSubmit result, preserves IndexedDB photos on failure, and warns on confirmation page
+  ---
+  duration_ms: 1.789806
+  ...
+# Subtest: BUG-009: lookup_bee_points is revoked from anon/authenticated and removed from frontend callers
+ok 68 - BUG-009: lookup_bee_points is revoked from anon/authenticated and removed from frontend callers
+  ---
+  duration_ms: 13.86996
+  ...
+# Subtest: BUG-015: order-notifications requires idempotency_key or internal secret for fresh-order dispatch
+ok 69 - BUG-015: order-notifications requires idempotency_key or internal secret for fresh-order dispatch
+  ---
+  duration_ms: 0.8867
+  ...
+# Subtest: BUG-011: my-orders scopes query strictly to signed-in user's email even for admins
+ok 70 - BUG-011: my-orders scopes query strictly to signed-in user's email even for admins
+  ---
+  duration_ms: 0.515381
+  ...
+# Subtest: BUG-004 & BUG-008: admin_update_order re-debits reopened points, re-applies coupons, and syncs awarded points
+ok 71 - BUG-004 & BUG-008: admin_update_order re-debits reopened points, re-applies coupons, and syncs awarded points
+  ---
+  duration_ms: 2.674185
+  ...
+# Subtest: BUG-005: create_store_order and admin_update_order enforce/restore product-level stock_qty
+ok 72 - BUG-005: create_store_order and admin_update_order enforce/restore product-level stock_qty
+  ---
+  duration_ms: 2.138396
+  ...
+# Subtest: BUG-006: Cart validates coupons against post-combo subtotal and create_store_order returns coupon_warning
+ok 73 - BUG-006: Cart validates coupons against post-combo subtotal and create_store_order returns coupon_warning
+  ---
+  duration_ms: 1.263049
+  ...
+# Subtest: BUG-012: Finance P&L includes combo_discount and avoids double-counting refunded orders
+ok 74 - BUG-012: Finance P&L includes combo_discount and avoids double-counting refunded orders
+  ---
+  duration_ms: 0.495579
+  ...
+# Subtest: BUG-013: Orders KPIs and Dashboard/Daily Metrics RPCs support 7-stage statuses and exclude refunded
+ok 75 - BUG-013: Orders KPIs and Dashboard/Daily Metrics RPCs support 7-stage statuses and exclude refunded
+  ---
+  duration_ms: 1.327546
+  ...
+# Subtest: BUG-007: CRM edits contact email cleanly and admin_update_customer_profile avoids resetting unchanged mobile cooldown
+ok 76 - BUG-007: CRM edits contact email cleanly and admin_update_customer_profile avoids resetting unchanged mobile cooldown
+  ---
+  duration_ms: 2.245322
+  ...
+# Subtest: BUG-010: Profile mobile save surfaces all server errors instead of faking success via localStorage
+ok 77 - BUG-010: Profile mobile save surfaces all server errors instead of faking success via localStorage
+  ---
+  duration_ms: 1.560684
+  ...
+# Subtest: BUG-014: get_v2_bi_analytics counts product_view, filters all subqueries by p_source, and excludes cancelled/refunded from conversion_rate
+ok 78 - BUG-014: get_v2_bi_analytics counts product_view, filters all subqueries by p_source, and excludes cancelled/refunded from conversion_rate
+  ---
+  duration_ms: 0.721624
+  ...
+# Subtest: Product extras wire recently viewed, sticky mobile ATC bar, and Bee Points earn hint (no reviews section)
+ok 79 - Product extras wire recently viewed, sticky mobile ATC bar, and Bee Points earn hint (no reviews section)
+  ---
+  duration_ms: 4.624332
+  ...
+# Subtest: Admin CRM profile updates (name, contact email, mobile) sync to /profile.html and /cart.html
+ok 80 - Admin CRM profile updates (name, contact email, mobile) sync to /profile.html and /cart.html
+  ---
+  duration_ms: 3.028505
+  ...
+# Subtest: Cart locks signed-in Google email and enforces mandatory name, address, and mobile
+ok 81 - Cart locks signed-in Google email and enforces mandatory name, address, and mobile
+  ---
+  duration_ms: 0.757757
+  ...
+# Subtest: Recommendations RPC ranks by 90-day orders, views, same category, and featured without exposing PII
+ok 82 - Recommendations RPC ranks by 90-day orders, views, same category, and featured without exposing PII
+  ---
+  duration_ms: 1.837843
+  ...
+# Subtest: Both dynamic and static product pages wire HBLRecommendations with graceful fallback
+ok 83 - Both dynamic and static product pages wire HBLRecommendations with graceful fallback
+  ---
+  duration_ms: 1.31154
+  ...
+# Subtest: BUG-001: compute_bundle_discount SQL migration fixes qty > 500 overflow safely
+ok 84 - BUG-001: compute_bundle_discount SQL migration fixes qty > 500 overflow safely
+  ---
+  duration_ms: 1.844907
+  ...
+# Subtest: BUG-001: js/cart.js computeComboForGroup matches exact optimal pricing for qty > 500
+ok 85 - BUG-001: js/cart.js computeComboForGroup matches exact optimal pricing for qty > 500
+  ---
+  duration_ms: 4.371254
+  ...
+# Subtest: BUG-002: Admin confirm modal renders above drawer and Escape closes modal first
+ok 86 - BUG-002: Admin confirm modal renders above drawer and Escape closes modal first
+  ---
+  duration_ms: 0.407808
+  ...
+# Subtest: BUG-007: js/cart.js cleanMobile normalizes 10/11/12/14-digit Indian numbers
+ok 87 - BUG-007: js/cart.js cleanMobile normalizes 10/11/12/14-digit Indian numbers
+  ---
+  duration_ms: 1.453775
+  ...
+# Subtest: BUG-003/004/019/022/030/031: create_store_order & cart.js integrity invariants
+ok 88 - BUG-003/004/019/022/030/031: create_store_order & cart.js integrity invariants
+  ---
+  duration_ms: 0.53409
+  ...
+# Subtest: BUG-005/006/008/009/010/018: Batch 3 security, checkout, catalog & asset invariants
+ok 89 - BUG-005/006/008/009/010/018: Batch 3 security, checkout, catalog & asset invariants
+  ---
+  duration_ms: 0.75284
+  ...
+# Subtest: BUG-011..017: Batch 4 legacy PDP, CRM user_id, Finance P&L, Settings, Inventory & mobile search
+ok 90 - BUG-011..017: Batch 4 legacy PDP, CRM user_id, Finance P&L, Settings, Inventory & mobile search
+  ---
+  duration_ms: 2.377488
+  ...
+# Subtest: BUG-020/023/025/028/029/036/037: Batch 5 privacy, notifications, cart keys & tracker invariants
+ok 91 - BUG-020/023/025/028/029/036/037: Batch 5 privacy, notifications, cart keys & tracker invariants
+  ---
+  duration_ms: 0.827305
+  ...
+# Subtest: BUG-033/034/035/039/041/042/044: Batch 6 storefront, SEO, 404 & admin validation invariants
+ok 92 - BUG-033/034/035/039/041/042/044: Batch 6 storefront, SEO, 404 & admin validation invariants
+  ---
+  duration_ms: 1.479478
+  ...
+# Subtest: BUG-021/024/032/038/046/048/049: Batch 7 order ledger, analytics hardening, XSS & admin invariants
+ok 93 - BUG-021/024/032/038/046/048/049: Batch 7 order ledger, analytics hardening, XSS & admin invariants
+  ---
+  duration_ms: 2.323885
+  ...
+# Subtest: BUG-026/040/045/046/048/049: Batch 8 manual order stock, withBase, truncation banners & resilience invariants
+ok 94 - BUG-026/040/045/046/048/049: Batch 8 manual order stock, withBase, truncation banners & resilience invariants
+  ---
+  duration_ms: 1.23242
+  ...
+# Subtest: BUG-050..060: Batch 9 mobile polish, dead CSS removal, SEO, DB hygiene & dev middleware invariants
+ok 95 - BUG-050..060: Batch 9 mobile polish, dead CSS removal, SEO, DB hygiene & dev middleware invariants
+  ---
+  duration_ms: 0.623472
+  ...
+# Subtest: BUG-027/043/047/049/055/059: Batch 10 seed migration, copy alignment, WebP, Resend review-notify, CORS & cron invariants
+ok 96 - BUG-027/043/047/049/055/059: Batch 10 seed migration, copy alignment, WebP, Resend review-notify, CORS & cron invariants
+  ---
+  duration_ms: 3.299256
+  ...
+# Subtest: QA-V3 CI Fix: tests/qa-v2-tier1-fixes.test.mjs does not depend on gitignored assets-originals/
+ok 97 - QA-V3 CI Fix: tests/qa-v2-tier1-fixes.test.mjs does not depend on gitignored assets-originals/
+  ---
+  duration_ms: 1.721655
+  ...
+# Subtest: QA-V3 S-01: upsert_abandoned_cart RPC uses PromiseLike-safe .then() instead of .catch()
+ok 98 - QA-V3 S-01: upsert_abandoned_cart RPC uses PromiseLike-safe .then() instead of .catch()
+  ---
+  duration_ms: 0.523645
+  ...
+# Subtest: QA-V3 BUG-035: cross-tab sign-out resets _bpCustomer instead of undeclared _bpBalance/_bpPointsLoaded
+ok 99 - QA-V3 BUG-035: cross-tab sign-out resets _bpCustomer instead of undeclared _bpBalance/_bpPointsLoaded
+  ---
+  duration_ms: 0.449588
+  ...
+# Subtest: QA-V3 S-03: html/body use overflow-x: clip so position: sticky works; rg-table sticky column is opaque
+ok 100 - QA-V3 S-03: html/body use overflow-x: clip so position: sticky works; rg-table sticky column is opaque
+  ---
+  duration_ms: 1.119648
+  ...
+# Subtest: QA-V3 BUG-052: products.astro .filter-hub clears fixed header (top >= 66px) & ocean-kits chips un-overlap mobile
+ok 101 - QA-V3 BUG-052: products.astro .filter-hub clears fixed header (top >= 66px) & ocean-kits chips un-overlap mobile
+  ---
+  duration_ms: 0.460306
+  ...
+# Subtest: QA-V3 BUG-018/047: dead 0-byte images/products/112/4.png reference removed from products_reusable.json
+ok 102 - QA-V3 BUG-018/047: dead 0-byte images/products/112/4.png reference removed from products_reusable.json
+  ---
+  duration_ms: 0.387819
+  ...
+# Subtest: QA-V3 BUG-015/046: settings.js guards setTelegramForm, preserves 0 threshold, and aligns redemption_channel
+ok 103 - QA-V3 BUG-015/046: settings.js guards setTelegramForm, preserves 0 threshold, and aligns redemption_channel
+  ---
+  duration_ms: 0.365203
+  ...
+# Subtest: QA-V3 BUG-054: SiteHeader mobile drawer traps Tab focus and restores trigger focus on close
+ok 104 - QA-V3 BUG-054: SiteHeader mobile drawer traps Tab focus and restores trigger focus on close
+  ---
+  duration_ms: 0.345002
+  ...
+# Subtest: Frontend code contains zero server secrets or service_role keys
+ok 105 - Frontend code contains zero server secrets or service_role keys
+  ---
+  duration_ms: 11.090844
+  ...
+# Subtest: Active codebase contains zero WhatsApp enquiry flows
+ok 106 - Active codebase contains zero WhatsApp enquiry flows
+  ---
+  duration_ms: 5.688963
+  ...
+# Subtest: All SECURITY DEFINER functions in migrations set search_path
+ok 107 - All SECURITY DEFINER functions in migrations set search_path
+  ---
+  duration_ms: 3.488263
+  ...
+# Subtest: Phase 1 migration enforces verified Bee Points redemption, coupon locking, and cancel refund
+ok 108 - Phase 1 migration enforces verified Bee Points redemption, coupon locking, and cancel refund
+  ---
+  duration_ms: 0.436349
+  ...
+# Subtest: Admin modules avoid broken A.user reference and dead \#variants link
+ok 109 - Admin modules avoid broken A.user reference and dead \#variants link
+  ---
+  duration_ms: 0.405085
+  ...
+# Subtest: AdminLayout excludes public tracking and defines all 7 navigation groups
+ok 110 - AdminLayout excludes public tracking and defines all 7 navigation groups
+  ---
+  duration_ms: 0.181172
+  ...
+# Subtest: Cart Bee Points UI requires Google sign-in and avoids unauthenticated mobile lookup
+ok 111 - Cart Bee Points UI requires Google sign-in and avoids unauthenticated mobile lookup
+  ---
+  duration_ms: 0.291499
+  ...
+1..111
+# tests 111
+# suites 0
+# pass 111
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 194.33264

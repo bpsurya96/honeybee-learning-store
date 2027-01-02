@@ -1,0 +1,111 @@
+
+> honeybee-learning@1.0.0 build
+> astro build && node scripts/copy-assets.mjs
+
+05:14:39 [content] Syncing content
+05:14:39 [content] Synced content
+05:14:39 [types] Generated 27ms
+05:14:39 [build] output: "static"
+05:14:39 [build] mode: "static"
+05:14:39 [build] directory: /home/bpsurya96/projects/honeybee_learning_store/dist/
+05:14:39 [build] Collecting build info...
+05:14:39 [build] ✓ Completed in 41ms.
+05:14:39 [build] Building static entrypoints...
+05:14:41 [vite] ✓ built in 1.13s
+05:14:41 [build] ✓ Completed in 1.16s.
+
+ generating static routes 
+05:14:41 ▶ src/pages/404.astro
+05:14:41   └─ /404.html (+6ms) 
+05:14:41 ▶ src/pages/about.astro
+05:14:41   └─ /about.html (+2ms) 
+05:14:41 ▶ src/pages/admin/analytics.astro
+05:14:41   └─ /admin/analytics.html (+3ms) 
+05:14:41 ▶ src/pages/admin/content.astro
+05:14:41   └─ /admin/content.html (+2ms) 
+05:14:41 ▶ src/pages/admin/crm.astro
+05:14:41   └─ /admin/crm.html (+2ms) 
+05:14:41 ▶ src/pages/admin/finance.astro
+05:14:41   └─ /admin/finance.html (+2ms) 
+05:14:41 ▶ src/pages/admin/index.astro
+05:14:41   └─ /admin.html (+2ms) 
+05:14:41 ▶ src/pages/admin/inventory.astro
+05:14:41   └─ /admin/inventory.html (+2ms) 
+05:14:41 ▶ src/pages/admin/loyalty.astro
+05:14:41   └─ /admin/loyalty.html (+1ms) 
+05:14:41 ▶ src/pages/admin/marketing.astro
+05:14:41   └─ /admin/marketing.html (+1ms) 
+05:14:41 ▶ src/pages/admin/media.astro
+05:14:41   └─ /admin/media.html (+1ms) 
+05:14:41 ▶ src/pages/admin/orders.astro
+05:14:41   └─ /admin/orders.html (+1ms) 
+05:14:41 ▶ src/pages/admin/procurement.astro
+05:14:41   └─ /admin/procurement.html (+1ms) 
+05:14:41 ▶ src/pages/admin/production.astro
+05:14:41   └─ /admin/production.html (+1ms) 
+05:14:41 ▶ src/pages/admin/reviews.astro
+05:14:41   └─ /admin/reviews.html (+1ms) 
+05:14:41 ▶ src/pages/admin/settings.astro
+05:14:41   └─ /admin/settings.html (+1ms) 
+05:14:41 ▶ src/pages/cart.astro
+05:14:41   └─ /cart.html (+1ms) 
+05:14:41 ▶ src/pages/charts.astro
+05:14:41   └─ /charts.html (+1ms) 
+05:14:41 ▶ src/pages/divine-stories.astro
+05:14:41   └─ /divine-stories.html (+3ms) 
+05:14:41 ▶ src/pages/enquiry.astro
+05:14:41   └─ /enquiry.html (+1ms) 
+05:14:41 ▶ src/pages/faq.astro
+05:14:41   └─ /faq.html (+2ms) 
+05:14:41 ▶ src/pages/index.astro
+05:14:41   └─ /index.html (+2ms) 
+05:14:41 ▶ src/pages/login.astro
+05:14:41   └─ /login.html (+1ms) 
+05:14:41 ▶ src/pages/my-orders.astro
+05:14:41   └─ /my-orders.html (+1ms) 
+05:14:41 ▶ src/pages/ocean-kits.astro
+05:14:41   └─ /ocean-kits.html (+2ms) 
+05:14:41 ▶ src/pages/order-confirmation.astro
+05:14:41   └─ /order-confirmation.html (+1ms) 
+05:14:41 ▶ src/pages/product.astro
+05:14:41   └─ /product.html (+1ms) 
+05:14:41 ▶ src/pages/products/[slug].astro
+05:14:41   ├─ /products/dino.html (+3ms) 
+05:14:41   ├─ /products/krishna.html (+1ms) 
+05:14:41   ├─ /products/space.html (+1ms) 
+05:14:41   ├─ /products/ocean.html (+1ms) 
+05:14:41   ├─ /products/unicorn.html (+1ms) 
+05:14:41   ├─ /products/jungle.html (+1ms) 
+05:14:41   ├─ /products/princess.html (+1ms) 
+05:14:41   ├─ /products/butterfly.html (+1ms) 
+05:14:41   ├─ /products/murugan.html (+1ms) 
+05:14:41   ├─ /products/radha-krishna.html (+1ms) 
+05:14:41   ├─ /products/dora.html (+1ms) 
+05:14:41   ├─ /products/christmas.html (+1ms) 
+05:14:41   ├─ /products/singham.html (+1ms) 
+05:14:41   ├─ /products/thomas.html (+1ms) 
+05:14:41   ├─ /products/batman.html (+1ms) 
+05:14:41   ├─ /products/cars.html (+1ms) 
+05:14:41   ├─ /products/cocomelon.html (+1ms) 
+05:14:41   ├─ /products/hulk.html (+1ms) 
+05:14:41   ├─ /products/spiderman.html (+1ms) 
+05:14:41   └─ /products/vir-robot.html (+1ms) 
+05:14:41 ▶ src/pages/products/detail.astro
+05:14:41   └─ /products/detail.html (+1ms) 
+05:14:41 ▶ src/pages/products.astro
+05:14:41   └─ /products.html (+7ms) 
+05:14:41 ▶ src/pages/profile.astro
+05:14:41   └─ /profile.html (+1ms) 
+05:14:41 ▶ src/pages/return-gifts.astro
+05:14:41   └─ /return-gifts.html (+2ms) 
+05:14:41 ▶ src/pages/reviews.astro
+05:14:41   └─ /reviews.html (+2ms) 
+05:14:41 ▶ src/pages/theme-books.astro
+05:14:41   └─ /theme-books.html (+2ms) 
+05:14:41 ▶ src/pages/write-review.astro
+05:14:41   └─ /write-review.html (+1ms) 
+05:14:41 ✓ Completed in 478ms.
+
+05:14:41 [build] 54 page(s) built in 1.70s
+05:14:41 [build] Complete!
+✓ All static assets and dual clean-URL routes verified in dist/

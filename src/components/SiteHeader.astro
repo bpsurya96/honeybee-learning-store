@@ -461,8 +461,8 @@ const isCollectionsActive = ["products.html", "theme-books.html", "divine-storie
   }
   @media (max-width: 480px) {
     header.hb-top-header nav.hb-top-nav { padding: 8px 10px; gap: 6px; }
-    .hb-logo-img { width: 32px; height: 32px; }
-    .hb-logo-name { font-size: clamp(0.84rem, 4.1vw, 1rem); }
+    .hb-logo-img { width: 30px; height: 30px; }
+    .hb-logo-name { font-size: clamp(0.76rem, 3.65vw, 0.96rem); letter-spacing: -0.02em; }
     .hb-nav-right { gap: 4px; }
     .hb-cart-btn { padding: 6px 8px; font-size: 0.78rem; min-height: 40px; }
     .hb-cart-count { min-width: 18px; height: 18px; font-size: 0.68rem; }
@@ -472,10 +472,11 @@ const isCollectionsActive = ["products.html", "theme-books.html", "divine-storie
     .hb-menu-btn { width: 40px; height: 40px; }
   }
   @media (max-width: 360px) {
-    header.hb-top-header nav.hb-top-nav { padding: 8px 8px; gap: 4px; }
-    .hb-logo-img { width: 26px; height: 26px; }
-    .hb-logo-link { gap: 5px; }
-    .hb-logo-name { font-size: 0.8rem; letter-spacing: -0.02em; }
+    header.hb-top-header nav.hb-top-nav { padding: 8px 6px; gap: 4px; }
+    .hb-logo-img { width: 24px; height: 24px; }
+    .hb-logo-link { gap: 4px; }
+    .hb-logo-name { font-size: 0.69rem; letter-spacing: -0.03em; }
+    .hb-cart-btn { padding: 6px 6px; gap: 4px; }
   }
 </style>
 
@@ -500,9 +501,13 @@ const isCollectionsActive = ["products.html", "theme-books.html", "divine-storie
         btn.setAttribute('aria-label', 'Close menu');
         document.body.classList.add('hb-drawer-lock');
         requestAnimationFrame(function () {
-          requestAnimationFrame(function () { menu.classList.add('is-open'); });
+          requestAnimationFrame(function () {
+            menu.classList.add('is-open');
+            if (closeBtn) closeBtn.focus();
+          });
         });
       } else {
+        var wasOpen = menu.classList.contains('is-open');
         menu.classList.remove('is-open');
         menu.setAttribute('aria-hidden', 'true');
         if (backdrop) backdrop.classList.remove('is-open');
@@ -510,6 +515,7 @@ const isCollectionsActive = ["products.html", "theme-books.html", "divine-storie
         btn.setAttribute('aria-expanded', 'false');
         btn.setAttribute('aria-label', 'Open menu');
         document.body.classList.remove('hb-drawer-lock');
+        if (wasOpen && btn) btn.focus();
         closeTimer = setTimeout(function () {
           if (!menu.classList.contains('is-open')) menu.setAttribute('hidden', '');
         }, 280);
@@ -569,6 +575,23 @@ const isCollectionsActive = ["products.html", "theme-books.html", "divine-storie
       if (e.key === 'Escape') {
         closeAll();
         if (menu && menu.classList.contains('is-open')) setDrawerOpen(false);
+        return;
+      }
+      if (e.key === 'Tab' && menu && menu.classList.contains('is-open')) {
+        var focusables = Array.prototype.filter.call(
+          menu.querySelectorAll('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'),
+          function (el) { return el.offsetParent !== null; }
+        );
+        if (!focusables.length) return;
+        var first = focusables[0];
+        var last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
       }
     });
 

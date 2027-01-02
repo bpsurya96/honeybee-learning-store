@@ -1,0 +1,11 @@
+ .gitignore                       |  2 +-
+ css/modern-responsive-fixes.css  |  1 +
+ css/style.css                    |  6 +++++-
+ data/products_reusable.json      |  3 +--
+ js/admin/settings.js             | 11 ++++++-----
+ js/cart.js                       |  5 ++---
+ src/components/SiteHeader.astro  | 37 ++++++++++++++++++++++++++++++-------
+ src/pages/ocean-kits.astro       |  2 ++
+ src/pages/products.astro         |  2 +-
+ tests/qa-v2-tier1-fixes.test.mjs | 15 ++++++++++++++-
+ 10 files changed, 63 insertions(+), 21 deletions(-)
