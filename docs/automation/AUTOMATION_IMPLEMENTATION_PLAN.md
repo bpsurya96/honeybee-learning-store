@@ -1,6 +1,6 @@
 # HoneyBee Learning Store — Phased Automation Implementation Plan
 
-> **Current Status:** **Phase 1 — COMPLETE** (99 passed, 0 failed, 1 skipped, 0 flaky). **Phase 2 — IN PROGRESS (Stage 1 / T19: 6/6; Stage 2 / T21: 3/3; Stage 3 / T23: 3/3; Stage 4 / T26: 5/5; Stage 5 / T28: 7/7; Stage 6 / T29: 7/7 — mocked only, zero live writes).** See [PHASE_1_EXECUTION_REPORT.md](./PHASE_1_EXECUTION_REPORT.md) and portable summary [phase1-summary.json](./phase1-summary.json). **Awaiting explicit user approval** before starting admin workflows (T31–T39).
+> **Current Status:** **Phase 1 — COMPLETE** (99 passed, 0 failed, 1 skipped, 0 flaky). **Phase 2 — IN PROGRESS (Stage 1 / T19: 6/6; Stage 2 / T21: 3/3; Stage 3 / T23: 3/3; Stage 4 / T26: 5/5; Stage 5 / T28: 7/7; Stage 6 / T29: 7/7; Stage 7 / T31: 9/9 — mocked only, zero live writes).** See [PHASE_1_EXECUTION_REPORT.md](./PHASE_1_EXECUTION_REPORT.md) and portable summary [phase1-summary.json](./phase1-summary.json). **Awaiting explicit user approval** before starting T32–T39.
 
 ---
 
@@ -140,9 +140,28 @@
 - **Deferred to Phase 3:** Real server-side `check_rate_limit` enforcement against `api_rate_limits` (5 / 10 min per IP & contact), live `customer_enquiries` INSERT verification, and legacy `/product.html` enquiry path (`js/product.js:820`).
 - **Safety Verification:** Every `submit_website_enquiry` call was intercepted locally via `page.route()` (never `route.continue()`); `safety-guard.ts` remained active and unmodified; `blocked_edge_function === []`; `unexpectedWrites === []`; zero live DB/Storage/Edge/email/Telegram calls.
 
+**Stage 7 Completed (2027-01-02) — T31 Admin Executive Dashboard (`e2e/admin/dashboard.spec.ts`):**
+- **Status:** **9 / 9 passed** independently (`10.8s`, wall-clock `13s`) and **43 / 43 passed** combined with `safety-guard` (3), T19 (6), T21 (3), T23 (3), T26 (5), T28 (7), and T29 (7) in `1.7m` (`workers: 1`).
+- **Existing Checks:** `npm test` **114 / 114 passed** (`163.88ms`), `npm run check` **0 errors, 0 warnings, 30 hints** (110 files), `npm run build` **54 pages built in `2.75s`** (+ `copy-assets.mjs` asset/route verification).
+- **Files Created / Modified:** Created `e2e/admin/dashboard.spec.ts`; extended `e2e/fixtures/mock-data.ts` with synthetic `MOCK_ADMIN_USER`, `mockAdminSession()`, `mockAdminAllowlistRows()`, `mockDashboardSummary()` (all 26 SQL keys), `mockEmptyDashboardSummary()`, `MOCK_DASHBOARD_RPC_ERROR`, `MOCK_ADMIN_AUTH_RPC_ERROR`, and `mockInjectionDashboardSummary()`. All T19–T29 fixtures and `e2e/fixtures/safety-guard.ts` untouched.
+- **Verified Contracts (`js/admin/core.js`, `js/admin/dashboard.js`, `supabase/migrations/20261229000006_fix_dashboard_metrics_statuses.sql`, `20270101000003_fix_bug005_email_verified.sql`, `20261221000003_modular_admin_schema.sql`):**
+  - Auth/session: `localStorage` key `sb-ahoxenaspjpnddpnctss-auth-token` + `https://ahoxenaspjpnddpnctss.supabase.co/auth/v1/**` (mocked locally).
+  - Admin check: `POST /rest/v1/rpc/is_hbl_admin` (`{}`) → `boolean`.
+  - Owner check: `POST /rest/v1/rpc/is_hbl_owner` (`{}`) → `boolean`.
+  - Directory read: `GET /rest/v1/admin_allowlist?select=email%2Crole%2Cdisplay_name%2Cis_active&order=role.desc` → `[{ email, role, display_name, is_active }]`.
+  - Summary RPC: `POST /rest/v1/rpc/get_v2_dashboard_summary` (`{ p_days: 7 | 30 | 90 | 365 }`) → 26-key JSONB (`days`, order/revenue/notification/customer/theme/product/variant/review/session/event counts, plus `recent_orders`, `popular_themes`, `top_sources` arrays).
+  - Boot & refresh call frequency: initial `/admin` load fires **2** `get_v2_dashboard_summary` calls (both `p_days: 30` — one from `core.js:loadNotifications()`, one from `dashboard.js:loadDashboard()`); changing `#dashDays` fires **1** call with the selected `p_days` (notifications do NOT re-fetch); clicking `#dashRefresh` fires **2** calls (selected `p_days` for dashboard + `p_days: 30` for notifications).
+- **Scenarios Covered:** A. authorized render (all 8 KPIs, profile, recent orders, popular themes, traffic, inventory, exact contracts); B. date-range selector (`7/30/90/365`, exact `p_days`, 1 call per change); C. refresh (`p_days: 7` + independent `p_days: 30` notification refresh); D. empty zero-data states & zero `pageerror`s; E. RPC HTTP `500` error display, KPI clear, & refresh recovery; F. notification popover badge (`12`), 4 exact links (`/admin/orders#pending`, `/admin/settings#telegram`, `/admin/reviews`, `/admin/inventory#stock`), & empty-alert state; G. authorization denial (`is_hbl_admin = false`) blocks dashboard/owner/allowlist fetches; H. authorization RPC error shows denied/error gate & blocks dashboard fetches; I. HTML/script injection escaping (`window.__hblXssHit === false`, `0` injected DOM nodes).
+- **Application Findings Observed (Documented Only — NOT Fixed in T31):**
+  1. `js/admin/dashboard.js:11-17`: On `res.error`, `#dashKpis` is cleared, whereas `#dashRecentOrders`, `#dashPopularThemes`, `#dashTraffic`, and `#dashInventory` are **not** cleared (so a failure after a prior successful load would retain stale cards beneath the error banner).
+  2. `js/admin/core.js:391-392`: Pre-existing `HBLAuth.onAuthChange` callback signature mismatch `(event, session)` vs `js/auth.js:58` `(user, session)` remains unresolved.
+  3. `js/admin/core.js:209` + `js/admin/dashboard.js:84`: On initial load with default `30` days, `get_v2_dashboard_summary({ p_days: 30 })` is intentionally called twice (once by `loadNotifications()`, once by `loadDashboard()`); not a bug, documented for contract accuracy.
+- **Deferred to Phase 3:** Live Google OAuth sign-in, real `is_hbl_admin()` / `is_hbl_owner()` / `auth.users.email_confirmed_at` enforcement, and live `get_v2_dashboard_summary` SQL aggregation parity against real orders/analytics.
+- **Safety Verification:** Test-level LIFO `page.route()` mocks intercepted `/auth/v1/**`, `is_hbl_admin`, `is_hbl_owner`, `admin_allowlist*`, and `get_v2_dashboard_summary` locally (never `route.continue()`); `safety-guard.ts` remained active and unmodified; `allowedSupabaseReads === []`, `blocked_edge_function === []`, `unexpectedWrites === []` across all 9 tests.
+
 **Remaining Phase 2 Workflows (Not Started — Approval Required):**
 - Customer mocked writes: **All planned customer workflows complete (T19, T21, T23, T26, T28, T29).**
-- Admin mocked workflows: **T31–T39** payload contract assertions across Dashboard, Analytics, Inventory CRUD/bulk price/stock, Media Library upload/delete guard, Orders manual order/status/print invoice, Production, Procurement, CRM, Marketing, Loyalty, Reviews, Finance, Content, Settings.
+- Admin mocked workflows: **T31 complete (9/9).** Remaining **T32–T39** payload contract assertions across Analytics, Inventory CRUD/bulk price/stock, Media Library upload/delete guard, Orders manual order/status/print invoice, Production, Procurement, CRM, Marketing, Loyalty, Reviews, Finance, Content, Settings.
 
 **Exit Criteria:**
 - Exact request payloads verified against SQL migration signatures (prevents regressions like missing columns or renamed RPC parameters).

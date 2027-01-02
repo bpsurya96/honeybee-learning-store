@@ -352,3 +352,196 @@ export const MOCK_ENQUIRY_RATE_LIMIT_ERROR = {
   hint: null,
   message: 'Too many enquiries submitted. Please wait a few minutes and try again.',
 };
+
+/* ─── Synthetic Admin Executive Dashboard Fixtures (T31) ─── */
+
+export const MOCK_ADMIN_USER = {
+  id: '00000000-0000-4000-8000-000000000999',
+  aud: 'authenticated',
+  role: 'authenticated',
+  email: 'e2e-admin@example.test',
+  email_confirmed_at: '2026-01-01T00:00:00.000Z',
+  user_metadata: {
+    full_name: 'E2E Synthetic Admin',
+    name: 'E2E Synthetic Admin',
+  },
+};
+
+export function mockAdminSession() {
+  return {
+    access_token: 'mock-e2e-admin-non-jwt-token',
+    refresh_token: 'mock-e2e-admin-refresh-token',
+    token_type: 'bearer',
+    expires_in: 3600,
+    expires_at: Math.floor(Date.now() / 1000) + 3600,
+    user: MOCK_ADMIN_USER,
+  };
+}
+
+/** Matches public.admin_allowlist SELECT columns in js/admin/core.js */
+export function mockAdminAllowlistRows(overrides: Array<Record<string, unknown>> = []) {
+  if (overrides.length > 0) return overrides;
+  return [
+    {
+      email: MOCK_ADMIN_USER.email,
+      role: 'owner',
+      display_name: 'E2E Synthetic Admin',
+      is_active: true,
+    },
+  ];
+}
+
+/**
+ * Matches all 26 keys returned by public.get_v2_dashboard_summary(p_days)
+ * in supabase/migrations/20261229000006_fix_dashboard_metrics_statuses.sql.
+ */
+export function mockDashboardSummary(days = 30, overrides: Record<string, unknown> = {}) {
+  return {
+    days,
+    total_orders: 12,
+    pending_orders: 3,
+    confirmed_orders: 5,
+    completed_orders: 4,
+    cancelled_orders: 0,
+    revenue_paid: 2500,
+    revenue_pipeline: 3999,
+    failed_notifications: 2,
+    total_customers: 48,
+    total_bee_points: 6400,
+    active_themes: 18,
+    total_themes: 20,
+    active_products: 32,
+    total_products: 36,
+    active_variants: 96,
+    low_stock_variants: 2,
+    out_of_stock_variants: 1,
+    pending_reviews: 4,
+    sessions: 310,
+    unique_visitors: 180,
+    page_views: 1250,
+    form_submissions: 14,
+    recent_orders: [
+      {
+        id: '00000000-0000-4000-8000-000000000401',
+        order_number: 'E2E-ORDER-0001',
+        customer_name: 'E2E Synthetic Customer',
+        customer_phone: '9000000004',
+        customer_email: 'e2e-customer@example.test',
+        order_status: 'pending',
+        payment_status: 'unpaid',
+        total_amount: 1499,
+        traffic_source: 'Instagram',
+        created_at: '2027-01-02T07:30:00.000Z',
+      },
+      {
+        id: '00000000-0000-4000-8000-000000000402',
+        order_number: 'E2E-ORDER-0002',
+        customer_name: 'E2E Synthetic Parent Two',
+        customer_phone: '9000000005',
+        customer_email: 'e2e-customer2@example.test',
+        order_status: 'completed',
+        payment_status: 'paid',
+        total_amount: 2500,
+        traffic_source: 'Direct',
+        created_at: '2027-01-01T11:15:00.000Z',
+      },
+    ],
+    popular_themes: [
+      {
+        name: 'E2E Mock Learning Theme',
+        orders: 7,
+        units: 11,
+        revenue: 2800,
+      },
+      {
+        name: 'E2E Mock Space Workbook',
+        orders: 5,
+        units: 6,
+        revenue: 1199,
+      },
+    ],
+    top_sources: [
+      { source: 'Direct', visits: 150 },
+      { source: 'Instagram', visits: 100 },
+      { source: 'Google Search', visits: 60 },
+    ],
+    ...overrides,
+  };
+}
+
+export function mockEmptyDashboardSummary(days = 30) {
+  return mockDashboardSummary(days, {
+    total_orders: 0,
+    pending_orders: 0,
+    confirmed_orders: 0,
+    completed_orders: 0,
+    cancelled_orders: 0,
+    revenue_paid: 0,
+    revenue_pipeline: 0,
+    failed_notifications: 0,
+    total_customers: 0,
+    total_bee_points: 0,
+    active_themes: 0,
+    total_themes: 0,
+    active_products: 0,
+    total_products: 0,
+    active_variants: 0,
+    low_stock_variants: 0,
+    out_of_stock_variants: 0,
+    pending_reviews: 0,
+    sessions: 0,
+    unique_visitors: 0,
+    page_views: 0,
+    form_submissions: 0,
+    recent_orders: [],
+    popular_themes: [],
+    top_sources: [],
+  });
+}
+
+export const MOCK_DASHBOARD_RPC_ERROR = {
+  code: 'P0001',
+  details: null,
+  hint: null,
+  message: 'Simulated dashboard RPC failure.',
+};
+
+export const MOCK_ADMIN_AUTH_RPC_ERROR = {
+  code: 'PGRST301',
+  details: null,
+  hint: null,
+  message: 'Simulated admin auth verification failure.',
+};
+
+export function mockInjectionDashboardSummary(days = 30) {
+  return mockDashboardSummary(days, {
+    recent_orders: [
+      {
+        id: '00000000-0000-4000-8000-000000000499',
+        order_number: 'E2E-XSS"><img src=x onerror="window.__hblXssHit=true">',
+        customer_name: '<script>window.__hblXssHit=true</script>E2E Buyer',
+        customer_phone: '9000<svg onload="window.__hblXssHit=true">99',
+        customer_email: 'e2e-xss@example.test',
+        order_status: 'pending',
+        payment_status: 'unpaid',
+        total_amount: 499,
+        traffic_source: 'Direct',
+        created_at: '2027-01-02T07:00:00.000Z',
+      },
+    ],
+    popular_themes: [
+      {
+        name: '<img src=x onerror="window.__hblXssHit=true">Mock Theme',
+        orders: 2,
+        units: 3,
+        revenue: 999,
+      },
+    ],
+    top_sources: [
+      {
+        source: '<b><script>window.__hblXssHit=true</script>Src</b>',
+        visits: 25,
+      },
+    ],
+  });
+}
