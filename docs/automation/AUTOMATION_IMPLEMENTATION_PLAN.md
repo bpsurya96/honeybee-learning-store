@@ -1,6 +1,6 @@
 # HoneyBee Learning Store — Phased Automation Implementation Plan
 
-> **Current Status:** **Phase 1 — COMPLETE** (99 passed, 0 failed, 1 skipped, 0 flaky). **Phase 2 — IN PROGRESS (Stage 1 / T19: 6/6; Stage 2 / T21: 3/3; Stage 3 / T23: 3/3; Stage 4 / T26: 5/5; Stage 5 / T28: 7/7; Stage 6 / T29: 7/7; Stage 7 / T31: 9/9; Stage 8 / T32: 12/12; Stage 9 / T33: 18/18 — mocked only, zero live writes).** See [PHASE_1_EXECUTION_REPORT.md](./PHASE_1_EXECUTION_REPORT.md) and portable summary [phase1-summary.json](./phase1-summary.json). **Awaiting explicit user approval** before starting T34–T39.
+> **Current Status:** **Phase 1 — COMPLETE** (99 passed, 0 failed, 1 skipped, 0 flaky). **Phase 2 — IN PROGRESS (Stage 1 / T19: 6/6; Stage 2 / T21: 3/3; Stage 3 / T23: 3/3; Stage 4 / T26: 5/5; Stage 5 / T28: 7/7; Stage 6 / T29: 7/7; Stage 7 / T31: 9/9; Stage 8 / T32: 12/12; Stage 9 / T33 + T33.1 remediation: 25/25 — mocked only, zero live writes).** See [PHASE_1_EXECUTION_REPORT.md](./PHASE_1_EXECUTION_REPORT.md) and portable summary [phase1-summary.json](./phase1-summary.json). **Awaiting explicit user approval** before starting T34–T39.
 
 ---
 
@@ -203,9 +203,23 @@
 - **Unsupported / Deferred Coverage:** Bulk **stock** adjustment UI is not implemented in `inventory.js`. Real image compression/upload to Supabase Storage (`product-images` bucket) and `safeRemoveStoragePaths` deletion, live SQL RLS enforcement, and live Telegram alert delivery are deferred to Phase 3.
 - **Safety Verification:** Test-level LIFO `page.route()` mocks intercepted `/auth/v1/**`, `/storage/v1/**`, `/functions/v1/telegram-notify`, all RPCs, and all PostgREST endpoints locally (never `route.continue()`); `safety-guard.ts` remained active and unmodified; `allowedSupabaseReads === []`, `blocked_edge_function === []`, `unexpectedWrites === []` across all 18 tests.
 
+- **T33.1 Defect Remediation Completed (2027-01-02) — All 7 T33 Inventory Defects Fixed (`js/admin/inventory.js` + `e2e/admin/inventory.spec.ts`):**
+  - **Status:** **25 / 25 passed** independently (`42.4s`, wall-clock `45s`), standalone `safety-guard.spec.ts` **3 / 3 passed** (`2.6s`), and **80 / 80 passed** combined across all Phase 2 suites (`2.6m`, `workers: 1`).
+  - **Existing Checks:** `npm test` **114 / 114 passed** (`160.41ms`), `npm run check` **0 errors, 0 warnings, 30 hints** (110 files), `npm run build` **54 pages built in `2.03s`**.
+  - **7 Defects Resolved in `js/admin/inventory.js`:**
+    1. **KPI calculations (`renderStats()`):** Added missing `Charts` KPI card (now 7 KPIs) and excluded `is_archived` products from `byCat()` counts while preserving low-stock & out-of-stock formulas.
+    2. **Independent loading failures (`loadAll()`):** Tracked `state.errors.{products,categories,adjustments}` and `state.loaded.categories` independently; per-tab error alerts with in-page `Retry` buttons (`[data-inv-retry]`) prevent silent empty arrays and never hide healthy tabs/data.
+    3. **Product-level stock Save (`renderProductStockTable()`):** Compares `thr !== curThr` and `newQty !== curQty` before issuing `PATCH /rest/v1/products` or `admin_adjust_product_stock` (unchanged Save sends 0 requests), disables Save (`Saving…`), prevents double clicks, and restores original input values on error.
+    4. **Mutation in-flight guards (`_inFlight` + button disable):** Added immediate disable + `try/finally` restoration across product move up/down, duplicate, bulk price apply, delete, variation save, and category create/edit submit buttons.
+    5. **Bulk price minimum (`openBulkPriceDrawer()`):** Parameterized `computeNewPrice(base, minFloor)` so variations preview and submit with floor `₹1` (matching SQL `greatest(1, v_price)`), while simple products retain floor `₹0`.
+    6. **Charts details column (`detailColHtml()`):** Implemented Charts rendering using real storefront attributes (`attrs.subject`, `attrs.topic`, `attrs.age_group`, image count, `stock_qty`), falling back safely to `'Chart'` when omitted, escaped via `A.esc()`.
+    7. **CSV category validation (`openCsvImportDrawer()`):** Validates `category_slug` against loaded `state.categories` (rejecting unknown categories with row-specific error `Unknown category "..."`), handles empty CSVs, and blocks import when categories failed to load.
+  - **New Regression Tests Added (`T33.1-1` to `T33.1-7`):** Zero/mixed/archived KPIs + Charts KPI; independent category/audit load errors + Retry recovery; unchanged/threshold-only/qty-only/error-restore/double-click product stock Save; in-flight guards across all 6 mutations; bulk price `₹1` variation / `₹0` product bounds; rich/minimal/XSS Charts details; mixed/empty/unloaded-categories CSV import. Updated `B & C.` KPI assertions from 6 → 7 cards and Theme Books count from 3 → 2.
+  - **Remaining Limitations (Not Changed in T33.1):** Omitted optional `discount_price` / `stock_qty` CSV columns (where header itself is absent) still evaluate `undefined !== ''` as `true` in `openCsvImportDrawer`; bulk **stock** adjustment UI remains unimplemented; real Storage WebP uploads/deletes and live Telegram delivery remain deferred to Phase 3.
+
 **Remaining Phase 2 Workflows (Not Started — Approval Required):**
 - Customer mocked writes: **All planned customer workflows complete (T19, T21, T23, T26, T28, T29).**
-- Admin mocked workflows: **T31 (9/9), T32 (12/12), and T33 (18/18) complete.** Remaining **T34–T39** payload contract assertions across Media Library upload/delete guard, Orders manual order/status/print invoice, Production, Procurement, CRM, Marketing, Loyalty, Reviews, Finance, Content, Settings.
+- Admin mocked workflows: **T31 (9/9), T32 (12/12), and T33 + T33.1 (25/25) complete.** Remaining **T34–T39** payload contract assertions across Media Library upload/delete guard, Orders manual order/status/print invoice, Production, Procurement, CRM, Marketing, Loyalty, Reviews, Finance, Content, Settings.
 
 **Exit Criteria:**
 - Exact request payloads verified against SQL migration signatures (prevents regressions like missing columns or renamed RPC parameters).

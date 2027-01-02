@@ -51,6 +51,8 @@
     products: [],
     categories: [],
     adjustments: [],
+    errors: { products: '', categories: '', adjustments: '' },
+    loaded: { categories: false },
     search: '',
     statusFilter: 'all',
     stockCat: 'all',
@@ -59,6 +61,14 @@
     stockLvl: 'all',
     stockPage: 1,
     editor: null // holds working draft while drawer is open
+  };
+
+  var _inFlight = {
+    reorder: false,
+    duplicate: false,
+    delete: false,
+    bulkPrice: false,
+    categorySave: false
   };
 
   function slugify(s) {
@@ -125,21 +135,37 @@
     ]);
 
     if (pRes.error) {
-      warnEl.innerHTML = '<strong>Database setup required:</strong> Could not load <code>public.products</code> (' + A.esc(pRes.error.message) + '). Please apply <code>supabase/migrations/20261223000001_dynamic_catalog_and_storage.sql</code> and <code>20261223000002_seed_dynamic_catalog.sql</code> in your Supabase SQL Editor.';
+      state.errors.products = pRes.error.message || 'Failed to load products';
+      warnEl.innerHTML = '<strong>Database setup required:</strong> Could not load <code>public.products</code> (' + A.esc(state.errors.products) + '). Please apply <code>supabase/migrations/20261223000001_dynamic_catalog_and_storage.sql</code> and <code>20261223000002_seed_dynamic_catalog.sql</code> in your Supabase SQL Editor. <button type="button" class="hba-btn hba-btn-sm" data-inv-retry="1" style="margin-left:8px;">Retry</button>';
       warnEl.style.display = 'block';
-      document.getElementById('invProductsTable').innerHTML = '<div class="hba-empty"><strong>Migration pending</strong>Run the SQL setup script in Supabase to activate the dynamic product manager.</div>';
-      return;
+      warnEl.querySelector('[data-inv-retry]').addEventListener('click', loadAll);
+    } else {
+      state.errors.products = '';
+      state.products = (pRes.data || []).map(function (p) {
+        p.product_age_groups = (p.product_age_groups || []).sort(function (a, b) { return (a.sort_order || 0) - (b.sort_order || 0); });
+        p.product_variations = (p.product_variations || []).sort(function (a, b) { return (a.sort_order || 0) - (b.sort_order || 0); });
+        p.product_images = (p.product_images || []).sort(function (a, b) { return (a.sort_order || 0) - (b.sort_order || 0); });
+        p.product_included_items = (p.product_included_items || []).sort(function (a, b) { return (a.sort_order || 0) - (b.sort_order || 0); });
+        return p;
+      });
     }
 
-    state.products = (pRes.data || []).map(function (p) {
-      p.product_age_groups = (p.product_age_groups || []).sort(function (a, b) { return (a.sort_order || 0) - (b.sort_order || 0); });
-      p.product_variations = (p.product_variations || []).sort(function (a, b) { return (a.sort_order || 0) - (b.sort_order || 0); });
-      p.product_images = (p.product_images || []).sort(function (a, b) { return (a.sort_order || 0) - (b.sort_order || 0); });
-      p.product_included_items = (p.product_included_items || []).sort(function (a, b) { return (a.sort_order || 0) - (b.sort_order || 0); });
-      return p;
-    });
-    state.categories = cRes.data || [];
-    state.adjustments = aRes.data || [];
+    if (cRes.error) {
+      state.errors.categories = cRes.error.message || 'Failed to load categories';
+      state.loaded.categories = false;
+    } else {
+      state.errors.categories = '';
+      state.loaded.categories = true;
+      state.categories = cRes.data || [];
+    }
+
+    if (aRes.error) {
+      state.errors.adjustments = aRes.error.message || 'Failed to load stock audit log';
+    } else {
+      state.errors.adjustments = '';
+      state.adjustments = aRes.data || [];
+    }
+
     renderStats();
     render();
   }
@@ -155,7 +181,9 @@
   }
 
   function renderStats() {
-    var byCat = function (slug) { return state.products.filter(function (p) { return p.category_slug === slug; }).length; };
+    var byCat = function (slug) {
+      return state.products.filter(function (p) { return !p.is_archived && p.category_slug === slug; }).length;
+    };
     var vars = allVariationsFlat();
     var prodLow = state.products.filter(function (p) {
       var thr = p.low_stock_threshold != null ? Number(p.low_stock_threshold) : 5;
@@ -171,6 +199,7 @@
       '<div class="hba-kpi"><div class="hba-kpi-label">Ocean Kits</div><div class="hba-kpi-val">' + byCat('ocean_kits') + '</div></div>' +
       '<div class="hba-kpi"><div class="hba-kpi-label">Divine Stories</div><div class="hba-kpi-val">' + byCat('divine_stories') + '</div></div>' +
       '<div class="hba-kpi"><div class="hba-kpi-label">Return Gifts</div><div class="hba-kpi-val">' + byCat('return_gifts') + '</div></div>' +
+      '<div class="hba-kpi"><div class="hba-kpi-label">Charts</div><div class="hba-kpi-val">' + byCat('charts') + '</div></div>' +
       '<div class="hba-kpi ' + (low ? 'is-warn' : '') + '"><div class="hba-kpi-label">Low Stock</div><div class="hba-kpi-val">' + low + '</div></div>' +
       '<div class="hba-kpi ' + (out ? 'is-warn' : '') + '"><div class="hba-kpi-label">Out of Stock</div><div class="hba-kpi-val">' + out + '</div></div>';
   }
@@ -254,11 +283,25 @@
     if (p.category_slug === 'return_gifts') {
       return '<div class="hba-cell-main">MOQ ' + (p.min_order_qty || 10) + ' sets</div><div class="hba-cell-sub">' + items + ' item(s) · ' + (p.is_customizable ? 'Custom tag' : 'Standard') + '</div>';
     }
+    if (p.category_slug === 'charts') {
+      var chMain = attrs.subject || 'Chart';
+      var chSubParts = [];
+      if (attrs.topic) chSubParts.push(attrs.topic);
+      if (attrs.age_group) chSubParts.push(attrs.age_group);
+      chSubParts.push(imgs + ' image(s)');
+      if (p.stock_qty != null) chSubParts.push('Stock ' + Number(p.stock_qty));
+      return '<div class="hba-cell-main">' + A.esc(chMain) + '</div><div class="hba-cell-sub">' + A.esc(chSubParts.join(' · ')) + '</div>';
+    }
     return '—';
   }
 
   function renderCategoryTable() {
     var wrap = document.getElementById('invProductsTable');
+    if (state.errors.products) {
+      wrap.innerHTML = '<div class="hba-empty"><strong>Migration pending</strong>Run the SQL setup script in Supabase to activate the dynamic product manager. <div style="margin-top:10px;"><button type="button" class="hba-btn hba-btn-sm" data-inv-retry="1">Retry</button></div></div>';
+      wrap.querySelector('[data-inv-retry]').addEventListener('click', loadAll);
+      return;
+    }
     var rows = filteredCategoryProducts();
     if (!rows.length) {
       wrap.innerHTML = '<div class="hba-empty"><strong>No products in ' + A.esc(TAB_META[state.tab].title) + '</strong>Click "' + A.esc(TAB_META[state.tab].addLabel) + '" to create your first product.</div>';
@@ -308,10 +351,10 @@
       });
     });
     wrap.querySelectorAll('[data-p-del]').forEach(function (b) {
-      b.addEventListener('click', function () { safeDeleteProduct(b.getAttribute('data-p-del')); });
+      b.addEventListener('click', function () { safeDeleteProduct(b.getAttribute('data-p-del'), b); });
     });
     wrap.querySelectorAll('[data-p-dup]').forEach(function (b) {
-      b.addEventListener('click', function () { duplicateProduct(b.getAttribute('data-p-dup')); });
+      b.addEventListener('click', function () { duplicateProduct(b.getAttribute('data-p-dup'), b); });
     });
     wrap.querySelectorAll('[data-p-arch]').forEach(function (b) {
       b.addEventListener('click', function () { toggleArchiveProduct(b.getAttribute('data-p-arch')); });
@@ -326,14 +369,15 @@
       });
     });
     wrap.querySelectorAll('[data-move-up]').forEach(function (b) {
-      b.addEventListener('click', function () { swapSortOrder(rows, b.getAttribute('data-move-up'), -1); });
+      b.addEventListener('click', function () { swapSortOrder(rows, b.getAttribute('data-move-up'), -1, b); });
     });
     wrap.querySelectorAll('[data-move-dn]').forEach(function (b) {
-      b.addEventListener('click', function () { swapSortOrder(rows, b.getAttribute('data-move-dn'), 1); });
+      b.addEventListener('click', function () { swapSortOrder(rows, b.getAttribute('data-move-dn'), 1, b); });
     });
   }
 
-  async function swapSortOrder(rows, id, dir) {
+  async function swapSortOrder(rows, id, dir, btn) {
+    if (_inFlight.reorder) return;
     var idx = rows.findIndex(function (r) { return r.id === id; });
     var swapIdx = idx + dir;
     if (idx < 0 || swapIdx < 0 || swapIdx >= rows.length) return;
@@ -344,30 +388,48 @@
     if (orderA === orderB) {
       orderA = dir < 0 ? orderB - 1 : orderB + 1;
     }
-    var c = A.client();
-    var [r1, r2] = await Promise.all([
-      c.from('products').update({ sort_order: orderA }).eq('id', a.id),
-      c.from('products').update({ sort_order: orderB }).eq('id', b.id)
-    ]);
-    if (r1.error || r2.error) { A.toast('Could not reorder: ' + ((r1.error || r2.error).message), 'err'); return; }
-    A.toast('Display order updated', 'ok');
-    loadAll();
+    _inFlight.reorder = true;
+    var orderBtns = document.querySelectorAll('#invProductsTable [data-move-up], #invProductsTable [data-move-dn]');
+    var prevDisabled = [];
+    orderBtns.forEach(function (el) { prevDisabled.push(el.disabled); el.disabled = true; });
+    if (btn) btn.disabled = true;
+    try {
+      var c = A.client();
+      var [r1, r2] = await Promise.all([
+        c.from('products').update({ sort_order: orderA }).eq('id', a.id),
+        c.from('products').update({ sort_order: orderB }).eq('id', b.id)
+      ]);
+      if (r1.error || r2.error) { A.toast('Could not reorder: ' + ((r1.error || r2.error).message), 'err'); return; }
+      A.toast('Display order updated', 'ok');
+      await loadAll();
+    } finally {
+      _inFlight.reorder = false;
+      orderBtns.forEach(function (el, i) { if (el.isConnected) el.disabled = prevDisabled[i]; });
+    }
   }
 
-  async function duplicateProduct(id) {
+  async function duplicateProduct(id, btn) {
+    if (_inFlight.duplicate) return;
     var p = state.products.find(function (x) { return x.id === id; });
     if (!p) return;
-    var ok = await A.confirm({
-      title: 'Duplicate "' + p.name + '"?',
-      message: 'Creates a hidden draft copy with its age groups, variations, images, and included items.',
-      confirmText: 'Duplicate',
-      danger: false
-    });
-    if (!ok) return;
-    var res = await A.client().rpc('admin_duplicate_product', { p_product_id: id });
-    if (res.error) { A.toast('Duplicate failed: ' + res.error.message, 'err'); return; }
-    A.toast('Created draft copy "' + ((res.data && res.data.name) || p.name + ' (Copy)') + '"', 'ok');
-    await loadAll();
+    _inFlight.duplicate = true;
+    if (btn) btn.disabled = true;
+    try {
+      var ok = await A.confirm({
+        title: 'Duplicate "' + p.name + '"?',
+        message: 'Creates a hidden draft copy with its age groups, variations, images, and included items.',
+        confirmText: 'Duplicate',
+        danger: false
+      });
+      if (!ok) return;
+      var res = await A.client().rpc('admin_duplicate_product', { p_product_id: id });
+      if (res.error) { A.toast('Duplicate failed: ' + res.error.message, 'err'); return; }
+      A.toast('Created draft copy "' + ((res.data && res.data.name) || p.name + ' (Copy)') + '"', 'ok');
+      await loadAll();
+    } finally {
+      _inFlight.duplicate = false;
+      if (btn && btn.isConnected) btn.disabled = false;
+    }
   }
 
   async function toggleArchiveProduct(id) {
@@ -426,12 +488,13 @@
         '<button type="button" class="hba-btn hba-btn-honey" id="bpApply">Apply Bulk Update</button>'
     });
 
-    function computeNewPrice(base) {
+    function computeNewPrice(base, minFloor) {
       var mode = document.getElementById('bpMode').value;
       var val = Number(document.getElementById('bpValue').value || 0);
       var rnd = document.getElementById('bpRound').checked;
+      var floor = minFloor != null ? minFloor : 0;
       var next = mode === 'percent' ? base * (1 + val / 100) : base + val;
-      next = Math.max(0, rnd ? Math.round(next) : Math.round(next * 100) / 100);
+      next = Math.max(floor, rnd ? Math.round(next) : Math.round(next * 100) / 100);
       return next;
     }
 
@@ -443,14 +506,14 @@
           if (vars.length > 0) {
             var curPrices = vars.map(function (v) { return Number(v.price_inr || 0); });
             var minCur = Math.min.apply(null, curPrices), maxCur = Math.max.apply(null, curPrices);
-            var minNext = computeNewPrice(minCur), maxNext = computeNewPrice(maxCur);
+            var minNext = computeNewPrice(minCur, 1), maxNext = computeNewPrice(maxCur, 1);
             var diffV = Math.round((minNext - minCur) * 100) / 100;
             var curLbl = minCur === maxCur ? A.fmtINR(minCur) : (A.fmtINR(minCur) + '–' + A.fmtINR(maxCur));
             var nextLbl = minNext === maxNext ? A.fmtINR(minNext) : (A.fmtINR(minNext) + '–' + A.fmtINR(maxNext));
             return '<tr><td class="hba-cell-main">' + A.esc(p.name) + ' <span class="hba-muted-sm">(' + vars.length + ' var.)</span></td><td>' + curLbl + '</td><td><strong>' + nextLbl + '</strong></td><td><span class="hba-badge ' + (diffV > 0 ? 'green' : (diffV < 0 ? 'red' : '')) + '">' + (diffV > 0 ? '+' : '') + diffV + '</span></td></tr>';
           }
           var cur = Number(p.base_price || 0);
-          var next = computeNewPrice(cur);
+          var next = computeNewPrice(cur, 0);
           var diff = Math.round((next - cur) * 100) / 100;
           return '<tr><td class="hba-cell-main">' + A.esc(p.name) + '</td><td>' + A.fmtINR(cur) + '</td><td><strong>' + A.fmtINR(next) + '</strong></td><td><span class="hba-badge ' + (diff > 0 ? 'green' : (diff < 0 ? 'red' : '')) + '">' + (diff > 0 ? '+' : '') + diff + '</span></td></tr>';
         }).join('') + '</tbody></table>';
@@ -463,28 +526,37 @@
 
     document.getElementById('bpCancel').onclick = A.closeDrawer;
     document.getElementById('bpApply').onclick = async function () {
+      if (_inFlight.bulkPrice) return;
+      var applyBtn = document.getElementById('bpApply');
       var updates = [];
       rows.forEach(function (p) {
         var vars = Array.isArray(p.product_variations) ? p.product_variations : [];
         if (vars.length > 0) {
           vars.forEach(function (v) {
-            var nextVar = computeNewPrice(Number(v.price_inr || 0));
+            var nextVar = computeNewPrice(Number(v.price_inr || 0), 1);
             var vDisc = v.discount_price_inr != null && Number(v.discount_price_inr) <= nextVar ? v.discount_price_inr : null;
             updates.push({ kind: 'variation', id: v.id, price: nextVar, discount_price: vDisc });
           });
         } else {
-          var nextBase = computeNewPrice(Number(p.base_price || 0));
+          var nextBase = computeNewPrice(Number(p.base_price || 0), 0);
           var disc = p.discount_price != null && Number(p.discount_price) <= nextBase ? p.discount_price : null;
           updates.push({ kind: 'product', id: p.id, price: nextBase, discount_price: disc });
         }
       });
-      var ok = await A.confirm({ title: 'Update ' + updates.length + ' price record(s)?', message: 'Updates variation prices for variant-backed products (e.g. Theme Books) and base prices for simple products.', confirmText: 'Apply Prices', danger: false });
-      if (!ok) return;
-      var res = await A.client().rpc('admin_bulk_update_prices', { p_updates: updates });
-      if (res.error) { A.toast(res.error.message, 'err'); return; }
-      A.closeDrawer();
-      A.toast('Updated ' + ((res.data && res.data.updated) || updates.length) + ' prices!', 'ok');
-      loadAll();
+      _inFlight.bulkPrice = true;
+      if (applyBtn) { applyBtn.disabled = true; applyBtn.textContent = 'Applying…'; }
+      try {
+        var ok = await A.confirm({ title: 'Update ' + updates.length + ' price record(s)?', message: 'Updates variation prices for variant-backed products (e.g. Theme Books) and base prices for simple products.', confirmText: 'Apply Prices', danger: false });
+        if (!ok) return;
+        var res = await A.client().rpc('admin_bulk_update_prices', { p_updates: updates });
+        if (res.error) { A.toast(res.error.message, 'err'); return; }
+        A.closeDrawer();
+        A.toast('Updated ' + ((res.data && res.data.updated) || updates.length) + ' prices!', 'ok');
+        await loadAll();
+      } finally {
+        _inFlight.bulkPrice = false;
+        if (applyBtn && applyBtn.isConnected) { applyBtn.disabled = false; applyBtn.textContent = 'Apply Bulk Update'; }
+      }
     };
   }
 
@@ -519,14 +591,25 @@
       if (!file) return;
       var reader = new FileReader();
       reader.onload = function () {
+        if (state.errors.categories || !state.loaded.categories) {
+          document.getElementById('impSummary').innerHTML = '<span style="color:var(--accent-red,#b91c1c);">Cannot validate categories because categories failed to load. Please retry loading Categories first.</span>';
+          document.getElementById('impPreviewWrap').innerHTML = '';
+          document.getElementById('impCommit').disabled = true;
+          return;
+        }
         var rows = parseCsvRows(String(reader.result || ''));
         if (rows.length < 2) {
           document.getElementById('impSummary').textContent = 'CSV needs a header row and at least 1 data row.';
+          document.getElementById('impCommit').disabled = true;
           return;
         }
         var headers = rows[0].map(function (h) { return h.toLowerCase().trim(); });
         var existingSlugs = {};
         state.products.forEach(function (p) { existingSlugs[p.slug] = true; });
+        var knownCategories = {};
+        state.categories.forEach(function (c) {
+          if (c && c.slug) knownCategories[String(c.slug).trim().toLowerCase()] = true;
+        });
         parsedItems = [];
         var validCount = 0;
 
@@ -544,6 +627,7 @@
           if (!name) err = 'Missing name';
           else if (!slug) err = 'Invalid slug';
           else if (existingSlugs[slug]) err = 'Duplicate slug';
+          else if (!knownCategories[cat]) err = 'Unknown category "' + cat + '"';
           else if (!Number.isFinite(price) || price < 0) err = 'Invalid base_price';
           else if (disc !== null && (!Number.isFinite(disc) || disc < 0 || disc > price)) err = 'Invalid discount_price';
           if (!err) { existingSlugs[slug] = true; validCount++; }
@@ -645,48 +729,92 @@
 
     wrap.querySelectorAll('[data-ps-save]').forEach(function (b) {
       b.addEventListener('click', async function () {
+        if (b.disabled) return;
         var id = b.getAttribute('data-ps-save');
-        var rawQty = document.querySelector('[data-ps-qty="' + id + '"]').value.trim();
-        var rawThr = document.querySelector('[data-ps-thr="' + id + '"]').value.trim();
+        var prod = state.products.find(function (p) { return p.id === id; });
+        if (!prod) return;
+        var qtyInp = document.querySelector('[data-ps-qty="' + id + '"]');
+        var thrInp = document.querySelector('[data-ps-thr="' + id + '"]');
+        var reasonInp = document.querySelector('[data-ps-reason="' + id + '"]');
+        var rawQty = qtyInp.value.trim();
+        var rawThr = thrInp.value.trim();
         var parsedThr = parseInt(rawThr, 10);
         var thr = (rawThr !== '' && !isNaN(parsedThr) && parsedThr >= 0) ? parsedThr : 5;
-        var reason = document.querySelector('[data-ps-reason="' + id + '"]').value.trim() || 'Manual product stock update';
-        var upd = await A.client().from('products').update({ low_stock_threshold: thr }).eq('id', id);
-        if (upd.error) { A.toast(upd.error.message, 'err'); return; }
-        if (rawQty !== '') {
-          var adj = await A.client().rpc('admin_adjust_product_stock', { p_product_id: id, p_new_qty: Math.max(0, parseInt(rawQty, 10) || 0), p_reason: reason });
-          if (adj.error) { A.toast(adj.error.message, 'err'); return; }
+        var curThr = prod.low_stock_threshold != null ? Number(prod.low_stock_threshold) : 5;
+        var curQty = prod.stock_qty != null ? Number(prod.stock_qty) : null;
+        var newQty = rawQty === '' ? null : Math.max(0, parseInt(rawQty, 10) || 0);
+        var thrChanged = thr !== curThr;
+        var qtyChanged = newQty !== null && newQty !== curQty;
+        if (!thrChanged && !qtyChanged) {
+          A.toast('No stock changes to save', 'ok');
+          return;
         }
-        A.toast('Product stock saved', 'ok');
-        loadAll();
+        var reason = reasonInp.value.trim() || 'Manual product stock update';
+        b.disabled = true;
+        b.textContent = 'Saving…';
+        try {
+          if (thrChanged) {
+            var upd = await A.client().from('products').update({ low_stock_threshold: thr }).eq('id', id);
+            if (upd.error) {
+              thrInp.value = String(curThr);
+              qtyInp.value = curQty != null ? String(curQty) : '';
+              A.toast(upd.error.message, 'err');
+              return;
+            }
+          }
+          if (qtyChanged) {
+            var adj = await A.client().rpc('admin_adjust_product_stock', { p_product_id: id, p_new_qty: newQty, p_reason: reason });
+            if (adj.error) {
+              qtyInp.value = curQty != null ? String(curQty) : '';
+              thrInp.value = String(curThr);
+              A.toast(adj.error.message, 'err');
+              return;
+            }
+          }
+          A.toast('Product stock saved', 'ok');
+          await loadAll();
+        } finally {
+          if (b.isConnected) {
+            b.disabled = false;
+            b.textContent = 'Save';
+          }
+        }
       });
     });
   }
 
-  async function safeDeleteProduct(id) {
+  async function safeDeleteProduct(id, btn) {
+    if (_inFlight.delete) return;
     var p = state.products.find(function (x) { return x.id === id; });
     if (!p) return;
-    var ok = await A.confirm({
-      title: 'Delete "' + p.name + '"?',
-      message: 'This permanently deletes the product, its variations, age groups, and any unreferenced images from Supabase Storage. If referenced in past orders, deletion is safely blocked.',
-      confirmText: 'Delete Product'
-    });
-    if (!ok) return;
+    _inFlight.delete = true;
+    if (btn) btn.disabled = true;
+    try {
+      var ok = await A.confirm({
+        title: 'Delete "' + p.name + '"?',
+        message: 'This permanently deletes the product, its variations, age groups, and any unreferenced images from Supabase Storage. If referenced in past orders, deletion is safely blocked.',
+        confirmText: 'Delete Product'
+      });
+      if (!ok) return;
 
-    var res = await A.client().rpc('admin_delete_product_safe', { p_product_id: id });
-    if (res.error) {
-      A.toast(res.error.message, 'err');
-      return;
+      var res = await A.client().rpc('admin_delete_product_safe', { p_product_id: id });
+      if (res.error) {
+        A.toast(res.error.message, 'err');
+        return;
+      }
+      var paths = (res.data && Array.isArray(res.data.unreferenced_storage_paths)) ? res.data.unreferenced_storage_paths : [];
+      var storageMsg = '';
+      if (paths.length) {
+        var rm = await M.safeRemoveStoragePaths(paths, M.PUBLIC_BUCKET);
+        storageMsg = ' · Cleaned ' + rm.removed + ' storage file(s).';
+      }
+      A.toast('Deleted "' + p.name + '"' + storageMsg, 'ok');
+      A.refreshNotifications();
+      await loadAll();
+    } finally {
+      _inFlight.delete = false;
+      if (btn && btn.isConnected) btn.disabled = false;
     }
-    var paths = (res.data && Array.isArray(res.data.unreferenced_storage_paths)) ? res.data.unreferenced_storage_paths : [];
-    var storageMsg = '';
-    if (paths.length) {
-      var rm = await M.safeRemoveStoragePaths(paths, M.PUBLIC_BUCKET);
-      storageMsg = ' · Cleaned ' + rm.removed + ' storage file(s).';
-    }
-    A.toast('Deleted "' + p.name + '"' + storageMsg, 'ok');
-    A.refreshNotifications();
-    loadAll();
   }
 
   /* ═══════════════════════════════════════════════════════════
@@ -1907,6 +2035,7 @@
 
     wrap.querySelectorAll('[data-sv-save]').forEach(function (b) {
       b.addEventListener('click', async function () {
+        if (b.disabled) return;
         var id = b.getAttribute('data-sv-save');
         var item = allVariationsFlat().find(function (x) { return x.variation.id === id; });
         if (!item) return;
@@ -1916,14 +2045,23 @@
         var active = document.querySelector('[data-sv-on="' + id + '"]').checked;
         if (!Number.isFinite(price) || price <= 0) { A.toast('Price must be > 0', 'err'); return; }
         if (rawStock === '' || !Number.isInteger(stock) || stock < 0) { A.toast('Stock must be a whole number >= 0', 'err'); return; }
-        var u = await A.client().from('product_variations').update({ price_inr: price, is_active: active }).eq('id', id);
-        if (u.error) { A.toast(u.error.message, 'err'); return; }
-        if (stock !== item.variation.stock_qty) {
-          var s = await A.client().rpc('admin_adjust_variation_stock', { p_variation_id: id, p_new_qty: stock, p_reason: 'Admin Inventory update' });
-          if (s.error) { A.toast(s.error.message, 'err'); return; }
+        b.disabled = true;
+        b.textContent = 'Saving…';
+        try {
+          var u = await A.client().from('product_variations').update({ price_inr: price, is_active: active }).eq('id', id);
+          if (u.error) { A.toast(u.error.message, 'err'); return; }
+          if (stock !== item.variation.stock_qty) {
+            var s = await A.client().rpc('admin_adjust_variation_stock', { p_variation_id: id, p_new_qty: stock, p_reason: 'Admin Inventory update' });
+            if (s.error) { A.toast(s.error.message, 'err'); return; }
+          }
+          A.toast('Saved ' + item.variation.sku, 'ok');
+          await loadAll();
+        } finally {
+          if (b.isConnected) {
+            b.disabled = false;
+            b.textContent = 'Save';
+          }
         }
-        A.toast('Saved ' + item.variation.sku, 'ok');
-        loadAll();
       });
     });
 
@@ -1941,6 +2079,11 @@
      ═══════════════════════════════════════════════════════════ */
   function renderCategoriesTable() {
     var wrap = document.getElementById('invCategoriesTable');
+    if (state.errors.categories) {
+      wrap.innerHTML = '<div class="hba-alert err" style="margin:12px 18px;">Could not load categories: ' + A.esc(state.errors.categories) + ' <button type="button" class="hba-btn hba-btn-sm" data-inv-retry="1" style="margin-left:8px;">Retry</button></div>';
+      wrap.querySelector('[data-inv-retry]').addEventListener('click', loadAll);
+      return;
+    }
     wrap.innerHTML = state.categories.length
       ? '<table class="hba-table"><thead><tr><th>Category</th><th>Slug</th><th>Description</th><th>Order</th><th>Status</th><th>Edit</th></tr></thead><tbody>' +
         state.categories.map(function (c) {
@@ -1981,6 +2124,9 @@
     });
     document.getElementById('catDrawerForm').addEventListener('submit', async function (ev) {
       ev.preventDefault();
+      if (_inFlight.categorySave) return;
+      var submitBtn = ev.target.querySelector('button[type="submit"]');
+      var origText = submitBtn ? submitBtn.textContent : '';
       var payload = {
         label: document.getElementById('cdLabel').value.trim(),
         icon: document.getElementById('cdIcon').value.trim() || null,
@@ -1989,22 +2135,37 @@
         is_active: document.getElementById('cdActive').checked,
         kind: 'unified'
       };
-      var res;
-      if (isEdit) {
-        res = await A.client().from('product_categories').update(payload).eq('slug', cObj.slug);
-      } else {
-        payload.slug = document.getElementById('cdSlug').value.trim().toLowerCase().replace(/[^a-z0-9_]+/g, '_');
-        res = await A.client().from('product_categories').insert(payload);
+      _inFlight.categorySave = true;
+      if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Saving…'; }
+      try {
+        var res;
+        if (isEdit) {
+          res = await A.client().from('product_categories').update(payload).eq('slug', cObj.slug);
+        } else {
+          payload.slug = document.getElementById('cdSlug').value.trim().toLowerCase().replace(/[^a-z0-9_]+/g, '_');
+          res = await A.client().from('product_categories').insert(payload);
+        }
+        if (res.error) { A.toast(res.error.message, 'err'); return; }
+        A.closeDrawer();
+        A.toast(isEdit ? 'Category updated' : 'Category created', 'ok');
+        await loadAll();
+      } finally {
+        _inFlight.categorySave = false;
+        if (submitBtn && submitBtn.isConnected) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = origText;
+        }
       }
-      if (res.error) { A.toast(res.error.message, 'err'); return; }
-      A.closeDrawer();
-      A.toast(isEdit ? 'Category updated' : 'Category created', 'ok');
-      loadAll();
     });
   }
 
   function renderAuditTable() {
     var wrap = document.getElementById('invAuditTable');
+    if (state.errors.adjustments) {
+      wrap.innerHTML = '<div class="hba-alert err" style="margin:12px 18px;">Could not load stock audit log: ' + A.esc(state.errors.adjustments) + ' <button type="button" class="hba-btn hba-btn-sm" data-inv-retry="1" style="margin-left:8px;">Retry</button></div>';
+      wrap.querySelector('[data-inv-retry]').addEventListener('click', loadAll);
+      return;
+    }
     var allV = allVariationsFlat();
     wrap.innerHTML = state.adjustments.length
       ? '<table class="hba-table"><thead><tr><th>Variation SKU</th><th>Reason</th><th>Change</th><th>New Qty</th><th>By</th><th>Date</th></tr></thead><tbody>' +

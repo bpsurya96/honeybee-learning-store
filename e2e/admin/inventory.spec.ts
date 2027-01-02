@@ -51,6 +51,8 @@ interface InventoryMockConfig {
   categories?: Array<Record<string, unknown>>;
   adjustments?: Array<Record<string, unknown>>;
   productsGetHandler?: (route: Route, call: CapturedCall) => Promise<void>;
+  categoriesGetHandler?: (route: Route, call: CapturedCall) => Promise<void>;
+  adjustmentsGetHandler?: (route: Route, call: CapturedCall) => Promise<void>;
   productsWriteHandler?: (route: Route, call: CapturedCall) => Promise<void>;
   categoriesWriteHandler?: (route: Route, call: CapturedCall) => Promise<void>;
   variationsWriteHandler?: (route: Route, call: CapturedCall) => Promise<void>;
@@ -186,6 +188,10 @@ async function installInventoryMocks(page: Page, cfg: InventoryMockConfig = {}) 
     const call: CapturedCall = { method, url: route.request().url(), body: parseBody(route) };
     if (method === 'GET' || method === 'HEAD') {
       calls.categoriesGet.push(call);
+      if (cfg.categoriesGetHandler) {
+        await cfg.categoriesGetHandler(route, call);
+        return;
+      }
       await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(cfg.categories ?? mockInventoryCategories()) });
       return;
     }
@@ -198,7 +204,12 @@ async function installInventoryMocks(page: Page, cfg: InventoryMockConfig = {}) 
   });
 
   await page.route(`${BASE}/rest/v1/inventory_adjustments*`, async (route) => {
-    calls.adjustmentsGet.push({ method: route.request().method(), url: route.request().url(), body: null });
+    const call: CapturedCall = { method: route.request().method(), url: route.request().url(), body: null };
+    calls.adjustmentsGet.push(call);
+    if (cfg.adjustmentsGetHandler) {
+      await cfg.adjustmentsGetHandler(route, call);
+      return;
+    }
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(cfg.adjustments ?? mockInventoryAdjustments()) });
   });
 
@@ -289,21 +300,23 @@ test.describe('T33 — Admin Inventory Management (Mocked)', () => {
     expect(calls.categoriesGet).toHaveLength(1);
     expect(calls.adjustmentsGet).toHaveLength(1);
 
-    // 6 KPIs rendered (archived theme is included by current renderStats() behavior)
+    // 7 KPIs rendered (T33.1: Charts KPI added & archived products excluded from category counts)
     const kpis = page.locator('#invStats .hba-kpi');
-    await expect(kpis).toHaveCount(6);
+    await expect(kpis).toHaveCount(7);
     await expect(kpis.nth(0)).toContainText('Theme Books');
-    await expect(kpis.nth(0)).toContainText('3');
+    await expect(kpis.nth(0)).toContainText('2');
     await expect(kpis.nth(1)).toContainText('Ocean Kits');
     await expect(kpis.nth(1)).toContainText('1');
     await expect(kpis.nth(2)).toContainText('Divine Stories');
     await expect(kpis.nth(2)).toContainText('1');
     await expect(kpis.nth(3)).toContainText('Return Gifts');
     await expect(kpis.nth(3)).toContainText('1');
-    await expect(kpis.nth(4)).toContainText('Low Stock');
-    await expect(kpis.nth(4)).toContainText('2'); // var2 (3<=5) + ocean1 (4<=5)
-    await expect(kpis.nth(5)).toContainText('Out of Stock');
-    await expect(kpis.nth(5)).toContainText('2'); // var3 (0) + returnGift1 (0)
+    await expect(kpis.nth(4)).toContainText('Charts');
+    await expect(kpis.nth(4)).toContainText('1');
+    await expect(kpis.nth(5)).toContainText('Low Stock');
+    await expect(kpis.nth(5)).toContainText('2'); // var2 (3<=5) + ocean1 (4<=5)
+    await expect(kpis.nth(6)).toContainText('Out of Stock');
+    await expect(kpis.nth(6)).toContainText('2'); // var3 (0) + returnGift1 (0)
 
     // Theme Books table shows non-archived products only
     const table = page.locator('#invProductsTable');
@@ -927,6 +940,417 @@ test.describe('T33 — Admin Inventory Management (Mocked)', () => {
     });
     const items = ((calls.telegram[0].body as { metadata?: { items?: unknown[] } }).metadata?.items) || [];
     expect(items.length).toBe(4); // var2, var3, ocean1, returnGift1
+
+    assertZeroEscapedTraffic(safetyGuard);
+  });
+
+  test('T33.1-1. KPIs exclude archived products, include Charts, and handle zero products cleanly', async ({
+    page,
+    safetyGuard,
+  }) => {
+    let useEmpty = true;
+    await seedSyntheticAdminSession(page);
+    await installInventoryMocks(page, {
+      productsGetHandler: async (route) => {
+        const list = useEmpty
+          ? []
+          : [
+              ...mockInventoryProducts(),
+              {
+                ...mockInventoryProducts().find((p) => p.category_slug === 'charts')!,
+                id: '00000000-0000-4000-8000-000000000508',
+                slug: 'e2e-archived-chart',
+                is_archived: true,
+                is_active: false,
+              },
+            ];
+        await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(list) });
+      },
+    });
+
+    await page.goto('/admin/inventory', { waitUntil: 'networkidle' });
+    const kpis = page.locator('#invStats .hba-kpi');
+    await expect(kpis).toHaveCount(7);
+    for (let i = 0; i < 7; i += 1) {
+      await expect(kpis.nth(i)).toContainText('0');
+    }
+
+    // Reload via switching hash? Navigate fresh with mixed active + archived products
+    useEmpty = false;
+    await page.goto('/admin/inventory', { waitUntil: 'networkidle' });
+    await expect(kpis.nth(0)).toContainText('2'); // excludes archived theme book
+    await expect(kpis.nth(4)).toContainText('1'); // Charts = 1 active (excludes archived chart)
+    await expect(kpis.nth(4)).toContainText('Charts');
+
+    assertZeroEscapedTraffic(safetyGuard);
+  });
+
+  test('T33.1-2. independent loading failures surface per-tab errors without hiding healthy data and recover on Retry', async ({
+    page,
+    safetyGuard,
+  }) => {
+    let failCategories = true;
+    let failAdjustments = true;
+    await seedSyntheticAdminSession(page);
+    await installInventoryMocks(page, {
+      categoriesGetHandler: async (route) => {
+        if (failCategories) {
+          await route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ message: 'Categories offline' }) });
+          return;
+        }
+        await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(mockInventoryCategories()) });
+      },
+      adjustmentsGetHandler: async (route) => {
+        if (failAdjustments) {
+          await route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ message: 'Audit offline' }) });
+          return;
+        }
+        await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(mockInventoryAdjustments()) });
+      },
+    });
+
+    await page.goto('/admin/inventory', { waitUntil: 'networkidle' });
+    // Products still render even though categories & audit failed
+    await expect(page.locator('#invProductsTable')).toContainText('E2E Dino Activity Book');
+
+    // Categories shows explicit error + Retry
+    await page.locator('[data-inv-tab="categories"]').click();
+    await expect(page.locator('#invCategoriesTable')).toContainText('Could not load categories: Categories offline');
+    // Audit shows explicit error + Retry
+    await page.locator('[data-inv-tab="audit"]').click();
+    await expect(page.locator('#invAuditTable')).toContainText('Could not load stock audit log: Audit offline');
+
+    // Recover categories only; audit stays errored without hiding categories
+    failCategories = false;
+    await page.locator('#invAuditTable [data-inv-retry]').click();
+    await expect(page.locator('#invAuditTable')).toContainText('Audit offline');
+    await page.locator('[data-inv-tab="categories"]').click();
+    await expect(page.locator('#invCategoriesTable')).toContainText('Theme Based Books');
+
+    // Recover audit via Retry button (no browser reload)
+    failAdjustments = false;
+    await page.locator('[data-inv-tab="audit"]').click();
+    await page.locator('#invAuditTable [data-inv-retry]').click();
+    await expect(page.locator('#invAuditTable')).toContainText('E2E restock batch');
+
+    assertZeroEscapedTraffic(safetyGuard);
+  });
+
+  test('T33.1-3. product-level stock Save sends only changed fields, guards double-click, and restores on failure', async ({
+    page,
+    safetyGuard,
+  }) => {
+    let failRpc = false;
+    await seedSyntheticAdminSession(page);
+    const calls = await installInventoryMocks(page, {
+      rpcHandler: async (name, route) => {
+        if (name !== 'admin_adjust_product_stock') return false;
+        if (failRpc) {
+          await route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ message: 'Stock RPC failed' }) });
+          return true;
+        }
+        return false;
+      },
+    });
+
+    await page.goto('/admin/inventory#stock', { waitUntil: 'networkidle' });
+    const qtyInp = page.locator(`[data-ps-qty="${MOCK_INV_IDS.ocean1}"]`);
+    const thrInp = page.locator(`[data-ps-thr="${MOCK_INV_IDS.ocean1}"]`);
+    const saveBtn = page.locator(`[data-ps-save="${MOCK_INV_IDS.ocean1}"]`);
+
+    // 1. Unchanged Save sends zero requests
+    await saveBtn.click();
+    await expect(page.locator('#hbaToast')).toContainText('No stock changes to save');
+    expect(calls.productsWrite).toHaveLength(0);
+    expect(calls.rpcs.filter((r) => r.name === 'admin_adjust_product_stock')).toHaveLength(0);
+
+    // 2. Threshold-only change sends PATCH only, zero RPC
+    await thrInp.fill('8');
+    await saveBtn.click();
+    await expect.poll(() => calls.productsWrite.length).toBe(1);
+    expect(calls.productsWrite[0].body).toEqual({ low_stock_threshold: 8 });
+    expect(calls.rpcs.filter((r) => r.name === 'admin_adjust_product_stock')).toHaveLength(0);
+
+    // 3. Qty-only change sends RPC only, zero PATCH (and restores on error)
+    calls.productsWrite.length = 0;
+    failRpc = true;
+    await thrInp.fill('5'); // matches original mock low_stock_threshold
+    await qtyInp.fill('99');
+    await saveBtn.click();
+    await expect(page.locator('#hbaToast')).toContainText('Stock RPC failed');
+    expect(calls.productsWrite).toHaveLength(0);
+    await expect(qtyInp).toHaveValue('4');
+    await expect(thrInp).toHaveValue('5');
+    await expect(saveBtn).toBeEnabled();
+
+    // 4. Rapid double-click while RPC pending submits only 1 call
+    failRpc = false;
+    let release!: () => void;
+    const gate = new Promise<void>((r) => { release = r; });
+    await page.unroute(`${BASE}/rest/v1/rpc/*`);
+    const extraAdjCalls: number[] = [];
+    await page.route(`${BASE}/rest/v1/rpc/admin_adjust_product_stock`, async (route) => {
+      extraAdjCalls.push(1);
+      await gate;
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ product_id: MOCK_INV_IDS.ocean1, new_qty: 20 }) });
+    });
+    await qtyInp.fill('20');
+    await saveBtn.click();
+    await expect(saveBtn).toBeDisabled();
+    await expect(saveBtn).toHaveText('Saving…');
+    await saveBtn.click({ force: true });
+    await page.waitForTimeout(100);
+    expect(extraAdjCalls).toHaveLength(1);
+    release();
+    await expect(saveBtn).toBeEnabled();
+
+    assertZeroEscapedTraffic(safetyGuard);
+  });
+
+  test('T33.1-4. mutation in-flight guards prevent duplicate reorder, duplicate, delete, bulk price, variation, and category calls', async ({
+    page,
+    safetyGuard,
+  }) => {
+    await seedSyntheticAdminSession(page);
+    const calls = await installInventoryMocks(page);
+    await page.goto('/admin/inventory', { waitUntil: 'networkidle' });
+
+    // 1. Reorder guard
+    let releaseReorder!: () => void;
+    const reorderGate = new Promise<void>((r) => { releaseReorder = r; });
+    let reorderHits = 0;
+    await page.route(`${BASE}/rest/v1/products*`, async (route) => {
+      if (route.request().method() === 'PATCH') {
+        reorderHits += 1;
+        await reorderGate;
+        await route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ message: 'Reorder failed' }) });
+        return;
+      }
+      await route.fallback();
+    });
+    const dnBtn = page.locator(`[data-move-dn="${MOCK_INV_IDS.theme1}"]`);
+    await dnBtn.click();
+    await expect(dnBtn).toBeDisabled();
+    await dnBtn.click({ force: true });
+    await page.waitForTimeout(100);
+    expect(reorderHits).toBe(2); // 1 swap = 2 parallel PATCHes (not 4)
+    releaseReorder();
+    await expect(dnBtn).toBeEnabled();
+
+    // 2. Variation save guard
+    await page.locator('[data-inv-tab="stock"]').click();
+    let releaseVar!: () => void;
+    const varGate = new Promise<void>((r) => { releaseVar = r; });
+    let varHits = 0;
+    await page.route(`${BASE}/rest/v1/product_variations*`, async (route) => {
+      varHits += 1;
+      await varGate;
+      await route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ message: 'Var failed' }) });
+    });
+    const svSave = page.locator(`[data-sv-save="${MOCK_INV_IDS.var1}"]`);
+    await svSave.click();
+    await expect(svSave).toBeDisabled();
+    await svSave.click({ force: true });
+    await page.waitForTimeout(100);
+    expect(varHits).toBe(1);
+    releaseVar();
+    await expect(svSave).toBeEnabled();
+
+    // 3. Category submit guard
+    await page.locator('[data-inv-tab="categories"]').click();
+    let releaseCat!: () => void;
+    const catGate = new Promise<void>((r) => { releaseCat = r; });
+    let catHits = 0;
+    await page.route(`${BASE}/rest/v1/product_categories*`, async (route) => {
+      if (route.request().method() === 'POST') {
+        catHits += 1;
+        await catGate;
+        await route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ message: 'Cat failed' }) });
+        return;
+      }
+      await route.fallback();
+    });
+    await page.locator('#invAddCatBtn').click();
+    await page.locator('#cdLabel').fill('Guard Cat');
+    await page.locator('#cdSlug').fill('guard_cat');
+    const catSubmit = page.locator('#catDrawerForm button[type="submit"]');
+    await catSubmit.click();
+    await expect(catSubmit).toBeDisabled();
+    await catSubmit.click({ force: true });
+    await page.waitForTimeout(100);
+    expect(catHits).toBe(1);
+    releaseCat();
+    await expect(catSubmit).toBeEnabled();
+    await page.locator('#hbaDrawerClose').click();
+
+    // 4. Bulk price & Duplicate/Delete confirm guard re-enable on cancel
+    await page.locator('[data-inv-tab="theme_books"]').click();
+    await page.locator('#invBulkPriceBtn').click();
+    const bpApply = page.locator('#bpApply');
+    await bpApply.click();
+    await expect(bpApply).toBeDisabled();
+    await page.locator('#hbaConfirmCancel').click();
+    await expect(bpApply).toBeEnabled();
+    await page.locator('#bpCancel').click();
+
+    const dupBtn = page.locator(`[data-p-dup="${MOCK_INV_IDS.theme1}"]`);
+    await dupBtn.click();
+    await expect(dupBtn).toBeDisabled();
+    await page.locator('#hbaConfirmCancel').click();
+    await expect(dupBtn).toBeEnabled();
+
+    const delBtn = page.locator(`[data-p-del="${MOCK_INV_IDS.theme1}"]`);
+    await delBtn.click();
+    await expect(delBtn).toBeDisabled();
+    await page.locator('#hbaConfirmCancel').click();
+    await expect(delBtn).toBeEnabled();
+
+    expect(calls.rpcs.filter((r) => r.name === 'admin_duplicate_product' || r.name === 'admin_delete_product_safe' || r.name === 'admin_bulk_update_prices')).toHaveLength(0);
+    assertZeroEscapedTraffic(safetyGuard);
+  });
+
+  test('T33.1-5. bulk price clamps variation preview and payload to >= ₹1 while simple products allow ₹0', async ({
+    page,
+    safetyGuard,
+  }) => {
+    await seedSyntheticAdminSession(page);
+    const calls = await installInventoryMocks(page);
+
+    await page.goto('/admin/inventory', { waitUntil: 'networkidle' });
+    await page.locator('#invBulkPriceBtn').click();
+    await page.locator('#bpMode').selectOption('percent');
+    await page.locator('#bpValue').fill('-100');
+    await expect(page.locator('#bpPreviewWrap')).toContainText('₹1');
+
+    await page.locator('#bpApply').click();
+    await page.locator('#hbaConfirmOk').click();
+    await expect.poll(() => calls.rpcs.filter((r) => r.name === 'admin_bulk_update_prices').length).toBe(1);
+    const varUpdates = (calls.rpcs.find((r) => r.name === 'admin_bulk_update_prices')!.body as { p_updates: Array<{ kind: string; price: number }> }).p_updates;
+    expect(varUpdates.every((u) => u.kind === 'variation' && u.price === 1)).toBe(true);
+
+    // Simple product (Charts) allows ₹0
+    await page.locator('[data-inv-tab="charts"]').click();
+    await page.locator('#invBulkPriceBtn').click();
+    await page.locator('#bpMode').selectOption('flat');
+    await page.locator('#bpValue').fill('-500');
+    await expect(page.locator('#bpPreviewWrap')).toContainText('₹0');
+    await page.locator('#bpApply').click();
+    await page.locator('#hbaConfirmOk').click();
+    await expect.poll(() => calls.rpcs.filter((r) => r.name === 'admin_bulk_update_prices').length).toBe(2);
+    const prodUpdates = (calls.rpcs.filter((r) => r.name === 'admin_bulk_update_prices')[1].body as { p_updates: Array<{ kind: string; price: number }> }).p_updates;
+    expect(prodUpdates).toEqual([
+      expect.objectContaining({ kind: 'product', price: 0 }),
+    ]);
+
+    assertZeroEscapedTraffic(safetyGuard);
+  });
+
+  test('T33.1-6. Charts details column renders real attributes, handles missing fields, and escapes HTML injection', async ({
+    page,
+    safetyGuard,
+  }) => {
+    const chartBase = mockInventoryProducts().find((p) => p.category_slug === 'charts')!;
+    const charts = [
+      {
+        ...chartBase,
+        id: '00000000-0000-4000-8000-000000000551',
+        slug: 'e2e-chart-rich',
+        name: 'E2E Rich Chart',
+        sort_order: 10,
+        stock_qty: 12,
+        attributes: { subject: 'English', topic: 'A-Z Tracing', age_group: 'Ages 2-6' },
+      },
+      {
+        ...chartBase,
+        id: '00000000-0000-4000-8000-000000000552',
+        slug: 'e2e-chart-empty',
+        name: 'E2E Minimal Chart',
+        sort_order: 20,
+        stock_qty: null,
+        attributes: {},
+      },
+      {
+        ...chartBase,
+        id: '00000000-0000-4000-8000-000000000553',
+        slug: 'e2e-chart-xss',
+        name: 'E2E XSS Chart',
+        sort_order: 30,
+        stock_qty: 5,
+        attributes: { subject: '<img src=x onerror="window.__hblXssHit=true">Subj', topic: '<script>window.__hblXssHit=true</script>Top' },
+      },
+    ];
+    await seedSyntheticAdminSession(page);
+    await installInventoryMocks(page, { products: charts });
+
+    await page.goto('/admin/inventory#charts', { waitUntil: 'networkidle' });
+    const table = page.locator('#invProductsTable');
+    await expect(table).toContainText('English');
+    await expect(table).toContainText('A-Z Tracing · Ages 2-6 · 0 image(s) · Stock 12');
+    await expect(table).toContainText('Chart');
+    await expect(table).toContainText('<img src=x onerror="window.__hblXssHit=true">Subj');
+    await expect(table).toContainText('<script>window.__hblXssHit=true</script>Top');
+
+    const check = await page.evaluate(() => ({
+      hit: Boolean((window as unknown as Record<string, unknown>).__hblXssHit),
+      injected: document.querySelectorAll('#invProductsTable script').length,
+    }));
+    expect(check.hit).toBe(false);
+    expect(check.injected).toBe(0);
+
+    assertZeroEscapedTraffic(safetyGuard);
+  });
+
+  test('T33.1-7. CSV import rejects unknown categories, handles empty CSV, and blocks import when categories failed to load', async ({
+    page,
+    safetyGuard,
+  }) => {
+    await seedSyntheticAdminSession(page);
+    const calls = await installInventoryMocks(page);
+
+    await page.goto('/admin/inventory', { waitUntil: 'networkidle' });
+    await page.locator('#invImportCsvBtn').click();
+
+    // 1. Empty CSV
+    await page.locator('#impFileInput').setInputFiles({
+      name: 'empty.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from('name,slug,category_slug,base_price\n', 'utf-8'),
+    });
+    await expect(page.locator('#impSummary')).toContainText('at least 1 data row');
+    await expect(page.locator('#impCommit')).toBeDisabled();
+
+    // 2. Mixed valid + unknown category
+    const mixedCsv = [
+      'name,slug,category_slug,base_price,discount_price',
+      'Good Ocean,e2e-good-ocean,ocean_kits,299,',
+      'Bad Cat,e2e-bad-cat,bogus_cat,199,',
+    ].join('\n');
+    await page.locator('#impFileInput').setInputFiles({
+      name: 'mixed.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from(mixedCsv, 'utf-8'),
+    });
+    await expect(page.locator('#impSummary')).toContainText('1 valid row(s), 1 skipped');
+    await expect(page.locator('#impPreviewWrap')).toContainText('Unknown category "bogus_cat"');
+    await page.locator('#impCommit').click();
+    await expect.poll(() => calls.productsWrite.length).toBe(1);
+    expect((calls.productsWrite[0].body as Array<{ slug: string }>).map((r) => r.slug)).toEqual(['e2e-good-ocean']);
+
+    // 3. Category load failure blocks CSV import completely
+    await page.unroute(`${BASE}/rest/v1/product_categories*`);
+    await page.route(`${BASE}/rest/v1/product_categories*`, async (route) => {
+      await route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ message: 'Cats down' }) });
+    });
+    await page.goto('/admin/inventory', { waitUntil: 'networkidle' });
+    await page.locator('#invImportCsvBtn').click();
+    await page.locator('#impFileInput').setInputFiles({
+      name: 'valid.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from('name,slug,category_slug,base_price,discount_price\nValid Row,e2e-blocked-cat,ocean_kits,299,\n', 'utf-8'),
+    });
+    await expect(page.locator('#impSummary')).toContainText('categories failed to load');
+    await expect(page.locator('#impCommit')).toBeDisabled();
+    expect(calls.productsWrite).toHaveLength(1); // no new insert
 
     assertZeroEscapedTraffic(safetyGuard);
   });
