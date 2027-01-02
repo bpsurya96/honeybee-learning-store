@@ -57,7 +57,13 @@
     daily_summary: 'daily_summary'
   };
 
-  var state = { settings: {}, admins: [], tgStatus: null, tgLogs: [] };
+  var state = { settings: {}, settingsLoaded: false, admins: [], tgStatus: null, tgLogs: [], errors: { settings: '', admins: '' } };
+  var _inFlight = { load: false, store: false, notif: false, telegram: false, prod: false, adminSave: false, adminRemove: false };
+
+  function userEmail() {
+    var st = A.getState ? A.getState() : {};
+    return (st.user && st.user.email) || 'admin';
+  }
 
   async function callEdge(fnName, payload) {
     var cfg = global.HBL_CONFIG || {};
@@ -218,73 +224,87 @@
   }
 
   async function loadAll() {
-    var c = A.client();
-    var [sRes, aRes] = await Promise.all([
-      c.from('store_settings').select('*'),
-      c.from('admin_allowlist').select('email, role, display_name, is_active, created_at').order('role', { ascending: false }).order('email', { ascending: true })
-    ]);
-    // QA-Audit V2 BUG-015: Never allow saving over unloaded settings (would wipe notification_config / Telegram routing)
-    state.settingsLoaded = !sRes.error && Array.isArray(sRes.data);
-    document.querySelectorAll('#setStoreForm button[type="submit"], #setNotifForm button[type="submit"], #setTelegramForm button[type="submit"], #setProdForm button[type="submit"], #setAnalyticsForm button[type="submit"]').forEach(function (btn) {
-      btn.disabled = !state.settingsLoaded;
-    });
-    if (sRes.error) {
-      A.toast('Failed to load store settings: ' + (sRes.error.message || 'unknown error') + ' — saving disabled to protect existing config.', 'err');
-      return;
+    if (_inFlight.load) return;
+    _inFlight.load = true;
+    try {
+      var c = A.client();
+      var [sRes, aRes] = await Promise.all([
+        c.from('store_settings').select('*'),
+        c.from('admin_allowlist').select('email, role, display_name, is_active, created_at').order('role', { ascending: false }).order('email', { ascending: true })
+      ]);
+      // QA-Audit V2 BUG-015: Never allow saving over unloaded settings (would wipe notification_config / Telegram routing)
+      state.errors.settings = sRes.error ? (sRes.error.message || 'Unknown error') : '';
+      state.errors.admins = aRes.error ? (aRes.error.message || 'Unknown error') : '';
+      state.settingsLoaded = !sRes.error && Array.isArray(sRes.data);
+      document.querySelectorAll('#setStoreForm button[type="submit"], #setNotifForm button[type="submit"], #setTelegramForm button[type="submit"], #setProdForm button[type="submit"], #setAnalyticsForm button[type="submit"]').forEach(function (btn) {
+        btn.disabled = !state.settingsLoaded;
+      });
+      state.admins = (!aRes.error && Array.isArray(aRes.data)) ? aRes.data : [];
+      renderAdmins();
+      if (sRes.error) {
+        A.toast('Failed to load store settings: ' + (sRes.error.message || 'unknown error') + ' — saving disabled to protect existing config.', 'err');
+        return;
+      }
+      if (aRes.error) {
+        A.toast('Failed to load admin allowlist: ' + (aRes.error.message || 'unknown error'), 'err');
+      }
+      state.settings = {};
+      (sRes.data || []).forEach(function (row) { state.settings[row.key] = row.value_json || {}; });
+
+      var sp = state.settings.store_profile || {};
+      document.getElementById('stName').value = sp.name || '';
+      document.getElementById('stTagline').value = sp.tagline || '';
+      document.getElementById('stCity').value = sp.city || '';
+      document.getElementById('stState').value = sp.state || '';
+      document.getElementById('stPin').value = sp.pincode || '';
+      document.getElementById('stPhone').value = sp.support_phone || '';
+      document.getElementById('stEmail').value = sp.support_email || '';
+      document.getElementById('stInsta').value = sp.instagram_url || '';
+
+      var nt = state.settings.notification_config || {};
+      document.getElementById('ntAdminEmail').value = nt.admin_order_email || '';
+      document.getElementById('ntEmailOn').checked = nt.email_enabled !== false;
+
+      var bp = state.settings.loyalty_rules || {};
+      document.getElementById('bpRate').value = bp.points_per_100_inr != null ? bp.points_per_100_inr : 10;
+      document.getElementById('bpChan').value = bp.redemption_channel || 'Cart Checkout';
+
+      var pc = state.settings.product_config || {};
+      document.getElementById('pcMinGift').value = pc.min_return_gift_qty != null ? pc.min_return_gift_qty : 10;
+      document.getElementById('pcLowStock').value = pc.low_stock_default_threshold != null ? pc.low_stock_default_threshold : 5;
+
+      var an = state.settings.analytics_config || {};
+      document.getElementById('anGa4').value = an.ga4_measurement_id || '';
+      document.getElementById('anPixel').value = an.meta_pixel_id || '';
+      document.getElementById('anEnabled').checked = an.first_party_tracking_enabled !== false;
+
+      renderTelegramConfig();
+      loadTelegramStatus();
+      loadTelegramLogs();
+    } finally {
+      _inFlight.load = false;
     }
-    if (aRes.error) {
-      A.toast('Failed to load admin allowlist: ' + (aRes.error.message || 'unknown error'), 'err');
-    }
-    state.settings = {};
-    (sRes.data || []).forEach(function (row) { state.settings[row.key] = row.value_json || {}; });
-    state.admins = (!aRes.error && Array.isArray(aRes.data)) ? aRes.data : [];
-
-    var sp = state.settings.store_profile || {};
-    document.getElementById('stName').value = sp.name || '';
-    document.getElementById('stTagline').value = sp.tagline || '';
-    document.getElementById('stCity').value = sp.city || '';
-    document.getElementById('stState').value = sp.state || '';
-    document.getElementById('stPin').value = sp.pincode || '';
-    document.getElementById('stPhone').value = sp.support_phone || '';
-    document.getElementById('stEmail').value = sp.support_email || '';
-    document.getElementById('stInsta').value = sp.instagram_url || '';
-
-    var nt = state.settings.notification_config || {};
-    document.getElementById('ntAdminEmail').value = nt.admin_order_email || '';
-    document.getElementById('ntEmailOn').checked = nt.email_enabled !== false;
-
-    var bp = state.settings.loyalty_rules || {};
-    document.getElementById('bpRate').value = bp.points_per_100_inr != null ? bp.points_per_100_inr : 10;
-    document.getElementById('bpChan').value = bp.redemption_channel || 'Cart Checkout';
-
-    var pc = state.settings.product_config || {};
-    document.getElementById('pcMinGift').value = pc.min_return_gift_qty != null ? pc.min_return_gift_qty : 10;
-    document.getElementById('pcLowStock').value = pc.low_stock_default_threshold != null ? pc.low_stock_default_threshold : 5;
-
-    var an = state.settings.analytics_config || {};
-    document.getElementById('anGa4').value = an.ga4_measurement_id || '';
-    document.getElementById('anPixel').value = an.meta_pixel_id || '';
-    document.getElementById('anEnabled').checked = an.first_party_tracking_enabled !== false;
-
-    renderAdmins();
-    renderTelegramConfig();
-    loadTelegramStatus();
-    loadTelegramLogs();
   }
 
   async function saveSetting(key, category, value, isPublic) {
     var res = await A.client().from('store_settings').upsert({
-      key: key, category: category, value_json: value, is_public: isPublic, updated_by: A.getState().user.email
+      key: key, category: category, value_json: value, is_public: isPublic, updated_by: userEmail()
     });
     if (res.error) throw res.error;
     state.settings[key] = value;
   }
 
   function renderAdmins() {
-    var isOwner = A.getState().isOwner;
+    var isOwner = Boolean(A.getState && A.getState().isOwner);
     var addBtn = document.getElementById('admAddBtn');
     if (addBtn) addBtn.style.display = isOwner ? 'inline-flex' : 'none';
     var wrap = document.getElementById('setAdminsTable');
+    if (state.errors.admins) {
+      wrap.innerHTML = '<div class="hba-alert warn" style="margin:14px;">Failed to load admin allowlist. (' + A.esc(state.errors.admins) + ') <button type="button" id="admRetryBtn" class="hba-btn hba-btn-sm" style="margin-left:8px;">Retry</button></div>';
+      var rBtn = document.getElementById('admRetryBtn');
+      if (rBtn) rBtn.onclick = loadAll;
+      return;
+    }
     wrap.innerHTML = '<table class="hba-table"><thead><tr><th>Email</th><th>Role</th><th>Status</th>' + (isOwner ? '<th>Action</th>' : '') + '</tr></thead><tbody>' +
       state.admins.map(function (ad) {
         return '<tr><td><div class="hba-cell-main">' + A.esc(ad.display_name || ad.email) + '</div><div class="hba-cell-sub">' + A.esc(ad.email) + '</div></td>' +
@@ -302,8 +322,10 @@
   }
 
   function openAdminDrawer(admin) {
+    if (!A.getState().isOwner) { A.toast('Only store owners can manage admin accounts.', 'err'); return; }
     var isEdit = Boolean(admin);
     var ad = admin || { email: '', display_name: '', role: 'admin', is_active: true };
+    var currentEmail = userEmail().toLowerCase();
     A.openDrawer({
       title: isEdit ? 'Edit Admin Account' : 'Add Admin Account',
       subtitle: 'Only store owners can modify access permissions.',
@@ -313,51 +335,93 @@
         '<div class="hba-field"><label>Role</label><select id="apRole" class="hba-select"><option value="admin"' + (ad.role === 'admin' ? ' selected' : '') + '>Admin</option><option value="owner"' + (ad.role === 'owner' ? ' selected' : '') + '>Owner</option></select></div>' +
         '<div class="hba-field"><label>Access</label><label class="hba-check" style="margin-top:8px;"><input type="checkbox" id="apActive" ' + (ad.is_active !== false ? 'checked' : '') + ' /> Active</label></div>' +
         '<div class="hba-form-full" style="display:flex;gap:8px;"><button type="submit" class="hba-btn hba-btn-honey">Save Permissions</button>' +
-        (isEdit && ad.email.toLowerCase() !== A.getState().user.email.toLowerCase() ? '<button type="button" id="apRemove" class="hba-btn hba-btn-danger">Remove</button>' : '') + '</div></form>'
+        (isEdit && ad.email.toLowerCase() !== currentEmail ? '<button type="button" id="apRemove" class="hba-btn hba-btn-danger">Remove</button>' : '') + '</div></form>'
     });
     document.getElementById('admPermForm').addEventListener('submit', async function (ev) {
       ev.preventDefault();
-      var res = await A.client().rpc('admin_manage_allowlist', {
-        p_action: 'upsert', p_email: document.getElementById('apEmail').value.trim(),
-        p_role: document.getElementById('apRole').value, p_display_name: document.getElementById('apName').value.trim() || null,
-        p_is_active: document.getElementById('apActive').checked
-      });
-      if (res.error) { A.toast(res.error.message, 'err'); return; }
-      A.closeDrawer(); A.toast('Admin permissions updated', 'ok'); loadAll();
+      if (_inFlight.adminSave) return;
+      var email = document.getElementById('apEmail').value.trim().toLowerCase();
+      if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+        A.toast('Enter a valid Google account email.', 'err'); return;
+      }
+      var btn = ev.currentTarget.querySelector('button[type="submit"]');
+      _inFlight.adminSave = true;
+      if (btn) { btn.disabled = true; btn.textContent = 'Saving…'; }
+      try {
+        var res = await A.client().rpc('admin_manage_allowlist', {
+          p_action: 'upsert', p_email: email,
+          p_role: document.getElementById('apRole').value, p_display_name: document.getElementById('apName').value.trim() || null,
+          p_is_active: document.getElementById('apActive').checked
+        });
+        if (res.error) { A.toast(res.error.message, 'err'); return; }
+        A.closeDrawer(); A.toast('Admin permissions updated', 'ok'); loadAll();
+      } finally {
+        _inFlight.adminSave = false;
+        if (btn && btn.isConnected) { btn.disabled = false; btn.textContent = 'Save Permissions'; }
+      }
     });
     var rm = document.getElementById('apRemove');
     if (rm) rm.addEventListener('click', async function () {
+      if (_inFlight.adminRemove) return;
       var ok = await A.confirm({ title: 'Remove admin?', message: 'Revoke access for ' + ad.email + '?', confirmText: 'Remove' });
       if (!ok) return;
-      var res = await A.client().rpc('admin_manage_allowlist', { p_action: 'remove', p_email: ad.email });
-      if (res.error) { A.toast(res.error.message, 'err'); return; }
-      A.closeDrawer(); A.toast('Admin removed', 'ok'); loadAll();
+      _inFlight.adminRemove = true;
+      rm.disabled = true;
+      try {
+        var res = await A.client().rpc('admin_manage_allowlist', { p_action: 'remove', p_email: ad.email });
+        if (res.error) { A.toast(res.error.message, 'err'); return; }
+        A.closeDrawer(); A.toast('Admin removed', 'ok'); loadAll();
+      } finally {
+        _inFlight.adminRemove = false;
+        if (rm.isConnected) rm.disabled = false;
+      }
     });
   }
 
   A.onReady(function () {
     document.getElementById('setStoreForm').addEventListener('submit', async function (ev) {
       ev.preventDefault();
+      if (!state.settingsLoaded) { A.toast('Settings not loaded — refresh before saving.', 'err'); return; }
+      if (_inFlight.store) return;
+      var sEmail = document.getElementById('stEmail').value.trim();
+      var sInsta = document.getElementById('stInsta').value.trim();
+      if (sEmail && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(sEmail)) { A.toast('Enter a valid support email.', 'err'); return; }
+      if (sInsta && !/^https?:\/\//i.test(sInsta)) { A.toast('Instagram URL must start with https:// or http://', 'err'); return; }
+      var btn = ev.currentTarget.querySelector('button[type="submit"]');
+      _inFlight.store = true;
+      if (btn) { btn.disabled = true; btn.textContent = 'Saving…'; }
       try {
         await saveSetting('store_profile', 'store', {
           name: document.getElementById('stName').value.trim(), tagline: document.getElementById('stTagline').value.trim(),
           city: document.getElementById('stCity').value.trim(), state: document.getElementById('stState').value.trim(),
           pincode: document.getElementById('stPin').value.trim(), support_phone: document.getElementById('stPhone').value.trim(),
-          support_email: document.getElementById('stEmail').value.trim(), instagram_url: document.getElementById('stInsta').value.trim()
+          support_email: sEmail, instagram_url: sInsta
         }, true);
         A.toast('Store info saved', 'ok');
       } catch (err) { A.toast(err.message, 'err'); }
+      finally {
+        _inFlight.store = false;
+        if (btn) { btn.disabled = !state.settingsLoaded; btn.textContent = 'Save Store Info'; }
+      }
     });
 
     document.getElementById('setNotifForm').addEventListener('submit', async function (ev) {
       ev.preventDefault();
       if (!state.settingsLoaded) { A.toast('Settings not loaded — refresh before saving.', 'err'); return; }
+      if (_inFlight.notif) return;
+      var ntEmail = document.getElementById('ntAdminEmail').value.trim();
+      var bpRate = Number(document.getElementById('bpRate').value || 10);
+      if (ntEmail && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(ntEmail)) { A.toast('Enter a valid admin order email.', 'err'); return; }
+      if (!Number.isInteger(bpRate) || bpRate < 1) { A.toast('Bee Points rate must be a positive whole number.', 'err'); return; }
+      var btn = ev.currentTarget.querySelector('button[type="submit"]');
+      _inFlight.notif = true;
+      if (btn) { btn.disabled = true; btn.textContent = 'Saving…'; }
       try {
         var existing = Object.assign({}, state.settings.notification_config || {});
-        existing.admin_order_email = document.getElementById('ntAdminEmail').value.trim();
+        existing.admin_order_email = ntEmail;
         existing.email_enabled = document.getElementById('ntEmailOn').checked;
         var existingLoyalty = Object.assign({}, state.settings.loyalty_rules || {});
-        existingLoyalty.points_per_100_inr = Math.max(1, parseInt(document.getElementById('bpRate').value, 10) || 10);
+        existingLoyalty.points_per_100_inr = bpRate;
         if (existingLoyalty.expiry_enabled === undefined) existingLoyalty.expiry_enabled = false;
         existingLoyalty.redemption_channel = document.getElementById('bpChan').value.trim() || 'Cart Checkout';
         await Promise.all([
@@ -366,11 +430,19 @@
         ]);
         A.toast('Email & Loyalty settings saved', 'ok');
       } catch (err) { A.toast(err.message, 'err'); }
+      finally {
+        _inFlight.notif = false;
+        if (btn) { btn.disabled = !state.settingsLoaded; btn.textContent = 'Save Email & Loyalty'; }
+      }
     });
 
     document.getElementById('setTelegramForm').addEventListener('submit', async function (ev) {
       ev.preventDefault();
       if (!state.settingsLoaded) { A.toast('Settings not loaded — refresh before saving.', 'err'); return; }
+      if (_inFlight.telegram) return;
+      var btn = ev.currentTarget.querySelector('button[type="submit"]');
+      _inFlight.telegram = true;
+      if (btn) { btn.disabled = true; btn.textContent = 'Saving…'; }
       try {
         var existing = Object.assign({}, state.settings.notification_config || {});
         var channels = Object.assign({}, DEFAULT_CHANNELS, existing.telegram_channels || {});
@@ -396,15 +468,28 @@
         A.toast('Telegram settings saved', 'ok');
         loadTelegramStatus();
       } catch (err) { A.toast(err.message, 'err'); }
+      finally {
+        _inFlight.telegram = false;
+        if (btn) { btn.disabled = !state.settingsLoaded; btn.textContent = 'Save Telegram Settings'; }
+      }
     });
 
     document.getElementById('setProdForm').addEventListener('submit', async function (ev) {
       ev.preventDefault();
+      if (!state.settingsLoaded) { A.toast('Settings not loaded — refresh before saving.', 'err'); return; }
+      if (_inFlight.prod) return;
+      var minGift = Number(document.getElementById('pcMinGift').value);
+      var lowStock = Number(document.getElementById('pcLowStock').value);
+      if (!Number.isInteger(minGift) || minGift < 1) { A.toast('Min return gift qty must be a positive whole number.', 'err'); return; }
+      if (!Number.isInteger(lowStock) || lowStock < 0) { A.toast('Default low-stock threshold must be 0 or a positive whole number.', 'err'); return; }
+      var btn = ev.currentTarget.querySelector('button[type="submit"]');
+      _inFlight.prod = true;
+      if (btn) { btn.disabled = true; btn.textContent = 'Saving…'; }
       try {
         await Promise.all([
           saveSetting('product_config', 'products', {
-            min_return_gift_qty: Math.max(1, parseInt(document.getElementById('pcMinGift').value, 10) || 10),
-            low_stock_default_threshold: (function () { var v = parseInt(document.getElementById('pcLowStock').value, 10); return Number.isFinite(v) && v >= 0 ? v : 5; })()
+            min_return_gift_qty: minGift,
+            low_stock_default_threshold: lowStock
           }, false),
           saveSetting('analytics_config', 'analytics', {
             ga4_measurement_id: document.getElementById('anGa4').value.trim(),
@@ -414,6 +499,10 @@
         ]);
         A.toast('Product & Analytics settings saved', 'ok');
       } catch (err) { A.toast(err.message, 'err'); }
+      finally {
+        _inFlight.prod = false;
+        if (btn) { btn.disabled = !state.settingsLoaded; btn.textContent = 'Save Product & Analytics'; }
+      }
     });
 
     document.getElementById('tgRefreshStatusBtn').addEventListener('click', loadTelegramStatus);

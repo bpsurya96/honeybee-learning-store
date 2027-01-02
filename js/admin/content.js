@@ -13,8 +13,25 @@
   var state = {
     tab: 'hero',
     content: [],
-    categories: []
+    categories: [],
+    errors: { content: '', categories: '' }
   };
+  var _inFlight = { load: false, heroSave: false, promo: false };
+  var _heroDelInFlight = {};
+  var _secInFlight = {};
+  var _catInFlight = {};
+
+  function userEmail() {
+    var st = A.getState ? A.getState() : {};
+    return (st.user && st.user.email) || 'admin';
+  }
+
+  function bindRetry(el) {
+    if (!el) return;
+    el.querySelectorAll('[data-cnt-retry]').forEach(function (b) {
+      b.onclick = function () { loadAll(); };
+    });
+  }
 
   function imgSrc(url) {
     return C ? C.resolveAssetUrl(url) : (url || A.url('/images/logo/logo.png'));
@@ -34,22 +51,29 @@
   }
 
   async function loadAll() {
-    var c = A.client();
-    var warn = document.getElementById('cntWarn');
-    warn.style.display = 'none';
-    var [sRes, cRes] = await Promise.all([
-      c.from('site_content').select('*').order('sort_order', { ascending: true }),
-      c.from('product_categories').select('*').order('sort_order', { ascending: true })
-    ]);
-    if (sRes.error) {
-      warn.innerHTML = '<strong>Database setup required:</strong> Apply <code>supabase/migrations/20261223000001_dynamic_catalog_and_storage.sql</code> and <code>20261223000002_seed_dynamic_catalog.sql</code> to enable <code>public.site_content</code>.';
-      warn.style.display = 'block';
-      document.getElementById('cntHeroList').innerHTML = '<div class="hba-empty">Migration pending</div>';
-      return;
+    if (_inFlight.load) return;
+    _inFlight.load = true;
+    try {
+      var c = A.client();
+      var warn = document.getElementById('cntWarn');
+      warn.style.display = 'none';
+      var [sRes, cRes] = await Promise.all([
+        c.from('site_content').select('*').order('sort_order', { ascending: true }),
+        c.from('product_categories').select('*').order('sort_order', { ascending: true })
+      ]);
+      state.errors.content = sRes.error ? (sRes.error.message || 'Unknown error') : '';
+      state.errors.categories = cRes.error ? (cRes.error.message || 'Unknown error') : '';
+      state.content = (!sRes.error && sRes.data) ? sRes.data : [];
+      state.categories = (!cRes.error && cRes.data) ? cRes.data : [];
+      if (sRes.error) {
+        warn.innerHTML = '<strong>Database setup required:</strong> Apply <code>supabase/migrations/20261223000001_dynamic_catalog_and_storage.sql</code> and <code>20261223000002_seed_dynamic_catalog.sql</code> to enable <code>public.site_content</code>. (' + A.esc(state.errors.content) + ') <button type="button" class="hba-btn hba-btn-sm" data-cnt-retry style="margin-left:8px;">Retry</button>';
+        warn.style.display = 'block';
+        bindRetry(warn);
+      }
+      render();
+    } finally {
+      _inFlight.load = false;
     }
-    state.content = sRes.data || [];
-    state.categories = cRes.data || [];
-    render();
   }
 
   function render() {
@@ -61,6 +85,11 @@
 
   function renderHero() {
     var wrap = document.getElementById('cntHeroList');
+    if (state.errors.content) {
+      wrap.innerHTML = '<div class="hba-alert warn">Failed to load hero slides. (' + A.esc(state.errors.content) + ') <button type="button" class="hba-btn hba-btn-sm" data-cnt-retry style="margin-left:8px;">Retry</button></div>';
+      bindRetry(wrap);
+      return;
+    }
     var slides = state.content.filter(function (x) { return x.content_type === 'hero_slide'; });
     if (!slides.length) {
       wrap.innerHTML = '<div class="hba-empty"><strong>No hero slides</strong>Click "+ Add Hero Slide" to create one.</div>';
@@ -97,18 +126,27 @@
     });
     wrap.querySelectorAll('[data-hero-del]').forEach(function (b) {
       b.onclick = async function () {
-        var s = state.content.find(function (x) { return x.id === b.getAttribute('data-hero-del'); });
+        var id = b.getAttribute('data-hero-del');
+        if (!id || _heroDelInFlight[id]) return;
+        var s = state.content.find(function (x) { return x.id === id; });
         if (!s) return;
         var ok = await A.confirm({ title: 'Delete hero slide?', message: 'Remove "' + (s.title || s.content_key) + '" from homepage carousel?', confirmText: 'Delete' });
         if (!ok) return;
-        var paths = [];
-        if (s.image_path) paths.push(s.image_path);
-        (s.gallery || []).forEach(function (g) { if (g.path) paths.push(g.path); if (g.thumbnail_path) paths.push(g.thumbnail_path); });
-        var del = await A.client().from('site_content').delete().eq('id', s.id);
-        if (del.error) { A.toast(del.error.message, 'err'); return; }
-        if (paths.length) await M.safeRemoveStoragePaths(paths, M.PUBLIC_BUCKET);
-        A.toast('Slide deleted', 'ok');
-        loadAll();
+        _heroDelInFlight[id] = true;
+        b.disabled = true;
+        try {
+          var paths = [];
+          if (s.image_path) paths.push(s.image_path);
+          (s.gallery || []).forEach(function (g) { if (g.path) paths.push(g.path); if (g.thumbnail_path) paths.push(g.thumbnail_path); });
+          var del = await A.client().from('site_content').delete().eq('id', s.id);
+          if (del.error) { A.toast(del.error.message, 'err'); return; }
+          if (paths.length) await M.safeRemoveStoragePaths(paths, M.PUBLIC_BUCKET);
+          A.toast('Slide deleted', 'ok');
+          loadAll();
+        } finally {
+          delete _heroDelInFlight[id];
+          if (b.isConnected) b.disabled = false;
+        }
       };
     });
   }
@@ -250,37 +288,46 @@
 
       document.getElementById('hdCancel').onclick = A.closeDrawer;
       document.getElementById('hdSave').onclick = async function () {
+        if (_inFlight.heroSave) return;
         sync();
         if (!s.title) { A.toast('Title is required.', 'err'); return; }
         if (s.cta_url && !/^(https?:\/\/|\/(?!\/)|#)/i.test(s.cta_url)) {
           A.toast('CTA URL must start with https://, http://, /, or #', 'err');
           return;
         }
-        var payload = {
-          content_key: s.content_key,
-          content_type: 'hero_slide',
-          eyebrow: s.eyebrow || null,
-          title: s.title,
-          subtitle: s.subtitle || null,
-          badge_text: s.badge_text || null,
-          cta_label: s.cta_label || null,
-          cta_url: s.cta_url || null,
-          secondary_cta_label: s.secondary_cta_label || null,
-          secondary_cta_url: s.secondary_cta_url || null,
-          gallery: s.gallery || [],
-          metadata: s.metadata || {},
-          sort_order: s.sort_order,
-          is_active: s.is_active,
-          updated_by: A.getState().user.email
-        };
-        var res = isNew
-          ? await A.client().from('site_content').insert(payload)
-          : await A.client().from('site_content').update(payload).eq('id', s.id);
-        if (res.error) { A.toast(res.error.message, 'err'); return; }
-        if (pendingDeletePaths.length) await M.safeRemoveStoragePaths(pendingDeletePaths, M.PUBLIC_BUCKET);
-        A.closeDrawer();
-        A.toast('Hero slide saved!', 'ok');
-        loadAll();
+        var btn = document.getElementById('hdSave');
+        _inFlight.heroSave = true;
+        if (btn) { btn.disabled = true; btn.textContent = 'Saving…'; }
+        try {
+          var payload = {
+            content_key: s.content_key,
+            content_type: 'hero_slide',
+            eyebrow: s.eyebrow || null,
+            title: s.title,
+            subtitle: s.subtitle || null,
+            badge_text: s.badge_text || null,
+            cta_label: s.cta_label || null,
+            cta_url: s.cta_url || null,
+            secondary_cta_label: s.secondary_cta_label || null,
+            secondary_cta_url: s.secondary_cta_url || null,
+            gallery: s.gallery || [],
+            metadata: s.metadata || {},
+            sort_order: s.sort_order,
+            is_active: s.is_active,
+            updated_by: userEmail()
+          };
+          var res = isNew
+            ? await A.client().from('site_content').insert(payload)
+            : await A.client().from('site_content').update(payload).eq('id', s.id);
+          if (res.error) { A.toast(res.error.message, 'err'); return; }
+          if (pendingDeletePaths.length) await M.safeRemoveStoragePaths(pendingDeletePaths, M.PUBLIC_BUCKET);
+          A.closeDrawer();
+          A.toast('Hero slide saved!', 'ok');
+          loadAll();
+        } finally {
+          _inFlight.heroSave = false;
+          if (btn && btn.isConnected) { btn.disabled = false; btn.textContent = 'Save Slide'; }
+        }
       };
     }
     renderDrawer();
@@ -288,6 +335,11 @@
 
   function renderPromo() {
     var wrap = document.getElementById('cntPromoBody');
+    if (state.errors.content) {
+      wrap.innerHTML = '<div class="hba-alert warn">Failed to load promo banner. (' + A.esc(state.errors.content) + ') <button type="button" class="hba-btn hba-btn-sm" data-cnt-retry style="margin-left:8px;">Retry</button></div>';
+      bindRetry(wrap);
+      return;
+    }
     var p = state.content.find(function (x) { return x.content_key === 'promo_banner'; }) || {
       content_key: 'promo_banner', content_type: 'promo_banner', title: '', subtitle: '', cta_label: '', cta_url: '', is_active: false
     };
@@ -301,28 +353,42 @@
       '</form>';
     document.getElementById('promoForm').addEventListener('submit', async function (ev) {
       ev.preventDefault();
+      if (_inFlight.promo) return;
       var pmCtaU = document.getElementById('pmCtaU').value.trim();
       if (pmCtaU && !/^(https?:\/\/|\/(?!\/)|#)/i.test(pmCtaU)) {
         A.toast('Promo CTA URL must start with https://, http://, /, or #', 'err');
         return;
       }
-      var res = await A.client().from('site_content').upsert({
-        content_key: 'promo_banner',
-        content_type: 'promo_banner',
-        subtitle: document.getElementById('pmText').value.trim(),
-        cta_label: document.getElementById('pmCtaL').value.trim() || null,
-        cta_url: pmCtaU || null,
-        is_active: document.getElementById('pmActive').checked,
-        updated_by: A.getState().user.email
-      }, { onConflict: 'content_key' });
-      if (res.error) { A.toast(res.error.message, 'err'); return; }
-      A.toast('Promo banner saved!', 'ok');
-      loadAll();
+      var btn = ev.currentTarget.querySelector('button[type="submit"]');
+      _inFlight.promo = true;
+      if (btn) { btn.disabled = true; btn.textContent = 'Saving…'; }
+      try {
+        var res = await A.client().from('site_content').upsert({
+          content_key: 'promo_banner',
+          content_type: 'promo_banner',
+          subtitle: document.getElementById('pmText').value.trim(),
+          cta_label: document.getElementById('pmCtaL').value.trim() || null,
+          cta_url: pmCtaU || null,
+          is_active: document.getElementById('pmActive').checked,
+          updated_by: userEmail()
+        }, { onConflict: 'content_key' });
+        if (res.error) { A.toast(res.error.message, 'err'); return; }
+        A.toast('Promo banner saved!', 'ok');
+        loadAll();
+      } finally {
+        _inFlight.promo = false;
+        if (btn && btn.isConnected) { btn.disabled = false; btn.textContent = 'Save Promo Banner'; }
+      }
     });
   }
 
   function renderSections() {
     var wrap = document.getElementById('cntSectionsBody');
+    if (state.errors.content) {
+      wrap.innerHTML = '<div class="hba-alert warn">Failed to load section headers. (' + A.esc(state.errors.content) + ') <button type="button" class="hba-btn hba-btn-sm" data-cnt-retry style="margin-left:8px;">Retry</button></div>';
+      bindRetry(wrap);
+      return;
+    }
     var secs = state.content.filter(function (x) { return x.content_type === 'section_header'; });
     if (!secs.length) { wrap.innerHTML = '<div class="hba-empty">No section headers found.</div>'; return; }
     wrap.innerHTML = secs.map(function (s) {
@@ -340,23 +406,40 @@
     wrap.querySelectorAll('[data-sec-save]').forEach(function (b) {
       b.onclick = async function () {
         var id = b.getAttribute('data-sec-save');
+        if (!id || _secInFlight[id]) return;
         var orig = secs.find(function (x) { return x.id === id; });
-        var res = await A.client().from('site_content').update({
-          title: document.querySelector('[data-sec-title="' + id + '"]').value.trim(),
-          subtitle: document.querySelector('[data-sec-sub="' + id + '"]').value.trim(),
-          cta_label: document.querySelector('[data-sec-cta="' + id + '"]').value.trim(),
-          metadata: Object.assign({}, orig.metadata || {}, { limit: Math.max(1, parseInt(document.querySelector('[data-sec-lim="' + id + '"]').value, 10) || 4) }),
-          updated_by: A.getState().user.email
-        }).eq('id', id);
-        if (res.error) { A.toast(res.error.message, 'err'); return; }
-        A.toast('Section header updated!', 'ok');
-        loadAll();
+        var limRaw = parseInt(document.querySelector('[data-sec-lim="' + id + '"]').value, 10);
+        if (!Number.isFinite(limRaw) || limRaw < 1 || limRaw > 20) {
+          A.toast('Card limit must be between 1 and 20.', 'err'); return;
+        }
+        _secInFlight[id] = true;
+        b.disabled = true;
+        try {
+          var res = await A.client().from('site_content').update({
+            title: document.querySelector('[data-sec-title="' + id + '"]').value.trim(),
+            subtitle: document.querySelector('[data-sec-sub="' + id + '"]').value.trim(),
+            cta_label: document.querySelector('[data-sec-cta="' + id + '"]').value.trim(),
+            metadata: Object.assign({}, orig.metadata || {}, { limit: limRaw }),
+            updated_by: userEmail()
+          }).eq('id', id);
+          if (res.error) { A.toast(res.error.message, 'err'); return; }
+          A.toast('Section header updated!', 'ok');
+          loadAll();
+        } finally {
+          delete _secInFlight[id];
+          if (b.isConnected) b.disabled = false;
+        }
       };
     });
   }
 
   function renderCategories() {
     var wrap = document.getElementById('cntCategoriesBody');
+    if (state.errors.categories) {
+      wrap.innerHTML = '<div class="hba-alert warn">Failed to load categories. (' + A.esc(state.errors.categories) + ') <button type="button" class="hba-btn hba-btn-sm" data-cnt-retry style="margin-left:8px;">Retry</button></div>';
+      bindRetry(wrap);
+      return;
+    }
     if (!state.categories.length) { wrap.innerHTML = '<div class="hba-empty">No categories found.</div>'; return; }
     wrap.innerHTML = state.categories.map(function (c) {
       return '<div class="hba-repeater-card">' +
@@ -414,11 +497,19 @@
     wrap.querySelectorAll('[data-cc-save]').forEach(function (b) {
       b.onclick = async function () {
         var slug = b.getAttribute('data-cc-save');
-        var desc = document.querySelector('[data-cc-desc="' + slug + '"]').value.trim();
-        var r = await A.client().from('product_categories').update({ description: desc }).eq('slug', slug);
-        if (r.error) { A.toast(r.error.message, 'err'); return; }
-        A.toast('Collection description saved!', 'ok');
-        loadAll();
+        if (!slug || _catInFlight[slug]) return;
+        _catInFlight[slug] = true;
+        b.disabled = true;
+        try {
+          var desc = document.querySelector('[data-cc-desc="' + slug + '"]').value.trim();
+          var r = await A.client().from('product_categories').update({ description: desc }).eq('slug', slug);
+          if (r.error) { A.toast(r.error.message, 'err'); return; }
+          A.toast('Collection description saved!', 'ok');
+          loadAll();
+        } finally {
+          delete _catInFlight[slug];
+          if (b.isConnected) b.disabled = false;
+        }
       };
     });
   }

@@ -44,8 +44,18 @@
     dateTo: '',
     orderCostFilter: 'all',
     expCatFilter: 'all',
-    search: ''
+    search: '',
+    errors: { orders: '', orderExpenses: '', opex: '' }
   };
+  var _inFlight = { load: false, orderCost: false, opex: false };
+  var _delInFlight = {};
+
+  function bindRetry(el) {
+    if (!el) return;
+    el.querySelectorAll('[data-fin-retry]').forEach(function (b) {
+      b.onclick = function () { loadData(); };
+    });
+  }
 
   function isoDate(d) {
     try {
@@ -154,33 +164,40 @@
   }
 
   async function loadData() {
-    var [ordRes, expRes, opexRes] = await Promise.all([
-      A.client().from('orders').select('id, order_number, customer_name, subtotal_amount, combo_discount, coupon_discount, manual_discount, points_discount, packing_amount, shipping_amount, total_amount, order_status, payment_status, created_at, order_items(product_name_snapshot, item_kind, quantity, total_price)').order('created_at', { ascending: false }).limit(1000),
-      A.client().from('order_expenses').select('*'),
-      A.client().from('operating_expenses').select('*').order('expense_date', { ascending: false }).order('created_at', { ascending: false }).limit(1000)
-    ]);
+    if (_inFlight.load) return;
+    _inFlight.load = true;
+    try {
+      var [ordRes, expRes, opexRes] = await Promise.all([
+        A.client().from('orders').select('id, order_number, customer_name, subtotal_amount, combo_discount, coupon_discount, manual_discount, points_discount, packing_amount, shipping_amount, total_amount, order_status, payment_status, created_at, order_items(product_name_snapshot, item_kind, quantity, total_price)').order('created_at', { ascending: false }).limit(1000),
+        A.client().from('order_expenses').select('*'),
+        A.client().from('operating_expenses').select('*').order('expense_date', { ascending: false }).order('created_at', { ascending: false }).limit(1000)
+      ]);
 
-    if (ordRes.error) { A.toast('Orders load failed: ' + ordRes.error.message, 'err'); return; }
-    state.orders = ordRes.data || [];
+      state.errors.orders = ordRes.error ? (ordRes.error.message || 'Unknown error') : '';
+      state.errors.orderExpenses = expRes.error ? (expRes.error.message || 'Unknown error') : '';
+      state.errors.opex = opexRes.error ? (opexRes.error.message || 'Unknown error') : '';
 
-    state.orderExpenses = {};
-    if (!expRes.error && Array.isArray(expRes.data)) {
-      expRes.data.forEach(function (r) { state.orderExpenses[r.order_id] = r; });
-    } else if (expRes.error) {
-      A.toast('Run migration 20261225000003 for order_expenses.', 'err');
-    }
+      if (ordRes.error) A.toast('Orders load failed: ' + ordRes.error.message, 'err');
+      if (expRes.error) A.toast('Run migration 20261225000003 for order_expenses.', 'err');
+      if (opexRes.error) A.toast('Run migration 20261225000003 for operating_expenses.', 'err');
 
-    if (!opexRes.error && Array.isArray(opexRes.data)) {
-      state.opex = opexRes.data;
-    } else if (opexRes.error) {
-      A.toast('Run migration 20261225000003 for operating_expenses.', 'err');
-    }
+      state.orders = (!ordRes.error && Array.isArray(ordRes.data)) ? ordRes.data : [];
 
-    renderAll();
-    A.warnIfTruncated('finPaneOverview', state.orders.length, 1000, 'finance orders');
-    A.warnIfTruncated('finPaneOverview', state.opex.length, 1000, 'operating expenses');
-    if (!expRes.error && Array.isArray(expRes.data)) {
-      A.warnIfTruncated('finPaneOverview', expRes.data.length, 1000, 'order expense records');
+      state.orderExpenses = {};
+      if (!expRes.error && Array.isArray(expRes.data)) {
+        expRes.data.forEach(function (r) { state.orderExpenses[r.order_id] = r; });
+      }
+
+      state.opex = (!opexRes.error && Array.isArray(opexRes.data)) ? opexRes.data : [];
+
+      renderAll();
+      if (!ordRes.error) A.warnIfTruncated('finPaneOverview', state.orders.length, 1000, 'finance orders');
+      if (!opexRes.error) A.warnIfTruncated('finPaneOverview', state.opex.length, 1000, 'operating expenses');
+      if (!expRes.error && Array.isArray(expRes.data)) {
+        A.warnIfTruncated('finPaneOverview', expRes.data.length, 1000, 'order expense records');
+      }
+    } finally {
+      _inFlight.load = false;
     }
   }
 
@@ -235,12 +252,16 @@
     var operatingProfit = orderContribution - opexTotal;
 
     // KPI Cards
+    var oErr = Boolean(state.errors.orders);
+    var cErr = Boolean(state.errors.orders || state.errors.orderExpenses);
+    var xErr = Boolean(state.errors.opex);
+    var pErr = Boolean(cErr || xErr);
     document.getElementById('finStats').innerHTML =
-      '<div class="hba-kpi"><div class="hba-kpi-label">Net Revenue (Incl. Ship/Pack)</div><div class="hba-kpi-val">' + A.fmtINR(totalRevenue) + '</div><div class="hba-kpi-sub">Product Net ' + A.fmtINR(netSales) + ' · Cash Paid: ' + A.fmtINR(cashReceived) + '</div></div>' +
-      '<div class="hba-kpi is-warn"><div class="hba-kpi-label">Direct Order Costs</div><div class="hba-kpi-val">' + A.fmtINR(cogs.total) + '</div><div class="hba-kpi-sub">' + loggedCount + ' / ' + orders.length + ' orders costed</div></div>' +
-      '<div class="hba-kpi ' + (orderContribution >= 0 ? 'is-good' : 'is-warn') + '"><div class="hba-kpi-label">Order Contribution</div><div class="hba-kpi-val">' + A.fmtINR(orderContribution) + '</div><div class="hba-kpi-sub">Margin: ' + fmtPct(orderContribution, totalRevenue) + '</div></div>' +
-      '<div class="hba-kpi is-warn"><div class="hba-kpi-label">Operating Expenses</div><div class="hba-kpi-val">' + A.fmtINR(opexTotal) + '</div><div class="hba-kpi-sub">' + opex.length + ' expense entr' + (opex.length === 1 ? 'y' : 'ies') + '</div></div>' +
-      '<div class="hba-kpi ' + (operatingProfit >= 0 ? 'is-good' : 'is-warn') + '"><div class="hba-kpi-label">Operating Profit</div><div class="hba-kpi-val">' + A.fmtINR(operatingProfit) + '</div><div class="hba-kpi-sub">Profit margin: ' + fmtPct(operatingProfit, totalRevenue) + '</div></div>';
+      '<div class="hba-kpi"><div class="hba-kpi-label">Net Revenue (Incl. Ship/Pack)</div><div class="hba-kpi-val">' + (oErr ? '—' : A.fmtINR(totalRevenue)) + '</div><div class="hba-kpi-sub">' + (oErr ? 'Orders unavailable' : ('Product Net ' + A.fmtINR(netSales) + ' · Cash Paid: ' + A.fmtINR(cashReceived))) + '</div></div>' +
+      '<div class="hba-kpi is-warn"><div class="hba-kpi-label">Direct Order Costs</div><div class="hba-kpi-val">' + (cErr ? '—' : A.fmtINR(cogs.total)) + '</div><div class="hba-kpi-sub">' + (cErr ? 'Order costs unavailable' : (loggedCount + ' / ' + orders.length + ' orders costed')) + '</div></div>' +
+      '<div class="hba-kpi ' + (!cErr && orderContribution >= 0 ? 'is-good' : 'is-warn') + '"><div class="hba-kpi-label">Order Contribution</div><div class="hba-kpi-val">' + (cErr ? '—' : A.fmtINR(orderContribution)) + '</div><div class="hba-kpi-sub">' + (cErr ? '—' : ('Margin: ' + fmtPct(orderContribution, totalRevenue))) + '</div></div>' +
+      '<div class="hba-kpi is-warn"><div class="hba-kpi-label">Operating Expenses</div><div class="hba-kpi-val">' + (xErr ? '—' : A.fmtINR(opexTotal)) + '</div><div class="hba-kpi-sub">' + (xErr ? 'Expenses unavailable' : (opex.length + ' expense entr' + (opex.length === 1 ? 'y' : 'ies'))) + '</div></div>' +
+      '<div class="hba-kpi ' + (!pErr && operatingProfit >= 0 ? 'is-good' : 'is-warn') + '"><div class="hba-kpi-label">Operating Profit</div><div class="hba-kpi-val">' + (pErr ? '—' : A.fmtINR(operatingProfit)) + '</div><div class="hba-kpi-sub">' + (pErr ? 'Incomplete data' : ('Profit margin: ' + fmtPct(operatingProfit, totalRevenue))) + '</div></div>';
 
     // Period label & P&L statement
     var pLabel = (state.dateFrom || state.dateTo)
@@ -404,27 +425,42 @@
 
     document.getElementById('finOrderCostForm').addEventListener('submit', async function (ev) {
       ev.preventDefault();
-      var payload = {
-        order_id: orderId,
-        printing_cost: Math.max(0, Number(document.getElementById('fcPrint').value || 0)),
-        binding_cost: Math.max(0, Number(document.getElementById('fcBind').value || 0)),
-        packaging_cost: Math.max(0, Number(document.getElementById('fcPack').value || 0)),
-        shipping_cost: Math.max(0, Number(document.getElementById('fcShip').value || 0)),
-        stationery_cost: Math.max(0, Number(document.getElementById('fcStat').value || 0)),
-        other_cost: Math.max(0, Number(document.getElementById('fcOther').value || 0)),
+      if (_inFlight.orderCost) return;
+      var vals = {};
+      var fields = [['fcPrint', 'printing_cost'], ['fcBind', 'binding_cost'], ['fcPack', 'packaging_cost'], ['fcShip', 'shipping_cost'], ['fcStat', 'stationery_cost'], ['fcOther', 'other_cost']];
+      for (var i = 0; i < fields.length; i++) {
+        var v = Number(document.getElementById(fields[i][0]).value || 0);
+        if (!Number.isFinite(v) || v < 0) { A.toast('Order costs must be 0 or greater.', 'err'); return; }
+        vals[fields[i][1]] = v;
+      }
+      var payload = Object.assign({ order_id: orderId }, vals, {
         notes: document.getElementById('fcNotes').value.trim() || null,
         updated_by: (A.getState().user && A.getState().user.email) || 'admin',
         updated_at: new Date().toISOString()
-      };
-      var res = await A.client().from('order_expenses').upsert(payload, { onConflict: 'order_id' });
-      if (res.error) { A.toast(res.error.message, 'err'); return; }
-      A.toast('Order costs saved (private)', 'ok');
-      A.closeDrawer();
-      await loadData();
+      });
+      var btn = ev.currentTarget.querySelector('button[type="submit"]');
+      _inFlight.orderCost = true;
+      if (btn) { btn.disabled = true; btn.textContent = 'Saving…'; }
+      try {
+        var res = await A.client().from('order_expenses').upsert(payload, { onConflict: 'order_id' });
+        if (res.error) { A.toast(res.error.message, 'err'); return; }
+        A.toast('Order costs saved (private)', 'ok');
+        A.closeDrawer();
+        await loadData();
+      } finally {
+        _inFlight.orderCost = false;
+        if (btn && btn.isConnected) { btn.disabled = false; btn.textContent = 'Save Order Costs'; }
+      }
     });
   }
 
   function renderExpensesTable(opex) {
+    var wrap = document.getElementById('finExpTable');
+    if (state.errors.opex) {
+      wrap.innerHTML = '<div class="hba-alert warn" style="margin:16px;">Failed to load operating expenses. (' + A.esc(state.errors.opex) + ') <button type="button" class="hba-btn hba-btn-sm" data-fin-retry style="margin-left:8px;">Retry</button></div>';
+      bindRetry(wrap);
+      return;
+    }
     var q = state.search.toLowerCase().trim();
     var rows = opex.filter(function (e) {
       if (state.expCatFilter !== 'all' && e.category !== state.expCatFilter) return false;
@@ -435,7 +471,6 @@
       return true;
     });
 
-    var wrap = document.getElementById('finExpTable');
     if (!rows.length) {
       wrap.innerHTML = '<div class="hba-empty"><strong>No operating expenses in this period</strong>Add paper reams, printer ink, lamination rolls, ads &amp; more.</div>';
       return;
@@ -463,7 +498,7 @@
     wrap.querySelectorAll('[data-view-rcpt]').forEach(function (b) {
       b.addEventListener('click', async function () {
         var r = await A.client().storage.from(RECEIPT_BUCKET).createSignedUrl(b.getAttribute('data-view-rcpt'), 180);
-        if (r.error || !r.data) { A.toast('Could not open receipt: ' + ((r.error && r.error.message) || 'error'), 'err'); return; }
+        if (r.error || !r.data || !r.data.signedUrl) { A.toast('Could not open receipt: ' + ((r.error && r.error.message) || 'error'), 'err'); return; }
         global.open(r.data.signedUrl, '_blank', 'noopener');
       });
     });
@@ -476,16 +511,24 @@
     wrap.querySelectorAll('[data-del-exp]').forEach(function (b) {
       b.addEventListener('click', async function () {
         var id = b.getAttribute('data-del-exp');
+        if (!id || _delInFlight[id]) return;
         var row = state.opex.find(function (x) { return x.id === id; });
         var ok = await A.confirm({ title: 'Delete expense?', message: 'This permanently removes this operating expense record.', confirmText: 'Delete' });
         if (!ok) return;
-        var res = await A.client().from('operating_expenses').delete().eq('id', id);
-        if (res.error) { A.toast(res.error.message, 'err'); return; }
-        if (row && row.receipt_path) {
-          A.client().storage.from(RECEIPT_BUCKET).remove([row.receipt_path]).catch(function () {});
+        _delInFlight[id] = true;
+        b.disabled = true;
+        try {
+          var res = await A.client().from('operating_expenses').delete().eq('id', id);
+          if (res.error) { A.toast(res.error.message, 'err'); return; }
+          if (row && row.receipt_path) {
+            A.client().storage.from(RECEIPT_BUCKET).remove([row.receipt_path]).catch(function () {});
+          }
+          A.toast('Expense deleted', 'ok');
+          await loadData();
+        } finally {
+          delete _delInFlight[id];
+          if (b.isConnected) b.disabled = false;
         }
-        A.toast('Expense deleted', 'ok');
-        await loadData();
       });
     });
   }
@@ -518,17 +561,25 @@
 
     document.getElementById('finOpexForm').addEventListener('submit', async function (ev) {
       ev.preventDefault();
+      if (_inFlight.opex) return;
+      var dateVal = String(document.getElementById('feDate').value || '').trim();
+      var descVal = document.getElementById('feDesc').value.trim();
+      var amtRaw = document.getElementById('feAmt').value;
+      var amtVal = amtRaw === '' ? NaN : Number(amtRaw);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dateVal)) { A.toast('Enter a valid expense date.', 'err'); return; }
+      if (!descVal) { A.toast('Description is required.', 'err'); return; }
+      if (!Number.isFinite(amtVal) || amtVal < 0) { A.toast('Amount must be 0 or greater.', 'err'); return; }
+
       var payload = {
-        expense_date: document.getElementById('feDate').value,
+        expense_date: dateVal,
         category: document.getElementById('feCat').value,
-        description: document.getElementById('feDesc').value.trim(),
-        amount: Math.max(0, Number(document.getElementById('feAmt').value || 0)),
+        description: descVal,
+        amount: amtVal,
         payment_method: document.getElementById('fePay').value,
         vendor: document.getElementById('feVendor').value.trim() || null,
         notes: document.getElementById('feNotes').value.trim() || null,
         updated_at: new Date().toISOString()
       };
-      if (!payload.description) { A.toast('Description is required.', 'err'); return; }
       var fileInp = document.getElementById('feReceipt');
       var file = fileInp && fileInp.files && fileInp.files[0];
       if (file) {
@@ -541,24 +592,35 @@
           A.toast('Only JPEG, PNG, WebP, or PDF receipts are allowed.', 'err');
           return;
         }
-        var rPath = 'receipts/' + payload.expense_date + '/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.' + ext;
-        var up = await A.client().storage.from(RECEIPT_BUCKET).upload(rPath, file, { contentType: file.type });
-        if (up.error) { A.toast('Receipt upload failed: ' + up.error.message, 'err'); return; }
-        payload.receipt_path = rPath;
-        payload.receipt_name = file.name;
       }
-      var q;
-      if (existing && existing.id) {
-        q = A.client().from('operating_expenses').update(payload).eq('id', existing.id);
-      } else {
-        payload.created_by = (A.getState().user && A.getState().user.email) || 'admin';
-        q = A.client().from('operating_expenses').insert(payload);
+      var btn = ev.currentTarget.querySelector('button[type="submit"]');
+      _inFlight.opex = true;
+      if (btn) { btn.disabled = true; btn.textContent = 'Saving…'; }
+      try {
+        if (file) {
+          var ext2 = (file.name.split('.').pop() || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+          var rPath = 'receipts/' + payload.expense_date + '/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.' + ext2;
+          var up = await A.client().storage.from(RECEIPT_BUCKET).upload(rPath, file, { contentType: file.type });
+          if (up.error) { A.toast('Receipt upload failed: ' + up.error.message, 'err'); return; }
+          payload.receipt_path = rPath;
+          payload.receipt_name = file.name;
+        }
+        var q;
+        if (existing && existing.id) {
+          q = A.client().from('operating_expenses').update(payload).eq('id', existing.id);
+        } else {
+          payload.created_by = (A.getState().user && A.getState().user.email) || 'admin';
+          q = A.client().from('operating_expenses').insert(payload);
+        }
+        var res = await q;
+        if (res.error) { A.toast(res.error.message, 'err'); return; }
+        A.toast(existing ? 'Expense updated' : 'Expense added', 'ok');
+        A.closeDrawer();
+        await loadData();
+      } finally {
+        _inFlight.opex = false;
+        if (btn && btn.isConnected) { btn.disabled = false; btn.textContent = existing ? 'Update Expense' : 'Save Expense'; }
       }
-      var res = await q;
-      if (res.error) { A.toast(res.error.message, 'err'); return; }
-      A.toast(existing ? 'Expense updated' : 'Expense added', 'ok');
-      A.closeDrawer();
-      await loadData();
     });
   }
 

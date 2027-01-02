@@ -2220,3 +2220,221 @@ export function mockAdminReviews() {
     },
   ];
 }
+
+/* ============================================================================
+ * T39 — Admin Finance, Content & Settings Fixtures (synthetic only)
+ * ============================================================================ */
+
+export const MOCK_T39_IDS = {
+  ord1: '00000000-0000-4000-8000-000000005101',
+  opex1: '00000000-0000-4000-8000-000000005201',
+  opex2: '00000000-0000-4000-8000-000000005202',
+  hero1: '00000000-0000-4000-8000-000000005301',
+  promo1: '00000000-0000-4000-8000-000000005302',
+  sec1: '00000000-0000-4000-8000-000000005303',
+};
+
+export function mockFinanceOrders() {
+  return [
+    {
+      id: MOCK_T39_IDS.ord1,
+      order_number: 'HB-20270102-FN01',
+      customer_name: 'E2E Finance Buyer',
+      subtotal_amount: 1000,
+      combo_discount: 50,
+      coupon_discount: 50,
+      manual_discount: 0,
+      points_discount: 0,
+      packing_amount: 20,
+      shipping_amount: 80,
+      total_amount: 1000,
+      order_status: 'delivered',
+      payment_status: 'paid',
+      created_at: '2027-01-02T06:00:00.000Z',
+      order_items: [
+        { product_name_snapshot: 'E2E Finance Book', item_kind: 'theme_books', quantity: 2, total_price: 1000 },
+      ],
+    },
+  ];
+}
+
+export function mockFinanceOrderExpenses() {
+  return [
+    {
+      order_id: MOCK_T39_IDS.ord1,
+      printing_cost: 200,
+      binding_cost: 50,
+      packaging_cost: 30,
+      shipping_cost: 70,
+      stationery_cost: 0,
+      other_cost: 0,
+      total_cost: 350,
+      notes: 'Synthetic order cost',
+    },
+  ];
+}
+
+export function mockOperatingExpenses() {
+  return [
+    {
+      id: MOCK_T39_IDS.opex1,
+      expense_date: '2027-01-02',
+      category: 'paper',
+      description: 'E2E A4 Paper Bundle',
+      vendor: 'E2E Paper Co',
+      amount: 250,
+      payment_method: 'upi',
+      receipt_path: 'receipts/2027-01-02/e2e-paper.pdf',
+      receipt_name: 'e2e-paper.pdf',
+      notes: 'Synthetic receipt attached',
+      created_by: 'e2e-admin@example.test',
+    },
+    {
+      id: MOCK_T39_IDS.opex2,
+      expense_date: '2027-01-01',
+      category: 'marketing_ads',
+      description: 'E2E Instagram Ad Spend',
+      vendor: 'Meta Ads',
+      amount: 100,
+      payment_method: 'card',
+      receipt_path: null,
+      receipt_name: null,
+      notes: '',
+      created_by: 'e2e-admin@example.test',
+    },
+  ];
+}
+
+export function mockSiteContentRows() {
+  return [
+    {
+      id: MOCK_T39_IDS.hero1,
+      content_key: 'hero_slide_e2e_1',
+      content_type: 'hero_slide',
+      eyebrow: 'E2E Eyebrow',
+      title: 'E2E Hero Learning Books',
+      subtitle: 'Synthetic hero subtitle',
+      badge_text: 'New',
+      cta_label: 'Explore Now',
+      cta_url: '/products.html',
+      secondary_cta_label: 'Learn More',
+      secondary_cta_url: '#themes',
+      gallery: [],
+      metadata: { tabLabel: 'Hero 1', themeClass: 'hc-slide-honey' },
+      sort_order: 10,
+      is_active: true,
+    },
+    {
+      id: MOCK_T39_IDS.promo1,
+      content_key: 'promo_banner',
+      content_type: 'promo_banner',
+      title: '',
+      subtitle: 'Use E2ESAVE10 for 10% off!',
+      cta_label: 'Shop',
+      cta_url: '/products.html',
+      gallery: [],
+      metadata: {},
+      sort_order: 1,
+      is_active: true,
+    },
+    {
+      id: MOCK_T39_IDS.sec1,
+      content_key: 'section_themes',
+      content_type: 'section_header',
+      title: 'E2E Theme Books',
+      subtitle: 'Synthetic section subtitle',
+      cta_label: 'View All',
+      gallery: [],
+      metadata: { limit: 4 },
+      sort_order: 20,
+      is_active: true,
+    },
+  ];
+}
+
+export function mockContentCategories() {
+  return [
+    {
+      slug: 'theme_books',
+      label: 'Theme Based Books',
+      icon: '📚',
+      description: 'Synthetic theme book description',
+      banner_url: null,
+      banner_path: null,
+      thumbnail_url: null,
+      thumbnail_path: null,
+      sort_order: 10,
+    },
+  ];
+}
+
+export function mockStoreSettingsRows() {
+  return [
+    {
+      key: 'store_profile',
+      category: 'store',
+      is_public: true,
+      value_json: {
+        name: 'E2E HoneyBee Store',
+        tagline: 'Synthetic tagline',
+        city: 'Chennai',
+        state: 'TN',
+        pincode: '600001',
+        support_phone: '9000000000',
+        support_email: 'e2e-support@example.test',
+        instagram_url: 'https://example.test/insta',
+      },
+    },
+    {
+      key: 'notification_config',
+      category: 'store',
+      is_public: false,
+      value_json: {
+        admin_order_email: 'e2e-orders@example.test',
+        email_enabled: true,
+        telegram_enabled: true,
+        telegram_daily_summary_time: '21:00',
+        telegram_high_value_threshold_inr: 1500,
+        telegram_channels: { orders: { label: 'Orders & Sales', enabled: true } },
+        telegram_event_routing: { order_created: 'orders' },
+      },
+    },
+    {
+      key: 'loyalty_rules',
+      category: 'loyalty',
+      is_public: true,
+      value_json: { points_per_100_inr: 10, expiry_enabled: false, redemption_channel: 'Cart Checkout' },
+    },
+    {
+      key: 'product_config',
+      category: 'products',
+      is_public: false,
+      value_json: { min_return_gift_qty: 10, low_stock_default_threshold: 5 },
+    },
+    {
+      key: 'analytics_config',
+      category: 'analytics',
+      is_public: false,
+      value_json: { ga4_measurement_id: 'G-E2ETEST001', meta_pixel_id: '000000000', first_party_tracking_enabled: true },
+    },
+  ];
+}
+
+export function mockAllowlistDirectory() {
+  return [
+    {
+      email: 'e2e-admin@example.test',
+      role: 'owner',
+      display_name: 'E2E Owner Admin',
+      is_active: true,
+      created_at: '2026-12-01T08:00:00.000Z',
+    },
+    {
+      email: 'e2e-staff@example.test',
+      role: 'admin',
+      display_name: 'E2E Staff Admin',
+      is_active: true,
+      created_at: '2026-12-10T08:00:00.000Z',
+    },
+  ];
+}

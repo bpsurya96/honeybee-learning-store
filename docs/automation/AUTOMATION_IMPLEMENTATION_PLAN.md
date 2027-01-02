@@ -1,6 +1,6 @@
 # HoneyBee Learning Store — Phased Automation Implementation Plan
 
-> **Current Status:** **Phase 1 — COMPLETE** (99 passed, 0 failed, 1 skipped, 0 flaky). **Phase 2 — IN PROGRESS (Stage 1 / T19: 6/6; Stage 2 / T21: 3/3; Stage 3 / T23: 3/3; Stage 4 / T26: 5/5; Stage 5 / T28: 7/7; Stage 6 / T29: 7/7; Stage 7 / T31: 9/9; Stage 8 / T32: 12/12; Stage 9 / T33–T33.2: 26/26; Stage 10 / T34: 9/9; Stage 11 / T35: 10/10; Stage 12 / T36: 13/13; Stage 13 / T37: 7/7; Stage 14 / T38: 12/12 — mocked only, zero live writes).** See [PHASE_1_EXECUTION_REPORT.md](./PHASE_1_EXECUTION_REPORT.md) and portable summary [phase1-summary.json](./phase1-summary.json). **Awaiting explicit user approval** before starting T39.
+> **Current Status:** **Phase 1 — COMPLETE** (99 passed, 0 failed, 1 skipped, 0 flaky). **Phase 2 — COMPLETE (Mocked Only — Zero Live Writes: 147 passed, 0 failed, 0 skipped, 0 flaky across 17 specs; Stage 1 / T19: 6/6; Stage 2 / T21: 3/3; Stage 3 / T23: 3/3; Stage 4 / T26: 5/5; Stage 5 / T28: 7/7; Stage 6 / T29: 7/7; Stage 7 / T31: 9/9; Stage 8 / T32: 12/12; Stage 9 / T33–T33.2: 26/26; Stage 10 / T34: 9/9; Stage 11 / T35: 10/10; Stage 12 / T36: 13/13; Stage 13 / T37: 7/7; Stage 14 / T38: 12/12; Stage 15 / T39: 15/15).** See [PHASE_1_EXECUTION_REPORT.md](./PHASE_1_EXECUTION_REPORT.md) and portable summary [phase1-summary.json](./phase1-summary.json). **Phase 3 NOT started — awaiting explicit user approval.**
 
 ---
 
@@ -55,7 +55,7 @@
 
 ---
 
-## Phase 2 — Mocked Write-Path E2E Suite (IN PROGRESS — Zero Live Mutations)
+## Phase 2 — Mocked Write-Path E2E Suite (COMPLETE — Zero Live Mutations)
 
 **Scope:** Full end-to-end validation of every write workflow by intercepting Supabase REST/RPC/Edge Function calls with Playwright `page.route()` and deterministic fixtures (`e2e/fixtures/mock-data.ts`).
 
@@ -328,9 +328,22 @@
 - **Unsupported / Remaining Gaps:** No coupon delete UI (deactivate via `is_active: false`), no coupon `product_id` selector in admin drawer, no pagination on coupons/combos/loyalty/reviews (capped with `warnIfTruncated`), no dedicated review-text edit drawer. Campaigns/Referrals/Abandoned Carts/Automation write flows remain light-covered (load errors tracked independently).
 - **Safety Verification:** Every `/auth/v1/**`, `/functions/v1/**`, RPC, and PostgREST request was intercepted locally via LIFO `page.route()` (never `route.continue()`); `safety-guard.ts` untouched; `unexpectedWrites === []`, `blocked_edge_function === []`, `allowedSupabaseReads === []` across all 12 T38 tests.
 
-**Remaining Phase 2 Workflows (Not Started — Approval Required):**
-- Customer mocked writes: **All planned customer workflows complete (T19, T21, T23, T26, T28, T29).**
-- Admin mocked workflows: **T31 (9/9), T32 (12/12), T33–T33.2 (26/26), T34 (9/9), T35 (10/10), T36 (13/13), T37 (7/7), and T38 (12/12) complete.** Remaining: **T39** (Finance, Content & Settings).
+**Stage 15 Completed (2027-01-02) — T39 Admin Finance, Content & Settings (`e2e/admin/finance-content-settings.spec.ts`):**
+- **Status:** Independent T39 **15 / 15 passed** (31.3s); standalone `safety-guard.spec.ts` **3 / 3 passed** (2.9s); combined Phase 2 suite (17 specs, `--workers=1`) **147 / 147 passed** (4.4m, 0 failed, 0 skipped, 0 flaky); `npm test` **114 / 114 passed**; `npm run check` **0 errors, 0 warnings, 31 hints** (110 files); `npm run build` **54 page(s) built** (2.17s).
+- **Fixtures:** Appended synthetic T39 fixtures (`MOCK_T39_IDS`, `mockFinanceOrders`, `mockFinanceOrderExpenses`, `mockOperatingExpenses`, `mockSiteContentRows`, `mockContentCategories`, `mockStoreSettingsRows`, `mockAllowlistDirectory`) to `e2e/fixtures/mock-data.ts` without altering T19–T38 fixtures.
+- **Verified Contracts:**
+  - Finance (`20261225000003_admin_finance_and_expenses.sql`, `20261225000010_phase6_finance_receipts.sql`): `GET /rest/v1/orders`, `GET/POST /rest/v1/order_expenses?on_conflict=order_id`, `GET/POST/PATCH/DELETE /rest/v1/operating_expenses`, private Storage bucket `expense-receipts` (`POST`, `createSignedUrl` 180s, `DELETE`).
+  - Content (`20261223000001_dynamic_catalog_and_storage.sql`): `GET/POST/PATCH/DELETE /rest/v1/site_content` (hero slides, promo banner, section headers), `GET/PATCH /rest/v1/product_categories`.
+  - Settings & Owner Allowlist (`20261221000003_modular_admin_schema.sql`, `20270101000009_fix_bug058_db_hygiene.sql`): `GET/POST /rest/v1/store_settings`, `GET /rest/v1/admin_allowlist`, `POST /rest/v1/rpc/admin_manage_allowlist` (`p_action: 'upsert'|'remove'`, enforces `is_hbl_owner()` + min-1-active-owner guard).
+- **Verified Defects Fixed:**
+  1. `js/admin/finance.js`: Added `state.errors` across `orders`, `orderExpenses`, `opex` with `—` KPI placeholders, `[data-fin-retry]` alerts, and `_inFlight.load` guard; added valid `YYYY-MM-DD` date, non-negative finite amount, and whitespace description validation on `#finOpexForm`; added `_inFlight.opex`, `_inFlight.orderCost`, and `_delInFlight` guards; added `!r.data.signedUrl` guard on receipt preview.
+  2. `js/admin/content.js`: Replaced silent `cRes.error` and retry-less `sRes.error` with independent `state.errors`, `[data-cnt-retry]` alerts, and `_inFlight.load` guard; added `_inFlight.heroSave`, `_heroDelInFlight`, `_inFlight.promo`, `_secInFlight`, `_catInFlight` guards, `1..20` card-limit validation, and safe `userEmail()`.
+  3. `js/admin/settings.js`: Added `state.settingsLoaded` enforcement inside `#setStoreForm` and `#setProdForm`, in-flight guards across all 4 settings forms plus `#admPermForm`/`#apRemove`, explicit email/URL/integer validation, `if (!A.getState().isOwner)` defensive check in `openAdminDrawer()`, and explicit `#admRetryBtn` error alert on `admin_allowlist` load failure.
+- **Safety Verification:** Every `/auth/v1/**`, `/functions/v1/**`, `/storage/v1/**`, RPC, and PostgREST request was intercepted locally via LIFO `page.route()` (never `route.continue()`, zero `unrouteAll()`); `safety-guard.ts` untouched; `unexpectedWrites === []`, `blocked_edge_function === []`, `allowedSupabaseReads === []` across all 15 T39 tests.
+
+**Phase 2 Summary:**
+- All planned customer mocked workflows (**T19, T21, T23, T26, T28, T29**) and all planned admin mocked workflows (**T31, T32, T33–T33.2, T34, T35, T36, T37, T38, T39**) are **COMPLETE** (**147 / 147 passed, 0 failed, 0 skipped, 0 flaky**).
+- **Phase 3 has NOT been started** — awaiting explicit owner approval before any live isolated write testing.
 
 **Exit Criteria:**
 - Exact request payloads verified against SQL migration signatures (prevents regressions like missing columns or renamed RPC parameters).
