@@ -10,12 +10,13 @@
 
 | ID | Test Area | Mode | Approval Gate | Accounts / Keys Needed | Safe Against Live Today? |
 |---|---|---|---|---|---|
-| **T40 (Part 1)** | DB → website read parity (price, stock, image) | **Read-Only** | Gate A | Publishable/anon key only | Yes (with explicit approval) |
-| **T40 (Part 2)** | DB → website mutate → verify → restore | **Write-Capable (Isolated)** | Gate C | Non-Owner Test Admin JWT + `[E2E TEST]` SKU | **No** — requires Blocker #1–#4 |
-| **T41** | Anonymous access & private-table RLS | **Read-Only** | Gate A | Publishable/anon key only | Yes (with explicit approval) |
-| **T42** | Cross-customer RLS & private Storage isolation | **Read-Only (Test Accts)** | Gate B | Test Customer A JWT + Test Customer B JWT | **No** — requires `.auth/` + 2 accts |
-| **T43** | Unauthorized writes rejected (non-admin / anon) | **Negative Write (Expected Rejected)** | Gate A | Publishable/anon key (+ optional Customer A JWT) | Yes on nil/non-existent UUID only |
-| **T44** | Edge Function auth guards (unauthenticated) | **Read-Only Guard Check (403/405)** | Gate A | None (no JWT, no `CRON_SECRET`) | Yes (with explicit approval) |
+| **T40 (Part 1)** | DB → website read parity (price, stock, image) | **Read-Only** | **Gate A1** | Publishable/anon key only | Yes (with explicit approval) |
+| **T40 (Part 2 — Default)** | DB → admin UI / API read-back / local sync (`is_active = false`) | **Write-Capable (Isolated, Non-Public)** | **Gate C1** | Non-Owner Test Admin JWT + `[PH3_TEST_...]` SKU | **No** — requires live drift check + Blocker #2–#4 |
+| **T40 (Part 2 — Optional)** | Temporary live storefront activation (`is_active = true`) | **Write-Capable (Publicly Visible)** | **Gate C2** | Same as Gate C1 + explicit visibility risk sign-off | **No** — never automatic; separate approval only |
+| **T41** | Anonymous access & private-table RLS | **Read-Only** | **Gate A1** | Publishable/anon key only | Yes (with explicit approval) |
+| **T42** | Cross-customer RLS & private Storage isolation | **Read-Only (Test Accts)** | **Gate B** | Test Customer A JWT + Test Customer B JWT | **No** — requires live drift check + 2 accts |
+| **T43** | Unauthorized writes rejected (non-admin / anon) | **Negative Write Probe (Not Strictly Read-Only)** | **Gate A2** | Publishable/anon key (+ optional Customer A JWT) | Separate explicit approval; sentinel UUIDs only |
+| **T44** | Edge Function auth guards (unauthenticated) | **Unauthenticated Guard Check (`403`/`405`)** | **Gate A1** | None (no JWT, no `CRON_SECRET`) | Yes (with explicit approval) |
 
 ---
 
@@ -23,7 +24,7 @@
 
 ### T40 — Database-to-Website Price, Stock & Image Synchronization
 
-#### Part 1: Read Parity (`READ-ONLY` — Gate A)
+#### Part 1: Read Parity (`READ-ONLY` — Gate A1)
 1. **Account / Permission:** Anonymous / publishable key only (`js/supabase-config.js`).
 2. **Environment:** Local built `dist/` (`http://localhost:4321`) + `https://ahoxenaspjpnddpnctss.supabase.co` REST & public Storage.
 3. **Resources Involved:** `products`, `product_variations`, `product_images`, `product_categories`, `product_age_groups`, `product_included_items`, `storage.product-images` (GET/HEAD only).
@@ -33,23 +34,24 @@
 7. **Expected Result:** Rendered price, stock state, and `product-images` URL (`HTTP 200`, `naturalWidth > 0`) match live DB responses with zero drift.
 8. **Abort Conditions:** Any `safetyGuard.unexpectedWrites.length > 0`, non-allowlisted endpoint hit, or HTTP 429 rate-limit response.
 
-#### Part 2: Mutate → Verify → Restore (`WRITE-CAPABLE` — Gate C)
+#### Part 2: Mutate → Verify → Restore (`WRITE-CAPABLE` — Gate C1 Default / Gate C2 Optional)
 1. **Account / Permission:** Non-Owner Test Admin (`role = 'admin'`) browser/JWT session. **No** `service_role` key in browser.
-2. **Environment:** Local built `dist/` + single Supabase project `ahoxenaspjpnddpnctss` (`workers: 1` strictly sequential).
+2. **Environment:** Live read-only schema drift check **completed first**; local built `dist/` + single Supabase project `ahoxenaspjpnddpnctss` (`workers: 1` strictly sequential).
 3. **Resources Involved:** `products`, `product_variations`, `inventory_adjustments`, `storage.product-images` (strictly under `e2e-test/<run-id>/`).
 4. **Read-Only or Write:** **Write-Capable (Isolated).**
-5. **Isolation Strategy:**
-   - Operate **exclusively** on a pre-provisioned dedicated SKU with `slug` starting `e2e-test-` and `name` starting `[E2E TEST]`.
+5. **Isolation Strategy (Zero Unnecessary Public Exposure):**
+   - Operate **exclusively** on a pre-provisioned dedicated SKU with `slug` starting `e2e-test-` and `name` starting `[PH3_TEST_20270102_<RUN_ID>]`.
    - Snapshot exact original `base_price`, `discount_price`, `stock_qty`, `is_active`, and image paths before modifying.
-   - Briefly toggle price/stock/image on the `[E2E TEST]` SKU only, assert storefront `/products/detail.html?slug=e2e-test-...` immediately reflects updated price/stock/image (no stale cache), then restore immediately.
+   - **Gate C1 (Default — No Public Exposure):** Keep `is_active = false` at **all** times. Verify price/stock/image sync using authenticated Admin UI (`/admin/inventory` reload), direct authenticated API read-back (`GET /rest/v1/products`, `product_variations`, `product_images`), and a controlled local test page — zero visibility to live storefront customers.
+   - **Gate C2 (Optional — Separate Approval Only):** If live anonymous storefront activation (`is_active = true`) is ever technically unavoidable, require a separate explicit owner approval with documented visibility risk assessment (`sort_order = 9999`, `< 30s` window, never activated automatically).
    - Edge Functions (`telegram-notify`, etc.) stay blocked/mocked so no low-stock alerts fire.
-6. **Cleanup Requirements:** In `finally`, restore exact snapshotted values by exact primary key (`id=eq.<test-id>`), delete any object uploaded under `e2e-test/<run-id>/`, and verify via follow-up GET that values match baseline and Storage prefix is empty. Note: `inventory_adjustments` rows created by stock RPCs are immutable audit rows tied only to the `[E2E TEST]` SKU.
-7. **Expected Result:** Storefront reflects every DB edit on reload; restored baseline matches pre-test snapshot exactly.
-8. **Abort Conditions:** Target SKU lacks `e2e-test-` prefix or `[E2E TEST]` marker; pre-mutation snapshot fails; any cleanup step returns an error (halt suite immediately and print leftover ID/path).
+6. **Cleanup Requirements:** In `finally`, restore exact snapshotted values by exact primary key (`id=eq.<test-id>`), ensure `is_active = false`, delete any object uploaded under `e2e-test/<run-id>/`, and verify via follow-up GET that values match baseline and Storage prefix is empty. **`inventory_adjustments` audit rows are preserved (NOT auto-deleted)** — list every retained synthetic audit row ID/delta/reason in the final cleanup report; deletion requires separate explicit owner approval.
+7. **Expected Result:** Admin UI, authenticated API read-back, and local test rendering reflect every DB edit immediately; restored baseline matches pre-test snapshot; retained synthetic audit rows documented cleanly.
+8. **Abort Conditions:** Live schema drift check not completed or mismatched; target SKU lacks `e2e-test-` prefix or `[PH3_TEST_...]` marker; pre-mutation snapshot fails; any cleanup step returns an error (halt suite immediately and print leftover ID/path).
 
 ---
 
-### T41 — Anonymous Access & Private-Table RLS (`READ-ONLY` — Gate A)
+### T41 — Anonymous Access & Private-Table RLS (`READ-ONLY` — Gate A1)
 
 1. **Account / Permission:** Anonymous caller using public publishable key only (zero JWT).
 2. **Environment:** Node script (`fetch` against `https://ahoxenaspjpnddpnctss.supabase.co/rest/v1/*`) — no browser required.
@@ -82,7 +84,7 @@
 
 ---
 
-### T43 — Unauthorized Writes Rejected (`NEGATIVE WRITE — EXPECTED REJECTED` — Gate A)
+### T43 — Unauthorized Writes Rejected (`NEGATIVE WRITE PROBE — NOT STRICTLY READ-ONLY` — Gate A2)
 
 1. **Account / Permission:** Anonymous caller (publishable key only); optionally extended under Gate B with non-admin Test Customer A JWT.
 2. **Environment:** Node REST client targeting `https://ahoxenaspjpnddpnctss.supabase.co/rest/v1/*`.
@@ -98,7 +100,7 @@
 
 ---
 
-### T44 — Edge Function Authentication Guards (`READ-ONLY GUARD CHECK` — Gate A)
+### T44 — Edge Function Authentication Guards (`UNAUTHENTICATED GUARD CHECK` — Gate A1)
 
 1. **Account / Permission:** **None** (explicitly unauthenticated — no user JWT, no `CRON_SECRET`, no `x-cron-secret`).
 2. **Environment:** Node `fetch` against `https://ahoxenaspjpnddpnctss.supabase.co/functions/v1/*`.
@@ -123,6 +125,6 @@
 Stop immediately and report (without printing secrets or PII) if:
 - Any unexpected write or Edge Function dispatch occurs.
 - Any real customer email, order number, phone number, or non-`[E2E TEST]` product is targeted.
-- Any cleanup step fails during Gate C.
+- Any cleanup step fails during Gate C1 / C2.
 - Any RLS check returns unexpected private rows (`>= 1`).
 - Any `service_role` key is detected inside browser config, trace zips, or reports.

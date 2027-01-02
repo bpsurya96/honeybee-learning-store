@@ -15,8 +15,8 @@ Only create what is strictly required for **T40–T44** (keep **T41**, **T43**, 
 |---|---|---|---|---|
 | **ACCT-A** | Auth user (`auth.users`) | T42, optional T43 auth'd probe | Dedicated Google account (Test Customer A) | Manually provisioned; **never** an admin or real customer email |
 | **ACCT-B** | Auth user (`auth.users`) | T42 | Dedicated Google account (Test Customer B) | Manually provisioned; **never** an admin or real customer email |
-| **ACCT-ADM** | Auth user + `admin_allowlist` row | T40 Part 2 (mutate→verify→restore) | Dedicated Google account (`role = 'admin'`, `display_name = '[PH3_TEST_20270102_<RUN_ID>] Test Admin'`) | Non-owner only (`is_hbl_owner() = false`); omit if Gate C is deferred |
-| **PROD-1** | `public.products` | T40 Part 2 | `slug = 'e2e-test-ph3-20270102-<run_id>'`, `name = '[PH3_TEST_20270102_<RUN_ID>] Sync Test Book'` | Default `is_active = false`, `is_archived = false` (briefly set `is_active = true` only inside T40 window) |
+| **ACCT-ADM** | Auth user + `admin_allowlist` row | T40 Part 2 (mutate→verify→restore) | Dedicated Google account (`role = 'admin'`, `display_name = '[PH3_TEST_20270102_<RUN_ID>] Test Admin'`) | Non-owner only (`is_hbl_owner() = false`); omit if Gate C1 / C2 is deferred |
+| **PROD-1** | `public.products` | T40 Part 2 | `slug = 'e2e-test-ph3-20270102-<run_id>'`, `name = '[PH3_TEST_20270102_<RUN_ID>] Sync Test Book'` | **Default: stays `is_active = false`, `is_archived = false` at ALL times** (no public storefront exposure; brief `is_active = true` requires separate **Gate C2** approval) |
 | **VAR-1** | `public.product_variations` | T40 Part 2 | `sku = 'E2E-PH3-20270102-<RUN_ID>-V1'` | Linked to `PROD-1`; `price_inr = 199`, `stock_qty = 10` |
 | **IMG-1** | `storage.product-images` + `public.product_images` | T40 Part 2 | `storage_path = 'e2e-test/ph3-test-20270102-<run_id>/cover-v1.png'` (and temp `cover-v2.png`) | Tiny synthetic PNG (`< 10 KB`) uploaded only inside `e2e-test/` prefix |
 | **ORD-A** | `public.orders` + `public.order_items` | T42 | `order_number = 'PH3-TEST-20270102-<RUN_ID>-A'`, `user_id = ACCT-A.id` | Inserted directly with custom `order_number` (**does not increment `order_daily_counters`**) |
@@ -34,6 +34,16 @@ Only create what is strictly required for **T40–T44** (keep **T41**, **T43**, 
 
 All columns and constraints verified directly from `supabase/migrations/` (no invented fields).
 
+### Repository Verification vs. Live Production Schema Drift Verification
+- **Completed (Static Repo Only):** Columns, constraints, FKs, RLS policies, Storage buckets, and triggers below were verified **strictly from `supabase/migrations/` in Git**.
+- **NOT YET EXECUTED (Mandatory Live Prerequisite Before ANY Write Gate B / C1 / C2):** Before creating any synthetic record, a **separate read-only live schema drift check** must confirm the actual deployed `ahoxenaspjpnddpnctss` database matches repository migrations:
+  1. Required tables & exact column names/types/nullability (`products`, `product_variations`, `product_images`, `inventory_adjustments`, `orders`, `order_items`, `admin_allowlist`, `customer_profiles`, `store_settings`).
+  2. Foreign keys and `ON DELETE` rules (`CASCADE` vs `SET NULL`).
+  3. Effective RLS policies (`pg_policies`) for `anon`, `authenticated`, and admin/owner roles.
+  4. Storage bucket configuration & policies (`product-images` public, `child-photos` private, `expense-receipts` private, size/MIME limits).
+  5. Active triggers & SECURITY DEFINER functions (`trg_orders_set_user_id`, `trg_orders_emit_analytics`, `admin_adjust_product_stock`, `admin_adjust_variation_stock`, `is_hbl_admin`, `is_hbl_owner`, `lookup_bee_points`).
+- Any drift between migrations and live production **must halt** execution until reconciled and re-approved.
+
 ### `public.products` (`20261223000001_dynamic_catalog_and_storage.sql`, `20261225000006_phase2_inventory_archive_and_stock.sql`)
 - Required / key columns:
   - `id` (UUID PK, default `gen_random_uuid()`)
@@ -42,7 +52,7 @@ All columns and constraints verified directly from `supabase/migrations/` (no in
   - `name` (TEXT NOT NULL, 1..180 chars) → `'[PH3_TEST_20270102_<RUN_ID>] Sync Test Book'`
   - `base_price` (NUMERIC(10,2) NOT NULL `>= 0`) → `199.00`
   - `discount_price` (NUMERIC(10,2) nullable, `0 <= discount_price <= base_price`) → `NULL`
-  - `is_active` (BOOLEAN NOT NULL) → `false` (toggled to `true` only during T40 Part 2 window)
+  - `is_active` (BOOLEAN NOT NULL) → `false` (**kept `false` throughout Gate C1; never activated automatically**)
   - `is_archived` (BOOLEAN NOT NULL) → `false`
   - `sort_order` (INTEGER NOT NULL) → `9999` (sorts last if briefly active)
   - `min_order_qty` (INTEGER NOT NULL, `1..500`) → `1`
@@ -75,9 +85,13 @@ All columns and constraints verified directly from `supabase/migrations/` (no in
 - `mime_type` (TEXT) → `'image/png'`
 - `is_primary` (BOOLEAN NOT NULL) → `true`
 
-### `public.inventory_adjustments` (`20261225000006_phase2_inventory_archive_and_stock.sql`)
-- Created automatically if T40 Part 2 calls `admin_adjust_product_stock` / `admin_adjust_variation_stock`.
-- `product_id` FK is `ON DELETE SET NULL` (rows stay as immutable audit records or can be explicitly deleted by exact `product_id = PROD-1.id` during owner-approved cleanup).
+### `public.inventory_adjustments` (`20261221000001_initial_v2_schema.sql`, `20261225000006_phase2_inventory_archive_and_stock.sql`)
+- **Immutable business audit history — do NOT auto-delete during cleanup.**
+- Exact records generated by a stock adjustment RPC:
+  - `admin_adjust_product_stock(p_product_id, p_new_qty, p_reason)` inserts: `product_id`, `delta` (`p_new_qty - v_prev`), `previous_qty`, `new_qty`, `reason` (e.g., `'[PH3_TEST_20270102_<RUN_ID>] sync test'`), `changed_by` (caller JWT email).
+  - `admin_adjust_stock` / variation adjustment inserts: `variant_id` (or `product_variation_id` per `20261223000001`), `delta`, `previous_qty`, `new_qty`, `reason`, `changed_by`.
+- `product_id` FK is `ON DELETE SET NULL`, so deleting `PROD-1` preserves the audit record cleanly (`product_id` becomes `NULL` unless explicitly retained with `PROD-1`).
+- **Retention policy:** Every synthetic audit row created during T40 Part 2 is **retained by default** and listed (exact row ID, `delta`, `previous_qty`, `new_qty`, `reason`, timestamp) in the final cleanup report. Deleting any `inventory_adjustments` row requires **separate explicit owner approval**.
 
 ### `public.orders` (`20261221000004_new_order_system.sql`, `20261225000007_phase3_orders_and_production.sql`, `20270101000004_fix_bug013_orders_user_id.sql`)
 - `id` (UUID PK)
@@ -164,7 +178,7 @@ admin_allowlist (ACCT-ADM — manually added by owner via /admin/settings, role=
 | **Admin KPIs & Revenue reports** | `get_v2_dashboard_summary`, Finance P&L, Production Queue | Could distort live counts/revenue | Seed `ORD-A`/`ORD-B` with `order_status = 'cancelled'`, `payment_status = 'unpaid'`, `total_amount = 0.00` (excluded from revenue, production queue, and active KPIs) |
 | **Resend emails (`order-notifications`, `review-notify`)** | Checkout/manual order/review calls | Real emails to admin or customers | Never invoke `order-notifications` or `review-notify` with live payloads; keep blocked in browser via `safety-guard` during T40 |
 | **Telegram alerts (`telegram-notify`, `daily-summary`)** | `client_error`, `low_stock_alert`, `login`, etc. | Real Telegram channel spam | Keep `hbl_tracking_optout = '1'`, keep `low_stock_threshold` below `stock_qty` during T40 (e.g., threshold `2`, stock `10 → 7 → 10`), and block `/functions/v1/**` in Playwright during T40 |
-| **Customer-facing catalog visibility** | `products.is_active = true AND is_archived = false` | Brief visibility on live storefront while T40 Part 2 runs | Set `sort_order = 9999`, unmistakable `[PH3_TEST_20270102_<RUN_ID>]` name, keep `is_active = false` before & after test, minimize active window to `< 30s` |
+| **Customer-facing catalog visibility** | `products.is_active = true AND is_archived = false` | Could appear on live storefront | **Prevented by default (Gate C1):** keep `is_active = false` throughout the test and verify sync via authenticated Admin UI (`/admin/inventory`), authenticated API read-back, and local controlled rendering. Brief public activation is **only** permitted under a separate explicit **Gate C2** approval with `sort_order = 9999` and `< 30s` window. |
 | **Storage bucket clutter / orphans** | `product-images`, `child-photos` | Permanent objects if cleanup fails | Isolate strictly inside `e2e-test/ph3-test-20270102-<run_id>/` and `<uid>/ph3-test-20270102-<run_id>/`; verify empty on cleanup |
 | **Analytics & trackers (GA4 / Meta Pixel)** | Browser visits during T40 | Pollutes GA4/Meta metrics | Keep tracker host blocking active in Playwright (`safety-guard.ts`) |
 | **Rate-limit counters (`api_rate_limits`)** | `validate_coupon`, `submit_website_enquiry`, `create_store_order`, `review-notify` | Temporarily increments IP bucket | T40–T44 do **not** call any rate-limited public write RPC |
@@ -173,27 +187,31 @@ admin_allowlist (ACCT-ADM — manually added by owner via /admin/settings, role=
 
 ## 6. Creation Sequence (Execute ONLY After Explicit Gate Approval)
 
-1. **Gate A (Zero Data Creation):** Nothing created — ready to run T40 Part 1, T41, T43, T44 immediately after approval.
-2. **Pre-Test Baseline Snapshot (Before Gate B/C):**
-   - Record exact timestamp (`UTC` + `IST`), row counts of `products`, `product_variations`, `product_images`, `orders`, `order_items`, `admin_allowlist`, and existing `order_daily_counters` value (read-only counts only — no PII export needed!).
-3. **Gate B Setup (T42):**
+1. **Gate A1 (Zero Data Creation — Read-Only / Unauth Guards):** Nothing created — covers T40 Part 1, T41, and T44.
+2. **Gate A2 (Zero Data Creation — Negative Write Probes):** Separate explicit approval for **T43** only, targeting sentinel/nil UUIDs with immediate abort on any unexpected `2xx` write response.
+3. **Mandatory Live Schema Drift Check (Before Any Gate B / C1 / C2 Write):** Read-only verification of live tables/columns, FKs/delete rules, RLS policies, Storage buckets/policies, and triggers/functions against repository migrations.
+4. **Pre-Test Baseline Snapshot (Before Gate B / C1 / C2):**
+   - Record exact timestamp (`UTC` + `IST`), row counts of `products`, `product_variations`, `product_images`, `inventory_adjustments`, `orders`, `order_items`, `admin_allowlist`, and existing `order_daily_counters` value (read-only counts only — no PII export needed!).
+5. **Gate B Setup (T42):**
    - Owner manually provisions `ACCT-A` and `ACCT-B` Google accounts and captures local gitignored `.auth/customer-a.json` & `.auth/customer-b.json`.
    - Upload `PHO-A` (`<ACCT-A.id>/ph3-test-20270102-<run_id>/sample.png`) and `PHO-B` (`<ACCT-B.id>/ph3-test-20270102-<run_id>/sample.png`) using each customer's own JWT (least privilege — no `service_role` needed!).
    - Owner runs approved SQL / admin seed inserting `ORD-A` + `order_items` and `ORD-B` + `order_items` (`order_status = 'cancelled'`, `total_amount = 0.00`, `stock_deducted = false`, exact `PH3_TEST_20270102_<RUN_ID>` marker). Record exact returned UUIDs (`ORD-A.id`, `ORD-B.id`).
-4. **Gate C Setup (T40 Part 2):**
+6. **Gate C1 Setup (T40 Part 2 — Default No-Public-Exposure Sync):**
    - Owner adds `ACCT-ADM` (`role = 'admin'`, `is_active = true`) via `/admin/settings`.
-   - Using `ACCT-ADM` JWT (no `service_role`), upload `IMG-1` (`e2e-test/ph3-test-20270102-<run_id>/cover-v1.png`), insert `PROD-1` (`is_active = false`, `sort_order = 9999`), insert `VAR-1`, insert `product_images` row. Record exact UUIDs (`PROD-1.id`, `VAR-1.id`, `IMG-1.id`).
+   - Using `ACCT-ADM` JWT (no `service_role`), upload `IMG-1` (`e2e-test/ph3-test-20270102-<run_id>/cover-v1.png`), insert `PROD-1` (**`is_active = false`**, `sort_order = 9999`), insert `VAR-1`, insert `product_images` row. Record exact UUIDs (`PROD-1.id`, `VAR-1.id`, `IMG-1.id`).
+   - **Never** set `PROD-1.is_active = true` automatically; public activation requires separate **Gate C2**.
 
 ---
 
 ## 7. Test Execution Sequence (`workers: 1` Strictly Sequential)
 
-1. **T41** — Anonymous private-table RLS & revoked `lookup_bee_points` check (Node `fetch`, zero mutations).
-2. **T43** — Unauthorized write rejections on sentinel/nil UUIDs (Node `fetch`, zero mutations).
-3. **T44** — Unauthenticated Edge Function `403`/`405` auth guard checks (Node `fetch`, zero mutations).
-4. **T40 Part 1** — Read-only DB → storefront price/stock/image parity (Playwright + `safety-guard.ts`).
-5. **T42** — Cross-customer isolation (`ACCT-A` ↔ `ACCT-B` symmetric `orders`, `order_items`, `child-photos` signed URL probes).
-6. **T40 Part 2** *(only if Gate C approved)* — Snapshot `PROD-1`/`VAR-1`/`IMG-1` → toggle `is_active = true` → verify initial render → update price (`199 → 249`), stock (`10 → 7`), image (`cover-v1.png → cover-v2.png`) → reload `/products/detail.html?slug=e2e-test-...` and assert exact match → restore/cleanup immediately in `finally`.
+1. **T41** *(Gate A1)* — Anonymous private-table RLS & revoked `lookup_bee_points` check (Node `fetch`, zero mutations).
+2. **T44** *(Gate A1)* — Unauthenticated Edge Function `403`/`405` auth guard checks (Node `fetch`, zero mutations).
+3. **T40 Part 1** *(Gate A1)* — Read-only DB → storefront price/stock/image parity (Playwright + `safety-guard.ts`).
+4. **T43** *(Gate A2 — separate approval)* — Unauthorized negative write probes on sentinel/nil UUIDs only (Node `fetch`; immediate abort if any `2xx` write succeeds).
+5. **T42** *(Gate B)* — Cross-customer isolation (`ACCT-A` ↔ `ACCT-B` symmetric `orders`, `order_items`, `child-photos` signed URL probes).
+6. **T40 Part 2** *(Gate C1 — default no public exposure)* — Keep `PROD-1.is_active = false` → snapshot `PROD-1`/`VAR-1`/`IMG-1` → update price (`199 → 249`), stock (`10 → 7` via stock RPC, logging immutable `inventory_adjustments` rows), image (`cover-v1.png → cover-v2.png`) → verify sync via **authenticated Admin UI (`/admin/inventory`), authenticated API read-back (`GET /rest/v1/products`, `product_variations`, `product_images`), and controlled local rendering** → restore/cleanup in `finally`.
+7. **T40 Part 2 — Optional Public Activation** *(Gate C2 — separate approval ONLY if technically unavoidable)* — Explicitly toggle `PROD-1.is_active = true` for `< 30s`, verify anonymous storefront `/products/detail.html?slug=e2e-test-...`, immediately set `is_active = false` in `finally`.
 
 ---
 
@@ -205,7 +223,7 @@ Never use `TRUNCATE`, never run unqualified `DELETE`/`UPDATE`. Every statement m
 |---|---|---|---|
 | 1 | `storage.product-images` | Delete `e2e-test/ph3-test-20270102-<run_id>/cover-v1.png` and `cover-v2.png` | `list('e2e-test/ph3-test-20270102-<run_id>')` returns `[]` |
 | 2 | `public.product_images` | `DELETE WHERE id = <IMG-1.id> AND storage_path LIKE 'e2e-test/ph3-test-20270102-<run_id>/%'` | Follow-up SELECT returns `0` rows |
-| 3 | `public.inventory_adjustments` | *(Optional owner review)* Immutable audit rows tied to `product_id = <PROD-1.id>`; delete **only** if owner explicitly authorizes removing test audit entries, matching `product_id = <PROD-1.id>` | SELECT confirms `0` rows touching any other product |
+| 3 | `public.inventory_adjustments` | **RETAIN BY DEFAULT (do NOT auto-delete).** Immutable audit rows created by stock adjustment RPCs (`product_id`/`variant_id`, `delta`, `previous_qty`, `new_qty`, `reason`, `changed_by`). Record every retained row ID in the final cleanup report. Deleting any audit row requires **separate explicit owner approval**. | SELECT confirms `0` rows touching any non-test product |
 | 4 | `public.product_variations` | `DELETE WHERE id = <VAR-1.id> AND sku LIKE 'E2E-PH3-20270102-<RUN_ID>%'` | Follow-up SELECT returns `0` rows |
 | 5 | `public.products` | Set `is_active = false` first, then `DELETE WHERE id = <PROD-1.id> AND slug = 'e2e-test-ph3-20270102-<run_id>'` | Follow-up SELECT returns `0` rows |
 | 6 | `storage.child-photos` | Delete `<ACCT-A.id>/ph3-test-20270102-<run_id>/sample.png` and `<ACCT-B.id>/ph3-test-20270102-<run_id>/sample.png` | `list(...)` returns `[]` for both prefixes |
@@ -230,8 +248,12 @@ Never use `TRUNCATE`, never run unqualified `DELETE`/`UPDATE`. Every statement m
 
 ## 10. Explicit Owner Approval Checklist (Required Before Any Live Execution)
 
-- [ ] **Gate A Approved:** Execute anon read-only checks (**T40 Part 1**, **T41**, **T43 sentinel UUIDs**, **T44 unauth `403`/`405`**) against `ahoxenaspjpnddpnctss` (zero accounts, zero mutations).
-- [ ] **Gate B Approved:** Confirm `ACCT-A` and `ACCT-B` are manually provisioned, `.auth/` files saved locally (gitignored), and owner approves inserting/deleting `ORD-A`, `ORD-B`, `PHO-A`, `PHO-B` with marker `PH3_TEST_20270102_<RUN_ID>` to execute **T42**.
-- [ ] **Gate C Approved:** Confirm `ACCT-ADM` (`role='admin'`) is provisioned, cleanup credential choice approved (Test Admin JWT preferred vs local `.env.test.local`), and owner approves creating/briefly activating/restoring/deleting `PROD-1`, `VAR-1`, `IMG-1` under `e2e-test/ph3-test-20270102-<run_id>/` to execute **T40 Part 2**.
+- [ ] **Gate A1 Approved (Read-Only / Unauth Guards):** Execute **T40 Part 1**, **T41**, and **T44** against `ahoxenaspjpnddpnctss` (zero accounts, zero writes).
+- [ ] **Gate A2 Approved (Negative Write Probes — SEPARATE):** Execute **T43** negative write probes strictly against sentinel/nil UUIDs, with immediate abort if any probe unexpectedly returns `2xx`.
+- [ ] **Live Schema Drift Check Completed (Prerequisite for B / C1 / C2):** Confirm read-only live production schema, FKs/delete rules, RLS policies, Storage buckets/policies, and triggers/functions match Git migrations.
+- [ ] **Gate B Approved (T42):** Confirm `ACCT-A` and `ACCT-B` are manually provisioned, `.auth/` files saved locally (gitignored), and owner approves inserting/deleting `ORD-A`, `ORD-B`, `PHO-A`, `PHO-B` with marker `PH3_TEST_20270102_<RUN_ID>`.
+- [ ] **Gate C1 Approved (T40 Part 2 — Default No Public Exposure):** Confirm `ACCT-ADM` (`role='admin'`) is provisioned, cleanup credential choice approved (Test Admin JWT preferred vs local `.env.test.local`), `PROD-1` stays `is_active = false`, sync is verified via admin UI / API read-back / local page, and synthetic `inventory_adjustments` rows are **retained** and reported.
+- [ ] **Gate C2 Approved (Optional — Public Storefront Activation):** Separate explicit approval ONLY if temporary `PROD-1.is_active = true` (`< 30s`, `sort_order = 9999`) is technically unavoidable, acknowledging brief public visibility risk.
+- [ ] **Audit Record Deletion Approval (Optional — Separate):** Do NOT delete `inventory_adjustments` rows without separate explicit approval.
 - [ ] **Notification Policy Confirmed:** Confirm Resend/Telegram remain blocked during all T40–T44 checks.
 - [ ] **Rollback Owner Confirmed:** Confirm who executes Section 9 manual recovery if any cleanup step fails.

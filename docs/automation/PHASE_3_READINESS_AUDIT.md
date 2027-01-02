@@ -2,7 +2,7 @@
 
 > **Audit Status:** **STAGE 0 & STAGE 1 COMPLETE — TEST-DATA PLAN READY (NO LIVE TESTING EXECUTED)**  
 > **Test-Data Plan:** See [PHASE_3_PRODUCTION_TEST_DATA_PLAN.md](./PHASE_3_PRODUCTION_TEST_DATA_PLAN.md) (`PH3_TEST_20270102_<RUN_ID>` — planning only; zero records created).  
-> **Overall Phase 3 Readiness:** **NOT READY FOR WRITE TESTS** · **PARTIALLY READY FOR ANON READ-ONLY CHECKS (T41, T43-safe-UUID, T44-unauth)** pending explicit approval.  
+> **Overall Phase 3 Readiness:** **NOT READY FOR WRITE TESTS** · **PARTIALLY READY FOR GATE A1 READ-ONLY / UNAUTH CHECKS (T40 Part 1, T41, T44)** pending explicit approval. **T43 (Gate A2)** requires separate approval as negative write probes.  
 > **Baseline Commit:** `b977ff2f4c8123f6c53c25ce5a4619876d05f7df` (`main...origin/main`, clean working tree)  
 > **Single Shared Supabase Project:** `ahoxenaspjpnddpnctss` (`https://ahoxenaspjpnddpnctss.supabase.co`) — **no dev or staging database exists.**
 
@@ -48,7 +48,8 @@ None of the dedicated accounts or isolated test fixtures exist in the repository
   - **Impact:** There is currently **no env-var switch** to point a local build at a staging Supabase project without editing source files.
 
 ### 3.2 Credential Requirements (By Test Type)
-- **Anon Read-Only Checks (T40 read parity, T41, T43 safe-UUID, T44 unauth):** Public `SUPABASE_URL` + publishable/anon key only (already shipped in `js/supabase-config.js`). **Zero** elevated keys required.
+- **Gate A1 — Anon Read-Only / Unauth Guards (T40 read parity, T41, T44 unauth):** Public `SUPABASE_URL` + publishable/anon key only (already shipped in `js/supabase-config.js`). **Zero** elevated keys required.
+- **Gate A2 — Negative Write Probes (T43 sentinel-UUID):** Publishable/anon key only (+ optional Customer A JWT under Gate B). Expected rejected writes — **not** strictly read-only.
 - **Authenticated Read-Only / Isolation Checks (T42, non-owner admin checks):** Short-lived user JWTs / browser `storageState` for Test Customer A, Test Customer B, and Non-Owner Test Admin (loaded strictly from gitignored `.auth/`). **No** service-role key needed in browser tests.
 - **Isolated Write / Cleanup Helpers (T40 mutate→verify→restore, future Phase 3 writes):** Would require an explicit owner decision — either execute via the Test Admin JWT on `[E2E TEST]` rows only (preferred, least privilege) or use `SUPABASE_SERVICE_ROLE_KEY` exclusively inside a local Node cleanup script reading gitignored `.env.test.local` (never passed to Playwright browser contexts or CI artifacts).
 
@@ -90,9 +91,10 @@ For any future approved isolated write test (e.g. T40 mutate→verify→restore)
 3. **Strict scoped mutations:** Filter every `UPDATE`/`DELETE` by exact primary key (`eq('id', testRecordId)`) AND verify prefix guard (`slug.startsWith('e2e-test-')`) before sending. **Broad `DELETE` or `UPDATE` statements without an exact ID are strictly forbidden.**
 4. **`try / finally` restoration:** Wrap every write assertion in `try { ... } finally { await restoreOrDelete(); }`. Restore original numeric/boolean/URL fields on reused test SKUs, and remove newly created synthetic child records in FK-safe order (`order_items` → `order_status_history` → `notification_logs` → `coupon_usages` → `bee_points_transactions` → `orders`, `inventory_adjustments`).
 5. **Storage cleanup:** Delete every uploaded object under `e2e-test/<run-id>/` and verify `list('e2e-test/<run-id>')` returns empty.
-6. **Post-run reconciliation:** Run a read-only check verifying zero unexpected `e2e-test-` rows or `e2e-test/` objects remain from the run ID.
-7. **Browser isolation:** Never pass `SUPABASE_SERVICE_ROLE_KEY` into any Playwright browser context, fixture, trace, or screenshot.
-8. **Fail-fast abort rule:** If cleanup fails for any record or Storage object, **abort all subsequent Phase 3 tests immediately**, emit the exact leftover IDs/paths (no secrets) in the report, and require manual owner reconciliation before re-running.
+6. **Audit record preservation (`inventory_adjustments`):** Treat stock-adjustment audit rows as immutable business history — **do NOT auto-delete them**. Retain by default, list every retained synthetic entry in the final cleanup report, and require **separate explicit owner approval** before removing any audit row.
+7. **Post-run reconciliation:** Run a read-only check verifying zero unexpected `e2e-test-` rows or `e2e-test/` objects remain from the run ID (excluding explicitly reported retained `inventory_adjustments` audit rows).
+8. **Browser isolation:** Never pass `SUPABASE_SERVICE_ROLE_KEY` into any Playwright browser context, fixture, trace, or screenshot.
+9. **Fail-fast abort rule:** If cleanup fails for any record or Storage object, **abort all subsequent Phase 3 tests immediately**, emit the exact leftover IDs/paths (no secrets) in the report, and require manual owner reconciliation before re-running.
 
 ---
 
@@ -105,7 +107,8 @@ For any future approved isolated write test (e.g. T40 mutate→verify→restore)
 | 3 | Provision dedicated inactive `[E2E TEST]` product/SKU (`slug: e2e-test-*`) | **Blocker** | T40 write phase |
 | 4 | Confirm cleanup credential approach (Test Admin JWT vs local-only `.env.test.local`) | **Required Decision** | T40 write phase |
 | 5 | Confirm whether to keep Edge Functions blocked/mocked or designate a test email inbox | **Required Decision** | Any order/review notification check |
-| 6 | Optional long-term upgrade: provision separate `honeybee-learning-staging` project + refactor `js/supabase-config.js` & `products/[slug].astro` to read `PUBLIC_SUPABASE_*` env vars | **Recommended** | Frequent CI write testing |
+| 6 | Live read-only production schema drift check (tables, columns, FKs/delete rules, RLS policies, Storage buckets/policies, triggers/functions vs Git migrations) | **Blocker (Before Writes)** | Gate B, Gate C1, Gate C2 |
+| 7 | Optional long-term upgrade: provision separate `honeybee-learning-staging` project + refactor `js/supabase-config.js` & `products/[slug].astro` to read `PUBLIC_SUPABASE_*` env vars | **Recommended** | Frequent CI write testing |
 
 ---
 
@@ -113,9 +116,11 @@ For any future approved isolated write test (e.g. T40 mutate→verify→restore)
 
 No Phase 3 test may run until the owner explicitly approves the corresponding gate:
 
-- **Gate A — Anon Read-Only Probe (Lowest Risk):** Explicit approval to run **T40 (read-only parity)**, **T41**, **T43 (safe-UUID negative writes)**, and **T44 (unauthenticated `POST` 403 checks)** against `ahoxenaspjpnddpnctss`. Zero accounts, zero writes, zero alerts.
-- **Gate B — Authenticated Read-Only Isolation (BLOCKED):** `.auth/` Git-ignore protection is complete (Blocker #1 resolved), but **Gate B remains blocked** until Test Customer A and Test Customer B are manually provisioned and their local `storageState` files are generated (Blocker #2). Approves **T42** cross-customer RLS checks.
-- **Gate C — Isolated Write Sync (`[E2E TEST]` SKU):** Requires Blockers #1–#4 + explicit written approval of exact mutations & `try/finally` rollback script. Approves **T40 mutate→verify→restore**.
+- **Gate A1 — Anon Read-Only & Unauth Guard Checks (Lowest Risk):** Explicit approval to run **T40 Part 1 (read-only parity)**, **T41 (anon RLS)**, and **T44 (unauthenticated `POST` `403` / `GET` `405` checks)** against `ahoxenaspjpnddpnctss`. Zero accounts, zero writes, zero alerts.
+- **Gate A2 — Negative Write Probes (Separate Explicit Approval):** Explicit approval to run **T43** negative write probes strictly against sentinel/nil targets (`00000000-0000-4000-8000-000000000000`, `__E2E_NOOP_NONEXISTENT__`, `e2e-noop@invalid.test`). Not classified as strictly read-only; immediate abort if any write unexpectedly returns `2xx`.
+- **Gate B — Authenticated Read-Only Isolation (BLOCKED):** `.auth/` Git-ignore protection is complete (Blocker #1 resolved), but **Gate B remains blocked** until live schema drift verification completes (Blocker #6) and Test Customer A and B are manually provisioned with local `storageState` files (Blocker #2). Approves **T42** cross-customer RLS checks.
+- **Gate C1 — Isolated Write Sync, No Public Exposure (Default):** Requires Blockers #2–#4 + live schema drift check (#6). Operates on inactive `[PH3_TEST_...]` SKU (`is_active = false` at **all** times), verifies sync via Admin UI / API read-back / local controlled test page, **retains** immutable `inventory_adjustments` audit rows (reported explicitly), and restores/cleans up test objects in `finally`.
+- **Gate C2 — Optional Public Storefront Activation (Separate Approval):** Required **only** if brief public activation (`PROD-1.is_active = true`, `sort_order = 9999`, `< 30s`) is technically unavoidable, with explicit visibility risk assessment. Never activated automatically.
 
 ---
 
