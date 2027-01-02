@@ -1,6 +1,7 @@
 # HoneyBee Learning Store — Phase 3 Readiness & Safety Audit (Stage 0)
 
-> **Audit Status:** **COMPLETE — NO LIVE TESTING EXECUTED**  
+> **Audit Status:** **STAGE 0 & STAGE 1 COMPLETE — TEST-DATA PLAN READY (NO LIVE TESTING EXECUTED)**  
+> **Test-Data Plan:** See [PHASE_3_PRODUCTION_TEST_DATA_PLAN.md](./PHASE_3_PRODUCTION_TEST_DATA_PLAN.md) (`PH3_TEST_20270102_<RUN_ID>` — planning only; zero records created).  
 > **Overall Phase 3 Readiness:** **NOT READY FOR WRITE TESTS** · **PARTIALLY READY FOR ANON READ-ONLY CHECKS (T41, T43-safe-UUID, T44-unauth)** pending explicit approval.  
 > **Baseline Commit:** `b977ff2f4c8123f6c53c25ce5a4619876d05f7df` (`main...origin/main`, clean working tree)  
 > **Single Shared Supabase Project:** `ahoxenaspjpnddpnctss` (`https://ahoxenaspjpnddpnctss.supabase.co`) — **no dev or staging database exists.**
@@ -25,7 +26,7 @@ None of the dedicated accounts or isolated test fixtures exist in the repository
 
 | Asset | Purpose | Required Role / Prefix | Status | Manual Action Required |
 |---|---|---|---|---|
-| **Test Customer A** | Customer auth, T42 cross-customer isolation, future isolated checkout/profile tests | Dedicated Google account (e.g. `hbl.qa.custa+<alias>@...`, real inbox controlled by owner) | **NOT PROVISIONED** | Create/designate account; save Playwright `storageState` in `.auth/` after manual sign-in (only after `.gitignore` adds `.auth/`) |
+| **Test Customer A** | Customer auth, T42 cross-customer isolation, future isolated checkout/profile tests | Dedicated Google account (e.g. `hbl.qa.custa+<alias>@...`, real inbox controlled by owner) | **NOT PROVISIONED** | Create/designate account; save Playwright `storageState` in gitignored `.auth/` after manual sign-in (`.auth/` protection is now in `.gitignore`; no files exist yet) |
 | **Test Customer B** | T42 cross-customer isolation (verify Customer A cannot read Customer B orders/photos) | Second dedicated Google account (`hbl.qa.custb+<alias>@...`) | **NOT PROVISIONED** | Create/designate account; place 1 synthetic `[E2E TEST]` order or seed via approved owner action |
 | **Non-Owner Test Admin** | Authenticated admin read-only checks & owner-only RBAC verification (`is_hbl_owner() === false`) | Dedicated Google account added to `admin_allowlist` with `role = 'admin'` (NOT `'owner'`) | **NOT PROVISIONED** | Owner adds account in `/admin/settings` and removes/disables after audit if desired |
 | **Test Product / SKU** | T40 mutate→verify→restore price/stock/image sync without touching real customer SKUs | `slug` prefixed `e2e-test-`, `name` prefixed `[E2E TEST]`, `is_active = false` outside test window | **NOT PROVISIONED** | Create explicitly labeled inactive product (and dedicated variation) prior to T40 write phase |
@@ -75,8 +76,8 @@ All five upload scripts in `scripts/` require `SUPABASE_SERVICE_ROLE_KEY` and ta
   - `telegram-notify/index.ts:121-135`: returns **`405`** for non-`POST`, reads `action` from JSON body (e.g. `POST { "action": "status" }`, **not** `?action=status` query param!), and returns **`403`** (`Admin access required`) for unauthenticated `POST` on `status`/`test`/`retry`/`cleanup`.
   - Note: `TEST_COVERAGE_MATRIX.md` currently says `telegram-notify?action=status` and `401/403` — T44 implementation should test **`POST` JSON `{ action: "status" }`** and expect **`403`** (and `405` on `GET`).
 
-### 3.6 Repository Hygiene Gap Identified
-- **Missing `.gitignore` entry for `.auth/`:** `.gitignore` ignores `.env` / `.env.*` / `e2e/reports/` / `test-results/`, **but does NOT currently ignore `.auth/`**. Before generating any real Playwright `storageState` files for Phase 3, `.auth/` (and `*.auth.json` / `storageState*.json`) **must** be added to `.gitignore` so live OAuth tokens can never be committed accidentally.
+### 3.6 Repository Hygiene Status (Updated — Phase 3 Stage 1)
+- **`.auth/` Git-ignore protection implemented:** `.gitignore` now ignores `.auth/`, `*.auth.json`, and `storageState*.json` (verified via `git check-ignore`). Zero real authentication storage state files have been created yet, and **Gate B remains blocked** until Test Customer A and B are provisioned manually.
 
 ---
 
@@ -99,8 +100,8 @@ For any future approved isolated write test (e.g. T40 mutate→verify→restore)
 
 | # | Prerequisite / Blocker | Severity | Required Before |
 |---|---|---|---|
-| 1 | Add `.auth/` to `.gitignore` (prevents committing real OAuth session files) | **Blocker (Security)** | T42 & any auth'd Phase 3 test |
-| 2 | Provision Test Customer A, Test Customer B, and Non-Owner Test Admin Google accounts | **Blocker** | T42 & auth'd write tests |
+| 1 | Add `.auth/` to `.gitignore` (prevents committing real OAuth session files) | **Resolved (Stage 1)** | Completed — `.auth/`, `*.auth.json`, `storageState*.json` ignored; zero auth files created |
+| 2 | Provision Test Customer A, Test Customer B, and Non-Owner Test Admin Google accounts | **Blocker** | T42 & auth'd write tests (Gate B remains blocked) |
 | 3 | Provision dedicated inactive `[E2E TEST]` product/SKU (`slug: e2e-test-*`) | **Blocker** | T40 write phase |
 | 4 | Confirm cleanup credential approach (Test Admin JWT vs local-only `.env.test.local`) | **Required Decision** | T40 write phase |
 | 5 | Confirm whether to keep Edge Functions blocked/mocked or designate a test email inbox | **Required Decision** | Any order/review notification check |
@@ -113,7 +114,7 @@ For any future approved isolated write test (e.g. T40 mutate→verify→restore)
 No Phase 3 test may run until the owner explicitly approves the corresponding gate:
 
 - **Gate A — Anon Read-Only Probe (Lowest Risk):** Explicit approval to run **T40 (read-only parity)**, **T41**, **T43 (safe-UUID negative writes)**, and **T44 (unauthenticated `POST` 403 checks)** against `ahoxenaspjpnddpnctss`. Zero accounts, zero writes, zero alerts.
-- **Gate B — Authenticated Read-Only Isolation:** Requires Blocker #1 (`.gitignore` `.auth/`) + Blocker #2 (Test Customer A & B). Approves **T42** cross-customer RLS checks.
+- **Gate B — Authenticated Read-Only Isolation (BLOCKED):** `.auth/` Git-ignore protection is complete (Blocker #1 resolved), but **Gate B remains blocked** until Test Customer A and Test Customer B are manually provisioned and their local `storageState` files are generated (Blocker #2). Approves **T42** cross-customer RLS checks.
 - **Gate C — Isolated Write Sync (`[E2E TEST]` SKU):** Requires Blockers #1–#4 + explicit written approval of exact mutations & `try/finally` rollback script. Approves **T40 mutate→verify→restore**.
 
 ---

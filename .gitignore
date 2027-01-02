@@ -23,3 +23,8 @@ assets-originals/
 # Generated Playwright reports & failure artifacts (reproducible locally)
 e2e/reports/
 test-results/
+
+# Playwright authentication storage states (never commit live session tokens)
+.auth/
+*.auth.json
+storageState*.json
