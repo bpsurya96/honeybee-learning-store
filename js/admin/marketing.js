@@ -3,7 +3,19 @@
   'use strict';
   var A = global.HBLAdmin;
 
-  var state = { tab: 'coupons', coupons: [], combos: [], usages: [], campaigns: [], referrals: [], carts: [], rules: [], logs: [], search: '' };
+  var state = {
+    tab: 'coupons', coupons: [], combos: [], usages: [], campaigns: [], referrals: [], carts: [], rules: [], logs: [], search: '',
+    errors: { coupons: '', combos: '', usages: '', campaigns: '', referrals: '', carts: '', rules: '', logs: '' }
+  };
+  var _inFlight = { load: false, coupon: false, combo: false };
+  var _cbDelInFlight = {};
+
+  function bindRetry(el) {
+    if (!el) return;
+    el.querySelectorAll('[data-mkt-retry]').forEach(function (b) {
+      b.onclick = function () { loadAll(); };
+    });
+  }
 
   function setTabFromHash() {
     var h = (global.location.hash || '').replace(/^#/, '');
@@ -21,35 +33,50 @@
   }
 
   async function loadAll() {
-    var c = A.client();
-    var [cp, cb, us, cm, rf, ct, rl, lg] = await Promise.all([
-      c.from('coupons').select('*').order('created_at', { ascending: false }),
-      c.from('bundle_pricing_rules').select('*').order('category_slug', { ascending: true }).order('edition_type', { ascending: true }).order('min_qty', { ascending: true }),
-      c.from('coupon_usages').select('*').order('created_at', { ascending: false }).limit(500),
-      c.from('marketing_campaigns').select('*').order('created_at', { ascending: false }),
-      c.from('referral_codes').select('*').order('created_at', { ascending: false }),
-      c.from('abandoned_carts').select('*').order('last_activity_at', { ascending: false }).limit(300),
-      c.from('automation_rules').select('*').order('rule_key', { ascending: true }),
-      c.from('automation_logs').select('*').order('created_at', { ascending: false }).limit(50)
-    ]);
-    state.coupons = cp.data || [];
-    state.combos = (!cb.error && cb.data) ? cb.data : [];
-    state.usages = (!us.error && us.data) ? us.data : [];
-    state.campaigns = (!cm.error && cm.data) ? cm.data : [];
-    state.referrals = (!rf.error && rf.data) ? rf.data : [];
-    state.carts = (!ct.error && ct.data) ? ct.data : [];
-    state.rules = (!rl.error && rl.data) ? rl.data : [];
-    state.logs = (!lg.error && lg.data) ? lg.data : [];
+    if (_inFlight.load) return;
+    _inFlight.load = true;
+    try {
+      var c = A.client();
+      var [cp, cb, us, cm, rf, ct, rl, lg] = await Promise.all([
+        c.from('coupons').select('*').order('created_at', { ascending: false }),
+        c.from('bundle_pricing_rules').select('*').order('category_slug', { ascending: true }).order('edition_type', { ascending: true }).order('min_qty', { ascending: true }),
+        c.from('coupon_usages').select('*').order('created_at', { ascending: false }).limit(500),
+        c.from('marketing_campaigns').select('*').order('created_at', { ascending: false }),
+        c.from('referral_codes').select('*').order('created_at', { ascending: false }),
+        c.from('abandoned_carts').select('*').order('last_activity_at', { ascending: false }).limit(300),
+        c.from('automation_rules').select('*').order('rule_key', { ascending: true }),
+        c.from('automation_logs').select('*').order('created_at', { ascending: false }).limit(50)
+      ]);
+      state.errors.coupons = cp.error ? (cp.error.message || 'Unknown error') : '';
+      state.errors.combos = cb.error ? (cb.error.message || 'Unknown error') : '';
+      state.errors.usages = us.error ? (us.error.message || 'Unknown error') : '';
+      state.errors.campaigns = cm.error ? (cm.error.message || 'Unknown error') : '';
+      state.errors.referrals = rf.error ? (rf.error.message || 'Unknown error') : '';
+      state.errors.carts = ct.error ? (ct.error.message || 'Unknown error') : '';
+      state.errors.rules = rl.error ? (rl.error.message || 'Unknown error') : '';
+      state.errors.logs = lg.error ? (lg.error.message || 'Unknown error') : '';
 
-    renderStats();
-    renderCoupons();
-    renderCombos();
-    renderCampaigns();
-    renderReferrals();
-    renderCarts();
-    renderAutomation();
-    A.warnIfTruncated('mktStats', state.usages.length, 500, 'coupon usages');
-    A.warnIfTruncated('mktStats', state.carts.length, 300, 'abandoned carts');
+      state.coupons = (!cp.error && cp.data) ? cp.data : [];
+      state.combos = (!cb.error && cb.data) ? cb.data : [];
+      state.usages = (!us.error && us.data) ? us.data : [];
+      state.campaigns = (!cm.error && cm.data) ? cm.data : [];
+      state.referrals = (!rf.error && rf.data) ? rf.data : [];
+      state.carts = (!ct.error && ct.data) ? ct.data : [];
+      state.rules = (!rl.error && rl.data) ? rl.data : [];
+      state.logs = (!lg.error && lg.data) ? lg.data : [];
+
+      renderStats();
+      renderCoupons();
+      renderCombos();
+      renderCampaigns();
+      renderReferrals();
+      renderCarts();
+      renderAutomation();
+      if (!us.error) A.warnIfTruncated('mktStats', state.usages.length, 500, 'coupon usages');
+      if (!ct.error) A.warnIfTruncated('mktStats', state.carts.length, 300, 'abandoned carts');
+    } finally {
+      _inFlight.load = false;
+    }
   }
 
   function renderStats() {
@@ -60,12 +87,12 @@
     var totalDisc = state.usages.filter(function (u) { return u.status === 'applied'; }).reduce(function (s, u) { return s + Number(u.discount_amount || 0); }, 0);
 
     document.getElementById('mktStats').innerHTML =
-      '<div class="hba-kpi"><div class="hba-kpi-label">Active Coupons</div><div class="hba-kpi-val">' + state.coupons.filter(function (c) { return c.is_active; }).length + '</div><div class="hba-kpi-sub">Discounts given: ' + A.fmtINR(totalDisc) + '</div></div>' +
-      '<div class="hba-kpi"><div class="hba-kpi-label">Combo Rules</div><div class="hba-kpi-val">' + state.combos.filter(function (c) { return c.is_active; }).length + '</div><div class="hba-kpi-sub">Active bundle tiers</div></div>' +
-      '<div class="hba-kpi"><div class="hba-kpi-label">Active Campaigns</div><div class="hba-kpi-val">' + state.campaigns.filter(function (c) { return c.status === 'active'; }).length + '</div></div>' +
-      '<div class="hba-kpi"><div class="hba-kpi-label">Referral Codes</div><div class="hba-kpi-val">' + state.referrals.filter(function (r) { return r.is_active; }).length + '</div></div>' +
-      '<div class="hba-kpi ' + (openCarts.length > 0 ? 'is-warn' : '') + '"><div class="hba-kpi-label">Open Abandoned Carts</div><div class="hba-kpi-val">' + openCarts.length + '</div><div class="hba-kpi-sub">Value: ' + A.fmtINR(openVal) + '</div></div>' +
-      '<div class="hba-kpi is-good"><div class="hba-kpi-label">Cart Conversion</div><div class="hba-kpi-val">' + recRate + '%</div></div>';
+      '<div class="hba-kpi"><div class="hba-kpi-label">Active Coupons</div><div class="hba-kpi-val">' + (state.errors.coupons ? '—' : state.coupons.filter(function (c) { return c.is_active; }).length) + '</div><div class="hba-kpi-sub">Discounts given: ' + (state.errors.usages ? '—' : A.fmtINR(totalDisc)) + '</div></div>' +
+      '<div class="hba-kpi"><div class="hba-kpi-label">Combo Rules</div><div class="hba-kpi-val">' + (state.errors.combos ? '—' : state.combos.filter(function (c) { return c.is_active; }).length) + '</div><div class="hba-kpi-sub">Active bundle tiers</div></div>' +
+      '<div class="hba-kpi"><div class="hba-kpi-label">Active Campaigns</div><div class="hba-kpi-val">' + (state.errors.campaigns ? '—' : state.campaigns.filter(function (c) { return c.status === 'active'; }).length) + '</div></div>' +
+      '<div class="hba-kpi"><div class="hba-kpi-label">Referral Codes</div><div class="hba-kpi-val">' + (state.errors.referrals ? '—' : state.referrals.filter(function (r) { return r.is_active; }).length) + '</div></div>' +
+      '<div class="hba-kpi ' + (!state.errors.carts && openCarts.length > 0 ? 'is-warn' : '') + '"><div class="hba-kpi-label">Open Abandoned Carts</div><div class="hba-kpi-val">' + (state.errors.carts ? '—' : openCarts.length) + '</div><div class="hba-kpi-sub">Value: ' + (state.errors.carts ? '—' : A.fmtINR(openVal)) + '</div></div>' +
+      '<div class="hba-kpi is-good"><div class="hba-kpi-label">Cart Conversion</div><div class="hba-kpi-val">' + (state.errors.carts ? '—' : (recRate + '%')) + '</div></div>';
   }
 
   function matchesSearch(fields) {
@@ -76,6 +103,11 @@
 
   function renderCoupons() {
     var wrap = document.getElementById('mktCouponsTable');
+    if (state.errors.coupons) {
+      wrap.innerHTML = '<div class="hba-alert warn" style="margin:16px;">Failed to load coupons. (' + A.esc(state.errors.coupons) + ') <button type="button" class="hba-btn hba-btn-sm" data-mkt-retry style="margin-left:8px;">Retry</button></div>';
+      bindRetry(wrap);
+      return;
+    }
     var list = state.coupons.filter(function (c) { return matchesSearch([c.code, c.description, c.category_slug]); });
     if (!list.length) { wrap.innerHTML = '<div class="hba-empty"><strong>' + (state.coupons.length ? 'No matching coupons' : 'No coupons yet') + '</strong></div>'; return; }
     wrap.innerHTML = '<table class="hba-table"><thead><tr><th>Code</th><th>Discount</th><th>Min Order</th><th>Usage</th><th>Rules</th><th>Status</th><th>Action</th></tr></thead><tbody>' +
@@ -113,28 +145,56 @@
     });
     document.getElementById('cpForm').onsubmit = async function (ev) {
       ev.preventDefault();
+      if (_inFlight.coupon) return;
+      var code = document.getElementById('cfCode').value.trim().toUpperCase();
       var dType = document.getElementById('cfType').value;
-      var dVal = Math.max(1, Number(document.getElementById('cfVal').value || 1));
+      var dVal = Number(document.getElementById('cfVal').value);
+      var minOrd = Number(document.getElementById('cfMin').value || 0);
+      var maxRaw = document.getElementById('cfMax').value;
+      var maxDisc = maxRaw !== '' ? Number(maxRaw) : null;
+      var limRaw = document.getElementById('cfLim').value;
+      var limVal = limRaw !== '' ? Number(limRaw) : null;
+      var custLimRaw = document.getElementById('cfCustLim').value;
+      var custLimVal = custLimRaw !== '' ? Number(custLimRaw) : null;
+
+      if (!code) { A.toast('Coupon code is required.', 'err'); return; }
+      if (!existing && state.coupons.some(function (x) { return String(x.code || '').toUpperCase() === code; })) {
+        A.toast('Coupon code "' + code + '" already exists.', 'err'); return;
+      }
+      if (!Number.isFinite(dVal) || dVal <= 0) { A.toast('Discount value must be greater than zero.', 'err'); return; }
       if (dType === 'percent' && dVal > 100) { A.toast('Percentage discount cannot exceed 100%.', 'err'); return; }
+      if (!Number.isFinite(minOrd) || minOrd < 0) { A.toast('Minimum order amount must be 0 or greater.', 'err'); return; }
+      if (maxDisc !== null && (!Number.isFinite(maxDisc) || maxDisc < 0)) { A.toast('Max discount must be 0 or greater.', 'err'); return; }
+      if (limVal !== null && (!Number.isInteger(limVal) || limVal < 1)) { A.toast('Total usage limit must be a positive integer.', 'err'); return; }
+      if (custLimVal !== null && (!Number.isInteger(custLimVal) || custLimVal < 1)) { A.toast('Per-customer limit must be a positive integer.', 'err'); return; }
+
       var payload = {
-        code: document.getElementById('cfCode').value.trim().toUpperCase(),
+        code: code,
         description: document.getElementById('cfDesc').value.trim() || null,
         discount_type: dType,
         discount_value: dVal,
-        min_order_amount: Math.max(0, Number(document.getElementById('cfMin').value || 0)),
-        max_discount: document.getElementById('cfMax').value !== '' ? Math.max(0, Number(document.getElementById('cfMax').value)) : null,
-        usage_limit: document.getElementById('cfLim').value !== '' ? Math.max(1, parseInt(document.getElementById('cfLim').value, 10)) : null,
-        per_customer_limit: document.getElementById('cfCustLim').value !== '' ? Math.max(1, parseInt(document.getElementById('cfCustLim').value, 10)) : null,
+        min_order_amount: minOrd,
+        max_discount: maxDisc,
+        usage_limit: limVal,
+        per_customer_limit: custLimVal,
         category_slug: document.getElementById('cfCat').value || null,
         expires_at: document.getElementById('cfExp').value ? (document.getElementById('cfExp').value + 'T23:59:59+05:30') : null,
         is_first_order_only: document.getElementById('cfFirst').checked,
         is_active: document.getElementById('cfActive').checked
       };
-      var res = existing
-        ? await A.client().from('coupons').update(payload).eq('code', c.code)
-        : await A.client().from('coupons').insert(payload);
-      if (res.error) { A.toast(res.error.message, 'err'); return; }
-      A.closeDrawer(); A.toast('Coupon saved!', 'ok'); loadAll();
+      var btn = ev.currentTarget.querySelector('button[type="submit"]');
+      _inFlight.coupon = true;
+      if (btn) { btn.disabled = true; btn.textContent = 'Saving…'; }
+      try {
+        var res = existing
+          ? await A.client().from('coupons').update(payload).eq('code', c.code)
+          : await A.client().from('coupons').insert(payload);
+        if (res.error) { A.toast(res.error.message, 'err'); return; }
+        A.closeDrawer(); A.toast('Coupon saved!', 'ok'); loadAll();
+      } finally {
+        _inFlight.coupon = false;
+        if (btn && btn.isConnected) { btn.disabled = false; btn.textContent = 'Save Coupon'; }
+      }
     };
   }
 
@@ -247,6 +307,11 @@
   function renderCombos() {
     var wrap = document.getElementById('mktCombosTable');
     if (!wrap) return;
+    if (state.errors.combos) {
+      wrap.innerHTML = '<div class="hba-alert warn" style="margin:16px;">Failed to load combo rules. (' + A.esc(state.errors.combos) + ') <button type="button" class="hba-btn hba-btn-sm" data-mkt-retry style="margin-left:8px;">Retry</button></div>';
+      bindRetry(wrap);
+      return;
+    }
     var list = state.combos.filter(function (r) { return matchesSearch([r.label, r.category_slug, r.edition_type, r.notes]); });
     if (!list.length) {
       wrap.innerHTML = state.combos.length
@@ -273,14 +338,23 @@
     });
     wrap.querySelectorAll('[data-cb-del]').forEach(function (b) {
       b.onclick = async function () {
-        var r = state.combos.find(function (x) { return x.id === b.getAttribute('data-cb-del'); });
+        var id = b.getAttribute('data-cb-del');
+        if (!id || _cbDelInFlight[id]) return;
+        var r = state.combos.find(function (x) { return x.id === id; });
         if (!r) return;
         var ok = await A.confirm({ title: 'Delete "' + r.label + '"?', message: 'Removes this combo rule from Cart and checkout immediately.', confirmText: 'Delete' });
         if (!ok) return;
-        var res = await A.client().from('bundle_pricing_rules').delete().eq('id', r.id);
-        if (res.error) { A.toast(res.error.message, 'err'); return; }
-        A.toast('Combo rule deleted', 'ok');
-        loadAll();
+        _cbDelInFlight[id] = true;
+        b.disabled = true;
+        try {
+          var res = await A.client().from('bundle_pricing_rules').delete().eq('id', r.id);
+          if (res.error) { A.toast(res.error.message, 'err'); return; }
+          A.toast('Combo rule deleted', 'ok');
+          loadAll();
+        } finally {
+          delete _cbDelInFlight[id];
+          if (b.isConnected) b.disabled = false;
+        }
       };
     });
   }
@@ -306,25 +380,53 @@
     });
     document.getElementById('cbForm').onsubmit = async function (ev) {
       ev.preventDefault();
+      if (_inFlight.combo) return;
+      var cat = document.getElementById('cbfCat').value;
+      var ed = document.getElementById('cbfEd').value;
+      var label = document.getElementById('cbfLabel').value.trim();
+      var qtyNum = Number(document.getElementById('cbfQty').value);
+      var priceNum = Number(document.getElementById('cbfPrice').value);
       var saveRaw = document.getElementById('cbfSave').value;
+      var saveNum = saveRaw === '' ? null : Number(saveRaw);
+
+      if (!label) { A.toast('Rule label is required.', 'err'); return; }
+      if (!Number.isInteger(qtyNum) || qtyNum < 2 || qtyNum > 100) { A.toast('Pack quantity must be a whole number between 2 and 100.', 'err'); return; }
+      if (!Number.isFinite(priceNum) || priceNum < 0) { A.toast('Combo price must be 0 or greater.', 'err'); return; }
+      if (saveNum !== null && (!Number.isFinite(saveNum) || saveNum < 0)) { A.toast('Savings hint must be 0 or greater.', 'err'); return; }
+      var dup = state.combos.some(function (x) {
+        return (!existing || x.id !== existing.id) &&
+          x.category_slug === cat &&
+          x.edition_type === ed &&
+          Number(x.min_qty) === qtyNum;
+      });
+      if (dup) { A.toast('A combo rule already exists for ' + cat + ' / ' + ed + ' / qty ' + qtyNum + '.', 'err'); return; }
+
       var payload = {
-        category_slug: document.getElementById('cbfCat').value,
-        edition_type: document.getElementById('cbfEd').value,
-        label: document.getElementById('cbfLabel').value.trim(),
-        min_qty: Math.max(2, parseInt(document.getElementById('cbfQty').value, 10) || 2),
-        combo_price: Math.max(0, Number(document.getElementById('cbfPrice').value || 0)),
-        savings_hint: saveRaw === '' ? null : Math.max(0, Number(saveRaw)),
+        category_slug: cat,
+        edition_type: ed,
+        label: label,
+        min_qty: qtyNum,
+        combo_price: priceNum,
+        savings_hint: saveNum,
         notes: document.getElementById('cbfNotes').value.trim() || null,
         sort_order: parseInt(document.getElementById('cbfSort').value, 10) || 10,
         is_active: document.getElementById('cbfActive').checked
       };
-      var res = existing
-        ? await A.client().from('bundle_pricing_rules').update(payload).eq('id', existing.id)
-        : await A.client().from('bundle_pricing_rules').insert(payload);
-      if (res.error) { A.toast(res.error.message, 'err'); return; }
-      A.closeDrawer();
-      A.toast('Combo rule saved!', 'ok');
-      loadAll();
+      var btn = ev.currentTarget.querySelector('button[type="submit"]');
+      _inFlight.combo = true;
+      if (btn) { btn.disabled = true; btn.textContent = 'Saving…'; }
+      try {
+        var res = existing
+          ? await A.client().from('bundle_pricing_rules').update(payload).eq('id', existing.id)
+          : await A.client().from('bundle_pricing_rules').insert(payload);
+        if (res.error) { A.toast(res.error.message, 'err'); return; }
+        A.closeDrawer();
+        A.toast('Combo rule saved!', 'ok');
+        loadAll();
+      } finally {
+        _inFlight.combo = false;
+        if (btn && btn.isConnected) { btn.disabled = false; btn.textContent = 'Save Combo Rule'; }
+      }
     };
   }
 

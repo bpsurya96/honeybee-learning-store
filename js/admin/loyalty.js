@@ -3,7 +3,21 @@
   'use strict';
   var A = global.HBLAdmin;
 
-  var state = { tab: 'customers', customers: [], txs: [], search: '', txType: 'all', rules: null };
+  var state = { tab: 'customers', customers: [], txs: [], search: '', txType: 'all', rules: null, errors: { customers: '', txs: '', rules: '' } };
+  var _inFlight = { load: false, tx: false, addCustomer: false };
+
+  function normalizeMobile(raw) {
+    var digits = String(raw || '').replace(/[^0-9]/g, '');
+    if (digits.length === 12 && digits.indexOf('91') === 0) return digits.slice(2);
+    return digits;
+  }
+
+  function bindRetry(el) {
+    if (!el) return;
+    el.querySelectorAll('[data-bp-retry]').forEach(function (b) {
+      b.onclick = function () { loadAll(); };
+    });
+  }
 
   function setTab(tab) {
     var allowed = ['customers', 'transactions', 'rules'];
@@ -23,35 +37,46 @@
   }
 
   async function loadAll() {
-    var c = A.client();
-    var [cRes, tRes, rRes] = await Promise.all([
-      c.from('bee_points_customers').select('*').order('points', { ascending: false }).limit(500),
-      c.from('bee_points_transactions').select('*').order('created_at', { ascending: false }).limit(300),
-      c.from('store_settings').select('value_json').eq('key', 'loyalty_rules').maybeSingle()
-    ]);
-    if (cRes.error) { A.toast(cRes.error.message, 'err'); return; }
-    if (tRes.error) { A.toast('Transactions load failed: ' + tRes.error.message, 'err'); }
-    state.customers = cRes.data || [];
-    state.txs = tRes.data || [];
-    state.rules = rRes.data ? rRes.data.value_json : null;
-    renderStats();
-    renderCustomers();
-    renderTxs();
-    renderRules();
-    A.warnIfTruncated('bpStats', state.customers.length, 500, 'Bee Points customers');
-    A.warnIfTruncated('bpStats', state.txs.length, 300, 'Bee Points transactions (KPI sums capped)');
+    if (_inFlight.load) return;
+    _inFlight.load = true;
+    try {
+      var c = A.client();
+      var [cRes, tRes, rRes] = await Promise.all([
+        c.from('bee_points_customers').select('*').order('points', { ascending: false }).limit(500),
+        c.from('bee_points_transactions').select('*').order('created_at', { ascending: false }).limit(300),
+        c.from('store_settings').select('value_json').eq('key', 'loyalty_rules').maybeSingle()
+      ]);
+      state.errors.customers = cRes.error ? (cRes.error.message || 'Unknown error') : '';
+      state.errors.txs = tRes.error ? (tRes.error.message || 'Unknown error') : '';
+      state.errors.rules = rRes.error ? (rRes.error.message || 'Unknown error') : '';
+      if (cRes.error) A.toast(cRes.error.message, 'err');
+      if (tRes.error) A.toast('Transactions load failed: ' + tRes.error.message, 'err');
+      state.customers = (!cRes.error && cRes.data) ? cRes.data : [];
+      state.txs = (!tRes.error && tRes.data) ? tRes.data : [];
+      state.rules = (!rRes.error && rRes.data) ? rRes.data.value_json : null;
+      renderStats();
+      renderCustomers();
+      renderTxs();
+      renderRules();
+      if (!cRes.error) A.warnIfTruncated('bpStats', state.customers.length, 500, 'Bee Points customers');
+      if (!tRes.error) A.warnIfTruncated('bpStats', state.txs.length, 300, 'Bee Points transactions (KPI sums capped)');
+    } finally {
+      _inFlight.load = false;
+    }
   }
 
   function renderStats() {
+    var cErr = !!state.errors.customers;
+    var tErr = !!state.errors.txs;
     var totalPts = state.customers.reduce(function (s, c) { return s + Number(c.points || 0); }, 0);
     var earned = state.txs.filter(function (t) { return t.points_delta > 0; }).reduce(function (s, t) { return s + Number(t.points_delta); }, 0);
     var redeemed = Math.abs(state.txs.filter(function (t) { return t.points_delta < 0; }).reduce(function (s, t) { return s + Number(t.points_delta); }, 0));
     document.getElementById('bpStats').innerHTML =
-      '<div class="hba-kpi"><div class="hba-kpi-label">Customers</div><div class="hba-kpi-val">' + A.fmtNum(state.customers.length) + '</div></div>' +
-      '<div class="hba-kpi is-good"><div class="hba-kpi-label">Active Balance</div><div class="hba-kpi-val">' + A.fmtNum(totalPts) + ' pts</div></div>' +
-      '<div class="hba-kpi"><div class="hba-kpi-label">Earned (Ledger)</div><div class="hba-kpi-val">' + A.fmtNum(earned) + ' pts</div></div>' +
-      '<div class="hba-kpi"><div class="hba-kpi-label">Redeemed (Ledger)</div><div class="hba-kpi-val">' + A.fmtNum(redeemed) + ' pts</div></div>' +
-      '<div class="hba-kpi"><div class="hba-kpi-label">Transactions</div><div class="hba-kpi-val">' + A.fmtNum(state.txs.length) + '</div></div>';
+      '<div class="hba-kpi"><div class="hba-kpi-label">Customers</div><div class="hba-kpi-val">' + (cErr ? '—' : A.fmtNum(state.customers.length)) + '</div></div>' +
+      '<div class="hba-kpi is-good"><div class="hba-kpi-label">Active Balance</div><div class="hba-kpi-val">' + (cErr ? '—' : (A.fmtNum(totalPts) + ' pts')) + '</div></div>' +
+      '<div class="hba-kpi"><div class="hba-kpi-label">Earned (Ledger)</div><div class="hba-kpi-val">' + (tErr ? '—' : (A.fmtNum(earned) + ' pts')) + '</div></div>' +
+      '<div class="hba-kpi"><div class="hba-kpi-label">Redeemed (Ledger)</div><div class="hba-kpi-val">' + (tErr ? '—' : (A.fmtNum(redeemed) + ' pts')) + '</div></div>' +
+      '<div class="hba-kpi"><div class="hba-kpi-label">Transactions</div><div class="hba-kpi-val">' + (tErr ? '—' : A.fmtNum(state.txs.length)) + '</div></div>';
   }
 
   function custName(id) {
@@ -60,11 +85,16 @@
   }
 
   function renderCustomers() {
+    var wrap = document.getElementById('bpCustTable');
+    if (state.errors.customers) {
+      wrap.innerHTML = '<div class="hba-alert warn" style="margin:16px;">Failed to load Bee Points customers. (' + A.esc(state.errors.customers) + ') <button type="button" class="hba-btn hba-btn-sm" data-bp-retry style="margin-left:8px;">Retry</button></div>';
+      bindRetry(wrap);
+      return;
+    }
     var q = state.search.toLowerCase().trim();
     var list = state.customers.filter(function (c) {
       return !q || (c.name + ' ' + c.mobile + ' ' + (c.email || '')).toLowerCase().indexOf(q) !== -1;
     });
-    var wrap = document.getElementById('bpCustTable');
     wrap.innerHTML = list.length
       ? '<table class="hba-table"><thead><tr><th>Customer</th><th>Mobile</th><th>Balance</th><th>Orders</th><th>Total Spent</th><th>Actions</th></tr></thead><tbody>' +
         list.map(function (c) {
@@ -91,10 +121,15 @@
   }
 
   function renderTxs() {
+    var wrap = document.getElementById('bpTxTable');
+    if (state.errors.txs) {
+      wrap.innerHTML = '<div class="hba-alert warn" style="margin:16px;">Failed to load transactions. (' + A.esc(state.errors.txs) + ') <button type="button" class="hba-btn hba-btn-sm" data-bp-retry style="margin-left:8px;">Retry</button></div>';
+      bindRetry(wrap);
+      return;
+    }
     var list = state.txs.filter(function (t) {
       return state.txType === 'all' || t.tx_type === state.txType;
     });
-    var wrap = document.getElementById('bpTxTable');
     wrap.innerHTML = list.length
       ? '<table class="hba-table"><thead><tr><th>Customer</th><th>Type</th><th>Delta</th><th>Order Ref</th><th>Amount</th><th>Notes</th><th>Date</th></tr></thead><tbody>' +
         list.map(function (t) {
@@ -112,8 +147,14 @@
   }
 
   function renderRules() {
+    var box = document.getElementById('bpRulesBox');
+    if (state.errors.rules) {
+      box.innerHTML = '<div class="hba-alert warn">Failed to load loyalty rules. (' + A.esc(state.errors.rules) + ') <button type="button" class="hba-btn hba-btn-sm" data-bp-retry style="margin-left:8px;">Retry</button></div>';
+      bindRetry(box);
+      return;
+    }
     var r = state.rules || { points_per_100_inr: 10, expiry_enabled: false, redemption_channel: 'Cart Checkout' };
-    document.getElementById('bpRulesBox').innerHTML =
+    box.innerHTML =
       '<dl class="hba-kv-grid">' +
         '<div><dt>Earn Rate</dt><dd><strong>' + A.esc(r.points_per_100_inr) + ' Bee Points per ₹100</strong></dd></div>' +
         '<div><dt>Expiry Enabled</dt><dd>' + (r.expiry_enabled ? 'Yes' : 'No (points never expire)') + '</dd></div>' +
@@ -140,18 +181,34 @@
     });
     document.getElementById('bpTxForm').addEventListener('submit', async function (ev) {
       ev.preventDefault();
-      var res = await A.client().rpc('record_bee_points_transaction', {
-        p_customer_id: c.id,
-        p_tx_type: document.getElementById('txType').value,
-        p_points_delta: parseInt(document.getElementById('txPts').value, 10),
-        p_order_amount: Number(document.getElementById('txAmt').value) || 0,
-        p_order_ref: document.getElementById('txRef').value.trim() || null,
-        p_notes: document.getElementById('txNotes').value.trim()
-      });
-      if (res.error) { A.toast(res.error.message, 'err'); return; }
-      A.closeDrawer();
-      A.toast('Transaction recorded for ' + c.name, 'ok');
-      loadAll();
+      if (_inFlight.tx) return;
+      var txType = document.getElementById('txType').value;
+      var ptsRaw = Number(document.getElementById('txPts').value);
+      var amt = Number(document.getElementById('txAmt').value || 0);
+      var notes = document.getElementById('txNotes').value.trim();
+      if (!Number.isInteger(ptsRaw) || ptsRaw === 0) { A.toast('Enter a non-zero whole number of points.', 'err'); return; }
+      if (!Number.isFinite(amt) || amt < 0) { A.toast('Order amount must be 0 or greater.', 'err'); return; }
+      if (!notes) { A.toast('Reason / notes are required.', 'err'); return; }
+      var btn = ev.currentTarget.querySelector('button[type="submit"]');
+      _inFlight.tx = true;
+      if (btn) { btn.disabled = true; btn.textContent = 'Saving…'; }
+      try {
+        var res = await A.client().rpc('record_bee_points_transaction', {
+          p_customer_id: c.id,
+          p_tx_type: txType,
+          p_points_delta: ptsRaw,
+          p_order_amount: amt,
+          p_order_ref: document.getElementById('txRef').value.trim() || null,
+          p_notes: notes
+        });
+        if (res.error) { A.toast(res.error.message, 'err'); return; }
+        A.closeDrawer();
+        A.toast('Transaction recorded for ' + c.name, 'ok');
+        loadAll();
+      } finally {
+        _inFlight.tx = false;
+        if (btn && btn.isConnected) { btn.disabled = false; btn.textContent = 'Submit Transaction'; }
+      }
     });
   }
 
@@ -187,30 +244,44 @@
     });
     document.getElementById('bpNewCustForm').addEventListener('submit', async function (ev) {
       ev.preventDefault();
-      var mob = document.getElementById('bcMob').value.replace(/[^0-9]/g, '');
-      var openPts = Math.max(0, parseInt(document.getElementById('bcPts').value, 10) || 0);
+      if (_inFlight.addCustomer) return;
+      var name = document.getElementById('bcName').value.trim();
+      var mob = normalizeMobile(document.getElementById('bcMob').value);
+      var email = document.getElementById('bcEmail').value.trim() || null;
+      var openPts = Number(document.getElementById('bcPts').value || 0);
+      if (!name) { A.toast('Customer name is required.', 'err'); return; }
       if (mob.length !== 10) { A.toast('Enter a valid 10-digit mobile number.', 'err'); return; }
-      var ins = await A.client().from('bee_points_customers').insert({
-        name: document.getElementById('bcName').value.trim(),
-        mobile: mob,
-        email: document.getElementById('bcEmail').value.trim() || null,
-        points: 0
-      }).select('id').single();
-      if (ins.error) { A.toast(ins.error.message, 'err'); return; }
-      if (openPts > 0 && ins.data) {
-        var txRes = await A.client().rpc('record_bee_points_transaction', {
-          p_customer_id: ins.data.id, p_tx_type: 'earn', p_points_delta: openPts, p_notes: 'Opening balance'
-        });
-        if (txRes.error) {
-          A.closeDrawer();
-          A.toast('Customer created, but opening points failed: ' + txRes.error.message, 'err');
-          loadAll();
-          return;
+      if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { A.toast('Enter a valid email address.', 'err'); return; }
+      if (!Number.isInteger(openPts) || openPts < 0) { A.toast('Opening points must be 0 or a positive whole number.', 'err'); return; }
+      var btn = ev.currentTarget.querySelector('button[type="submit"]');
+      _inFlight.addCustomer = true;
+      if (btn) { btn.disabled = true; btn.textContent = 'Saving…'; }
+      try {
+        var ins = await A.client().from('bee_points_customers').insert({
+          name: name,
+          mobile: mob,
+          email: email,
+          points: 0
+        }).select('id').single();
+        if (ins.error) { A.toast(ins.error.message, 'err'); return; }
+        if (openPts > 0 && ins.data) {
+          var txRes = await A.client().rpc('record_bee_points_transaction', {
+            p_customer_id: ins.data.id, p_tx_type: 'earn', p_points_delta: openPts, p_notes: 'Opening balance'
+          });
+          if (txRes.error) {
+            A.closeDrawer();
+            A.toast('Customer created, but opening points failed: ' + txRes.error.message, 'err');
+            loadAll();
+            return;
+          }
         }
+        A.closeDrawer();
+        A.toast('Bee Points customer created', 'ok');
+        loadAll();
+      } finally {
+        _inFlight.addCustomer = false;
+        if (btn && btn.isConnected) { btn.disabled = false; btn.textContent = 'Create Customer'; }
       }
-      A.closeDrawer();
-      A.toast('Bee Points customer created', 'ok');
-      loadAll();
     });
   }
 

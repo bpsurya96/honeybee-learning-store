@@ -1,6 +1,6 @@
 # HoneyBee Learning Store — Phased Automation Implementation Plan
 
-> **Current Status:** **Phase 1 — COMPLETE** (99 passed, 0 failed, 1 skipped, 0 flaky). **Phase 2 — IN PROGRESS (Stage 1 / T19: 6/6; Stage 2 / T21: 3/3; Stage 3 / T23: 3/3; Stage 4 / T26: 5/5; Stage 5 / T28: 7/7; Stage 6 / T29: 7/7; Stage 7 / T31: 9/9; Stage 8 / T32: 12/12; Stage 9 / T33–T33.2: 26/26; Stage 10 / T34: 9/9; Stage 11 / T35: 10/10; Stage 12 / T36: 13/13; Stage 13 / T37: 7/7 — mocked only, zero live writes).** See [PHASE_1_EXECUTION_REPORT.md](./PHASE_1_EXECUTION_REPORT.md) and portable summary [phase1-summary.json](./phase1-summary.json). **Awaiting explicit user approval** before starting T38–T39.
+> **Current Status:** **Phase 1 — COMPLETE** (99 passed, 0 failed, 1 skipped, 0 flaky). **Phase 2 — IN PROGRESS (Stage 1 / T19: 6/6; Stage 2 / T21: 3/3; Stage 3 / T23: 3/3; Stage 4 / T26: 5/5; Stage 5 / T28: 7/7; Stage 6 / T29: 7/7; Stage 7 / T31: 9/9; Stage 8 / T32: 12/12; Stage 9 / T33–T33.2: 26/26; Stage 10 / T34: 9/9; Stage 11 / T35: 10/10; Stage 12 / T36: 13/13; Stage 13 / T37: 7/7; Stage 14 / T38: 12/12 — mocked only, zero live writes).** See [PHASE_1_EXECUTION_REPORT.md](./PHASE_1_EXECUTION_REPORT.md) and portable summary [phase1-summary.json](./phase1-summary.json). **Awaiting explicit user approval** before starting T39.
 
 ---
 
@@ -312,9 +312,25 @@
 - **Numbering Reconciled:** `TEST_COVERAGE_MATRIX.md` aligned so `T36` = Admin Production & Procurement, `T37` = Admin CRM & Enquiries, and `T38`–`T39` remain pending.
 - **Safety Verification:** Every `/auth/v1/**`, `/functions/v1/**`, RPC, and PostgREST request was intercepted locally via LIFO `page.route()` (never `route.continue()`); `safety-guard.ts` untouched; `unexpectedWrites === []`, `blocked_edge_function === []`, `allowedSupabaseReads === []` across all 7 T37 tests.
 
+**Stage 14 Completed (2027-01-02) — T38 Admin Marketing, Loyalty & Reviews (`e2e/admin/marketing-loyalty-reviews.spec.ts`):**
+- **Status:** Independent T38 **12 / 12 passed** (25.1s); standalone `safety-guard.spec.ts` **3 / 3 passed** (3.5s); combined Phase 2 suite (16 specs, `--workers=1`) **132 / 132 passed** (4.2m, 0 failed, 0 skipped, 0 flaky); `npm test` **114 / 114 passed**; `npm run check` **0 errors, 0 warnings, 31 hints** (110 files); `npm run build` **54 page(s) built** (2.49s).
+- **Fixtures:** Appended synthetic T38 fixtures (`MOCK_T38_IDS`, `mockAdminCoupons`, `mockAdminCouponUsages`, `mockAdminBundleRules`, `mockLoyaltyCustomers`, `mockLoyaltyTransactions`, `mockAdminReviews`) to `e2e/fixtures/mock-data.ts` without modifying T19–T37 fixtures.
+- **Verified Contracts:**
+  - Coupons (`20261222000002_coupons_and_points_checkout.sql`): `GET/POST/PATCH /rest/v1/coupons` (`?code=eq.<code>`), `GET /rest/v1/coupon_usages` (`.limit(500)`). Checkout `validate_coupon` contract untouched.
+  - Bundle Pricing (`20261226000001_divine_combo_pricing_rules.sql`, `20261229000009_fix_p2_points_coupons_combos.sql`): `GET/POST/PATCH/DELETE /rest/v1/bundle_pricing_rules` (`?id=eq.<id>`), `UNIQUE (category_slug, edition_type, min_qty)`, `min_qty` 2..100, `combo_price >= 0`. Storefront DP `compute_bundle_discount` untouched.
+  - Bee Points (`20261221000001_initial_v2_schema.sql`, `20261229000009_fix_p2_points_coupons_combos.sql`): `GET/POST /rest/v1/bee_points_customers`, `GET /rest/v1/bee_points_transactions`, `GET /rest/v1/store_settings?key=eq.loyalty_rules`, `POST /rest/v1/rpc/record_bee_points_transaction` (`{ p_customer_id, p_tx_type, p_points_delta, p_order_amount, p_order_ref, p_notes }` — rejects `0` delta & negative balance).
+  - Reviews (`20261221000001_initial_v2_schema.sql`): `GET/PATCH /rest/v1/customer_reviews` (`?id=eq.<id>`; statuses `pending`, `approved`, `rejected`; writes `moderated_by`, `moderated_at`).
+- **Verified Defects Fixed:**
+  1. `js/admin/marketing.js`: Added `state.errors` across all 8 reads with `—` KPI placeholders, `[data-mkt-retry]` error alerts, and `_inFlight.load` guard; fixed `#cpForm` silent coercion (`Math.max(1, ...)`), whitespace/duplicate code rejection, finite range checks, and `_inFlight.coupon` guard; fixed `#cbForm` whitespace label, `min_qty` 2..100, price/savings checks, duplicate `(category_slug, edition_type, min_qty)` guard, `_inFlight.combo` guard, and `_cbDelInFlight` delete guard.
+  2. `js/admin/loyalty.js`: Replaced early return on `cRes.error` and silent `tRes.error`/`rRes.error` fallbacks with independent `state.errors`, `—` KPI placeholders, `[data-bp-retry]` alerts, and `_inFlight.load` guard; added `#bpTxForm` non-zero integer/amount/notes validation + `_inFlight.tx` double-submit guard; added `#bpNewCustForm` whitespace/10-digit mobile/email/opening-points validation + `_inFlight.addCustomer` guard.
+  3. `js/admin/reviews.js`: Added `_inFlight.load` guard, cleared stale `#revStats` + added `#revRetryBtn` on load failure, added per-ID `_reviewInFlight` double-click guard in `updateReview()`, guarded missing `A.getState().user`, and added `safeRating()` to prevent `NaN / 5`.
+- **Known Finding Preserved (NOT modified):** `supabase/functions/review-notify/index.ts:95` still queries `.eq("parent_name", name)` instead of column `name` on `public.customer_reviews` (affects customer submission email notifications only; does not affect Admin `/admin/reviews` moderation). Requires separate approval to fix.
+- **Unsupported / Remaining Gaps:** No coupon delete UI (deactivate via `is_active: false`), no coupon `product_id` selector in admin drawer, no pagination on coupons/combos/loyalty/reviews (capped with `warnIfTruncated`), no dedicated review-text edit drawer. Campaigns/Referrals/Abandoned Carts/Automation write flows remain light-covered (load errors tracked independently).
+- **Safety Verification:** Every `/auth/v1/**`, `/functions/v1/**`, RPC, and PostgREST request was intercepted locally via LIFO `page.route()` (never `route.continue()`); `safety-guard.ts` untouched; `unexpectedWrites === []`, `blocked_edge_function === []`, `allowedSupabaseReads === []` across all 12 T38 tests.
+
 **Remaining Phase 2 Workflows (Not Started — Approval Required):**
 - Customer mocked writes: **All planned customer workflows complete (T19, T21, T23, T26, T28, T29).**
-- Admin mocked workflows: **T31 (9/9), T32 (12/12), T33–T33.2 (26/26), T34 (9/9), T35 (10/10), T36 (13/13), and T37 (7/7) complete.** Remaining **T38–T39** payload contract assertions across Marketing, Loyalty, Reviews, Finance, Content, Settings.
+- Admin mocked workflows: **T31 (9/9), T32 (12/12), T33–T33.2 (26/26), T34 (9/9), T35 (10/10), T36 (13/13), T37 (7/7), and T38 (12/12) complete.** Remaining: **T39** (Finance, Content & Settings).
 
 **Exit Criteria:**
 - Exact request payloads verified against SQL migration signatures (prevents regressions like missing columns or renamed RPC parameters).

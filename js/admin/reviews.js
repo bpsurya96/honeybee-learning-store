@@ -3,18 +3,38 @@
   'use strict';
   var A = global.HBLAdmin;
 
-  var state = { reviews: [], status: 'all', category: 'all', search: '' };
+  var state = { reviews: [], status: 'all', category: 'all', search: '', error: '' };
+  var _inFlight = { load: false };
+  var _reviewInFlight = {};
+
+  function safeRating(val, digits) {
+    var n = Number(val);
+    return Number.isFinite(n) ? n.toFixed(digits) : '—';
+  }
 
   async function loadReviews() {
-    var res = await A.client().from('customer_reviews').select('*').order('created_at', { ascending: false }).limit(300);
-    if (res.error) {
-      document.getElementById('revTable').innerHTML = '<div class="hba-alert err" style="margin:16px;">Could not load reviews: ' + A.esc(res.error.message) + '</div>';
-      return;
+    if (_inFlight.load) return;
+    _inFlight.load = true;
+    try {
+      var res = await A.client().from('customer_reviews').select('*').order('created_at', { ascending: false }).limit(300);
+      if (res.error) {
+        state.error = res.error.message || 'Unknown error';
+        state.reviews = [];
+        document.getElementById('revStats').innerHTML = '';
+        var wrap = document.getElementById('revTable');
+        wrap.innerHTML = '<div class="hba-alert err" style="margin:16px;">Could not load reviews: ' + A.esc(state.error) + ' <button type="button" id="revRetryBtn" class="hba-btn hba-btn-sm" style="margin-left:8px;">Retry</button></div>';
+        var retryBtn = document.getElementById('revRetryBtn');
+        if (retryBtn) retryBtn.onclick = loadReviews;
+        return;
+      }
+      state.error = '';
+      state.reviews = res.data || [];
+      renderStats();
+      renderTable();
+      A.warnIfTruncated('revStats', state.reviews.length, 300, 'reviews');
+    } finally {
+      _inFlight.load = false;
     }
-    state.reviews = res.data || [];
-    renderStats();
-    renderTable();
-    A.warnIfTruncated('revStats', state.reviews.length, 300, 'reviews');
   }
 
   function renderStats() {
@@ -45,8 +65,14 @@
   }
 
   function renderTable() {
-    var rows = filtered();
     var wrap = document.getElementById('revTable');
+    if (state.error) {
+      wrap.innerHTML = '<div class="hba-alert err" style="margin:16px;">Could not load reviews: ' + A.esc(state.error) + ' <button type="button" id="revRetryBtn" class="hba-btn hba-btn-sm" style="margin-left:8px;">Retry</button></div>';
+      var retryBtn = document.getElementById('revRetryBtn');
+      if (retryBtn) retryBtn.onclick = loadReviews;
+      return;
+    }
+    var rows = filtered();
     if (!rows.length) {
       wrap.innerHTML = '<div class="hba-empty"><strong>No reviews match these filters</strong>Submitted parent reviews from <code>/write-review</code> appear here for moderation.</div>';
       return;
@@ -59,7 +85,7 @@
       if (quote.length > 120) quote = quote.slice(0, 120) + '…';
       return '<tr>' +
         '<td><div class="hba-cell-main">' + A.esc(r.name) + '</div><div class="hba-cell-sub">' + A.esc(r.location) + ' · ' + A.fmtDate(r.created_at) + '</div></td>' +
-        '<td>' + A.statusBadge(r.category) + '<div class="hba-cell-sub">' + Number(r.overall_rating).toFixed(1) + ' / 5</div></td>' +
+        '<td>' + A.statusBadge(r.category) + '<div class="hba-cell-sub">' + safeRating(r.overall_rating, 1) + ' / 5</div></td>' +
         '<td style="max-width:300px;">"' + A.esc(quote) + '"</td>' +
         '<td>' + A.statusBadge(r.status) + (r.is_featured ? ' <span class="hba-badge amber">Featured</span>' : '') + '</td>' +
         '<td>' + (r.is_visible !== false ? '<span class="hba-badge green">Shown</span>' : '<span class="hba-badge">Hidden</span>') + '</td>' +
@@ -73,8 +99,9 @@
 
     wrap.querySelectorAll('[data-r-act]').forEach(function (b) {
       b.addEventListener('click', function () {
+        var id = b.getAttribute('data-r-id');
         var st = b.getAttribute('data-r-act') === 'approve' ? 'approved' : 'rejected';
-        updateReview(b.getAttribute('data-r-id'), { status: st });
+        updateReview(id, { status: st });
       });
     });
     wrap.querySelectorAll('[data-r-view]').forEach(function (b) {
@@ -83,13 +110,23 @@
   }
 
   async function updateReview(id, patch) {
-    patch.moderated_by = A.getState().user.email;
-    patch.moderated_at = new Date().toISOString();
-    var res = await A.client().from('customer_reviews').update(patch).eq('id', id);
-    if (res.error) { A.toast(res.error.message, 'err'); return; }
-    A.toast('Review updated', 'ok');
-    A.refreshNotifications();
-    loadReviews();
+    if (!id || _reviewInFlight[id]) return;
+    _reviewInFlight[id] = true;
+    var rowBtns = Array.prototype.slice.call(document.querySelectorAll('[data-r-id="' + id.replace(/"/g, '\\"') + '"]'));
+    rowBtns.forEach(function (b) { b.disabled = true; });
+    try {
+      var st = A.getState ? A.getState() : {};
+      patch.moderated_by = (st.user && st.user.email) || 'admin';
+      patch.moderated_at = new Date().toISOString();
+      var res = await A.client().from('customer_reviews').update(patch).eq('id', id);
+      if (res.error) { A.toast(res.error.message, 'err'); return; }
+      A.toast('Review updated', 'ok');
+      A.refreshNotifications();
+      loadReviews();
+    } finally {
+      delete _reviewInFlight[id];
+      rowBtns.forEach(function (b) { if (b.isConnected) b.disabled = false; });
+    }
   }
 
   function openReviewDrawer(id) {
@@ -100,7 +137,7 @@
       subtitle: r.location + ' · ' + A.fmtDateTime(r.created_at),
       bodyHtml:
         '<dl class="hba-kv-grid">' +
-          '<div><dt>Rating</dt><dd><strong>' + Number(r.overall_rating).toFixed(2) + ' / 5</strong></dd></div>' +
+          '<div><dt>Rating</dt><dd><strong>' + safeRating(r.overall_rating, 2) + ' / 5</strong></dd></div>' +
           '<div><dt>Category</dt><dd>' + A.esc(r.category) + '</dd></div>' +
           '<div><dt>Phone</dt><dd>' + A.esc(r.phone || '—') + '</dd></div>' +
           '<div><dt>Child Info</dt><dd>' + A.esc(r.child_info || '—') + '</dd></div>' +

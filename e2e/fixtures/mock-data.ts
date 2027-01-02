@@ -2025,3 +2025,198 @@ export function mockCrmSegmentationRules() {
     },
   };
 }
+
+/* ============================================================================
+ * T38 — Admin Marketing, Loyalty & Reviews Fixtures (synthetic only)
+ * ============================================================================ */
+
+export const MOCK_T38_IDS = {
+  combo1: '00000000-0000-4000-8000-000000004101',
+  combo2: '00000000-0000-4000-8000-000000004102',
+  bpCust1: '00000000-0000-4000-8000-000000004201',
+  bpCust2: '00000000-0000-4000-8000-000000004202',
+  bpCreated: '00000000-0000-4000-8000-000000004203',
+  revPending: '00000000-0000-4000-8000-000000004301',
+  revApproved: '00000000-0000-4000-8000-000000004302',
+  revRejected: '00000000-0000-4000-8000-000000004303',
+};
+
+export function mockAdminCoupons() {
+  return [
+    {
+      code: 'E2ESAVE10',
+      description: 'Synthetic 10% coupon',
+      discount_type: 'percent',
+      discount_value: 10,
+      min_order_amount: 300,
+      max_discount: 150,
+      usage_limit: 50,
+      per_customer_limit: 1,
+      used_count: 5,
+      is_first_order_only: true,
+      category_slug: 'theme_books',
+      expires_at: '2027-12-31T23:59:59+05:30',
+      is_active: true,
+      created_at: '2027-01-01T08:00:00.000Z',
+    },
+    {
+      code: 'E2EFLAT50',
+      description: 'Synthetic flat coupon',
+      discount_type: 'flat',
+      discount_value: 50,
+      min_order_amount: 499,
+      max_discount: null,
+      usage_limit: null,
+      per_customer_limit: null,
+      used_count: 0,
+      is_first_order_only: false,
+      category_slug: null,
+      expires_at: null,
+      is_active: false,
+      created_at: '2026-12-20T08:00:00.000Z',
+    },
+  ];
+}
+
+export function mockAdminCouponUsages() {
+  return [
+    { id: 'u1', coupon_code: 'E2ESAVE10', status: 'applied', discount_amount: 120, created_at: '2027-01-01T09:00:00.000Z' },
+    { id: 'u2', coupon_code: 'E2ESAVE10', status: 'reverted', discount_amount: 80, created_at: '2027-01-01T10:00:00.000Z' },
+  ];
+}
+
+export function mockAdminBundleRules() {
+  return [
+    {
+      id: MOCK_T38_IDS.combo1,
+      category_slug: 'divine_stories',
+      edition_type: 'standard',
+      label: '3 Books Standard Combo',
+      min_qty: 3,
+      combo_price: 215,
+      savings_hint: 10,
+      notes: 'Synthetic standard 3-pack',
+      is_active: true,
+      sort_order: 10,
+    },
+    {
+      id: MOCK_T38_IDS.combo2,
+      category_slug: 'divine_stories',
+      edition_type: 'customized',
+      label: '5 Books Customized Combo',
+      min_qty: 5,
+      combo_price: 425,
+      savings_hint: 25,
+      notes: 'Synthetic customized 5-pack',
+      is_active: false,
+      sort_order: 20,
+    },
+  ];
+}
+
+export function mockLoyaltyCustomers() {
+  return [
+    {
+      id: MOCK_T38_IDS.bpCust1,
+      name: 'E2E Loyalty Parent One',
+      mobile: '9000000401',
+      email: 'e2e-bp1@example.test',
+      points: 300,
+      total_orders: 3,
+      total_spent: 1800,
+    },
+    {
+      id: MOCK_T38_IDS.bpCust2,
+      name: 'E2E Loyalty Parent Two',
+      mobile: '9000000402',
+      email: 'e2e-bp2@example.test',
+      points: 50,
+      total_orders: 1,
+      total_spent: 400,
+    },
+  ];
+}
+
+export function mockLoyaltyTransactions() {
+  return [
+    {
+      id: 'bptx-1',
+      customer_id: MOCK_T38_IDS.bpCust1,
+      tx_type: 'earn',
+      points_delta: 350,
+      order_amount: 1800,
+      order_ref: 'HB-E2E-101',
+      notes: 'Synthetic order earn',
+      created_at: '2027-01-01T08:00:00.000Z',
+    },
+    {
+      id: 'bptx-2',
+      customer_id: MOCK_T38_IDS.bpCust1,
+      tx_type: 'redeem',
+      points_delta: -50,
+      order_amount: 500,
+      order_ref: 'HB-E2E-102',
+      notes: 'Synthetic redemption',
+      created_at: '2027-01-02T08:00:00.000Z',
+    },
+  ];
+}
+
+export function mockAdminReviews() {
+  return [
+    {
+      id: MOCK_T38_IDS.revPending,
+      name: 'E2E Pending Parent',
+      location: 'Chennai',
+      phone: '9000000501',
+      child_info: 'Boy, 3 yrs',
+      category: 'divine',
+      product_name: 'E2E Krishna Book',
+      overall_rating: 5,
+      parent_quote: 'Wonderful bedtime story for our toddler!',
+      open_feedback: 'Fast delivery and crisp print.',
+      media_link: 'https://example.test/review-photo.jpg',
+      status: 'pending',
+      is_featured: false,
+      is_visible: true,
+      moderated_by: null,
+      created_at: '2027-01-02T09:00:00.000Z',
+    },
+    {
+      id: MOCK_T38_IDS.revApproved,
+      name: 'E2E Approved Parent',
+      location: 'Madurai',
+      phone: '9000000502',
+      child_info: 'Girl, 4 yrs',
+      category: 'reusable',
+      product_name: 'E2E Space Theme',
+      overall_rating: 4,
+      parent_quote: 'Durable laminated pages kids love.',
+      open_feedback: null,
+      media_link: 'javascript:alert(1)',
+      status: 'approved',
+      is_featured: true,
+      is_visible: true,
+      moderated_by: 'e2e-admin@example.test',
+      created_at: '2027-01-01T09:00:00.000Z',
+    },
+    {
+      id: MOCK_T38_IDS.revRejected,
+      name: 'E2E Rejected Entry',
+      location: 'Salem',
+      phone: null,
+      child_info: null,
+      category: 'activity',
+      product_name: 'E2E Chart Pack',
+      overall_rating: 2,
+      parent_quote: 'Duplicate test submission',
+      open_feedback: null,
+      media_link: null,
+      status: 'rejected',
+      is_featured: false,
+      is_visible: false,
+      moderated_by: 'e2e-admin@example.test',
+      created_at: '2026-12-30T09:00:00.000Z',
+    },
+  ];
+}
