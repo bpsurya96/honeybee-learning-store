@@ -1,6 +1,6 @@
 # HoneyBee Learning Store — Phased Automation Implementation Plan
 
-> **Current Status:** **Phase 1 — COMPLETE** (99 passed, 0 failed, 1 skipped, 0 flaky). **Phase 2 — IN PROGRESS (Stage 1 / T19: 6/6 passed; Stage 2 / T21: 3/3 passed — mocked only, zero live writes).** See [PHASE_1_EXECUTION_REPORT.md](./PHASE_1_EXECUTION_REPORT.md) and portable summary [phase1-summary.json](./phase1-summary.json). **Awaiting explicit user approval** before starting T23, T26, T28, T29, or admin workflows.
+> **Current Status:** **Phase 1 — COMPLETE** (99 passed, 0 failed, 1 skipped, 0 flaky). **Phase 2 — IN PROGRESS (Stage 1 / T19: 6/6 passed; Stage 2 / T21: 3/3 passed; Stage 3 / T23: 3/3 passed — mocked only, zero live writes).** See [PHASE_1_EXECUTION_REPORT.md](./PHASE_1_EXECUTION_REPORT.md) and portable summary [phase1-summary.json](./phase1-summary.json). **Awaiting explicit user approval** before starting T26, T28, T29, or admin workflows.
 
 ---
 
@@ -81,8 +81,23 @@
 - **Scenarios Covered:** A/B/E/F. successful checkout + exact SQL RPC contract + Edge Function/abandoned-cart isolation + cart clear + `/order-confirmation?order=...` redirect + reload safety; C1. duplicate submit while pending ignored; C2/D. HTTP `500` error preserves cart, blocks redirect, intercepts `telegram-notify`, and retry reuses same idempotency key.
 - **Safety Verification:** Every write endpoint (`create_store_order`, `upsert_abandoned_cart`, `order-notifications`, `telegram-notify`) was explicitly intercepted locally via `page.route()` (never `route.continue()`); `safety-guard.ts` stayed active and unmodified; `unexpectedWrites === []`; zero live DB/Storage/Edge calls.
 
+**Stage 3 Completed (2027-01-02) — T23 Mocked Order Photo Delivery & Retry (`e2e/customer/order-photo-retry.spec.ts`):**
+- **Status:** **3 / 3 passed** independently (14.4s) and **15 / 15 passed** combined with `safety-guard` (3), T19 (6), and T21 (3) in 39.6s (`npm test` **114 / 114**, `npm run check` **0 errors / 0 warnings**, `npm run build` **54 pages**).
+- **Fixtures:** Extended `e2e/fixtures/mock-data.ts` with `SYNTHETIC_CHILD_PNG_BUFFER`, `MOCK_CUSTOMIZED_PHOTO_ITEM`, `MOCK_PHOTO_ORDER_NUMBER`, and `mockPhotoOrderConfirmation()`.
+- **Verified Photo & Retry Contract (`POST /functions/v1/order-notifications`, `multipart/form-data`):**
+  - Checkout-time delivery (`js/cart.js:1161-1200`): `action="send_order_photos"`, `order_number`, `idempotency_key` (same as `create_store_order`), `photo_1` (synthetic PNG `File`).
+  - Confirmation-page retry (`src/pages/order-confirmation.astro:121-196`): adds `is_retry="1"`, sends same `order_number`, `photo_retry_key` (as `idempotency_key`), and `photo_1` blob hydrated from IndexedDB.
+- **IndexedDB & Cleanup Behavior (`hbl_cart_photos_v1`, store `files`, keyed by `cart_key`):**
+  - Persists `{ name, type, lastModified, blob }` across navigation and reload; hydrated via `hydratePendingPhotos()`.
+  - Missing required photo blocks checkout before `create_store_order` with exact validation message.
+  - Photo delivery failure keeps the order successful, clears `localStorage.hbl_v3_cart`, retains IndexedDB photo + `photo_delivery_warning: true`, `photo_delivery_status: 'failed'`, and `photo_retry_key` in `sessionStorage.hbl_last_order`.
+  - Failed manual retry keeps `#ocRetryPhotosBtn` enabled, preserves IndexedDB, and creates zero duplicate orders.
+  - Successful manual retry clears IndexedDB `files`, removes `photo_retry_key`, sets `photo_delivery_warning: false` / `photo_delivery_status: 'emailed'`, hides retry button, and creates zero duplicate orders.
+- **Uncovered Case (Phase 3):** Private `child-photos` Storage upload (`js/cart.js:1278`) executes only for authenticated Google OAuth sessions (`authUser && authUser.id`); deferred to Phase 3 with dedicated test accounts.
+- **Safety Verification:** Every write-capable endpoint (`create_store_order`, `upsert_abandoned_cart`, `order-notifications` JSON + multipart, `telegram-notify`) intercepted locally via `page.route()`; `safety-guard.ts` untouched; `unexpectedWrites === []`; zero live DB/Storage/Edge calls.
+
 **Remaining Phase 2 Workflows (Not Started — Approval Required):**
-- Customer mocked writes: **T23** (`order-notifications` photo retry + IDB clear), **T26** (profile update + monthly limit), **T28** (`customer_reviews` + `review-notify`), **T29** (`submit_website_enquiry`).
+- Customer mocked writes: **T26** (profile update + monthly limit), **T28** (`customer_reviews` + `review-notify`), **T29** (`submit_website_enquiry`).
 - Admin mocked workflows: **T31–T39** payload contract assertions across Dashboard, Analytics, Inventory CRUD/bulk price/stock, Media Library upload/delete guard, Orders manual order/status/print invoice, Production, Procurement, CRM, Marketing, Loyalty, Reviews, Finance, Content, Settings.
 
 **Exit Criteria:**

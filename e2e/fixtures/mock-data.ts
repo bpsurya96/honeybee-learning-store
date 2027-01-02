@@ -147,3 +147,56 @@ export function mockOrderConfirmation(overrides: Record<string, unknown> = {}) {
     ...overrides,
   };
 }
+
+/* ─── Synthetic Photo Delivery & Retry Fixtures (T23) ─── */
+
+/** Minimal valid 1×1 PNG buffer — strictly synthetic, zero real customer photos. */
+export const SYNTHETIC_CHILD_PNG_BUFFER = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+  'base64',
+);
+
+export const MOCK_CUSTOMIZED_PHOTO_ITEM = {
+  item_kind: 'theme_books',
+  product_id: '00000000-0000-4000-8000-000000000202',
+  product_slug: 'e2e-mock-dino-book',
+  theme_slug: 'e2e-mock-dino-book',
+  material: 'paper',
+  age_group_slug: '3-5',
+  age_band: '3-5',
+  product_type: 'customized' as const,
+  title: 'E2E Mock Customized Dino Book',
+  unit_price: 299,
+  quantity: 1,
+  min_qty: 1,
+  child_name: 'E2E Child',
+  needs_photo: true,
+  image_url: '/images/logo/logo.png',
+  emoji: '🦕',
+};
+
+export const MOCK_PHOTO_ORDER_NUMBER = 'HB-20270102-PHT1';
+
+export function mockPhotoOrderConfirmation(overrides: Record<string, unknown> = {}) {
+  return mockOrderConfirmation({
+    order_number: MOCK_PHOTO_ORDER_NUMBER,
+    subtotal_amount: MOCK_CUSTOMIZED_PHOTO_ITEM.unit_price,
+    total_amount: MOCK_CUSTOMIZED_PHOTO_ITEM.unit_price,
+    items: [
+      {
+        product_name: MOCK_CUSTOMIZED_PHOTO_ITEM.title,
+        material: 'paper',
+        product_type: 'customized',
+        age_band: '3-5',
+        child_age: null,
+        child_name: MOCK_CUSTOMIZED_PHOTO_ITEM.child_name,
+        has_photo_attachment: true,
+        customization_details: {},
+        quantity: 1,
+        unit_price: MOCK_CUSTOMIZED_PHOTO_ITEM.unit_price,
+        total_price: MOCK_CUSTOMIZED_PHOTO_ITEM.unit_price,
+      },
+    ],
+    ...overrides,
+  });
+}
