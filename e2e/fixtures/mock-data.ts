@@ -285,3 +285,33 @@ export function mockUpdateAddressSuccess(address = MOCK_PROFILE_UPDATED_ADDRESS)
     },
   ];
 }
+
+/* ─── Synthetic Customer Review Fixtures (T28) ─── */
+
+export const MOCK_REVIEW_INPUT = {
+  name: 'E2E Synthetic Reviewer',
+  location: 'Chennai',
+  phone: '9000000002',
+  childInfo: 'Aarav, 4 years',
+  categoryKey: 'activity',
+  categoryLabel: 'Theme Activity Books',
+  productName: 'E2E Mock Dino Activity Book',
+  overallRating: 5,
+  quote: 'Wonderful synthetic E2E review — great thick pages and joyful learning!',
+  suggestions: 'More space-themed puzzles please.',
+  mediaLink: 'https://example.test/e2e-review-photo',
+  highlight: 'Great print quality',
+};
+
+/** PostgREST constraint violation error shape matching public.customer_reviews CHECKs */
+export const MOCK_REVIEW_VALIDATION_ERROR = {
+  code: '23514',
+  details: 'Failing row contains invalid review constraint.',
+  hint: null,
+  message: 'new row for relation "customer_reviews" violates check constraint "customer_reviews_parent_quote_check"',
+};
+
+/** Matches actual review-notify HTTP 403 error (triggered in prod by parent_name column bug) */
+export const MOCK_REVIEW_NOTIFY_403 = {
+  error: 'Matching pending review not found.',
+};

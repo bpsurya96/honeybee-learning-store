@@ -1,6 +1,6 @@
 # HoneyBee Learning Store — Phased Automation Implementation Plan
 
-> **Current Status:** **Phase 1 — COMPLETE** (99 passed, 0 failed, 1 skipped, 0 flaky). **Phase 2 — IN PROGRESS (Stage 1 / T19: 6/6; Stage 2 / T21: 3/3; Stage 3 / T23: 3/3; Stage 4 / T26: 5/5 — mocked only, zero live writes).** See [PHASE_1_EXECUTION_REPORT.md](./PHASE_1_EXECUTION_REPORT.md) and portable summary [phase1-summary.json](./phase1-summary.json). **Awaiting explicit user approval** before starting T28, T29, or admin workflows.
+> **Current Status:** **Phase 1 — COMPLETE** (99 passed, 0 failed, 1 skipped, 0 flaky). **Phase 2 — IN PROGRESS (Stage 1 / T19: 6/6; Stage 2 / T21: 3/3; Stage 3 / T23: 3/3; Stage 4 / T26: 5/5; Stage 5 / T28: 7/7 — mocked only, zero live writes).** See [PHASE_1_EXECUTION_REPORT.md](./PHASE_1_EXECUTION_REPORT.md) and portable summary [phase1-summary.json](./phase1-summary.json). **Awaiting explicit user approval** before starting T29 or admin workflows.
 
 ---
 
@@ -108,8 +108,20 @@
 - **Deferred to Phase 3:** Real Google OAuth authentication & live Postgres `FOR UPDATE` 30-day lock enforcement on `customer_profiles`.
 - **Safety Verification:** Every RPC (`get_my_profile`, `get_my_bee_points`, `update_my_profile_mobile`, `update_my_profile_address`), `/auth/v1/**`, and `telegram-notify` intercepted locally via `page.route()`; `safety-guard.ts` untouched; `unexpectedWrites === []`; zero live DB/auth/Edge calls.
 
+**Stage 5 Completed (2027-01-02) — T28 Mocked Customer Reviews & Review Notification (`e2e/customer/customer-review.spec.ts`):**
+- **Status:** **7 / 7 passed** independently (23.5s) and **27 / 27 passed** combined with `safety-guard` (3), T19 (6), T21 (3), T23 (3), and T26 (5) in 1m25s (`npm test` **114 / 114**, `npm run check` **0 errors / 0 warnings**, `npm run build` **54 pages**).
+- **Fixtures:** Extended `e2e/fixtures/mock-data.ts` with `MOCK_REVIEW_INPUT`, `MOCK_REVIEW_VALIDATION_ERROR`, and `MOCK_REVIEW_NOTIFY_403`.
+- **Verified Contracts (`src/pages/write-review.astro` + `supabase/functions/review-notify/index.ts`):**
+  - `POST /rest/v1/customer_reviews`: `{ name, location, phone, child_info, category, product_name, overall_rating, ratings_json, choices_json, open_feedback, parent_quote, media_link, status: 'pending' }` → `201 Created` (`return=minimal`).
+  - `POST /functions/v1/review-notify`: `{ name, location, contact, child_info, category (human label), product, overall_rating, aspect_ratings, highlights, review, suggestions, media_link, website }` → `200 { ok: true }` (non-blocking: review stays saved if notification returns `403`/`500`/`502`).
+- **Known Application Findings (Confirmed & NOT Fixed in T28):**
+  1. `supabase/functions/review-notify/index.ts:95` **still** queries `.eq("parent_name", name)`, whereas `public.customer_reviews` column is **`name`** (`write-review.astro:612` inserts `{ name }`), causing production review email notifications to fail with HTTP `403` (`"Matching pending review not found."`).
+  2. `src/pages/write-review.astro:606-607` disables `#wrSubmitBtn` while pending (blocking UI double-clicks), but lacks an explicit JS `_submitting` guard in the `submit` handler against programmatic duplicate dispatches.
+- **Deferred / Not Applicable:** No email format regex exists on the optional `"Mobile / Email"` text field (`#revPhone`); live RLS INSERT enforcement (`status='pending'`, `media_link` regex) and real Resend delivery belong to Phase 3.
+- **Safety Verification:** Both `/rest/v1/customer_reviews` and `/functions/v1/review-notify` explicitly intercepted locally via `page.route()`; `safety-guard.ts` untouched; `unexpectedWrites === []`; zero live DB/Edge/email calls.
+
 **Remaining Phase 2 Workflows (Not Started — Approval Required):**
-- Customer mocked writes: **T28** (`customer_reviews` + `review-notify`), **T29** (`submit_website_enquiry`).
+- Customer mocked writes: **T29** (`submit_website_enquiry`).
 - Admin mocked workflows: **T31–T39** payload contract assertions across Dashboard, Analytics, Inventory CRUD/bulk price/stock, Media Library upload/delete guard, Orders manual order/status/print invoice, Production, Procurement, CRM, Marketing, Loyalty, Reviews, Finance, Content, Settings.
 
 **Exit Criteria:**
