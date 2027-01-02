@@ -32,7 +32,60 @@
     return (p.category_slug === 'theme_books' || hasActiveVariations(p)) ? C.themeMinPrice(p) : C.effectivePrice(p.base_price, p.discount_price);
   }
 
-  var state = { products: [], categories: [] };
+  var state = { products: [], categories: [], loading: false, listenersBound: false };
+
+  function isNetworkError(err) {
+    if (!err) return false;
+    var msg = String(err.message || err.details || err || '');
+    return /failed to fetch|networkerror|load failed|fetch failed|network request failed|timed out|err_network|err_internet/i.test(msg);
+  }
+
+  function renderLoadError(grid, title, message, onRetry) {
+    state.products = [];
+    state.categories = [];
+    var empty = document.getElementById('catalogEmptyState');
+    var countEl = document.getElementById('gridResultCount');
+    var liveBadge = document.getElementById('catalogLiveCount');
+    var strip = document.getElementById('activeChipsStrip');
+    if (empty) empty.style.display = 'none';
+    if (strip) strip.style.display = 'none';
+    if (countEl) countEl.textContent = 'Unavailable';
+    if (liveBadge) liveBadge.textContent = '—';
+
+    grid.innerHTML =
+      '<div style="grid-column:1/-1;text-align:center;padding:56px 20px;background:#fff;border:1.5px solid var(--sf-border,#e5e7eb);border-radius:16px;" role="alert">' +
+        '<h2 style="margin:0 0 8px;">' + esc(title) + '</h2>' +
+        '<p style="color:var(--sf-muted,#6b7280);margin:0 0 18px;">' + esc(message) + '</p>' +
+        '<button type="button" id="productsRetryBtn" class="sf-btn sf-btn-primary">Retry</button>' +
+      '</div>';
+
+    var btn = document.getElementById('productsRetryBtn');
+    if (btn) {
+      btn.addEventListener('click', function () {
+        if (state.loading) return;
+        btn.disabled = true;
+        btn.textContent = 'Retrying…';
+        onRetry();
+      });
+    }
+  }
+
+  function renderEmptyCatalog(grid) {
+    state.products = [];
+    state.categories = [];
+    var empty = document.getElementById('catalogEmptyState');
+    var countEl = document.getElementById('gridResultCount');
+    var liveBadge = document.getElementById('catalogLiveCount');
+    var strip = document.getElementById('activeChipsStrip');
+    if (empty) empty.style.display = 'none';
+    if (strip) strip.style.display = 'none';
+    if (countEl) countEl.innerHTML = 'Showing <strong>0</strong> of 0 products';
+    if (liveBadge) liveBadge.textContent = '0 Items';
+    grid.innerHTML =
+      '<div style="grid-column:1/-1;text-align:center;padding:56px 20px;background:#fff;border:1.5px dashed var(--sf-border-strong,#d1d5db);border-radius:16px;">' +
+        '<p style="font-weight:700;color:var(--sf-muted,#6b7280);margin:0;">No products are currently available.</p>' +
+      '</div>';
+  }
 
   function parseFallbackFromDom(grid, catEl) {
     var cards = Array.from(grid.querySelectorAll('article.product-card'));
@@ -215,46 +268,12 @@
     applyFilters();
   }
 
-  async function init() {
-    var grid = document.getElementById('productsGrid');
-    if (!grid) return;
-
-    var [pRes, cRes] = await Promise.all([C.fetchProducts(), C.fetchCategories()]);
+  function bindControlsOnce() {
+    if (state.listenersBound) return;
+    state.listenersBound = true;
     var catEl = document.getElementById('categoryFilter');
     var priceEl = document.getElementById('priceFilter');
-    var sortEl = document.getElementById('sortFilter');
     var searchEl = document.getElementById('productSearchInput');
-    var params = new URLSearchParams(global.location.search);
-
-    if (!pRes.error && Array.isArray(pRes.data) && pRes.data.length) {
-      state.products = pRes.data;
-      state.categories = Array.isArray(cRes.data) ? cRes.data : [];
-    } else {
-      // QA-Audit V2 BUG-010: Keep filters/search/sort working over SSR cards on DB failure
-      var fb = parseFallbackFromDom(grid, catEl);
-      if (!fb.products.length) return;
-      state.products = fb.products;
-      state.categories = fb.categories;
-    }
-
-    if (catEl) {
-      var opts = '<option value="all">All Products (' + state.products.length + ')</option>';
-      state.categories.forEach(function (c) {
-        var cnt = state.products.filter(function (p) { return p.category_slug === c.slug; }).length;
-        opts += '<option value="' + esc(c.slug) + '">' + esc(c.label) + ' (' + cnt + ')</option>';
-      });
-      catEl.innerHTML = opts;
-
-      var urlCat = params.get('category');
-      if (urlCat) {
-        var catMap = { customized: 'theme_books', 'divine-stories': 'divine_stories', 'return-gifts': 'return_gifts', 'ocean-kits': 'ocean_kits' };
-        var mapped = catMap[urlCat] || urlCat;
-        if (state.categories.some(function (c) { return c.slug === mapped; })) catEl.value = mapped;
-      }
-    }
-    if (priceEl && params.get('price')) priceEl.value = params.get('price');
-    if (sortEl && params.get('sort')) sortEl.value = params.get('sort');
-    if (searchEl && params.get('q')) searchEl.value = params.get('q');
 
     ['productSearchInput', 'categoryFilter', 'priceFilter', 'sortFilter'].forEach(function (id) {
       var el = document.getElementById(id);
@@ -286,8 +305,108 @@
         applyFilters();
       });
     }
+  }
 
+  async function loadCatalog() {
+    var grid = document.getElementById('productsGrid');
+    if (!grid || state.loading) return;
+    state.loading = true;
+
+    if (!global.HBLAuth || !global.HBLAuth.getClient()) {
+      state.loading = false;
+      renderLoadError(
+        grid,
+        'Could not load products',
+        'Unable to connect to our store service right now. Please try again.',
+        loadCatalog
+      );
+      return;
+    }
+
+    var pRes, cRes;
+    try {
+      var results = await Promise.all([C.fetchProducts(), C.fetchCategories()]);
+      pRes = results[0];
+      cRes = results[1];
+    } catch (err) {
+      state.loading = false;
+      renderLoadError(
+        grid,
+        isNetworkError(err) ? 'Connection error' : 'Could not load products',
+        isNetworkError(err)
+          ? 'Could not connect to load our catalog. Please check your internet connection and try again.'
+          : 'We encountered a temporary server error while loading our catalog. Please try again.',
+        loadCatalog
+      );
+      return;
+    }
+    state.loading = false;
+
+    if (!pRes || pRes.error) {
+      var pErr = pRes && pRes.error ? pRes.error : null;
+      renderLoadError(
+        grid,
+        isNetworkError(pErr) ? 'Connection error' : 'Could not load products',
+        isNetworkError(pErr)
+          ? 'Could not connect to load our catalog. Please check your internet connection and try again.'
+          : 'We encountered a temporary server error while loading our catalog. Please try again.',
+        loadCatalog
+      );
+      return;
+    }
+
+    if (!Array.isArray(pRes.data)) {
+      renderLoadError(
+        grid,
+        'Could not load products',
+        'Received invalid catalog data from the server. Please try again.',
+        loadCatalog
+      );
+      return;
+    }
+
+    if (!pRes.data.length) {
+      renderEmptyCatalog(grid);
+      return;
+    }
+
+    var catEl = document.getElementById('categoryFilter');
+    var priceEl = document.getElementById('priceFilter');
+    var sortEl = document.getElementById('sortFilter');
+    var searchEl = document.getElementById('productSearchInput');
+    var params = new URLSearchParams(global.location.search);
+
+    state.products = pRes.data;
+    state.categories = (cRes && !cRes.error && Array.isArray(cRes.data) && cRes.data.length)
+      ? cRes.data
+      : Object.keys(CAT_META).map(function (slug) { return { slug: slug, label: CAT_META[slug].label }; });
+
+    if (catEl) {
+      var opts = '<option value="all">All Products (' + state.products.length + ')</option>';
+      state.categories.forEach(function (c) {
+        var cnt = state.products.filter(function (p) { return p.category_slug === c.slug; }).length;
+        opts += '<option value="' + esc(c.slug) + '">' + esc(c.label) + ' (' + cnt + ')</option>';
+      });
+      catEl.innerHTML = opts;
+
+      var urlCat = params.get('category');
+      if (urlCat) {
+        var catMap = { customized: 'theme_books', 'divine-stories': 'divine_stories', 'return-gifts': 'return_gifts', 'ocean-kits': 'ocean_kits' };
+        var mapped = catMap[urlCat] || urlCat;
+        if (state.categories.some(function (c) { return c.slug === mapped; })) catEl.value = mapped;
+      }
+    }
+    if (priceEl && params.get('price')) priceEl.value = params.get('price');
+    if (sortEl && params.get('sort')) sortEl.value = params.get('sort');
+    if (searchEl && params.get('q')) searchEl.value = params.get('q');
+
+    bindControlsOnce();
     applyFilters();
+  }
+
+  async function init() {
+    if (!document.getElementById('productsGrid')) return;
+    await loadCatalog();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

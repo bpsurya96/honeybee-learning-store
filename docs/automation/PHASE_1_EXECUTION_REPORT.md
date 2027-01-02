@@ -163,3 +163,46 @@ Only the 5 previously documented silent static-fallback catalog pages remain fai
 
 ### Safety Confirmation
 - Zero Supabase schema/data modifications, zero migrations, zero Storage writes, zero emails/Telegram alerts, safety guard remained active throughout, secret scan clean.
+
+---
+
+## 10. Stage 2 Fix Update — Five Catalog Pages Silent Fallback Removal (2027-01-02)
+
+*(Historical Phase 1 baseline results in §§4–8 and Stage 1 results in §9 are preserved unchanged.)*
+
+### Per-Page Root Causes & Fixes
+All five modules call `HBLCatalog.fetchProducts(...)` (which wraps `@supabase/supabase-js` v2 and **resolves** with `{ data: null, error }` on HTTP 500/network errors rather than rejecting). Previously, every module treated errors identically to empty results and returned early, silently leaving build-time SSR/JSON/hardcoded cards and prices visible.
+
+| Page | Module | Data Fetcher | Root Cause | Fix Implemented |
+|---|---|---|---|---|
+| `/products.html` | `js/products-catalog-dynamic.js` | `Promise.all([C.fetchProducts(), C.fetchCategories()])` | `else` branch invoked `parseFallbackFromDom()` on any `pRes.error` or empty array, silently keeping stale SSR cards | Added `isNetworkError()`, `renderLoadError()`, `renderEmptyCatalog()`, `loadCatalog()`, `bindControlsOnce()`, and `state.loading` guard. Clears `#productsGrid`, hides empty/chips UI, resets counts, shows server/connection error + Retry. Kept `parseFallbackFromDom()` function definition intact for existing static invariant tests. |
+| `/theme-books.html` | `js/theme-books-dynamic.js` | `C.fetchProducts({ categorySlug: 'theme_books' })` | Returned silently on `res.error` / empty / `catch`, leaving 20 hardcoded `fallbackThemes` cards visible | Added `isNetworkError()`, `renderLoadError()`, `renderEmptyThemes()`, `loadThemes()`, and `state.loading` guard. Clears stale cards and updates `#tbCountBar`/`#tbMatchCount`/`#tbMatchPrice`. |
+| `/divine-stories.html` | `js/divine-stories-dynamic.js` | `C.fetchProducts({ categorySlug: 'divine_stories' })` + `bundle_pricing_rules` query | Returned silently on `res.error` / empty / `catch`, leaving hardcoded books, 2027 specials, combos & tables visible | Added `isNetworkError()`, `renderLoadError()`, `renderEmptyDivine()`, `loadDivineCatalog()`, and `state.loading` guard. Clears `#dsSpecialsGrid`, `#dsCombosGrid`, `#dsSeriesFilters`; displays error note inside `#dsComboTableStd`/`#dsComboTableCust` if `bundle_pricing_rules` fails. Retry re-fetches both products and combo rules. |
+| `/ocean-kits.html` | `js/ocean-kits-dynamic.js` | `Promise.all([C.fetchProducts({ categorySlug: 'ocean_kits' }), C.fetchCategories()])` | Returned silently on `pRes.error` / empty / `catch`, leaving 4 hardcoded kits & comparison table rows visible | Added `isNetworkError()`, `renderLoadError()`, `renderEmptyKits()`, `loadOceanKits()`, and `loading` guard. Clears `#okmCompareBody` on error/empty so stale pricing never appears. |
+| `/return-gifts.html` | `js/return-gifts-dynamic.js` | `global.__hblReturnGiftsPromise` wrapping `C.fetchProducts({ categorySlug: 'return_gifts' })` | Returned silently on `res.error` / empty / `catch` **and** cached the failed promise forever on `window.__hblReturnGiftsPromise` | Added `isNetworkError()`, `renderLoadError()`, `renderEmptyGifts()`, `loadReturnGifts(forceFresh)`, `state.loading`, and `state.status`. Clears `#rgTableBody` on error/empty, stops `filterFallbackCards()` from clobbering error/empty states, and clears `global.__hblReturnGiftsPromise = null` on failure/Retry while preserving initial-load deduplication with `ReturnGiftCustomBuilder.astro`. |
+
+### Files Modified
+- `js/products-catalog-dynamic.js`
+- `js/theme-books-dynamic.js`
+- `js/divine-stories-dynamic.js`
+- `js/ocean-kits-dynamic.js`
+- `js/return-gifts-dynamic.js`
+- `e2e/database/failure-fallback.spec.ts` (added 25 tests: mocked success, HTTP 500, network failure, empty `200 []`, and Retry recovery for all 5 pages — 31 total tests in spec)
+
+### Final Verification Results (Baseline → Stage 1 → Stage 2)
+| Check | Phase 1 Baseline | After Stage 1 | After Stage 2 |
+|---|---|---|---|
+| `npm test` | 114 / 114 pass | 114 / 114 pass | **114 / 114 pass** |
+| `npm run check` | 0 errors, 0 warnings | 0 errors, 0 warnings | **0 errors, 0 warnings** (30 hints) |
+| `npm run build` | 54 pages | 54 pages | **54 pages** (2.76s) |
+| Targeted `failure-fallback.spec.ts` | 2 pass / 6 fail | 5 pass / 5 fail | **31 / 31 pass** |
+| **Full Phase 1 Playwright suite (`workers: 1`)** | 70 pass / 6 fail / 1 skip (77) | 74 pass / 5 fail / 1 skip (80) | **99 pass / 0 fail / 1 skip (100, 4.2m)** |
+
+*(The single skipped test is the desktop-only header dropdown test on the mobile viewport project.)*
+
+### Remaining Failures
+- **None (0 failed)** in the Phase 1 Playwright suite (`e2e/reports/results.json` and `e2e/reports/html/` match this 100-test run).
+
+### Safety Confirmations
+- Zero Supabase schema or data writes, zero migrations, zero Storage modifications, zero real emails or Telegram notifications sent, safety guard remained active throughout.
+- Zero commits, pushes, or deploys executed.

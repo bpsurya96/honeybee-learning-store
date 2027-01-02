@@ -73,26 +73,115 @@
     });
   }
 
-  async function init() {
-    var grid = document.getElementById('okmGrid');
-    if (!grid) return;
-    bind3D();
+  var loading = false;
 
+  function isNetworkError(err) {
+    if (!err) return false;
+    var msg = String(err.message || err.details || err || '');
+    return /failed to fetch|networkerror|load failed|fetch failed|network request failed|timed out|err_network|err_internet/i.test(msg);
+  }
+
+  function renderLoadError(grid, title, message) {
+    var tbody = document.getElementById('okmCompareBody');
+    if (tbody) tbody.innerHTML = '';
+
+    grid.innerHTML =
+      '<div style="grid-column:1/-1;text-align:center;padding:56px 20px;background:#fff;border:1.5px solid var(--sf-border,#e5e7eb);border-radius:16px;" role="alert">' +
+        '<h2 style="margin:0 0 8px;">' + esc(title) + '</h2>' +
+        '<p style="color:var(--sf-muted,#6b7280);margin:0 0 18px;">' + esc(message) + '</p>' +
+        '<button type="button" id="okmRetryBtn" class="sf-btn sf-btn-primary">Retry</button>' +
+      '</div>';
+
+    var btn = document.getElementById('okmRetryBtn');
+    if (btn) {
+      btn.addEventListener('click', function () {
+        if (loading) return;
+        btn.disabled = true;
+        btn.textContent = 'Retrying…';
+        loadOceanKits();
+      });
+    }
+  }
+
+  function renderEmptyKits(grid) {
+    var tbody = document.getElementById('okmCompareBody');
+    if (tbody) tbody.innerHTML = '';
+    grid.innerHTML =
+      '<div style="grid-column:1/-1;text-align:center;padding:56px 20px;background:#fff;border:1.5px dashed var(--sf-border-strong,#d1d5db);border-radius:16px;">' +
+        '<p style="font-weight:700;color:var(--sf-muted,#6b7280);margin:0;">No ocean kits are currently available.</p>' +
+      '</div>';
+  }
+
+  async function loadOceanKits() {
+    var grid = document.getElementById('okmGrid');
+    if (!grid || loading) return;
+    loading = true;
+
+    if (!global.HBLAuth || !global.HBLAuth.getClient()) {
+      loading = false;
+      renderLoadError(
+        grid,
+        'Could not load ocean kits',
+        'Unable to connect to our store service right now. Please try again.'
+      );
+      return;
+    }
+
+    var pRes, cRes;
     try {
-      var [pRes, cRes] = await Promise.all([
+      var results = await Promise.all([
         C.fetchProducts({ categorySlug: 'ocean_kits' }),
         C.fetchCategories()
       ]);
-      if (pRes.error || !Array.isArray(pRes.data) || !pRes.data.length) return;
+      pRes = results[0];
+      cRes = results[1];
+    } catch (err) {
+      loading = false;
+      renderLoadError(
+        grid,
+        isNetworkError(err) ? 'Connection error' : 'Could not load ocean kits',
+        isNetworkError(err)
+          ? 'Could not connect to load ocean kits. Please check your internet connection and try again.'
+          : 'We encountered a temporary server error while loading ocean kits. Please try again.'
+      );
+      return;
+    }
+    loading = false;
 
-      var cat = (cRes.data || []).find(function (c) { return c.slug === 'ocean_kits'; });
-      if (cat && cat.banner_url) {
-        var heroImg = document.querySelector('.okm-hero-img');
-        if (heroImg) heroImg.src = C.resolveAssetUrl(cat.banner_url);
-      }
+    if (!pRes || pRes.error) {
+      var errObj = pRes && pRes.error ? pRes.error : null;
+      renderLoadError(
+        grid,
+        isNetworkError(errObj) ? 'Connection error' : 'Could not load ocean kits',
+        isNetworkError(errObj)
+          ? 'Could not connect to load ocean kits. Please check your internet connection and try again.'
+          : 'We encountered a temporary server error while loading ocean kits. Please try again.'
+      );
+      return;
+    }
 
-      var kits = pRes.data;
-      grid.innerHTML = kits.map(function (k) {
+    if (!Array.isArray(pRes.data)) {
+      renderLoadError(
+        grid,
+        'Could not load ocean kits',
+        'Received invalid ocean kits data from the server. Please try again.'
+      );
+      return;
+    }
+
+    if (!pRes.data.length) {
+      renderEmptyKits(grid);
+      return;
+    }
+
+    var cat = (cRes && !cRes.error && Array.isArray(cRes.data) ? cRes.data : []).find(function (c) { return c.slug === 'ocean_kits'; });
+    if (cat && cat.banner_url) {
+      var heroImg = document.querySelector('.okm-hero-img');
+      if (heroImg) heroImg.src = C.resolveAssetUrl(cat.banner_url);
+    }
+
+    var kits = pRes.data;
+    grid.innerHTML = kits.map(function (k) {
         var attrs = k.attributes || {};
         var eff = C.effectivePrice(k.base_price, k.discount_price);
         var worth = attrs.worth_price ? Number(attrs.worth_price) : (eff < Number(k.base_price) ? Number(k.base_price) : null);
@@ -150,28 +239,33 @@
         '</article>';
       }).join('');
 
-      bindAddButtons(grid);
+    bindAddButtons(grid);
 
-      var tbody = document.getElementById('okmCompareBody');
-      if (tbody) {
-        tbody.innerHTML = kits.map(function (k) {
-          var attrs = k.attributes || {};
-          var eff = C.effectivePrice(k.base_price, k.discount_price);
-          var items = k.product_included_items || [];
-          var totalBooks = items.reduce(function (sum, it) { return sum + (Number(it && it.quantity) || 1); }, 0);
-          var freebies = Array.isArray(attrs.freebies) ? attrs.freebies.join(', ') : '—';
-          var isPop = /popular/i.test(String(k.badge || ''));
-          return '<tr' + (isPop ? ' class="is-featured"' : '') + '>' +
-            '<td><strong>' + esc((k.fallback_emoji || '🌊') + ' ' + k.name) + '</strong></td>' +
-            '<td>' + esc(attrs.age_group || '—') + '</td>' +
-            '<td>' + totalBooks + ' Book(s)</td>' +
-            '<td>' + esc(freebies) + '</td>' +
-            '<td><strong class="okm-t-price">' + fmtINR(eff) + '</strong></td>' +
-            '<td><a href="' + esc(C.productHref(k.slug)) + '" class="sf-btn sf-btn-primary sf-btn-xs">View →</a></td>' +
-          '</tr>';
-        }).join('');
-      }
-    } catch (_) {}
+    var tbody = document.getElementById('okmCompareBody');
+    if (tbody) {
+      tbody.innerHTML = kits.map(function (k) {
+        var attrs = k.attributes || {};
+        var eff = C.effectivePrice(k.base_price, k.discount_price);
+        var items = k.product_included_items || [];
+        var totalBooks = items.reduce(function (sum, it) { return sum + (Number(it && it.quantity) || 1); }, 0);
+        var freebies = Array.isArray(attrs.freebies) ? attrs.freebies.join(', ') : '—';
+        var isPop = /popular/i.test(String(k.badge || ''));
+        return '<tr' + (isPop ? ' class="is-featured"' : '') + '>' +
+          '<td><strong>' + esc((k.fallback_emoji || '🌊') + ' ' + k.name) + '</strong></td>' +
+          '<td>' + esc(attrs.age_group || '—') + '</td>' +
+          '<td>' + totalBooks + ' Book(s)</td>' +
+          '<td>' + esc(freebies) + '</td>' +
+          '<td><strong class="okm-t-price">' + fmtINR(eff) + '</strong></td>' +
+          '<td><a href="' + esc(C.productHref(k.slug)) + '" class="sf-btn sf-btn-primary sf-btn-xs">View →</a></td>' +
+        '</tr>';
+      }).join('');
+    }
+  }
+
+  async function init() {
+    if (!document.getElementById('okmGrid')) return;
+    bind3D();
+    await loadOceanKits();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

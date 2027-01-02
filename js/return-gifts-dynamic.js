@@ -14,7 +14,51 @@
     return '₹' + Number(v || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 });
   }
 
-  var state = { gifts: [], tier: 'all' };
+  var state = { gifts: [], tier: 'all', loading: false, status: 'loading' };
+
+  function isNetworkError(err) {
+    if (!err) return false;
+    var msg = String(err.message || err.details || err || '');
+    return /failed to fetch|networkerror|load failed|fetch failed|network request failed|timed out|err_network|err_internet/i.test(msg);
+  }
+
+  function renderLoadError(grid, title, message) {
+    state.gifts = [];
+    state.status = 'error';
+    global.__hblReturnGiftsPromise = null;
+    var tbody = document.getElementById('rgTableBody');
+    if (tbody) tbody.innerHTML = '';
+
+    grid.innerHTML =
+      '<div style="grid-column:1/-1;text-align:center;padding:56px 20px;background:#fff;border:1.5px solid var(--sf-border,#e5e7eb);border-radius:16px;" role="alert">' +
+        '<h2 style="margin:0 0 8px;">' + esc(title) + '</h2>' +
+        '<p style="color:var(--sf-muted,#6b7280);margin:0 0 18px;">' + esc(message) + '</p>' +
+        '<button type="button" id="rgRetryBtn" class="sf-btn sf-btn-primary">Retry</button>' +
+      '</div>';
+
+    var btn = document.getElementById('rgRetryBtn');
+    if (btn) {
+      btn.addEventListener('click', function () {
+        if (state.loading) return;
+        btn.disabled = true;
+        btn.textContent = 'Retrying…';
+        loadReturnGifts(true);
+      });
+    }
+  }
+
+  function renderEmptyGifts(grid) {
+    state.gifts = [];
+    state.status = 'empty';
+    var tbody = document.getElementById('rgTableBody');
+    var allBtn = document.querySelector('#rgFilters [data-tier="all"]');
+    if (tbody) tbody.innerHTML = '';
+    if (allBtn) allBtn.textContent = 'All Packs (0)';
+    grid.innerHTML =
+      '<div style="grid-column:1/-1;text-align:center;padding:56px 20px;background:#fff;border:1.5px dashed var(--sf-border-strong,#d1d5db);border-radius:16px;">' +
+        '<p style="font-weight:700;color:var(--sf-muted,#6b7280);margin:0;">No return gift packs are currently available.</p>' +
+      '</div>';
+  }
 
   function buildPayload(g, qty) {
     var eff = C.effectivePrice(g.base_price, g.discount_price);
@@ -76,8 +120,8 @@
           b.classList.toggle('is-active', active);
           b.setAttribute('aria-selected', active ? 'true' : 'false');
         });
-        if (state.gifts.length) renderGrid();
-        else filterFallbackCards();
+        if (state.status === 'ready') renderGrid();
+        else if (state.status === 'loading') filterFallbackCards();
       });
     });
   }
@@ -228,20 +272,78 @@
     }
   }
 
+  async function loadReturnGifts(forceFresh) {
+    var grid = document.getElementById('rgGrid');
+    if (!grid || state.loading) return;
+    state.loading = true;
+
+    if (!global.HBLAuth || !global.HBLAuth.getClient()) {
+      state.loading = false;
+      renderLoadError(
+        grid,
+        'Could not load return gifts',
+        'Unable to connect to our store service right now. Please try again.'
+      );
+      return;
+    }
+
+    var res;
+    try {
+      if (forceFresh) global.__hblReturnGiftsPromise = null;
+      var fetchP = global.__hblReturnGiftsPromise || (global.__hblReturnGiftsPromise = C.fetchProducts({ categorySlug: 'return_gifts' }));
+      res = await fetchP;
+    } catch (err) {
+      state.loading = false;
+      renderLoadError(
+        grid,
+        isNetworkError(err) ? 'Connection error' : 'Could not load return gifts',
+        isNetworkError(err)
+          ? 'Could not connect to load return gift packs. Please check your internet connection and try again.'
+          : 'We encountered a temporary server error while loading return gift packs. Please try again.'
+      );
+      return;
+    }
+    state.loading = false;
+
+    if (!res || res.error) {
+      var errObj = res && res.error ? res.error : null;
+      renderLoadError(
+        grid,
+        isNetworkError(errObj) ? 'Connection error' : 'Could not load return gifts',
+        isNetworkError(errObj)
+          ? 'Could not connect to load return gift packs. Please check your internet connection and try again.'
+          : 'We encountered a temporary server error while loading return gift packs. Please try again.'
+      );
+      return;
+    }
+
+    if (!Array.isArray(res.data)) {
+      renderLoadError(
+        grid,
+        'Could not load return gifts',
+        'Received invalid return gifts data from the server. Please try again.'
+      );
+      return;
+    }
+
+    if (!res.data.length) {
+      renderEmptyGifts(grid);
+      return;
+    }
+
+    state.gifts = res.data;
+    state.status = 'ready';
+    var allBtn = document.querySelector('#rgFilters [data-tier="all"]');
+    if (allBtn) allBtn.textContent = 'All Packs (' + state.gifts.length + ')';
+    renderGrid();
+    renderTable();
+  }
+
   async function init() {
     if (!document.getElementById('rgGrid')) return;
     bindFilters();
     bind3DInteractions();
-    try {
-      var fetchP = global.__hblReturnGiftsPromise || (global.__hblReturnGiftsPromise = C.fetchProducts({ categorySlug: 'return_gifts' }));
-      var res = await fetchP;
-      if (res.error || !Array.isArray(res.data) || !res.data.length) return;
-      state.gifts = res.data;
-      var allBtn = document.querySelector('#rgFilters [data-tier="all"]');
-      if (allBtn) allBtn.textContent = 'All Packs (' + state.gifts.length + ')';
-      renderGrid();
-      renderTable();
-    } catch (_) {}
+    await loadReturnGifts(false);
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

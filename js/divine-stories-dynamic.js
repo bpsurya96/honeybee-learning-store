@@ -14,7 +14,58 @@
     return '₹' + Number(v || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 });
   }
 
-  var state = { books: [], specials: [], combos: [], series: 'all' };
+  var state = { books: [], specials: [], combos: [], series: 'all', loading: false };
+
+  function isNetworkError(err) {
+    if (!err) return false;
+    var msg = String(err.message || err.details || err || '');
+    return /failed to fetch|networkerror|load failed|fetch failed|network request failed|timed out|err_network|err_internet/i.test(msg);
+  }
+
+  function renderLoadError(grid, title, message) {
+    state.books = [];
+    state.specials = [];
+    state.combos = [];
+    var sGrid = document.getElementById('dsSpecialsGrid');
+    var cGrid = document.getElementById('dsCombosGrid');
+    var filters = document.getElementById('dsSeriesFilters');
+    if (sGrid) sGrid.innerHTML = '';
+    if (cGrid) cGrid.innerHTML = '';
+    if (filters) filters.innerHTML = '';
+
+    grid.innerHTML =
+      '<div style="grid-column:1/-1;text-align:center;padding:56px 20px;background:#fff;border:1.5px solid var(--sf-border,#e5e7eb);border-radius:16px;" role="alert">' +
+        '<h2 style="margin:0 0 8px;">' + esc(title) + '</h2>' +
+        '<p style="color:var(--sf-muted,#6b7280);margin:0 0 18px;">' + esc(message) + '</p>' +
+        '<button type="button" id="dsRetryBtn" class="sf-btn sf-btn-primary">Retry</button>' +
+      '</div>';
+
+    var btn = document.getElementById('dsRetryBtn');
+    if (btn) {
+      btn.addEventListener('click', function () {
+        if (state.loading) return;
+        btn.disabled = true;
+        btn.textContent = 'Retrying…';
+        loadDivineCatalog();
+      });
+    }
+  }
+
+  function renderEmptyDivine(grid) {
+    state.books = [];
+    state.specials = [];
+    state.combos = [];
+    var sGrid = document.getElementById('dsSpecialsGrid');
+    var cGrid = document.getElementById('dsCombosGrid');
+    var filters = document.getElementById('dsSeriesFilters');
+    if (sGrid) sGrid.innerHTML = '';
+    if (cGrid) cGrid.innerHTML = '';
+    if (filters) filters.innerHTML = '<button type="button" class="ds-chip is-active" data-series="all">All Stories (0)</button>';
+    grid.innerHTML =
+      '<div style="grid-column:1/-1;text-align:center;padding:56px 20px;background:#fff;border:1.5px dashed var(--sf-border-strong,#d1d5db);border-radius:16px;">' +
+        '<p style="font-weight:700;color:var(--sf-muted,#6b7280);margin:0;">No divine stories are currently available.</p>' +
+      '</div>';
+  }
 
   function renderFilters() {
     var wrap = document.getElementById('dsSeriesFilters');
@@ -216,15 +267,28 @@
   }
 
   async function renderDynamicComboTables() {
+    var stdWrap = document.getElementById('dsComboTableStd');
+    var custWrap = document.getElementById('dsComboTableCust');
     var c = global.HBLAuth ? global.HBLAuth.getClient() : null;
-    if (!c) return;
+    if (!c) {
+      var offMsg = '<div style="padding:20px;text-align:center;color:var(--sf-muted,#6b7280);font-weight:700;">Combo pricing is temporarily unavailable.</div>';
+      if (stdWrap) stdWrap.innerHTML = offMsg;
+      if (custWrap) custWrap.innerHTML = offMsg;
+      return;
+    }
     try {
       var res = await c.from('bundle_pricing_rules')
         .select('*')
         .eq('category_slug', 'divine_stories')
         .eq('is_active', true)
         .order('min_qty', { ascending: true });
-      if (res.error || !Array.isArray(res.data) || !res.data.length) return;
+      if (res.error) {
+        var errMsg = '<div style="padding:20px;text-align:center;color:var(--sf-muted,#6b7280);font-weight:700;">Could not load live combo pricing right now.</div>';
+        if (stdWrap) stdWrap.innerHTML = errMsg;
+        if (custWrap) custWrap.innerHTML = errMsg;
+        return;
+      }
+      if (!Array.isArray(res.data) || !res.data.length) return;
 
       function buildTable(rules, unitFallback) {
         if (!rules.length) return '';
@@ -245,33 +309,90 @@
 
       var stdRules = res.data.filter(function (r) { return r.edition_type === 'standard'; });
       var custRules = res.data.filter(function (r) { return r.edition_type === 'customized'; });
-      var stdWrap = document.getElementById('dsComboTableStd');
-      var custWrap = document.getElementById('dsComboTableCust');
       if (stdWrap && stdRules.length) stdWrap.innerHTML = buildTable(stdRules, 75);
       if (custWrap && custRules.length) custWrap.innerHTML = buildTable(custRules, 90);
-    } catch (_) {}
+    } catch (_) {
+      var netMsg = '<div style="padding:20px;text-align:center;color:var(--sf-muted,#6b7280);font-weight:700;">Could not load live combo pricing right now.</div>';
+      if (stdWrap) stdWrap.innerHTML = netMsg;
+      if (custWrap) custWrap.innerHTML = netMsg;
+    }
+  }
+
+  async function loadDivineCatalog() {
+    var grid = document.getElementById('divineGrid');
+    if (!grid || state.loading) return;
+    state.loading = true;
+
+    renderDynamicComboTables();
+
+    if (!global.HBLAuth || !global.HBLAuth.getClient()) {
+      state.loading = false;
+      renderLoadError(
+        grid,
+        'Could not load divine stories',
+        'Unable to connect to our store service right now. Please try again.'
+      );
+      return;
+    }
+
+    var res;
+    try {
+      res = await C.fetchProducts({ categorySlug: 'divine_stories' });
+    } catch (err) {
+      state.loading = false;
+      renderLoadError(
+        grid,
+        isNetworkError(err) ? 'Connection error' : 'Could not load divine stories',
+        isNetworkError(err)
+          ? 'Could not connect to load divine stories. Please check your internet connection and try again.'
+          : 'We encountered a temporary server error while loading divine stories. Please try again.'
+      );
+      return;
+    }
+    state.loading = false;
+
+    if (!res || res.error) {
+      var errObj = res && res.error ? res.error : null;
+      renderLoadError(
+        grid,
+        isNetworkError(errObj) ? 'Connection error' : 'Could not load divine stories',
+        isNetworkError(errObj)
+          ? 'Could not connect to load divine stories. Please check your internet connection and try again.'
+          : 'We encountered a temporary server error while loading divine stories. Please try again.'
+      );
+      return;
+    }
+
+    if (!Array.isArray(res.data)) {
+      renderLoadError(
+        grid,
+        'Could not load divine stories',
+        'Received invalid divine stories data from the server. Please try again.'
+      );
+      return;
+    }
+
+    if (!res.data.length) {
+      renderEmptyDivine(grid);
+      return;
+    }
+
+    state.books = res.data.filter(function (p) {
+      var st = (p.attributes || {}).sub_type || '';
+      return st !== 'devotional_special' && st !== 'devotional_combo';
+    });
+    state.specials = res.data.filter(function (p) { return (p.attributes || {}).sub_type === 'devotional_special'; });
+    state.combos = res.data.filter(function (p) { return (p.attributes || {}).sub_type === 'devotional_combo'; });
+    renderFilters();
+    renderGrid();
+    renderSpecialsAndCombos();
+    renderGallery();
   }
 
   async function init() {
     bindComboTabs();
-    renderDynamicComboTables();
-    var grid = document.getElementById('divineGrid');
-    if (!grid) return;
-
-    try {
-      var res = await C.fetchProducts({ categorySlug: 'divine_stories' });
-      if (res.error || !Array.isArray(res.data) || !res.data.length) return;
-      state.books = res.data.filter(function (p) {
-        var st = (p.attributes || {}).sub_type || '';
-        return st !== 'devotional_special' && st !== 'devotional_combo';
-      });
-      state.specials = res.data.filter(function (p) { return (p.attributes || {}).sub_type === 'devotional_special'; });
-      state.combos = res.data.filter(function (p) { return (p.attributes || {}).sub_type === 'devotional_combo'; });
-      renderFilters();
-      renderGrid();
-      renderSpecialsAndCombos();
-      renderGallery();
-    } catch (_) {}
+    if (!document.getElementById('divineGrid')) return;
+    await loadDivineCatalog();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

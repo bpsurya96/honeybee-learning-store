@@ -1,6 +1,6 @@
 # HoneyBee Learning Store — Phased Automation Implementation Plan
 
-> **Current Status:** **Phase 1 (Read-Only E2E Automation) COMPLETE.** See [PHASE_1_EXECUTION_REPORT.md](file:///wsl.localhost/Ubuntu-24.04/home/bpsurya96/projects/honeybee_learning_store/docs/automation/PHASE_1_EXECUTION_REPORT.md). **Awaiting explicit user approval** before starting Phase 2 or Phase 3.
+> **Current Status:** **Phase 1 + Stage 1 + Stage 2 COMPLETE (99/99 active Playwright tests passing, 0 failures, 1 skipped).** See [PHASE_1_EXECUTION_REPORT.md](file:///wsl.localhost/Ubuntu-24.04/home/bpsurya96/projects/honeybee_learning_store/docs/automation/PHASE_1_EXECUTION_REPORT.md). **Awaiting explicit user approval** before starting Phase 2 (mocked write-path automation) or Phase 3.
 
 ---
 
@@ -33,7 +33,9 @@
 
 **Full Results & Report:** [PHASE_1_EXECUTION_REPORT.md](file:///wsl.localhost/Ubuntu-24.04/home/bpsurya96/projects/honeybee_learning_store/docs/automation/PHASE_1_EXECUTION_REPORT.md)
 
-**Stage 1 Fix Completed (2027-01-02):** Fixed dynamic product detail DB failure handling in `js/product-dynamic.js` (`res.error` separated from genuine missing product, network/server error messages + in-page Retry). Full suite improved from **70 pass / 6 fail / 1 skip** (77 tests) to **74 pass / 5 fail / 1 skip** (80 tests); only the 5 documented silent-fallback catalog pages remain failing. Awaiting next instruction before starting Stage 2 or Phase 2.
+**Stage 1 Fix Completed (2027-01-02):** Fixed dynamic product detail DB failure handling in `js/product-dynamic.js` (`res.error` separated from genuine missing product, network/server error messages + in-page Retry). Full suite improved from **70 pass / 6 fail / 1 skip** (77 tests) to **74 pass / 5 fail / 1 skip** (80 tests).
+
+**Stage 2 Fix Completed (2027-01-02):** Removed silent static-fallback masking on HTTP 500/network failures across `/products.html`, `/theme-books.html`, `/divine-stories.html`, `/ocean-kits.html`, and `/return-gifts.html` (including clearing cached `window.__hblReturnGiftsPromise` on failure/Retry). Expanded `failure-fallback.spec.ts` to 31 tests. Complete Phase 1 Playwright suite now stands at **99 pass / 0 fail / 1 skip** (100 tests, 4.2m). Awaiting explicit approval before starting Phase 2.
 
 ---
 
