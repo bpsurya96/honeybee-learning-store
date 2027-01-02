@@ -1354,4 +1354,126 @@ test.describe('T33 — Admin Inventory Management (Mocked)', () => {
 
     assertZeroEscapedTraffic(safetyGuard);
   });
+
+  test('T33.2. CSV import handles absent/empty/zero/invalid optional columns and unknown categories with exact POST payloads', async ({
+    page,
+    safetyGuard,
+  }) => {
+    await seedSyntheticAdminSession(page);
+    const calls = await installInventoryMocks(page);
+
+    async function uploadAndCommit(csv: string) {
+      await page.locator('#invImportCsvBtn').click();
+      await page.locator('#impFileInput').setInputFiles({
+        name: 't332.csv',
+        mimeType: 'text/csv',
+        buffer: Buffer.from(csv, 'utf-8'),
+      });
+    }
+
+    await page.goto('/admin/inventory', { waitUntil: 'networkidle' });
+
+    // A. Standard CSV with all template columns
+    await uploadAndCommit([
+      'name,slug,category_slug,base_price,discount_price,badge,min_order_qty,short_description,stock_qty',
+      'T332 Full Row,e2e-t332-full,ocean_kits,449,399,New,1,Full desc,20',
+    ].join('\n'));
+    await expect(page.locator('#impSummary')).toContainText('1 valid row(s), 0 skipped');
+    await page.locator('#impCommit').click();
+    await expect.poll(() => calls.productsWrite.length).toBe(1);
+    expect(calls.productsWrite[0].body).toEqual([
+      {
+        name: 'T332 Full Row',
+        slug: 'e2e-t332-full',
+        category_slug: 'ocean_kits',
+        base_price: 449,
+        discount_price: 399,
+        badge: 'New',
+        min_order_qty: 1,
+        short_description: 'Full desc',
+        stock_qty: 20,
+        is_active: false,
+        is_archived: false,
+      },
+    ]);
+
+    // B. CSV without discount_price column (must send discount_price: null, never NaN)
+    await uploadAndCommit([
+      'name,slug,category_slug,base_price,stock_qty',
+      'T332 No Disc,e2e-t332-nodisc,charts,149,15',
+    ].join('\n'));
+    await expect(page.locator('#impSummary')).toContainText('1 valid row(s), 0 skipped');
+    await page.locator('#impCommit').click();
+    await expect.poll(() => calls.productsWrite.length).toBe(2);
+    expect(calls.productsWrite[1].body).toEqual([
+      expect.objectContaining({ slug: 'e2e-t332-nodisc', base_price: 149, discount_price: null, stock_qty: 15 }),
+    ]);
+
+    // C. CSV without stock_qty column (must send stock_qty: null, never 0)
+    await uploadAndCommit([
+      'name,slug,category_slug,base_price,discount_price',
+      'T332 No Stock,e2e-t332-nostock,charts,199,149',
+    ].join('\n'));
+    await expect(page.locator('#impSummary')).toContainText('1 valid row(s), 0 skipped');
+    await page.locator('#impCommit').click();
+    await expect.poll(() => calls.productsWrite.length).toBe(3);
+    expect(calls.productsWrite[2].body).toEqual([
+      expect.objectContaining({ slug: 'e2e-t332-nostock', base_price: 199, discount_price: 149, stock_qty: null }),
+    ]);
+
+    // D. CSV without BOTH optional columns
+    await uploadAndCommit([
+      'name,slug,category_slug,base_price',
+      'T332 Minimal,e2e-t332-minimal,return_gifts,49',
+    ].join('\n'));
+    await expect(page.locator('#impSummary')).toContainText('1 valid row(s), 0 skipped');
+    await page.locator('#impCommit').click();
+    await expect.poll(() => calls.productsWrite.length).toBe(4);
+    expect(calls.productsWrite[3].body).toEqual([
+      expect.objectContaining({
+        slug: 'e2e-t332-minimal',
+        category_slug: 'return_gifts',
+        base_price: 49,
+        discount_price: null,
+        stock_qty: null,
+        min_order_qty: 10,
+      }),
+    ]);
+
+    // E & F. Explicit empty optional values + valid zero values
+    await uploadAndCommit([
+      'name,slug,category_slug,base_price,discount_price,stock_qty',
+      'T332 Empty Opts,e2e-t332-empty,ocean_kits,250,,',
+      'T332 Zero Opts,e2e-t332-zero,ocean_kits,0,0,0',
+    ].join('\n'));
+    await expect(page.locator('#impSummary')).toContainText('2 valid row(s), 0 skipped');
+    await page.locator('#impCommit').click();
+    await expect.poll(() => calls.productsWrite.length).toBe(5);
+    expect(calls.productsWrite[4].body).toEqual([
+      expect.objectContaining({ slug: 'e2e-t332-empty', base_price: 250, discount_price: null, stock_qty: null }),
+      expect.objectContaining({ slug: 'e2e-t332-zero', base_price: 0, discount_price: 0, stock_qty: 0 }),
+    ]);
+
+    // G & H. Invalid numeric values (base_price blank/abc, discount_price abc/>base, stock_qty abc/-1/decimal) + unknown category
+    await uploadAndCommit([
+      'name,slug,category_slug,base_price,discount_price,stock_qty',
+      'Bad Base Empty,e2e-t332-b1,ocean_kits,,0,5',
+      'Bad Base Text,e2e-t332-b2,ocean_kits,abc,,5',
+      'Bad Disc Text,e2e-t332-b3,ocean_kits,200,xyz,5',
+      'Bad Disc High,e2e-t332-b4,ocean_kits,200,250,5',
+      'Bad Stock Text,e2e-t332-b5,ocean_kits,200,,ten',
+      'Bad Stock Neg,e2e-t332-b6,ocean_kits,200,,-2',
+      'Bad Stock Dec,e2e-t332-b7,ocean_kits,200,,2.5',
+      'Unknown Cat,e2e-t332-b8,nonexistent_cat,200,,5',
+    ].join('\n'));
+    await expect(page.locator('#impSummary')).toContainText('0 valid row(s), 8 skipped');
+    await expect(page.locator('#impPreviewWrap')).toContainText('Invalid base_price');
+    await expect(page.locator('#impPreviewWrap')).toContainText('Invalid discount_price');
+    await expect(page.locator('#impPreviewWrap')).toContainText('Invalid stock_qty');
+    await expect(page.locator('#impPreviewWrap')).toContainText('Unknown category "nonexistent_cat"');
+    await expect(page.locator('#impCommit')).toBeDisabled();
+    expect(calls.productsWrite).toHaveLength(5);
+
+    assertZeroEscapedTraffic(safetyGuard);
+  });
 });

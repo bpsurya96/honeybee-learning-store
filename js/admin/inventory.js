@@ -604,6 +604,9 @@
           return;
         }
         var headers = rows[0].map(function (h) { return h.toLowerCase().trim(); });
+        var hasBaseCol = headers.indexOf('base_price') !== -1;
+        var hasDiscountCol = headers.indexOf('discount_price') !== -1;
+        var hasStockCol = headers.indexOf('stock_qty') !== -1;
         var existingSlugs = {};
         state.products.forEach(function (p) { existingSlugs[p.slug] = true; });
         var knownCategories = {};
@@ -615,14 +618,26 @@
 
         for (var r = 1; r < rows.length; r++) {
           var obj = {};
-          headers.forEach(function (h, idx) { obj[h] = rows[r][idx] || ''; });
+          headers.forEach(function (h, idx) { obj[h] = rows[r][idx] != null ? rows[r][idx] : ''; });
           var name = (obj.name || '').trim();
           var slug = slugify(obj.slug || name);
           var cat = (obj.category_slug || state.tab).trim().toLowerCase();
-          var price = Number(obj.base_price);
-          var disc = obj.discount_price !== '' ? Number(obj.discount_price) : null;
+          var rawBase = hasBaseCol ? String(obj.base_price).trim() : '';
+          var rawDisc = hasDiscountCol ? String(obj.discount_price).trim() : '';
+          var rawStock = hasStockCol ? String(obj.stock_qty).trim() : '';
+          var price = rawBase !== '' ? Number(rawBase) : NaN;
+          var disc = rawDisc !== '' ? Number(rawDisc) : null;
           var moq = Math.max(1, parseInt(obj.min_order_qty, 10) || (cat === 'return_gifts' ? 10 : 1));
-          var stock = obj.stock_qty !== '' ? Math.max(0, parseInt(obj.stock_qty, 10) || 0) : null;
+          var stock = null;
+          var stockInvalid = false;
+          if (rawStock !== '') {
+            var parsedStock = Number(rawStock);
+            if (!Number.isFinite(parsedStock) || !Number.isInteger(parsedStock) || parsedStock < 0) {
+              stockInvalid = true;
+            } else {
+              stock = parsedStock;
+            }
+          }
           var err = '';
           if (!name) err = 'Missing name';
           else if (!slug) err = 'Invalid slug';
@@ -630,6 +645,7 @@
           else if (!knownCategories[cat]) err = 'Unknown category "' + cat + '"';
           else if (!Number.isFinite(price) || price < 0) err = 'Invalid base_price';
           else if (disc !== null && (!Number.isFinite(disc) || disc < 0 || disc > price)) err = 'Invalid discount_price';
+          else if (stockInvalid) err = 'Invalid stock_qty';
           if (!err) { existingSlugs[slug] = true; validCount++; }
           parsedItems.push({
             valid: !err, error: err,
