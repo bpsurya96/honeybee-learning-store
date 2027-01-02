@@ -545,3 +545,327 @@ export function mockInjectionDashboardSummary(days = 30) {
     ],
   });
 }
+
+/* ─── Synthetic Admin Analytics & BI Fixtures (T32) ─── */
+
+/**
+ * Matches all 19 keys of `summary` and all 12 top-level keys returned by
+ * public.get_v2_bi_analytics(p_from, p_to, p_source)
+ * in supabase/migrations/20261229000008_fix_bi_analytics_rpc.sql.
+ */
+export function mockAnalyticsSummary(overrides: Record<string, unknown> = {}) {
+  return {
+    visitors: 240,
+    sessions: 380,
+    returning_sessions: 95,
+    product_views: 520,
+    add_to_cart: 85,
+    checkout_started: 32,
+    total_orders: 15,
+    completed_orders: 9,
+    pending_orders: 4,
+    cancelled_orders: 2,
+    revenue: 14500,
+    revenue_paid: 11200,
+    aov: 1115.38,
+    unique_buyers: 10,
+    new_buyers: 7,
+    repeat_buyers: 3,
+    repeat_pct: 30,
+    conversion_rate: 5.42,
+    avg_order_frequency: 1.3,
+    ...overrides,
+  };
+}
+
+export function mockBiAnalyticsResponse(overrides: Record<string, unknown> = {}) {
+  return {
+    summary: mockAnalyticsSummary(),
+    funnel: [
+      { stage: 'Website Visitors', count: 240 },
+      { stage: 'Product Views', count: 520 },
+      { stage: 'Add to Cart', count: 85 },
+      { stage: 'Checkout Started', count: 32 },
+      { stage: 'Orders Completed', count: 9 },
+    ],
+    sources: [
+      {
+        source: 'Direct',
+        visitors: 110,
+        sessions: 175,
+        views: 230,
+        orders: 6,
+        revenue: 6800,
+        conv_rate: 5.45,
+      },
+      {
+        source: 'Instagram',
+        visitors: 80,
+        sessions: 120,
+        views: 190,
+        orders: 5,
+        revenue: 5100,
+        conv_rate: 6.25,
+      },
+      {
+        source: 'ChatGPT Search',
+        visitors: 50,
+        sessions: 85,
+        views: 100,
+        orders: 2,
+        revenue: 2600,
+        conv_rate: 4,
+      },
+    ],
+    ai_sources: [
+      {
+        source: 'ChatGPT Search',
+        visitors: 50,
+        sessions: 85,
+        referrers: 'chatgpt.com',
+      },
+      {
+        source: 'Perplexity AI',
+        visitors: 12,
+        sessions: 16,
+        referrers: 'perplexity.ai',
+      },
+    ],
+    products_sales: [
+      {
+        product: 'E2E Analytics Activity Pack',
+        category: 'theme_books',
+        units: 12,
+        orders: 8,
+        revenue: 9600,
+      },
+      {
+        product: 'E2E Analytics Ocean Kit',
+        category: 'ocean_kits',
+        units: 5,
+        orders: 5,
+        revenue: 4900,
+      },
+    ],
+    products_viewed: [
+      {
+        product: 'E2E Analytics Activity Pack',
+        category: 'theme_books',
+        views: 310,
+      },
+      {
+        product: 'E2E Analytics Chart Set',
+        category: 'charts',
+        views: 140,
+      },
+    ],
+    categories: [
+      { category: 'theme_books', units: 12, revenue: 9600 },
+      { category: 'ocean_kits', units: 5, revenue: 4900 },
+    ],
+    age_groups: [
+      { age_group: '3-5', units: 10, revenue: 8500 },
+      { age_group: '6-8', units: 7, revenue: 6000 },
+    ],
+    editions: [
+      { edition: 'customized', units: 11, revenue: 10200 },
+      { edition: 'standard', units: 6, revenue: 4300 },
+    ],
+    daily: [
+      { day: '2026-12-31', sessions: 110, visitors: 72, page_views: 420 },
+      { day: '2027-01-01', sessions: 145, visitors: 92, page_views: 560 },
+      { day: '2027-01-02', sessions: 125, visitors: 76, page_views: 470 },
+    ],
+    devices: [
+      { name: 'mobile', count: 255 },
+      { name: 'desktop', count: 125 },
+    ],
+    browsers: [
+      { name: 'Chrome', count: 240 },
+      { name: 'Safari', count: 140 },
+    ],
+    ...overrides,
+  };
+}
+
+export function mockEmptyBiAnalyticsResponse() {
+  return {
+    summary: mockAnalyticsSummary({
+      visitors: 0,
+      sessions: 0,
+      returning_sessions: 0,
+      product_views: 0,
+      add_to_cart: 0,
+      checkout_started: 0,
+      total_orders: 0,
+      completed_orders: 0,
+      pending_orders: 0,
+      cancelled_orders: 0,
+      revenue: 0,
+      revenue_paid: 0,
+      aov: 0,
+      unique_buyers: 0,
+      new_buyers: 0,
+      repeat_buyers: 0,
+      repeat_pct: 0,
+      conversion_rate: 0,
+      avg_order_frequency: 0,
+    }),
+    funnel: [],
+    sources: [],
+    ai_sources: [],
+    products_sales: [],
+    products_viewed: [],
+    categories: [],
+    age_groups: [],
+    editions: [],
+    daily: [],
+    devices: [],
+    browsers: [],
+  };
+}
+
+export function mockIncompleteBiAnalyticsResponse() {
+  return {
+    summary: null,
+    sources: [
+      {
+        source: 'E2E Partial Source',
+        visitors: 5,
+        sessions: 7,
+        views: 9,
+        orders: 1,
+        revenue: null,
+      },
+    ],
+    // Intentionally omit funnel, ai_sources, products_sales, products_viewed,
+    // categories, age_groups, editions, daily, devices, browsers
+  };
+}
+
+export function mockInjectionBiAnalyticsResponse() {
+  return mockBiAnalyticsResponse({
+    sources: [
+      {
+        source: '<img src=x onerror="window.__hblXssHit=true">E2E Src',
+        visitors: 10,
+        sessions: 12,
+        views: 18,
+        orders: 1,
+        revenue: 500,
+        conv_rate: 10,
+      },
+    ],
+    ai_sources: [
+      {
+        source: '<script>window.__hblXssHit=true</script>AI Bot',
+        visitors: 4,
+        sessions: 6,
+        referrers: '<svg onload="window.__hblXssHit=true">ref.test',
+      },
+    ],
+    products_sales: [
+      {
+        product: '<b>E2E Prod<img src=x onerror="window.__hblXssHit=true"></b>',
+        category: '<script>window.__hblXssHit=true</script>cat',
+        units: 2,
+        orders: 1,
+        revenue: 600,
+      },
+    ],
+    products_viewed: [
+      {
+        product: '<i>Viewed<script>window.__hblXssHit=true</script></i>',
+        category: '<img src=x onerror="window.__hblXssHit=true">vcat',
+        views: 33,
+      },
+    ],
+    categories: [
+      {
+        category: '<svg onload="window.__hblXssHit=true">CatX</svg>',
+        units: 2,
+        revenue: 600,
+      },
+    ],
+    devices: [
+      {
+        name: '<img src=x onerror="window.__hblXssHit=true">E2E Device',
+        count: 15,
+      },
+    ],
+    browsers: [
+      {
+        name: '<script>window.__hblXssHit=true</script>E2E Browser',
+        count: 20,
+      },
+    ],
+  });
+}
+
+export function mockCsvSafetyBiAnalyticsResponse() {
+  return mockBiAnalyticsResponse({
+    sources: [
+      {
+        source: 'Direct, Organic',
+        visitors: 10,
+        sessions: 12,
+        views: 20,
+        orders: 2,
+        revenue: 1000,
+        conv_rate: 20,
+      },
+      {
+        source: 'Quoted "Source"\nLine2',
+        visitors: 5,
+        sessions: 6,
+        views: 8,
+        orders: 1,
+        revenue: 500,
+        conv_rate: 20,
+      },
+      {
+        source: '=CMD|\' /C calc\'!A0',
+        visitors: 1,
+        sessions: 1,
+        views: 1,
+        orders: 0,
+        revenue: 0,
+        conv_rate: 0,
+      },
+      {
+        source: '+1+1',
+        visitors: 2,
+        sessions: 2,
+        views: 3,
+        orders: 0,
+        revenue: 0,
+        conv_rate: 0,
+      },
+      {
+        source: '-2-3',
+        visitors: 3,
+        sessions: 3,
+        views: 4,
+        orders: 0,
+        revenue: 0,
+        conv_rate: 0,
+      },
+      {
+        source: '@SUM(A1:A2)',
+        visitors: 4,
+        sessions: 4,
+        views: 5,
+        orders: 0,
+        revenue: 0,
+        conv_rate: 0,
+      },
+    ],
+  });
+}
+
+export const MOCK_ANALYTICS_RPC_ERROR = {
+  code: 'P0001',
+  details: null,
+  hint: null,
+  message: 'Simulated BI analytics RPC failure.',
+};
