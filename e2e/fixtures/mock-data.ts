@@ -1244,3 +1244,70 @@ export const MOCK_DELETE_BLOCKED_ERROR = {
   hint: null,
   message: 'This product is referenced by 2 order item(s). Deactivate it instead of deleting so order history stays intact.',
 };
+
+/* ─── Synthetic Admin Media Library Fixtures (T34) ─── */
+
+export function mockStorageFolderMap(): Record<
+  string,
+  Array<{
+    name: string;
+    id: string | null;
+    updated_at?: string;
+    created_at?: string;
+    metadata?: { size: number; mimetype: string };
+  }>
+> {
+  return {
+    'theme-based': [
+      { name: 'dino-book', id: null },
+    ],
+    'theme-based/dino-book': [
+      {
+        name: 'cover.webp',
+        id: '00000000-0000-4000-8000-00000000m001',
+        updated_at: '2027-01-01T10:00:00.000Z',
+        metadata: { size: 42000, mimetype: 'image/webp' },
+      },
+      {
+        name: 'cover_thumb.webp',
+        id: '00000000-0000-4000-8000-00000000m002',
+        updated_at: '2027-01-01T10:00:00.000Z',
+        metadata: { size: 12000, mimetype: 'image/webp' },
+      },
+    ],
+    'ocean-kits': [
+      {
+        name: 'orphan-kit.webp',
+        id: '00000000-0000-4000-8000-00000000m003',
+        updated_at: '2027-01-01T11:00:00.000Z',
+        metadata: { size: 28000, mimetype: 'image/webp' },
+      },
+    ],
+    'divine-stories': [],
+    'return-gifts': [],
+    charts: [],
+    homepage: [],
+    categories: [],
+  };
+}
+
+export function mockMediaRefTables() {
+  return {
+    products: [
+      {
+        default_image_path: 'theme-based/dino-book/cover.webp',
+        default_thumbnail_url: 'https://ahoxenaspjpnddpnctss.supabase.co/storage/v1/object/public/product-images/theme-based/dino-book/cover_thumb.webp',
+      },
+    ],
+    product_images: [],
+    product_included_items: [],
+    site_content: [],
+    product_categories: [],
+  };
+}
+
+export const MOCK_STORAGE_ERROR = {
+  statusCode: '500',
+  error: 'Internal Server Error',
+  message: 'Simulated Storage failure.',
+};

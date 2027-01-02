@@ -1,6 +1,6 @@
 # HoneyBee Learning Store — Phased Automation Implementation Plan
 
-> **Current Status:** **Phase 1 — COMPLETE** (99 passed, 0 failed, 1 skipped, 0 flaky). **Phase 2 — IN PROGRESS (Stage 1 / T19: 6/6; Stage 2 / T21: 3/3; Stage 3 / T23: 3/3; Stage 4 / T26: 5/5; Stage 5 / T28: 7/7; Stage 6 / T29: 7/7; Stage 7 / T31: 9/9; Stage 8 / T32: 12/12; Stage 9 / T33 + T33.1 + T33.2: 26/26 — mocked only, zero live writes).** See [PHASE_1_EXECUTION_REPORT.md](./PHASE_1_EXECUTION_REPORT.md) and portable summary [phase1-summary.json](./phase1-summary.json). **Awaiting explicit user approval** before starting T34–T39.
+> **Current Status:** **Phase 1 — COMPLETE** (99 passed, 0 failed, 1 skipped, 0 flaky). **Phase 2 — IN PROGRESS (Stage 1 / T19: 6/6; Stage 2 / T21: 3/3; Stage 3 / T23: 3/3; Stage 4 / T26: 5/5; Stage 5 / T28: 7/7; Stage 6 / T29: 7/7; Stage 7 / T31: 9/9; Stage 8 / T32: 12/12; Stage 9 / T33–T33.2: 26/26; Stage 10 / T34: 9/9 — mocked only, zero live writes).** See [PHASE_1_EXECUTION_REPORT.md](./PHASE_1_EXECUTION_REPORT.md) and portable summary [phase1-summary.json](./phase1-summary.json). **Awaiting explicit user approval** before starting T35–T39.
 
 ---
 
@@ -222,9 +222,29 @@
   - **Regression Test Added (`T33.2`, cases A–H):** Standard full-template CSV, absent `discount_price` (`null`), absent `stock_qty` (`null`), absent both (`null`, `null`, Return Gift MOQ `10`), explicit empty optionals (`null`), valid `0` values (`0`), invalid numerics (`base_price` empty/`abc`, `discount_price` `xyz`/`>base`, `stock_qty` `ten`/`-2`/`2.5`), and unknown category (`bogus`/`nonexistent_cat`), asserting exact `POST /rest/v1/products` payloads.
   - **Results:** Independent T33 suite **26 / 26 passed** (`45.1s`, `T33.2` `2.9s`); standalone `safety-guard.spec.ts` **3 / 3 passed** (`3.3s`); combined Phase 2 suite **81 / 81 passed** (`2.6m`, `workers: 1`); `npm test` **114 / 114 passed** (`159.64ms`); `npm run check` **0 errors, 0 warnings, 30 hints** (110 files); `npm run build` **54 pages built in `2.60s`** (pre-build `2.34s`).
 
+**Stage 10 Completed (2027-01-02) — T34 Admin Media Library (`e2e/admin/media-library.spec.ts` + Defect Remediation):**
+- **Status:** **9 / 9 passed** independently (`15.0s`), standalone `safety-guard.spec.ts` **3 / 3 passed** (`2.5s`), and **90 / 90 passed** combined across all Phase 2 suites (`2.8m`, `workers: 1`).
+- **Existing Checks:** `npm test` **114 / 114 passed** (`161.09ms`), `npm run check` **0 errors, 0 warnings, 31 hints** (110 files), `npm run build` **54 pages built in `2.08s`** (pre-build `3.36s`).
+- **Files Created / Modified:** Created `e2e/admin/media-library.spec.ts`; extended `e2e/fixtures/mock-data.ts` with `mockStorageFolderMap()`, `mockMediaRefTables()`, and `MOCK_STORAGE_ERROR`; fixed verified defects in `js/admin/media.js` and `js/admin/media-library.js`. `e2e/fixtures/safety-guard.ts` and all T19–T33.2 specs untouched.
+- **Verified Storage & RPC Contracts (`js/admin/media.js`, `js/admin/media-library.js`, `supabase/migrations/20270101000009_fix_bug058_db_hygiene.sql`):**
+  - Bucket: `product-images` (public read, admin-only write; 7 root folders scanned recursively: `theme-based`, `ocean-kits`, `divine-stories`, `return-gifts`, `charts`, `homepage`, `categories`).
+  - List: `POST /storage/v1/object/list/product-images` (`{ prefix, limit: 200, sortBy }`).
+  - Upload: `POST /storage/v1/object/product-images/<folder>/<ts>-<rnd>.webp` + paired `_thumb.webp` (auto-converted via Canvas WebP, max 20 MB input, max 5 MB output; PDF/unsupported MIME rejected client-side).
+  - Delete: `POST /rest/v1/rpc/is_storage_path_referenced` (`{ p_bucket, p_path }`) → `DELETE /storage/v1/object/product-images` (`{ prefixes: [...] }`) only when unreferenced.
+  - Upload-failure alert (isolated locally): `POST /functions/v1/telegram-notify` (`{ action: 'event', event_type: 'image_upload_failed', ... }`).
+  - Reference scan tables: `products`, `product_images`, `product_included_items`, `site_content`, `product_categories`.
+- **Verified Defects Fixed:**
+  1. `js/admin/media-library.js`: `listFolderRecursive()` silently swallowed Storage list errors (rendering empty state instead of error). Now records `state.loadErrors`, renders explicit error/warning banner with working `Retry` button, and preserves healthy folders.
+  2. `js/admin/media.js:304-325` + `media-library.js`: `safeRemoveStoragePaths()` treated `is_storage_path_referenced` RPC errors identically to `refRes.data === true` (`skipped++`), causing UI to falsely claim `"image is still referenced"`. Now fails closed and returns `{ removed, skipped, errors, error }`, surfacing the real RPC error.
+  3. `js/admin/media-library.js`: Upload dropzone and delete buttons lacked in-flight guards; failed uploads previously clobbered error status and needlessly called `loadFiles()`. Now guards concurrent upload/delete/load/scan operations, disables file input/buttons while pending, preserves error messages, and only reloads after at least 1 upload succeeds.
+  4. `js/admin/media-library.js`: `navigator.clipboard.writeText()` lacked `.catch()`, risking unhandled promise rejections when clipboard access is denied. Now falls back to displaying the URL toast.
+- **Scenarios Covered (A–N):** A. admin auth denial (`0` Storage calls); B. existing records, KPIs, folder/search filters, preview drawer & clipboard fallback; C/G/M. valid PNG → WebP + `_thumb.webp` upload path contract; D/E. PDF, GIF, and `> 20 MB` rejection (`0` uploads); H. upload failure error, `telegram-notify` isolation, grid preserved & retry recovery; I/N. cancel safeguard, referenced-file protection & orphan delete; J. ref-check RPC `500` & Storage `DELETE 500` preserve records and show real errors; K. upload & delete in-flight guards; L. full/partial Storage list failures + `Retry`, empty state, & `Check References` (`_thumb.webp` pairing + ref filtering).
+- **Not Implemented / Deferred to Phase 3:** No `media_assets` metadata table, multi-select bulk delete, or alt-text/rename/move UI exists in `/admin/media`. `scanReferences()` checks the 5 catalog/content tables (backend `is_storage_path_referenced` additionally checks `order_items.selected_image_url`, so safe delete protects historical orders). Real Storage uploads/deletes, real WebP byte size verification against bucket limits, and live Telegram failure alerts are deferred to Phase 3.
+- **Safety Verification:** Test-level LIFO `page.route()` mocks intercepted `/auth/v1/**`, `/functions/v1/telegram-notify`, `/storage/v1/**`, RPCs, and reference tables locally (never `route.continue()`); `safety-guard.ts` untouched; `allowedSupabaseReads === []`, `blocked_edge_function === []`, `unexpectedWrites === []` across all 9 tests.
+
 **Remaining Phase 2 Workflows (Not Started — Approval Required):**
 - Customer mocked writes: **All planned customer workflows complete (T19, T21, T23, T26, T28, T29).**
-- Admin mocked workflows: **T31 (9/9), T32 (12/12), and T33 + T33.1 + T33.2 (26/26) complete.** Remaining **T34–T39** payload contract assertions across Media Library upload/delete guard, Orders manual order/status/print invoice, Production, Procurement, CRM, Marketing, Loyalty, Reviews, Finance, Content, Settings.
+- Admin mocked workflows: **T31 (9/9), T32 (12/12), T33–T33.2 (26/26), and T34 (9/9) complete.** Remaining **T35–T39** payload contract assertions across Orders manual order/status/print invoice, Production, Procurement, CRM, Marketing, Loyalty, Reviews, Finance, Content, Settings.
 
 **Exit Criteria:**
 - Exact request payloads verified against SQL migration signatures (prevents regressions like missing columns or renamed RPC parameters).

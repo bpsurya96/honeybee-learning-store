@@ -299,10 +299,13 @@
 
     var toDelete = [];
     var skipped = 0;
+    var refErrors = [];
     for (var i = 0; i < unique.length; i++) {
       var p = unique[i];
       var refRes = await client.rpc('is_storage_path_referenced', { p_bucket: bucket, p_path: p });
-      if (refRes.error || refRes.data === true) {
+      if (refRes.error) {
+        refErrors.push(refRes.error.message || 'Reference check failed');
+      } else if (refRes.data === true) {
         skipped++;
       } else {
         toDelete.push(p);
@@ -313,10 +316,12 @@
       var delRes = await client.storage.from(bucket).remove(toDelete);
       if (delRes.error) {
         console.warn('Storage cleanup warning:', delRes.error.message);
-        return { removed: 0, skipped: skipped, error: delRes.error.message };
+        return { removed: 0, skipped: skipped, errors: refErrors.length + 1, error: delRes.error.message };
       }
     }
-    return { removed: toDelete.length, skipped: skipped };
+    var out = { removed: toDelete.length, skipped: skipped, errors: refErrors.length };
+    if (refErrors.length) out.error = 'Reference check failed: ' + refErrors[0];
+    return out;
   }
 
   /**

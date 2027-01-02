@@ -13,22 +13,33 @@
     scannedRefs: false,
     folder: 'all',
     refFilter: 'all',
-    search: ''
+    search: '',
+    loadErrors: []
+  };
+  var _inFlight = {
+    upload: false,
+    del: false,
+    load: false,
+    scan: false
   };
 
-  async function listFolderRecursive(prefix, acc, depth) {
+  async function listFolderRecursive(prefix, acc, errors, depth) {
     if (depth > 4) return;
     var res = await A.client().storage.from(M.PUBLIC_BUCKET).list(prefix, {
       limit: 200,
       sortBy: { column: 'name', order: 'asc' }
     });
-    if (res.error || !Array.isArray(res.data)) return;
+    if (res.error) {
+      errors.push((prefix || 'root') + ': ' + (res.error.message || 'Storage list error'));
+      return;
+    }
+    if (!Array.isArray(res.data)) return;
     for (var i = 0; i < res.data.length; i++) {
       var entry = res.data[i];
       if (!entry.name || entry.name === '.emptyFolderPlaceholder') continue;
       var fullPath = prefix ? (prefix + '/' + entry.name) : entry.name;
       if (entry.id === null) {
-        await listFolderRecursive(fullPath, acc, depth + 1);
+        await listFolderRecursive(fullPath, acc, errors, depth + 1);
       } else {
         var pub = A.client().storage.from(M.PUBLIC_BUCKET).getPublicUrl(fullPath);
         acc.push({
@@ -45,20 +56,33 @@
   }
 
   async function loadFiles() {
+    if (_inFlight.load) return;
+    _inFlight.load = true;
+    var reloadBtn = document.getElementById('mlReloadBtn');
+    if (reloadBtn) reloadBtn.disabled = true;
     var grid = document.getElementById('mlGrid');
     grid.innerHTML = '<div class="hba-loading">Listing files in <code>product-images</code>…</div>';
-    var acc = [];
-    for (var i = 0; i < ROOTS.length; i++) {
-      await listFolderRecursive(ROOTS[i], acc, 0);
+    try {
+      var acc = [];
+      var errors = [];
+      for (var i = 0; i < ROOTS.length; i++) {
+        await listFolderRecursive(ROOTS[i], acc, errors, 0);
+      }
+      state.files = acc;
+      state.loadErrors = errors;
+      state.scannedRefs = false;
+      state.refMap = {};
+      renderStats();
+      renderGrid();
+    } finally {
+      _inFlight.load = false;
+      if (reloadBtn && reloadBtn.isConnected) reloadBtn.disabled = false;
     }
-    state.files = acc;
-    state.scannedRefs = false;
-    state.refMap = {};
-    renderStats();
-    renderGrid();
   }
 
   async function scanReferences() {
+    if (_inFlight.scan) return;
+    _inFlight.scan = true;
     var btn = document.getElementById('mlScanRefsBtn');
     btn.disabled = true;
     btn.textContent = 'Scanning…';
@@ -115,6 +139,7 @@
     } catch (err) {
       A.toast('Reference scan failed: ' + err.message, 'err');
     } finally {
+      _inFlight.scan = false;
       btn.disabled = false;
       btn.textContent = 'Check References';
     }
@@ -145,11 +170,22 @@
   function renderGrid() {
     var grid = document.getElementById('mlGrid');
     var rows = filtered();
+    var errBanner = '';
+    if (state.loadErrors.length > 0) {
+      errBanner = '<div class="hba-alert err" style="margin-bottom:12px;">Could not list ' + state.loadErrors.length + ' folder(s): ' + A.esc(state.loadErrors[0]) + ' <button type="button" class="hba-btn hba-btn-sm" data-ml-retry="1" style="margin-left:8px;">Retry</button></div>';
+    }
     if (!rows.length) {
-      grid.innerHTML = '<div class="hba-empty"><strong>No images match these filters</strong>Upload images above or run the optional migration script to copy local assets to Supabase Storage.</div>';
+      if (state.loadErrors.length > 0 && state.files.length === 0) {
+        grid.innerHTML = errBanner;
+        grid.querySelector('[data-ml-retry]').addEventListener('click', loadFiles);
+        return;
+      }
+      grid.innerHTML = errBanner + '<div class="hba-empty"><strong>No images match these filters</strong>Upload images above or run the optional migration script to copy local assets to Supabase Storage.</div>';
+      var rBtn = grid.querySelector('[data-ml-retry]');
+      if (rBtn) rBtn.addEventListener('click', loadFiles);
       return;
     }
-    grid.innerHTML = '<div class="hba-img-grid" style="grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:12px;">' +
+    grid.innerHTML = errBanner + '<div class="hba-img-grid" style="grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:12px;">' +
       rows.map(function (f) {
         var refBadge = state.scannedRefs
           ? (state.refMap[f.path] ? '<span class="hba-badge green">In Use</span>' : '<span class="hba-badge amber">Orphan</span>')
@@ -166,11 +202,16 @@
         '</div>';
       }).join('') + '</div>';
 
+    var retryBtn = grid.querySelector('[data-ml-retry]');
+    if (retryBtn) retryBtn.addEventListener('click', loadFiles);
+
     grid.querySelectorAll('[data-ml-copy]').forEach(function (b) {
       b.onclick = function () {
         var u = b.getAttribute('data-ml-copy');
         if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(u).then(function () { A.toast('Public URL copied!', 'ok'); });
+          navigator.clipboard.writeText(u)
+            .then(function () { A.toast('Public URL copied!', 'ok'); })
+            .catch(function () { A.toast(u, 'ok'); });
         } else {
           A.toast(u, 'ok');
         }
@@ -190,21 +231,31 @@
     });
     grid.querySelectorAll('[data-ml-del]').forEach(function (b) {
       b.onclick = async function () {
+        if (_inFlight.del || b.disabled) return;
         var p = b.getAttribute('data-ml-del');
-        var ok = await A.confirm({
-          title: 'Safely delete image?',
-          message: 'Checks all database references before removing "' + p + '" from Supabase Storage. Referenced files are skipped automatically.',
-          confirmText: 'Verify & Delete'
-        });
-        if (!ok) return;
-        var res = await M.safeRemoveStoragePaths([p], M.PUBLIC_BUCKET);
-        if (res.removed > 0) {
-          A.toast('Removed orphaned image.', 'ok');
-          loadFiles();
-        } else if (res.skipped > 0) {
-          A.toast('Skipped — image is still referenced by a product or banner.', 'err');
-        } else {
-          A.toast(res.error || 'Could not delete file.', 'err');
+        _inFlight.del = true;
+        b.disabled = true;
+        try {
+          var ok = await A.confirm({
+            title: 'Safely delete image?',
+            message: 'Checks all database references before removing "' + p + '" from Supabase Storage. Referenced files are skipped automatically.',
+            confirmText: 'Verify & Delete'
+          });
+          if (!ok) return;
+          var res = await M.safeRemoveStoragePaths([p], M.PUBLIC_BUCKET);
+          if (res.removed > 0) {
+            A.toast('Removed orphaned image.', 'ok');
+            await loadFiles();
+          } else if (res.error) {
+            A.toast(res.error, 'err');
+          } else if (res.skipped > 0) {
+            A.toast('Skipped — image is still referenced by a product or banner.', 'err');
+          } else {
+            A.toast('Could not delete file.', 'err');
+          }
+        } finally {
+          _inFlight.del = false;
+          if (b.isConnected) b.disabled = false;
         }
       };
     });
@@ -214,27 +265,57 @@
     M.bindDropzone(document.getElementById('mlDropzone'), {
       multiple: true,
       onFiles: async function (files) {
+        if (_inFlight.upload) {
+          A.toast('An upload is already in progress.', 'err');
+          return;
+        }
+        var dz = document.getElementById('mlDropzone');
+        var fileInp = dz ? dz.querySelector('input[type="file"]') : null;
         var prog = document.getElementById('mlProg');
         var fill = prog.querySelector('.hba-progress-fill');
         var msg = document.getElementById('mlUploadMsg');
         var folder = document.getElementById('mlUploadFolder').value;
+        _inFlight.upload = true;
+        if (fileInp) fileInp.disabled = true;
+        if (dz) dz.classList.add('is-uploading');
         prog.style.display = 'block';
         msg.style.display = 'block';
-        for (var i = 0; i < files.length; i++) {
-          try {
-            await M.uploadProductImage(files[i], {
-              customFolder: folder,
-              preset: 'product',
-              onProgress: function (pct, txt) { fill.style.width = pct + '%'; msg.textContent = txt; }
-            });
-            msg.className = 'hba-upload-msg ok';
-          } catch (err) {
-            msg.className = 'hba-upload-msg err';
-            msg.textContent = err.message;
-            A.toast(err.message, 'err');
+        msg.className = 'hba-upload-msg';
+        var uploaded = 0;
+        var failed = 0;
+        var lastErr = '';
+        try {
+          for (var i = 0; i < files.length; i++) {
+            try {
+              await M.uploadProductImage(files[i], {
+                customFolder: folder,
+                preset: 'product',
+                onProgress: function (pct, txt) { fill.style.width = pct + '%'; msg.textContent = txt; }
+              });
+              uploaded++;
+            } catch (err) {
+              failed++;
+              lastErr = err.message || 'Upload failed.';
+              A.toast(lastErr, 'err');
+            }
           }
+          if (failed > 0 && uploaded === 0) {
+            msg.className = 'hba-upload-msg err';
+            msg.textContent = lastErr;
+          } else if (failed > 0) {
+            msg.className = 'hba-upload-msg err';
+            msg.textContent = uploaded + ' uploaded, ' + failed + ' failed: ' + lastErr;
+          } else if (uploaded > 0) {
+            msg.className = 'hba-upload-msg ok';
+          }
+          if (uploaded > 0) {
+            await loadFiles();
+          }
+        } finally {
+          _inFlight.upload = false;
+          if (fileInp) fileInp.disabled = false;
+          if (dz) dz.classList.remove('is-uploading');
         }
-        loadFiles();
       }
     });
 
