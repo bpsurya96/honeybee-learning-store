@@ -1,6 +1,6 @@
 # HoneyBee Learning Store — Phased Automation Implementation Plan
 
-> **Current Status:** **Phase 1 — COMPLETE** (99 passed, 0 failed, 1 skipped, 0 flaky). **Phase 2 — IN PROGRESS (Stage 1 / T19 Coupon Validation COMPLETE: 6/6 passed; mocked only, zero live writes).** See [PHASE_1_EXECUTION_REPORT.md](./PHASE_1_EXECUTION_REPORT.md) and portable summary [phase1-summary.json](./phase1-summary.json). **Awaiting explicit user approval** before starting T21, T23, T26, T28, T29, or admin workflows.
+> **Current Status:** **Phase 1 — COMPLETE** (99 passed, 0 failed, 1 skipped, 0 flaky). **Phase 2 — IN PROGRESS (Stage 1 / T19: 6/6 passed; Stage 2 / T21: 3/3 passed — mocked only, zero live writes).** See [PHASE_1_EXECUTION_REPORT.md](./PHASE_1_EXECUTION_REPORT.md) and portable summary [phase1-summary.json](./phase1-summary.json). **Awaiting explicit user approval** before starting T23, T26, T28, T29, or admin workflows.
 
 ---
 
@@ -70,8 +70,19 @@
 - **Scenarios Covered:** A. valid coupon + discount + remove; B. invalid coupon; C1. SQL rate-limit contract (`200`); C2. HTTP `429` rate limit; D. strict payload/no-PII contract + blank client-side check; E. transient HTTP `500` retry recovery (`attempts: 1 → 2`).
 - **Safety Verification:** `safety-guard.ts` remained active and unmodified; every `validate_coupon` call was intercepted locally via LIFO `page.route()`; `unexpectedWrites === []`; zero Edge Function invocations; zero DB/Storage writes.
 
+**Stage 2 Completed (2027-01-02) — T21 Mocked Checkout & Order Placement (`e2e/customer/checkout-order.spec.ts`):**
+- **Status:** **3 / 3 passed** (`safety-guard.spec.ts` **3 / 3**, T19 **6 / 6** — 12/12 in 30.8s; `npm test`, `npm run check`, `npm run build` verified).
+- **Fixtures:** Extended `e2e/fixtures/mock-data.ts` with `MOCK_CHECKOUT_CUSTOMER`, `MOCK_ORDER_NUMBER`, and `mockOrderConfirmation()` (reusing `MOCK_CART_ITEM` / `MOCK_CART_SUBTOTAL`).
+- **Verified Contract (`POST /rest/v1/rpc/create_store_order`):**
+  - Request JSON: `{ p_idempotency_key: "cart-<uuid>", p_customer: { name, email, phone, billing_address, notes, coupon_code, redeem_points }, p_items: [...], p_attribution: { traffic_source, utm_source, utm_medium, utm_campaign, landing_page } }`. Client sends **no** prices, discounts, or totals (server-authoritative).
+  - Response JSON (`200`): `{ duplicate, order_number, order_status, payment_status, subtotal_amount, combo_discount, combo_summary, coupon_code, coupon_discount, coupon_warning, points_redeemed, points_discount, total_amount, customer_name, customer_email, customer_phone, billing_address, customer_notes, created_at, items }`.
+  - Side-effect calls isolated locally: `POST /functions/v1/order-notifications` (`{ order_number, idempotency_key }`), `POST /rest/v1/rpc/upsert_abandoned_cart` (`p_consent: false`, null PII, `p_converted_order_number`), and `POST /functions/v1/telegram-notify` (on checkout failure only).
+- **Idempotency Behavior:** `_idempotencyKey` (`cart-<uuid>`) is generated on page load, reset only on cart/coupon/points change or **after order success**. Double-submit while in flight is blocked by `_submitting` + disabled button (`Placing order…`). Retry after transient HTTP `500` **reuses the exact same `p_idempotency_key`**.
+- **Scenarios Covered:** A/B/E/F. successful checkout + exact SQL RPC contract + Edge Function/abandoned-cart isolation + cart clear + `/order-confirmation?order=...` redirect + reload safety; C1. duplicate submit while pending ignored; C2/D. HTTP `500` error preserves cart, blocks redirect, intercepts `telegram-notify`, and retry reuses same idempotency key.
+- **Safety Verification:** Every write endpoint (`create_store_order`, `upsert_abandoned_cart`, `order-notifications`, `telegram-notify`) was explicitly intercepted locally via `page.route()` (never `route.continue()`); `safety-guard.ts` stayed active and unmodified; `unexpectedWrites === []`; zero live DB/Storage/Edge calls.
+
 **Remaining Phase 2 Workflows (Not Started — Approval Required):**
-- Customer mocked writes: **T21** (`create_store_order` + idempotency + redirect), **T23** (`order-notifications` photo retry + IDB clear), **T26** (profile update + monthly limit), **T28** (`customer_reviews` + `review-notify`), **T29** (`submit_website_enquiry`).
+- Customer mocked writes: **T23** (`order-notifications` photo retry + IDB clear), **T26** (profile update + monthly limit), **T28** (`customer_reviews` + `review-notify`), **T29** (`submit_website_enquiry`).
 - Admin mocked workflows: **T31–T39** payload contract assertions across Dashboard, Analytics, Inventory CRUD/bulk price/stock, Media Library upload/delete guard, Orders manual order/status/print invoice, Production, Procurement, CRM, Marketing, Loyalty, Reviews, Finance, Content, Settings.
 
 **Exit Criteria:**

@@ -86,3 +86,64 @@ export const MOCK_COUPON_HTTP_429 = {
   code: '429',
   message: 'Too many requests. Please try again later.',
 };
+
+/* ─── Synthetic Checkout & Order Fixtures (T21) ─── */
+
+export interface MockCheckoutCustomer {
+  name: string;
+  email: string;
+  phone: string;
+  address: string;
+  notes: string;
+}
+
+export const MOCK_CHECKOUT_CUSTOMER: MockCheckoutCustomer = {
+  name: 'E2E Synthetic Parent',
+  email: 'e2e.synthetic@example.test',
+  phone: '9000000001',
+  address: '42 Synthetic Test Avenue, Adyar, Chennai, TN 600020',
+  notes: 'Automated E2E mocked checkout — do not fulfill',
+};
+
+export const MOCK_ORDER_NUMBER = 'HB-20270102-E2E1';
+
+/** Matches public.create_store_order() JSONB return in 20270102000002_rate_limit_create_store_order.sql */
+export function mockOrderConfirmation(overrides: Record<string, unknown> = {}) {
+  return {
+    duplicate: false,
+    order_number: MOCK_ORDER_NUMBER,
+    order_status: 'pending',
+    payment_status: 'unpaid',
+    subtotal_amount: MOCK_CART_SUBTOTAL,
+    combo_discount: 0,
+    combo_summary: null,
+    coupon_code: null,
+    coupon_discount: 0,
+    coupon_warning: null,
+    points_redeemed: 0,
+    points_discount: 0,
+    total_amount: MOCK_CART_SUBTOTAL,
+    customer_name: MOCK_CHECKOUT_CUSTOMER.name,
+    customer_email: MOCK_CHECKOUT_CUSTOMER.email,
+    customer_phone: MOCK_CHECKOUT_CUSTOMER.phone,
+    billing_address: MOCK_CHECKOUT_CUSTOMER.address,
+    customer_notes: MOCK_CHECKOUT_CUSTOMER.notes,
+    created_at: '2027-01-02T07:00:00.000Z',
+    items: [
+      {
+        product_name: MOCK_CART_ITEM.title,
+        material: null,
+        product_type: MOCK_CART_ITEM.product_type,
+        age_band: null,
+        child_age: null,
+        child_name: null,
+        has_photo_attachment: false,
+        customization_details: {},
+        quantity: MOCK_CART_ITEM.quantity,
+        unit_price: MOCK_CART_ITEM.unit_price,
+        total_price: MOCK_CART_SUBTOTAL,
+      },
+    ],
+    ...overrides,
+  };
+}
