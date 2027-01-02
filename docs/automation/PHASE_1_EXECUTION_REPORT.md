@@ -132,3 +132,34 @@ During test execution, `safety-guard.ts` automatically intercepted and blocked:
 2. `js/admin/core.js:391-392` listens with `function (event, session)` whereas `js/auth.js:58` emits `(user, session)`.
 3. **New Phase 1 finding:** `js/product-dynamic.js:930` shows `"Product not found"` (no Retry) when `fetchProductBySlug` returns `{ error }` on HTTP 500.
 4. **Confirmed Phase 1 findings:** 5 catalog pages silently fall back to local JSON/hardcoded data on HTTP 500.
+
+---
+
+## 9. Stage 1 Fix Update — Dynamic Product Detail DB Failure Handling (2027-01-02)
+
+*(Historical Phase 1 baseline results in §§4–8 above are preserved unchanged.)*
+
+### Root Cause
+In `js/product-dynamic.js`, `C.fetchProductBySlug(slug)` calls `@supabase/supabase-js` v2 `.maybeSingle()`, which **resolves** with `{ data: null, error: { ... } }` on HTTP 500 and network errors instead of rejecting. The original code checked `if (res.error || !res.data)` together and bypassed the `catch` block, falsely rendering **`"Product not found"`** with **no Retry button** during server/network outages.
+
+### Files Modified
+- `js/product-dynamic.js` — Added `isNetworkError()` and `renderLoadError()` helpers; checked `res.error` **before** `!res.data`; separated HTTP/server errors (`"Could not load product details"`), network failures (`"Connection error"`), missing/unavailable client, invalid product payloads, and genuinely missing products (`!res.error && !res.data` → `"Product not found"`). Clears stale `state` on error/retry and wires `#pdRetryBtn` to re-invoke `init()` in-page.
+- `e2e/database/failure-fallback.spec.ts` — Expanded dynamic product detail coverage to 4 dedicated tests: HTTP 500 error + Retry, network failure (`abort('failed')`) + Retry, genuine missing product (empty HTTP `200` `null`) retaining `"Product not found"` without Retry, and Retry button re-fetch recovery (`attempts: 1 → 2`).
+
+### Verification Results (Before → After)
+- `npm test`: **114 / 114 passed** (unchanged)
+- `npm run check`: **0 errors, 0 warnings** (110 files, 29 pre-existing hints)
+- `npm run build`: **54 pages built** (2.99s)
+- Targeted Playwright (5 tests): **5 / 5 passed** (live load, HTTP 500, network failure, missing product, Retry recovery)
+- Full Phase 1 Playwright suite: **70 passed / 6 failed / 1 skipped** → **74 passed / 5 failed / 1 skipped** (80 total tests, 3.3m; all screenshots/traces for the 5 remaining failures freshly generated in `e2e/reports/test-results/` and `e2e/reports/html/`).
+
+### Remaining Failures (5 — Out of Scope for Stage 1)
+Only the 5 previously documented silent static-fallback catalog pages remain failing in `e2e/database/failure-fallback.spec.ts`:
+1. `/products.html`
+2. `/theme-books.html`
+3. `/divine-stories.html`
+4. `/ocean-kits.html`
+5. `/return-gifts.html`
+
+### Safety Confirmation
+- Zero Supabase schema/data modifications, zero migrations, zero Storage writes, zero emails/Telegram alerts, safety guard remained active throughout, secret scan clean.

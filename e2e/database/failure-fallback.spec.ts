@@ -62,10 +62,104 @@ test.describe('Database Failure & Fallback Behavior', () => {
     await page.goto('/products/detail.html?slug=fruits', { waitUntil: 'networkidle' });
 
     const root = page.locator('#pdDynamicRoot');
-    await expect(root).toContainText(/could not load|unable to load|error|retry/i, {
+    await expect(root).toContainText(/could not load product details|server error/i, {
       timeout: 15_000,
     });
+    await expect(root).not.toContainText(/product not found/i);
     await expect(root.getByRole('button', { name: /retry/i })).toBeVisible();
+  });
+
+  test('dynamic product detail shows connection error + Retry on network failure', async ({
+    page,
+  }) => {
+    await page.route(`https://${SUPABASE_HOST}/rest/v1/products**`, async (route) => {
+      await route.abort('failed');
+    });
+    await page.goto('/products/detail.html?slug=fruits', { waitUntil: 'networkidle' });
+
+    const root = page.locator('#pdDynamicRoot');
+    await expect(root).toContainText(/connection error|could not connect/i, {
+      timeout: 15_000,
+    });
+    await expect(root).not.toContainText(/product not found/i);
+    await expect(root.getByRole('button', { name: /retry/i })).toBeVisible();
+  });
+
+  test('dynamic product detail retains Product not found for genuinely missing product (empty 200)', async ({
+    page,
+  }) => {
+    await page.route(`https://${SUPABASE_HOST}/rest/v1/products**`, async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: 'null',
+      });
+    });
+    await page.goto('/products/detail.html?slug=definitely-does-not-exist-e2e', {
+      waitUntil: 'networkidle',
+    });
+
+    const root = page.locator('#pdDynamicRoot');
+    await expect(root).toContainText(/product not found/i, { timeout: 15_000 });
+    await expect(root.getByRole('link', { name: /browse all products/i })).toBeVisible();
+    await expect(root.getByRole('button', { name: /retry/i })).toHaveCount(0);
+  });
+
+  test('dynamic product detail Retry button re-fetches and renders product when backend recovers', async ({
+    page,
+  }) => {
+    let attempts = 0;
+    await page.route(`https://${SUPABASE_HOST}/rest/v1/products**`, async (route) => {
+      attempts += 1;
+      if (attempts === 1) {
+        await route.fulfill({
+          status: 500,
+          contentType: 'application/json',
+          body: JSON.stringify({ message: 'Transient simulated HTTP 500' }),
+        });
+        return;
+      }
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          id: '00000000-0000-4000-8000-000000000099',
+          slug: 'e2e-retry-recovery-book',
+          category_slug: 'charts',
+          name: 'E2E Retry Recovery Chart',
+          short_description: 'Recovered cleanly after Retry.',
+          description: 'Rendered after mocked backend recovery.',
+          base_price: 99,
+          discount_price: null,
+          is_active: true,
+          is_archived: false,
+          default_image_url: '/images/logo/logo.png',
+          default_thumbnail_url: '/images/logo/logo.png',
+          fallback_emoji: '📋',
+          attributes: {},
+          product_age_groups: [],
+          product_variations: [],
+          product_images: [],
+          product_included_items: [],
+        }),
+      });
+    });
+
+    await page.goto('/products/detail.html?slug=e2e-retry-recovery-book', {
+      waitUntil: 'networkidle',
+    });
+
+    const root = page.locator('#pdDynamicRoot');
+    await expect(root).toContainText(/could not load product details|server error/i, {
+      timeout: 15_000,
+    });
+    expect(attempts).toBe(1);
+
+    await root.getByRole('button', { name: /retry/i }).click();
+
+    await expect(root).toContainText('E2E Retry Recovery Chart', { timeout: 15_000 });
+    await expect(root).toContainText('₹99');
+    expect(attempts).toBe(2);
   });
 
   for (const target of [

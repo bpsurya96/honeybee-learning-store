@@ -914,27 +914,109 @@
     });
   }
 
+  function isNetworkError(err) {
+    if (!err) return false;
+    var msg = String(err.message || err.details || err || '');
+    return /failed to fetch|networkerror|load failed|fetch failed|network request failed|timed out|err_network|err_internet/i.test(msg);
+  }
+
+  function renderLoadError(title, message, showBrowseLink) {
+    state.product = null;
+    state.ageGroups = [];
+    state.variations = [];
+    state.images = [];
+    state.includedItems = [];
+    root.innerHTML =
+      '<div style="text-align:center;padding:64px 20px;" role="alert">' +
+        '<h2>' + esc(title) + '</h2>' +
+        '<p style="color:var(--sf-muted);">' + esc(message) + '</p>' +
+        '<div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:16px;">' +
+          '<button type="button" id="pdRetryBtn" class="sf-btn sf-btn-primary">Retry</button>' +
+          (showBrowseLink ? '<a href="/products.html" class="sf-btn sf-btn-outline">Browse All Products</a>' : '') +
+        '</div>' +
+      '</div>';
+    var retryBtn = document.getElementById('pdRetryBtn');
+    if (retryBtn) {
+      retryBtn.addEventListener('click', function () {
+        retryBtn.disabled = true;
+        retryBtn.textContent = 'Retrying…';
+        init();
+      });
+    }
+  }
+
   async function init() {
     var params = new URLSearchParams(global.location.search);
     var slug = params.get('slug') || params.get('id') || '';
     if (!slug) {
+      state.product = null;
       root.innerHTML = '<div style="text-align:center;padding:64px 20px;"><h2>Product not specified</h2><a href="/products.html" class="sf-btn sf-btn-primary">Browse All Products</a></div>';
+      return;
+    }
+
+    if (!global.HBLAuth || !global.HBLAuth.getClient()) {
+      renderLoadError(
+        'Could not load product details',
+        'Unable to connect to our store service right now. Please try again.',
+        true
+      );
       return;
     }
 
     var res;
     try {
       res = await C.fetchProductBySlug(slug);
-    } catch (_err) {
-      root.innerHTML = '<div style="text-align:center;padding:64px 20px;"><h2>Could not load product details</h2><p style="color:var(--sf-muted);">Please check your connection and try again.</p><button type="button" class="sf-btn sf-btn-primary" onclick="location.reload()">Retry</button></div>';
+    } catch (err) {
+      if (isNetworkError(err)) {
+        renderLoadError(
+          'Connection error',
+          'Could not connect to load this product. Please check your internet connection and try again.',
+          true
+        );
+      } else {
+        renderLoadError(
+          'Could not load product details',
+          'We encountered a temporary server error while loading this product. Please try again.',
+          true
+        );
+      }
       return;
     }
-    if (res.error || !res.data) {
+
+    if (!res || res.error) {
+      var loadErr = res && res.error ? res.error : null;
+      if (isNetworkError(loadErr)) {
+        renderLoadError(
+          'Connection error',
+          'Could not connect to load this product. Please check your internet connection and try again.',
+          true
+        );
+      } else {
+        renderLoadError(
+          'Could not load product details',
+          'We encountered a temporary server error while loading this product. Please try again.',
+          true
+        );
+      }
+      return;
+    }
+
+    if (!res.data) {
+      state.product = null;
       root.innerHTML = '<div style="text-align:center;padding:64px 20px;"><h2>Product not found</h2><p style="color:var(--sf-muted);">This item may be unavailable or hidden.</p><a href="/products.html" class="sf-btn sf-btn-primary">Browse All Products</a></div>';
       return;
     }
 
     var p = res.data;
+    if (typeof p !== 'object' || !p.id || !p.slug || !p.name) {
+      renderLoadError(
+        'Could not load product details',
+        'Received invalid product data from the server. Please try again.',
+        true
+      );
+      return;
+    }
+
     state.product = p;
     state.ageGroups = (p.product_age_groups || []).filter(function (a) { return a.is_active !== false; }).sort(function (a, b) { return (a.sort_order || 0) - (b.sort_order || 0); });
     state.variations = (p.product_variations || []).filter(function (v) { return v.is_active !== false; }).sort(function (a, b) { return (a.sort_order || 0) - (b.sort_order || 0); });
