@@ -1,6 +1,6 @@
 # HoneyBee Learning Store — Phased Automation Implementation Plan
 
-> **Current Status:** **Phase 1 — COMPLETE** (99 passed, 0 failed, 1 skipped, 0 flaky). See [PHASE_1_EXECUTION_REPORT.md](./PHASE_1_EXECUTION_REPORT.md) and portable summary [phase1-summary.json](./phase1-summary.json). **Awaiting explicit user approval** before starting Phase 2 (mocked write-path automation) or Phase 3.
+> **Current Status:** **Phase 1 — COMPLETE** (99 passed, 0 failed, 1 skipped, 0 flaky). **Phase 2 — IN PROGRESS (Stage 1 / T19 Coupon Validation COMPLETE: 6/6 passed; mocked only, zero live writes).** See [PHASE_1_EXECUTION_REPORT.md](./PHASE_1_EXECUTION_REPORT.md) and portable summary [phase1-summary.json](./phase1-summary.json). **Awaiting explicit user approval** before starting T21, T23, T26, T28, T29, or admin workflows.
 
 ---
 
@@ -55,13 +55,24 @@
 
 ---
 
-## Phase 2 — Mocked Write-Path E2E Suite (Zero Live Mutations)
+## Phase 2 — Mocked Write-Path E2E Suite (IN PROGRESS — Zero Live Mutations)
 
 **Scope:** Full end-to-end validation of every write workflow by intercepting Supabase REST/RPC/Edge Function calls with Playwright `page.route()` and deterministic fixtures (`e2e/fixtures/mock-data.ts`).
 
-**Deliverables:**
-- Mocked customer writes: T19 (`validate_coupon` valid/invalid/429), T21 (`create_store_order` + idempotency + redirect), T23 (`order-notifications` photo retry + IDB clear), T26 (profile update + monthly limit), T28 (`customer_reviews` + `review-notify`), T29 (`submit_website_enquiry`).
-- Mocked admin workflows: T31–T39 payload contract assertions across Dashboard, Analytics, Inventory CRUD/bulk price/stock, Media Library upload/delete guard, Orders manual order/status/print invoice, Production, Procurement, CRM, Marketing, Loyalty, Reviews, Finance, Content, Settings.
+**Stage 1 Completed (2027-01-02) — T19 Coupon Validation (`e2e/customer/coupon-validation.spec.ts`):**
+- **Status:** **6 / 6 passed** (`safety-guard.spec.ts` **3 / 3 passed**, `npm test` **114 / 114**, `npm run check` **0 errors / 0 warnings**, `npm run build` **54 pages**).
+- **Fixture:** Added `e2e/fixtures/mock-data.ts` (synthetic cart item & `validate_coupon` response builders; zero real coupons or customer data).
+- **Verified Contract (`POST /rest/v1/rpc/validate_coupon`):**
+  - Request body: strictly `{ p_code: string, p_subtotal: number }` (uppercased/trimmed, zero customer PII; blank input never calls RPC).
+  - Success (`200`): `{ valid: true, code, description, discount_type, discount_value, discount_amount, category_slug, product_id }`.
+  - Invalid (`200`): `{ valid: false, message }`.
+  - Actual SQL rate limit (`20270102000001_rate_limiting_and_data_cleanup.sql:135-136`): HTTP `200` `{ valid: false, message: "Too many coupon checks. Please wait a few minutes and try again." }`. Also verified HTTP `429` error handling.
+- **Scenarios Covered:** A. valid coupon + discount + remove; B. invalid coupon; C1. SQL rate-limit contract (`200`); C2. HTTP `429` rate limit; D. strict payload/no-PII contract + blank client-side check; E. transient HTTP `500` retry recovery (`attempts: 1 → 2`).
+- **Safety Verification:** `safety-guard.ts` remained active and unmodified; every `validate_coupon` call was intercepted locally via LIFO `page.route()`; `unexpectedWrites === []`; zero Edge Function invocations; zero DB/Storage writes.
+
+**Remaining Phase 2 Workflows (Not Started — Approval Required):**
+- Customer mocked writes: **T21** (`create_store_order` + idempotency + redirect), **T23** (`order-notifications` photo retry + IDB clear), **T26** (profile update + monthly limit), **T28** (`customer_reviews` + `review-notify`), **T29** (`submit_website_enquiry`).
+- Admin mocked workflows: **T31–T39** payload contract assertions across Dashboard, Analytics, Inventory CRUD/bulk price/stock, Media Library upload/delete guard, Orders manual order/status/print invoice, Production, Procurement, CRM, Marketing, Loyalty, Reviews, Finance, Content, Settings.
 
 **Exit Criteria:**
 - Exact request payloads verified against SQL migration signatures (prevents regressions like missing columns or renamed RPC parameters).
