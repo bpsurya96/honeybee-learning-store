@@ -1553,3 +1553,295 @@ export function mockManualOrderCreatedResponse() {
     created_at: '2027-01-02T09:00:00.000Z',
   };
 }
+
+/* ============================================================================
+ * T36 — Admin Production & Procurement Fixtures (synthetic only)
+ * ============================================================================ */
+
+export const MOCK_PROD_IDS = {
+  awaiting1: '00000000-0000-4000-8000-000000002101',
+  inProd1: '00000000-0000-4000-8000-000000002102',
+  qc1: '00000000-0000-4000-8000-000000002103',
+  packing1: '00000000-0000-4000-8000-000000002104',
+  done1: '00000000-0000-4000-8000-000000002105',
+  hold1: '00000000-0000-4000-8000-000000002106',
+};
+
+export function mockProductionOrders() {
+  return [
+    {
+      id: MOCK_PROD_IDS.awaiting1,
+      order_number: 'HB-20270102-PR01',
+      customer_name: 'E2E Prod Parent One',
+      order_status: 'payment_confirmed',
+      payment_status: 'paid',
+      production_stage: 'awaiting',
+      production_assigned_to: null,
+      production_started_at: null,
+      production_completed_at: null,
+      estimated_completion_date: '2027-01-06',
+      production_notes: 'First batch printing',
+      created_at: '2027-01-02T06:00:00.000Z',
+      order_items: [
+        {
+          product_name_snapshot: 'E2E Jungle Theme Book',
+          product_type: 'customized',
+          age_band: '2-3',
+          child_name: 'Aarav',
+          quantity: 1,
+        },
+      ],
+    },
+    {
+      id: MOCK_PROD_IDS.inProd1,
+      order_number: 'HB-20270102-PR02',
+      customer_name: 'E2E Prod Parent Two',
+      order_status: 'production_started',
+      payment_status: 'unpaid',
+      production_stage: 'in_production',
+      production_assigned_to: 'E2E Staff Alpha',
+      production_started_at: '2027-01-02T07:00:00.000Z',
+      production_completed_at: null,
+      estimated_completion_date: '2027-01-07',
+      production_notes: 'Lamination underway',
+      created_at: '2027-01-02T06:30:00.000Z',
+      order_items: [
+        {
+          product_name_snapshot: 'E2E Space Theme Book',
+          product_type: 'customized',
+          age_band: '3-6',
+          child_name: 'Diya',
+          quantity: 2,
+        },
+      ],
+    },
+    {
+      id: MOCK_PROD_IDS.qc1,
+      order_number: 'HB-20270102-PR03',
+      customer_name: 'E2E Prod Parent Three',
+      order_status: 'quality_check',
+      payment_status: 'paid',
+      production_stage: 'quality_check',
+      production_assigned_to: 'E2E Staff Beta',
+      production_started_at: '2027-01-01T10:00:00.000Z',
+      production_completed_at: null,
+      estimated_completion_date: '2027-01-05',
+      production_notes: 'Check binding alignment',
+      created_at: '2027-01-02T07:00:00.000Z',
+      order_items: [
+        {
+          product_name_snapshot: 'E2E Ocean Kit',
+          product_type: 'standard',
+          age_band: '3-6',
+          child_name: null,
+          quantity: 1,
+        },
+      ],
+    },
+    {
+      id: MOCK_PROD_IDS.packing1,
+      order_number: 'HB-20270102-PR04',
+      customer_name: 'E2E Prod Parent Four',
+      order_status: 'packed',
+      payment_status: 'paid',
+      production_stage: 'packing',
+      production_assigned_to: 'E2E Staff Alpha',
+      production_started_at: '2027-01-01T08:00:00.000Z',
+      production_completed_at: null,
+      estimated_completion_date: '2027-01-04',
+      production_notes: '',
+      created_at: '2027-01-02T07:30:00.000Z',
+      order_items: [
+        {
+          product_name_snapshot: 'E2E Divine Story Pack',
+          product_type: 'standard',
+          age_band: '3-6',
+          child_name: null,
+          quantity: 1,
+        },
+      ],
+    },
+    {
+      id: MOCK_PROD_IDS.done1,
+      order_number: 'HB-20270102-PR05',
+      customer_name: 'E2E Prod Parent Five',
+      order_status: 'ready',
+      payment_status: 'paid',
+      production_stage: 'completed',
+      production_assigned_to: 'E2E Staff Beta',
+      production_started_at: '2026-12-31T08:00:00.000Z',
+      production_completed_at: '2027-01-01T16:00:00.000Z',
+      estimated_completion_date: '2027-01-02',
+      production_notes: 'Passed QA',
+      created_at: '2027-01-01T06:00:00.000Z',
+      order_items: [
+        {
+          product_name_snapshot: 'E2E Alphabet Chart',
+          product_type: 'standard',
+          age_band: '1-2',
+          child_name: null,
+          quantity: 3,
+        },
+      ],
+    },
+    {
+      id: MOCK_PROD_IDS.hold1,
+      order_number: 'HB-20270102-PR06',
+      customer_name: 'E2E Prod Parent Six',
+      order_status: 'confirmed',
+      payment_status: 'partial',
+      production_stage: 'on_hold',
+      production_assigned_to: null,
+      production_started_at: null,
+      production_completed_at: null,
+      estimated_completion_date: null,
+      production_notes: 'Waiting for child photo confirmation',
+      created_at: '2027-01-02T08:00:00.000Z',
+      order_items: [
+        {
+          product_name_snapshot: 'E2E Farm Theme Book',
+          product_type: 'customized',
+          age_band: '2-3',
+          child_name: 'Kabir',
+          quantity: 1,
+        },
+      ],
+    },
+  ];
+}
+
+export function mockProductionHistory(orderId: string, note = 'Initial synthetic audit entry') {
+  return [
+    {
+      id: `phist-${orderId}`,
+      order_id: orderId,
+      old_stage: 'awaiting',
+      new_stage: 'in_production',
+      assigned_to: 'E2E Staff Alpha',
+      note,
+      changed_by: 'e2e-admin@example.test',
+      changed_at: '2027-01-02T08:15:00.000Z',
+    },
+  ];
+}
+
+export const MOCK_PRC_IDS = {
+  matPaper: '00000000-0000-4000-8000-000000002201',
+  matPouch: '00000000-0000-4000-8000-000000002202',
+  matSleeve: '00000000-0000-4000-8000-000000002203',
+  matInactiveLow: '00000000-0000-4000-8000-000000002204',
+  mv1: '00000000-0000-4000-8000-000000002301',
+  mv2: '00000000-0000-4000-8000-000000002302',
+};
+
+export function mockRawMaterials() {
+  return [
+    {
+      id: MOCK_PRC_IDS.matPaper,
+      name: 'E2E A4 250 GSM Art Sheet',
+      category: 'paper',
+      unit: 'sheets',
+      current_qty: 500,
+      min_stock_level: 100,
+      unit_cost: 4,
+      supplier_name: 'E2E Paper Mill',
+      supplier_contact: '9000000091',
+      notes: 'Synthetic paper stock',
+      is_active: true,
+    },
+    {
+      id: MOCK_PRC_IDS.matPouch,
+      name: 'E2E Lamination Pouch A4',
+      category: 'packaging',
+      unit: 'pouches',
+      current_qty: 40,
+      min_stock_level: 50,
+      unit_cost: 5,
+      supplier_name: 'E2E Pack Co',
+      supplier_contact: '9000000092',
+      notes: 'Low stock active item',
+      is_active: true,
+    },
+    {
+      id: MOCK_PRC_IDS.matSleeve,
+      name: 'E2E Clear Book Sleeve',
+      category: 'packaging',
+      unit: 'pcs',
+      current_qty: 200,
+      min_stock_level: 50,
+      unit_cost: 2,
+      supplier_name: 'E2E Pack Co',
+      supplier_contact: '9000000092',
+      notes: '',
+      is_active: true,
+    },
+    {
+      id: MOCK_PRC_IDS.matInactiveLow,
+      name: 'E2E Discontinued Ink',
+      category: 'printing',
+      unit: 'bottles',
+      current_qty: 0,
+      min_stock_level: 10,
+      unit_cost: 100,
+      supplier_name: 'E2E Old Supplier',
+      supplier_contact: null,
+      notes: 'Inactive; must not trigger low stock count or alert',
+      is_active: false,
+    },
+  ];
+}
+
+export function mockMaterialMovements() {
+  return [
+    {
+      id: MOCK_PRC_IDS.mv1,
+      material_id: MOCK_PRC_IDS.matPaper,
+      movement_type: 'purchase',
+      qty_delta: 500,
+      previous_qty: 0,
+      new_qty: 500,
+      unit_cost: 4,
+      total_cost: 2000,
+      vendor: 'E2E Paper Mill',
+      reference: 'INV-E2E-101',
+      note: 'Opening stock',
+      created_by: 'e2e-admin@example.test',
+      created_at: '2027-01-01T09:00:00.000Z',
+    },
+    {
+      id: MOCK_PRC_IDS.mv2,
+      material_id: MOCK_PRC_IDS.matPouch,
+      movement_type: 'consumption',
+      qty_delta: -10,
+      previous_qty: 50,
+      new_qty: 40,
+      unit_cost: 5,
+      total_cost: 0,
+      vendor: null,
+      reference: 'HB-20270102-PR02',
+      note: 'Batch lamination',
+      created_by: 'e2e-admin@example.test',
+      created_at: '2027-01-02T07:30:00.000Z',
+    },
+  ];
+}
+
+export function mockProcurementActiveOrders() {
+  return [
+    {
+      order_number: 'HB-20270102-PR01',
+      order_status: 'payment_confirmed',
+      order_items: [
+        { item_kind: 'theme_books', quantity: 2, material: 'paper' },
+        { item_kind: 'theme_books', quantity: 3, material: 'reusable' },
+      ],
+    },
+    {
+      order_number: 'HB-20270102-PR03',
+      order_status: 'quality_check',
+      order_items: [
+        { item_kind: 'ocean_kits', quantity: 4, material: 'reusable' },
+      ],
+    },
+  ];
+}

@@ -12,7 +12,9 @@
     ['completed', 'Completed'],
     ['on_hold', 'On Hold']
   ];
-  var state = { orders: [], tab: 'awaiting', staff: 'all', search: '' };
+  var state = { orders: [], tab: 'awaiting', staff: 'all', search: '', error: '' };
+  var _inFlight = { load: false, save: false };
+  var _activeOrderId = null;
 
   function setTabFromHash() {
     var h = (global.location.hash || '').replace(/^#/, '');
@@ -25,24 +27,37 @@
   }
 
   async function loadQueue() {
-    var res = await A.client()
-      .from('orders')
-      .select('id, order_number, customer_name, order_status, payment_status, production_stage, production_assigned_to, production_started_at, production_completed_at, estimated_completion_date, production_notes, created_at, order_items(product_name_snapshot, product_type, age_band, child_name, quantity)')
-      .not('order_status', 'in', '(cancelled,refunded)')
-      .order('created_at', { ascending: true })
-      .limit(500);
+    if (_inFlight.load) return;
+    _inFlight.load = true;
+    var refreshBtn = document.getElementById('prodRefreshBtn');
+    if (refreshBtn) { refreshBtn.disabled = true; refreshBtn.textContent = 'Refreshing…'; }
+    try {
+      var res = await A.client()
+        .from('orders')
+        .select('id, order_number, customer_name, order_status, payment_status, production_stage, production_assigned_to, production_started_at, production_completed_at, estimated_completion_date, production_notes, created_at, order_items(product_name_snapshot, product_type, age_band, child_name, quantity)')
+        .not('order_status', 'in', '(cancelled,refunded)')
+        .order('created_at', { ascending: true })
+        .limit(500);
 
-    if (res.error) {
-      document.getElementById('prodTable').innerHTML = '<div class="hba-alert warn" style="margin:16px;">Apply migration <code>20261225000007_phase3_orders_and_production.sql</code> to enable production columns. (' + A.esc(res.error.message) + ')</div>';
-      return;
+      if (res.error) {
+        state.error = res.error.message || 'Unknown error';
+        state.orders = [];
+        document.getElementById('prodStats').innerHTML = '';
+        renderTable();
+        return;
+      }
+      state.error = '';
+      state.orders = (res.data || []).sort(function (a, b) {
+        return String(a.created_at || '').localeCompare(String(b.created_at || ''));
+      });
+      populateStaffFilter();
+      renderStats();
+      renderTable();
+      A.warnIfTruncated('prodStats', state.orders.length, 500, 'active production orders');
+    } finally {
+      _inFlight.load = false;
+      if (refreshBtn) { refreshBtn.disabled = false; refreshBtn.textContent = 'Refresh'; }
     }
-    state.orders = (res.data || []).sort(function (a, b) {
-      return String(a.created_at || '').localeCompare(String(b.created_at || ''));
-    });
-    populateStaffFilter();
-    renderStats();
-    renderTable();
-    A.warnIfTruncated('prodStats', state.orders.length, 500, 'active production orders');
   }
 
   function populateStaffFilter() {
@@ -80,6 +95,12 @@
     });
 
     var wrap = document.getElementById('prodTable');
+    if (state.error) {
+      wrap.innerHTML = '<div class="hba-alert warn" style="margin:16px;">Apply migration <code>20261225000007_phase3_orders_and_production.sql</code> to enable production columns. (' + A.esc(state.error) + ') <button type="button" id="prodRetryBtn" class="hba-btn hba-btn-sm" style="margin-left:8px;">Retry</button></div>';
+      var retryBtn = document.getElementById('prodRetryBtn');
+      if (retryBtn) retryBtn.onclick = loadQueue;
+      return;
+    }
     if (!rows.length) {
       wrap.innerHTML = '<div class="hba-empty"><strong>No orders in this stage</strong></div>';
       return;
@@ -111,6 +132,7 @@
   async function openProductionDrawer(orderId) {
     var o = state.orders.find(function (x) { return x.id === orderId; });
     if (!o) return;
+    _activeOrderId = o.id;
     var opts = STAGES.map(function (p) {
       return '<option value="' + p[0] + '"' + ((o.production_stage || 'awaiting') === p[0] ? ' selected' : '') + '>' + A.esc(p[1]) + '</option>';
     }).join('');
@@ -134,31 +156,54 @@
 
     document.getElementById('prodForm').addEventListener('submit', async function (ev) {
       ev.preventDefault();
-      var res = await A.client().rpc('admin_update_production', {
-        p_order_id: o.id,
-        p_stage: document.getElementById('pfStage').value,
-        p_assigned_to: document.getElementById('pfStaff').value.trim() || null,
-        p_estimated_completion_date: document.getElementById('pfEst').value || null,
-        p_notes: document.getElementById('pfNotes').value.trim() || null,
-        p_history_note: document.getElementById('pfHistNote').value.trim() || null
-      });
-      if (res.error) { A.toast(res.error.message, 'err'); return; }
-      A.toast('Production stage updated!', 'ok');
-      A.closeDrawer();
-      loadQueue();
+      if (_inFlight.save) return;
+      var btn = ev.currentTarget.querySelector('button[type="submit"]');
+      _inFlight.save = true;
+      if (btn) { btn.disabled = true; btn.textContent = 'Saving…'; }
+      try {
+        var res = await A.client().rpc('admin_update_production', {
+          p_order_id: o.id,
+          p_stage: document.getElementById('pfStage').value,
+          p_assigned_to: document.getElementById('pfStaff').value.trim() || null,
+          p_estimated_completion_date: document.getElementById('pfEst').value || null,
+          p_notes: document.getElementById('pfNotes').value.trim() || null,
+          p_history_note: document.getElementById('pfHistNote').value.trim() || null
+        });
+        if (res.error) { A.toast(res.error.message, 'err'); return; }
+        A.toast('Production stage updated!', 'ok');
+        A.closeDrawer();
+        loadQueue();
+      } finally {
+        _inFlight.save = false;
+        if (btn && btn.isConnected) { btn.disabled = false; btn.textContent = 'Save Production Stage'; }
+      }
     });
 
-    var hRes = await A.client().from('production_history').select('*').eq('order_id', o.id).order('changed_at', { ascending: false });
-    var hEl = document.getElementById('prodHist');
-    var list = (!hRes.error && hRes.data) ? hRes.data : [];
-    hEl.innerHTML = list.length
-      ? list.map(function (h) {
-          return '<div class="hba-timeline-item"><strong>' + A.esc((h.old_stage || '—') + ' → ' + h.new_stage) + '</strong>' +
-            (h.assigned_to ? ' · ' + A.esc(h.assigned_to) : '') +
-            (h.note ? ' · ' + A.esc(h.note) : '') +
-            '<small>' + A.fmtDateTime(h.changed_at) + ' · ' + A.esc(h.changed_by || '') + '</small></div>';
-        }).join('')
-      : '<p class="hba-muted-sm">No production history yet.</p>';
+    async function loadHistory() {
+      var hElInit = document.getElementById('prodHist');
+      if (hElInit) hElInit.innerHTML = '<p class="hba-muted-sm">Loading history…</p>';
+      var hRes = await A.client().from('production_history').select('*').eq('order_id', o.id).order('changed_at', { ascending: false });
+      if (_activeOrderId !== o.id) return;
+      var hEl = document.getElementById('prodHist');
+      if (!hEl) return;
+      if (hRes.error) {
+        hEl.innerHTML = '<div class="hba-alert warn">Failed to load production history. (' + A.esc(hRes.error.message) + ') <button type="button" id="prodHistRetryBtn" class="hba-btn hba-btn-sm" style="margin-left:8px;">Retry</button></div>';
+        var hRetry = document.getElementById('prodHistRetryBtn');
+        if (hRetry) hRetry.onclick = loadHistory;
+        return;
+      }
+      var list = hRes.data || [];
+      hEl.innerHTML = list.length
+        ? list.map(function (h) {
+            return '<div class="hba-timeline-item"><strong>' + A.esc((h.old_stage || '—') + ' → ' + h.new_stage) + '</strong>' +
+              (h.assigned_to ? ' · ' + A.esc(h.assigned_to) : '') +
+              (h.note ? ' · ' + A.esc(h.note) : '') +
+              '<small>' + A.fmtDateTime(h.changed_at) + ' · ' + A.esc(h.changed_by || '') + '</small></div>';
+          }).join('')
+        : '<p class="hba-muted-sm">No production history yet.</p>';
+    }
+
+    loadHistory();
   }
 
   A.onReady(function () {

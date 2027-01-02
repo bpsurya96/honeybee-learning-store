@@ -5,7 +5,16 @@
   var A = global.HBLAdmin;
 
   var CATS = ['paper', 'printing', 'binding', 'packaging', 'consumables', 'other'];
-  var state = { tab: 'materials', materials: [], movements: [], activeOrders: [], cat: 'all', search: '' };
+  var state = {
+    tab: 'materials',
+    materials: [],
+    movements: [],
+    activeOrders: [],
+    cat: 'all',
+    search: '',
+    errors: { materials: '', movements: '', orders: '' }
+  };
+  var _inFlight = { load: false, material: false, movement: false, alert: false };
 
   function setTabFromHash() {
     var h = (global.location.hash || '').replace(/^#/, '');
@@ -18,45 +27,65 @@
     document.getElementById('prcViewEstimates').style.display = state.tab === 'estimates' ? 'block' : 'none';
   }
 
+  function bindRetry(wrap) {
+    wrap.querySelectorAll('[data-prc-retry]').forEach(function (b) {
+      b.onclick = function () { loadAll(); };
+    });
+  }
+
   async function loadAll() {
-    var c = A.client();
-    var [mRes, mvRes, oRes] = await Promise.all([
-      c.from('raw_materials').select('*').order('category').order('name'),
-      c.from('raw_material_movements').select('*').order('created_at', { ascending: false }).limit(200),
-      c.from('orders').select('order_number, order_status, order_items(item_kind, quantity, material)').in('order_status', ['confirmed', 'payment_confirmed', 'processing', 'production_started', 'quality_check', 'packed', 'ready'])
-    ]);
-    state.materials = (!mRes.error && mRes.data) ? mRes.data : [];
-    state.movements = (!mvRes.error && mvRes.data) ? mvRes.data : [];
-    state.activeOrders = (!oRes.error && oRes.data) ? oRes.data : [];
-    if (mRes.error) {
-      document.getElementById('prcMaterialsTable').innerHTML = '<div class="hba-alert warn" style="margin:16px;">Apply migration <code>20261225000012_phase8_procurement.sql</code> to enable raw materials tracking.</div>';
-      return;
+    if (_inFlight.load) return;
+    _inFlight.load = true;
+    try {
+      var c = A.client();
+      var [mRes, mvRes, oRes] = await Promise.all([
+        c.from('raw_materials').select('*').order('category').order('name'),
+        c.from('raw_material_movements').select('*').order('created_at', { ascending: false }).limit(200),
+        c.from('orders').select('order_number, order_status, order_items(item_kind, quantity, material)').in('order_status', ['confirmed', 'payment_confirmed', 'processing', 'production_started', 'quality_check', 'packed', 'ready'])
+      ]);
+      state.errors.materials = mRes.error ? (mRes.error.message || 'Unknown error') : '';
+      state.errors.movements = mvRes.error ? (mvRes.error.message || 'Unknown error') : '';
+      state.errors.orders = oRes.error ? (oRes.error.message || 'Unknown error') : '';
+      state.materials = (!mRes.error && mRes.data) ? mRes.data : [];
+      state.movements = (!mvRes.error && mvRes.data) ? mvRes.data : [];
+      state.activeOrders = (!oRes.error && oRes.data) ? oRes.data : [];
+      renderStats();
+      renderMaterials();
+      renderMovements();
+      renderEstimates();
+      if (!mvRes.error) {
+        A.warnIfTruncated('prcStats', state.movements.length, 200, 'material movements');
+      }
+    } finally {
+      _inFlight.load = false;
     }
-    renderStats();
-    renderMaterials();
-    renderMovements();
-    renderEstimates();
-    A.warnIfTruncated('prcStats', state.movements.length, 200, 'material movements');
   }
 
   function renderStats() {
+    var matErr = !!state.errors.materials;
+    var mvErr = !!state.errors.movements;
     var low = state.materials.filter(function (m) { return m.is_active && Number(m.current_qty) <= Number(m.min_stock_level); }).length;
     var val = state.materials.reduce(function (s, m) { return s + Number(m.current_qty || 0) * Number(m.unit_cost || 0); }, 0);
     var monthPurch = state.movements.filter(function (mv) { return mv.movement_type === 'purchase'; }).reduce(function (s, mv) { return s + Number(mv.total_cost || 0); }, 0);
     document.getElementById('prcStats').innerHTML =
-      '<div class="hba-kpi"><div class="hba-kpi-label">Raw Materials</div><div class="hba-kpi-val">' + state.materials.length + '</div></div>' +
-      '<div class="hba-kpi ' + (low > 0 ? 'is-warn' : 'is-good') + '"><div class="hba-kpi-label">Low Stock</div><div class="hba-kpi-val">' + low + '</div></div>' +
-      '<div class="hba-kpi"><div class="hba-kpi-label">Est. Stock Value</div><div class="hba-kpi-val">' + A.fmtINR(val) + '</div></div>' +
-      '<div class="hba-kpi"><div class="hba-kpi-label">Recorded Purchases</div><div class="hba-kpi-val">' + A.fmtINR(monthPurch) + '</div></div>';
+      '<div class="hba-kpi"><div class="hba-kpi-label">Raw Materials</div><div class="hba-kpi-val">' + (matErr ? '—' : state.materials.length) + '</div></div>' +
+      '<div class="hba-kpi ' + (!matErr && low > 0 ? 'is-warn' : (!matErr ? 'is-good' : '')) + '"><div class="hba-kpi-label">Low Stock</div><div class="hba-kpi-val">' + (matErr ? '—' : low) + '</div></div>' +
+      '<div class="hba-kpi"><div class="hba-kpi-label">Est. Stock Value</div><div class="hba-kpi-val">' + (matErr ? '—' : A.fmtINR(val)) + '</div></div>' +
+      '<div class="hba-kpi"><div class="hba-kpi-label">Recorded Purchases</div><div class="hba-kpi-val">' + (mvErr ? '—' : A.fmtINR(monthPurch)) + '</div></div>';
   }
 
   function renderMaterials() {
+    var wrap = document.getElementById('prcMaterialsTable');
+    if (state.errors.materials) {
+      wrap.innerHTML = '<div class="hba-alert warn" style="margin:16px;">Apply migration <code>20261225000012_phase8_procurement.sql</code> to enable raw materials tracking. (' + A.esc(state.errors.materials) + ') <button type="button" class="hba-btn hba-btn-sm" data-prc-retry style="margin-left:8px;">Retry</button></div>';
+      bindRetry(wrap);
+      return;
+    }
     var q = state.search.toLowerCase().trim();
     var rows = state.materials.filter(function (m) {
       if (state.cat !== 'all' && m.category !== state.cat) return false;
       return !q || [m.name, m.category, m.supplier_name || ''].join(' ').toLowerCase().indexOf(q) !== -1;
     });
-    var wrap = document.getElementById('prcMaterialsTable');
     if (!rows.length) { wrap.innerHTML = '<div class="hba-empty"><strong>No raw materials added yet</strong>Click "+ Add Material" to track paper, ink, binding, and packaging.</div>'; return; }
     wrap.innerHTML = '<table class="hba-table"><thead><tr><th>Material</th><th>Category</th><th>Qty / Min</th><th>Unit Cost</th><th>Supplier</th><th>Actions</th></tr></thead><tbody>' +
       rows.map(function (m) {
@@ -80,21 +109,38 @@
     });
     document.getElementById('rmForm').onsubmit = async function (ev) {
       ev.preventDefault();
+      if (_inFlight.material) return;
+      var name = document.getElementById('rmName').value.trim();
+      var unit = document.getElementById('rmUnit').value.trim();
+      var minVal = Number(document.getElementById('rmMin').value || 0);
+      var costVal = Number(document.getElementById('rmCost').value || 0);
+      if (!name) { A.toast('Material name is required.', 'err'); return; }
+      if (!unit) { A.toast('Unit is required.', 'err'); return; }
+      if (!Number.isFinite(minVal) || minVal < 0) { A.toast('Min stock level must be 0 or greater.', 'err'); return; }
+      if (!Number.isFinite(costVal) || costVal < 0) { A.toast('Unit cost must be 0 or greater.', 'err'); return; }
       var payload = {
-        name: document.getElementById('rmName').value.trim(),
+        name: name,
         category: document.getElementById('rmCat').value,
-        unit: document.getElementById('rmUnit').value.trim(),
-        min_stock_level: Math.max(0, Number(document.getElementById('rmMin').value || 0)),
-        unit_cost: Math.max(0, Number(document.getElementById('rmCost').value || 0)),
+        unit: unit,
+        min_stock_level: minVal,
+        unit_cost: costVal,
         supplier_name: document.getElementById('rmSup').value.trim() || null,
         supplier_contact: document.getElementById('rmSupC').value.trim() || null,
         notes: document.getElementById('rmNotes').value.trim() || null
       };
-      var res = existing
-        ? await A.client().from('raw_materials').update(payload).eq('id', m.id)
-        : await A.client().from('raw_materials').insert(payload);
-      if (res.error) { A.toast(res.error.message, 'err'); return; }
-      A.closeDrawer(); A.toast('Material saved!', 'ok'); loadAll();
+      var btn = ev.currentTarget.querySelector('button[type="submit"]');
+      _inFlight.material = true;
+      if (btn) { btn.disabled = true; btn.textContent = 'Saving…'; }
+      try {
+        var res = existing
+          ? await A.client().from('raw_materials').update(payload).eq('id', m.id)
+          : await A.client().from('raw_materials').insert(payload);
+        if (res.error) { A.toast(res.error.message, 'err'); return; }
+        A.closeDrawer(); A.toast('Material saved!', 'ok'); loadAll();
+      } finally {
+        _inFlight.material = false;
+        if (btn && btn.isConnected) { btn.disabled = false; btn.textContent = 'Save Material'; }
+      }
     };
   }
 
@@ -108,22 +154,40 @@
     });
     document.getElementById('mvForm').onsubmit = async function (ev) {
       ev.preventDefault();
-      var res = await A.client().rpc('admin_record_material_movement', {
-        p_material_id: m.id,
-        p_movement_type: moveType,
-        p_qty: Number(document.getElementById('mvQty').value),
-        p_unit_cost: Number(document.getElementById('mvCost').value || 0),
-        p_vendor: document.getElementById('mvVendor').value.trim() || null,
-        p_reference: document.getElementById('mvRef').value.trim() || null,
-        p_note: document.getElementById('mvNote').value.trim() || null
-      });
-      if (res.error) { A.toast(res.error.message, 'err'); return; }
-      A.closeDrawer(); A.toast('Material stock updated!', 'ok'); loadAll();
+      if (_inFlight.movement) return;
+      var qty = Number(document.getElementById('mvQty').value);
+      var cost = Number(document.getElementById('mvCost').value || 0);
+      if (!Number.isFinite(qty) || qty <= 0) { A.toast('Quantity must be greater than zero.', 'err'); return; }
+      if (!Number.isFinite(cost) || cost < 0) { A.toast('Unit cost must be 0 or greater.', 'err'); return; }
+      var btn = ev.currentTarget.querySelector('button[type="submit"]');
+      _inFlight.movement = true;
+      if (btn) { btn.disabled = true; btn.textContent = 'Saving…'; }
+      try {
+        var res = await A.client().rpc('admin_record_material_movement', {
+          p_material_id: m.id,
+          p_movement_type: moveType,
+          p_qty: qty,
+          p_unit_cost: cost,
+          p_vendor: document.getElementById('mvVendor').value.trim() || null,
+          p_reference: document.getElementById('mvRef').value.trim() || null,
+          p_note: document.getElementById('mvNote').value.trim() || null
+        });
+        if (res.error) { A.toast(res.error.message, 'err'); return; }
+        A.closeDrawer(); A.toast('Material stock updated!', 'ok'); loadAll();
+      } finally {
+        _inFlight.movement = false;
+        if (btn && btn.isConnected) { btn.disabled = false; btn.textContent = 'Save Movement'; }
+      }
     };
   }
 
   function renderMovements() {
     var wrap = document.getElementById('prcMovementsTable');
+    if (state.errors.movements) {
+      wrap.innerHTML = '<div class="hba-alert warn" style="margin:16px;">Failed to load movement history. (' + A.esc(state.errors.movements) + ') <button type="button" class="hba-btn hba-btn-sm" data-prc-retry style="margin-left:8px;">Retry</button></div>';
+      bindRetry(wrap);
+      return;
+    }
     if (!state.movements.length) { wrap.innerHTML = '<div class="hba-empty"><strong>No movements recorded yet</strong></div>'; return; }
     wrap.innerHTML = '<table class="hba-table"><thead><tr><th>Date</th><th>Material</th><th>Type</th><th>Delta</th><th>New Qty</th><th>Cost</th><th>By</th></tr></thead><tbody>' +
       state.movements.map(function (mv) {
@@ -133,6 +197,12 @@
   }
 
   function renderEstimates() {
+    var body = document.getElementById('prcEstimatesBody');
+    if (state.errors.orders) {
+      body.innerHTML = '<div class="hba-alert warn">Failed to load active order estimates. (' + A.esc(state.errors.orders) + ') <button type="button" class="hba-btn hba-btn-sm" data-prc-retry style="margin-left:8px;">Retry</button></div>';
+      bindRetry(body);
+      return;
+    }
     var bookUnits = 0, reusableUnits = 0, totalUnits = 0;
     state.activeOrders.forEach(function (o) {
       (o.order_items || []).forEach(function (it) {
@@ -144,7 +214,7 @@
         }
       });
     });
-    document.getElementById('prcEstimatesBody').innerHTML =
+    body.innerHTML =
       '<div class="hba-kpi-grid">' +
         '<div class="hba-kpi"><div class="hba-kpi-label">Active Orders</div><div class="hba-kpi-val">' + state.activeOrders.length + '</div></div>' +
         '<div class="hba-kpi"><div class="hba-kpi-label">Est. Paper Sheets (~25/book)</div><div class="hba-kpi-val">' + (bookUnits * 25) + '</div></div>' +
@@ -155,12 +225,16 @@
   }
 
   async function sendLowStockAlert() {
+    if (_inFlight.alert) return;
     var lows = state.materials.filter(function (m) { return m.is_active && Number(m.current_qty) <= Number(m.min_stock_level); });
     if (!lows.length) { A.toast('All raw materials are above minimum levels!', 'ok'); return; }
     var cfg = global.HBL_CONFIG || {};
-    var sess = await global.HBLAuth.getSession();
-    if (!sess || !sess.access_token) { A.toast('Session expired.', 'err'); return; }
+    var btn = document.getElementById('prcAlertBtn');
+    _inFlight.alert = true;
+    if (btn) { btn.disabled = true; btn.textContent = 'Sending…'; }
     try {
+      var sess = await global.HBLAuth.getSession();
+      if (!sess || !sess.access_token) { A.toast('Session expired.', 'err'); return; }
       var res = await fetch(cfg.SUPABASE_URL + '/functions/v1/telegram-notify', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', apikey: cfg.SUPABASE_ANON_KEY, Authorization: 'Bearer ' + sess.access_token },
@@ -175,6 +249,9 @@
       A.toast(data.status === 'skipped' ? data.reason : 'Low-stock raw material alert sent!', 'ok');
     } catch (err) {
       A.toast('Alert failed: ' + err.message, 'err');
+    } finally {
+      _inFlight.alert = false;
+      if (btn) { btn.disabled = false; btn.textContent = 'Low-Stock Telegram Alert'; }
     }
   }
 
