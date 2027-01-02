@@ -1,6 +1,6 @@
 # HoneyBee Learning Store — Phased Automation Implementation Plan
 
-> **Current Status:** **Phase 1 + Stage 1 + Stage 2 COMPLETE (99/99 active Playwright tests passing, 0 failures, 1 skipped).** See [PHASE_1_EXECUTION_REPORT.md](file:///wsl.localhost/Ubuntu-24.04/home/bpsurya96/projects/honeybee_learning_store/docs/automation/PHASE_1_EXECUTION_REPORT.md). **Awaiting explicit user approval** before starting Phase 2 (mocked write-path automation) or Phase 3.
+> **Current Status:** **Phase 1 — COMPLETE** (99 passed, 0 failed, 1 skipped, 0 flaky). See [PHASE_1_EXECUTION_REPORT.md](./PHASE_1_EXECUTION_REPORT.md) and portable summary [phase1-summary.json](./phase1-summary.json). **Awaiting explicit user approval** before starting Phase 2 (mocked write-path automation) or Phase 3.
 
 ---
 
@@ -31,11 +31,27 @@
 - `e2e/regression/responsive.spec.ts` (**43/43 passed**)
 - Existing checks: `npm test` (**114/114 passed**), `npm run check` (**0 errors, 0 warnings**), `npm run build` (**54 pages built**)
 
-**Full Results & Report:** [PHASE_1_EXECUTION_REPORT.md](file:///wsl.localhost/Ubuntu-24.04/home/bpsurya96/projects/honeybee_learning_store/docs/automation/PHASE_1_EXECUTION_REPORT.md)
+**Full Results & Report:** [PHASE_1_EXECUTION_REPORT.md](./PHASE_1_EXECUTION_REPORT.md) · [phase1-summary.json](./phase1-summary.json)
 
-**Stage 1 Fix Completed (2027-01-02):** Fixed dynamic product detail DB failure handling in `js/product-dynamic.js` (`res.error` separated from genuine missing product, network/server error messages + in-page Retry). Full suite improved from **70 pass / 6 fail / 1 skip** (77 tests) to **74 pass / 5 fail / 1 skip** (80 tests).
+**Final Verified Phase 1 Results (after Stage 1 & Stage 2):**
+- `npm test`: **114 / 114 passed**
+- `npm run check`: **0 errors, 0 warnings**
+- `npm run build`: **54 pages**
+- Targeted failure-fallback tests (`e2e/database/failure-fallback.spec.ts`): **31 / 31 passed**
+- Full Playwright suite (`workers: 1`): **99 passed, 0 failed, 1 skipped, 0 flaky** (1 skip: desktop-only header dropdown test on mobile viewport)
 
-**Stage 2 Fix Completed (2027-01-02):** Removed silent static-fallback masking on HTTP 500/network failures across `/products.html`, `/theme-books.html`, `/divine-stories.html`, `/ocean-kits.html`, and `/return-gifts.html` (including clearing cached `window.__hblReturnGiftsPromise` on failure/Retry). Expanded `failure-fallback.spec.ts` to 31 tests. Complete Phase 1 Playwright suite now stands at **99 pass / 0 fail / 1 skip** (100 tests, 4.2m). Awaiting explicit approval before starting Phase 2.
+**Historical Progression (Preserved):**
+- **Initial Phase 1 Baseline:** 70 passed, 6 failed, 1 skipped (77 tests; full run before `parity.spec.ts` `label` fix was 69 passed, 7 failed, 1 skipped).
+- **Stage 1 Fix (2027-01-02):** Fixed dynamic product detail DB failure handling in `js/product-dynamic.js` (`res.error` separated from genuine missing product, network/server error messages + in-page Retry). Full suite improved to **74 pass / 5 fail / 1 skip** (80 tests).
+- **Stage 2 Fix (2027-01-02):** Removed silent static-fallback masking on HTTP 500/network failures across `/products.html`, `/theme-books.html`, `/divine-stories.html`, `/ocean-kits.html`, and `/return-gifts.html` (including clearing cached `window.__hblReturnGiftsPromise` on failure/Retry). Expanded `failure-fallback.spec.ts` to 31 tests. Full suite reached **99 pass / 0 fail / 1 skip / 0 flaky** (100 tests).
+
+**Findings Status:**
+- **Resolved:** Stage 1 (`js/product-dynamic.js` HTTP 500 `"Product not found"` bug) and Stage 2 (5 catalog pages silent fallback masking).
+- **Unresolved (explicitly tracked — NOT fixed in Phase 1 / Stage 3):**
+  1. `supabase/functions/review-notify/index.ts:95` — incorrect `parent_name` column reference (actual column on `public.customer_reviews` is `name`).
+  2. `js/admin/core.js:391-392` — authentication callback parameter mismatch with `js/auth.js:58` (`(event, session)` vs `(user, session)`).
+
+**Awaiting explicit approval before starting Phase 2.**
 
 ---
 

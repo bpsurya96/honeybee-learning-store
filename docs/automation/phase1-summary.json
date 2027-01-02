@@ -1,0 +1,47 @@
+{
+  "phase": "Phase 1 — Read-Only E2E Automation",
+  "status": "COMPLETE",
+  "date": "2027-01-02",
+  "branch": "main",
+  "baselineCommit": "d3845d885d64f1595e2d437f3b733874c56276f4",
+  "supabaseProjectRef": "ahoxenaspjpnddpnctss",
+  "safety": {
+    "databaseWrites": 0,
+    "storageWrites": 0,
+    "externalNotificationsSent": 0,
+    "safetyGuardActive": true
+  },
+  "checks": {
+    "npmTest": { "total": 114, "passed": 114, "failed": 0 },
+    "npmRunCheck": { "errors": 0, "warnings": 0 },
+    "npmRunBuild": { "pages": 54 }
+  },
+  "playwright": {
+    "workers": 1,
+    "retries": 0,
+    "durationSeconds": 249.64,
+    "total": 100,
+    "passed": 99,
+    "failed": 0,
+    "skipped": 1,
+    "flaky": 0,
+    "skipReason": "Desktop-only header dropdown test skipped on mobile viewport (e2e/customer/navigation.spec.ts)",
+    "targetedFailureFallback": { "total": 31, "passed": 31, "failed": 0 }
+  },
+  "history": [
+    { "stage": "Phase 1 Baseline (initial)", "total": 77, "passed": 69, "failed": 7, "skipped": 1 },
+    { "stage": "Phase 1 Baseline (after parity label fix)", "total": 77, "passed": 70, "failed": 6, "skipped": 1 },
+    { "stage": "Stage 1 Fix (product-dynamic.js)", "total": 80, "passed": 74, "failed": 5, "skipped": 1 },
+    { "stage": "Stage 2 Fix (5 catalog pages)", "total": 100, "passed": 99, "failed": 0, "skipped": 1 }
+  ],
+  "unresolvedFindings": [
+    {
+      "location": "supabase/functions/review-notify/index.ts:95",
+      "issue": "Incorrect parent_name column reference (customer_reviews column is name)"
+    },
+    {
+      "location": "js/admin/core.js:391-392",
+      "issue": "Authentication callback parameter mismatch with js/auth.js:58 ((event, session) vs (user, session))"
+    }
+  ]
+}

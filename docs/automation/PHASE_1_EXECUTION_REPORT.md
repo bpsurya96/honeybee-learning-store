@@ -1,9 +1,11 @@
 # HoneyBee Learning Store — Phase 1 Read-Only E2E Execution Report
 
+> **Status:** **Phase 1 — COMPLETE** (Final verified: `npm test` 114/114, `npm run check` 0 errors / 0 warnings, `npm run build` 54 pages, targeted failure-fallback 31/31, full Playwright 99 passed / 0 failed / 1 skipped / 0 flaky)  
+> **Portable Summary:** [phase1-summary.json](./phase1-summary.json)  
 > **Date:** 2027-01-02  
-> **Branch / Commit Base:** `main` (`1ed49b7`)  
+> **Branch / Commit Base:** `main` (`1ed49b7` baseline; Stage 3 cleanup at `d3845d8`)  
 > **Supabase Project:** `ahoxenaspjpnddpnctss` (single shared project — zero staging DB)  
-> **Scope:** Phase 1 Read-Only E2E Automation **only**. Zero application business-logic changes, zero DB/Storage writes, zero real notifications.
+> **Scope:** Phase 1 Read-Only E2E Automation + Stage 1/2 failure-handling fixes + Stage 3 documentation/report cleanup. Zero DB/Storage writes, zero real notifications.
 
 ---
 
@@ -206,3 +208,37 @@ All five modules call `HBLCatalog.fetchProducts(...)` (which wraps `@supabase/su
 ### Safety Confirmations
 - Zero Supabase schema or data writes, zero migrations, zero Storage modifications, zero real emails or Telegram notifications sent, safety guard remained active throughout.
 - Zero commits, pushes, or deploys executed.
+
+---
+
+## 11. Stage 3 — Documentation & Report Artifact Cleanup (2027-01-02)
+
+*(All historical Phase 1 baseline, Stage 1, and Stage 2 records in §§1–10 above are preserved unchanged.)*
+
+### Final Status: **Phase 1 — COMPLETE**
+- `npm test`: **114/114 passed**
+- `npm run check`: **0 errors, 0 warnings**
+- `npm run build`: **54 pages**
+- Targeted failure-fallback tests (`e2e/database/failure-fallback.spec.ts`): **31/31 passed**
+- Full Playwright suite (`workers: 1`): **99 passed, 0 failed, 1 skipped, 0 flaky**
+- 1 skipped test: desktop-only header dropdown test on mobile viewport (`e2e/customer/navigation.spec.ts`)
+- No flaky tests (`flaky: 0`)
+
+### Resolved vs Unresolved Findings
+
+#### Resolved
+| Finding | Resolved In | Summary |
+|---|---|---|
+| `js/product-dynamic.js` falsely showed `"Product not found"` on HTTP 500 | Stage 1 | Separated `res.error` from genuine missing product (`!res.error && !res.data`), added server/network error states + in-page Retry |
+| 5 catalog pages silently kept stale static JSON/hardcoded fallback on HTTP 500 | Stage 2 | Explicit error + Retry + empty states on `/products.html`, `/theme-books.html`, `/divine-stories.html`, `/ocean-kits.html`, `/return-gifts.html` (plus clearing cached `window.__hblReturnGiftsPromise`) |
+
+#### Unresolved (Explicitly Tracked — NOT Fixed in Stage 3)
+| # | Location | Description | Status |
+|---|---|---|---|
+| 1 | `supabase/functions/review-notify/index.ts:95` | Queries `.eq("parent_name", name)`, but `public.customer_reviews` column is `name` — causes review notification lookup to return HTTP 403 | **Unresolved** |
+| 2 | `js/admin/core.js:391-392` | `HBLAuth.onAuthChange` callback expects `(event, session)` whereas `js/auth.js:58` emits `(user, session)` — `event === 'SIGNED_OUT'` is always false (logout still gates via `!session || !session.user`) | **Unresolved** |
+
+### Report Artifact Retention Policy
+- Removed generated Playwright artifacts from Git tracking and disk (`e2e/reports/html/index.html`, `e2e/reports/results.json`, `e2e/reports/test-results/.last-run.json`) because `html/index.html` is a 617 KB generated bundle and `results.json` embedded machine-specific absolute home-directory paths. All are reproducible locally via `npx playwright test -c e2e/playwright.config.ts`.
+- Added `e2e/reports/` and `test-results/` to `.gitignore` so future local HTML reports, raw JSON outputs, screenshots, and traces are never committed.
+- Added lightweight, portable, machine-independent summary [phase1-summary.json](./phase1-summary.json) (zero absolute paths, zero secrets).

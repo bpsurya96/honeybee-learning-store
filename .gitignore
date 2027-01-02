@@ -19,3 +19,7 @@ Thumbs.db
 supabase/.temp/
 supabase/.branches/
 assets-originals/
+
+# Generated Playwright reports & failure artifacts (reproducible locally)
+e2e/reports/
+test-results/

@@ -2,7 +2,7 @@
 
 > **Initiative:** Fresh End-to-End Automation Initiative (Stage 1: Inspection & Documentation Only)  
 > **Repository:** `https://github.com/bpsurya96/honeybee-learning-store`  
-> **Local Workspace:** `/home/bpsurya96/projects/honeybee_learning_store`  
+> **Repository Root:** `.` (Astro static site + `js/` + `supabase/`)  
 > **Supabase Project Ref:** `ahoxenaspjpnddpnctss` (single environment — no separate dev/prod DB)  
 > **Inspection Constraint:** Read-only code inspection. Runtime behavior against live Supabase was **not** executed for write paths.
 
