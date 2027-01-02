@@ -200,3 +200,88 @@ export function mockPhotoOrderConfirmation(overrides: Record<string, unknown> = 
     ...overrides,
   });
 }
+
+/* ─── Synthetic Customer Profile & Monthly-Limit Fixtures (T26) ─── */
+
+export const MOCK_AUTH_USER = {
+  id: '00000000-0000-4000-8000-000000000901',
+  aud: 'authenticated',
+  role: 'authenticated',
+  email: 'e2e.profile@example.test',
+  email_confirmed_at: '2026-01-01T00:00:00.000Z',
+  user_metadata: {
+    full_name: 'E2E Profile Parent',
+    name: 'E2E Profile Parent',
+  },
+};
+
+export function mockSupabaseSession() {
+  return {
+    access_token: 'mock-e2e-non-jwt-access-token',
+    refresh_token: 'mock-e2e-refresh-token',
+    token_type: 'bearer',
+    expires_in: 3600,
+    expires_at: Math.floor(Date.now() / 1000) + 3600,
+    user: MOCK_AUTH_USER,
+  };
+}
+
+export const MOCK_PROFILE_MOBILE = '9000000001';
+export const MOCK_PROFILE_UPDATED_MOBILE = '9123456789';
+export const MOCK_PROFILE_ADDRESS = '42 Synthetic Test Avenue, Adyar, Chennai, TN 600020';
+export const MOCK_PROFILE_UPDATED_ADDRESS = '99 Updated Mock Lane, Velachery, Chennai, TN 600042';
+
+/** Matches public.get_my_profile() in 20261229000015_bill_of_supply_address_and_manual_orders.sql */
+export function mockGetMyProfileRow(overrides: Record<string, unknown> = {}) {
+  return {
+    mobile: MOCK_PROFILE_MOBILE,
+    mobile_updated_at: '2026-11-01T00:00:00.000Z',
+    next_edit_at: null,
+    can_edit_mobile: true,
+    email: MOCK_AUTH_USER.email,
+    full_name: 'E2E Profile Parent',
+    address: MOCK_PROFILE_ADDRESS,
+    ...overrides,
+  };
+}
+
+/** Matches public.get_my_bee_points() */
+export function mockGetMyBeePointsRow(overrides: Record<string, unknown> = {}) {
+  return {
+    points: 200,
+    total_orders: 2,
+    total_spent: 1000,
+    mobile: MOCK_PROFILE_MOBILE,
+    ...overrides,
+  };
+}
+
+/** Matches public.update_my_profile_mobile() success row in 20261229000013_fix_profile_sync_name_email.sql */
+export function mockUpdateMobileSuccess(mobile = MOCK_PROFILE_UPDATED_MOBILE) {
+  return [
+    {
+      mobile,
+      mobile_updated_at: '2027-01-02T08:00:00.000Z',
+      next_edit_at: '2027-02-01T08:00:00.000Z',
+      can_edit_mobile: false,
+    },
+  ];
+}
+
+/** Matches PostgreSQL RAISE EXCEPTION JSON returned by update_my_profile_mobile() when locked */
+export const MOCK_MOBILE_MONTHLY_LIMIT_ERROR = {
+  code: 'P0001',
+  details: null,
+  hint: null,
+  message: 'Mobile number can only be edited once per month. Next edit available after 01 Feb 2027.',
+};
+
+/** Matches public.update_my_profile_address() success row in 20261229000015_bill_of_supply_address_and_manual_orders.sql */
+export function mockUpdateAddressSuccess(address = MOCK_PROFILE_UPDATED_ADDRESS) {
+  return [
+    {
+      address,
+      updated_at: '2027-01-02T08:00:00.000Z',
+    },
+  ];
+}

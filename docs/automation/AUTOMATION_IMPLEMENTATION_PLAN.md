@@ -1,6 +1,6 @@
 # HoneyBee Learning Store — Phased Automation Implementation Plan
 
-> **Current Status:** **Phase 1 — COMPLETE** (99 passed, 0 failed, 1 skipped, 0 flaky). **Phase 2 — IN PROGRESS (Stage 1 / T19: 6/6 passed; Stage 2 / T21: 3/3 passed; Stage 3 / T23: 3/3 passed — mocked only, zero live writes).** See [PHASE_1_EXECUTION_REPORT.md](./PHASE_1_EXECUTION_REPORT.md) and portable summary [phase1-summary.json](./phase1-summary.json). **Awaiting explicit user approval** before starting T26, T28, T29, or admin workflows.
+> **Current Status:** **Phase 1 — COMPLETE** (99 passed, 0 failed, 1 skipped, 0 flaky). **Phase 2 — IN PROGRESS (Stage 1 / T19: 6/6; Stage 2 / T21: 3/3; Stage 3 / T23: 3/3; Stage 4 / T26: 5/5 — mocked only, zero live writes).** See [PHASE_1_EXECUTION_REPORT.md](./PHASE_1_EXECUTION_REPORT.md) and portable summary [phase1-summary.json](./phase1-summary.json). **Awaiting explicit user approval** before starting T28, T29, or admin workflows.
 
 ---
 
@@ -96,8 +96,20 @@
 - **Uncovered Case (Phase 3):** Private `child-photos` Storage upload (`js/cart.js:1278`) executes only for authenticated Google OAuth sessions (`authUser && authUser.id`); deferred to Phase 3 with dedicated test accounts.
 - **Safety Verification:** Every write-capable endpoint (`create_store_order`, `upsert_abandoned_cart`, `order-notifications` JSON + multipart, `telegram-notify`) intercepted locally via `page.route()`; `safety-guard.ts` untouched; `unexpectedWrites === []`; zero live DB/Storage/Edge calls.
 
+**Stage 4 Completed (2027-01-02) — T26 Mocked Customer Profile Update & Monthly Limit (`e2e/customer/profile-update.spec.ts`):**
+- **Status:** **5 / 5 passed** independently (13.0s) and **20 / 20 passed** combined with `safety-guard` (3), T19 (6), T21 (3), and T23 (3) in 51.0s (`npm test` **114 / 114**, `npm run check` **0 errors / 0 warnings**, `npm run build` **54 pages**).
+- **Fixtures:** Extended `e2e/fixtures/mock-data.ts` with synthetic non-JWT `mockSupabaseSession()`, `mockGetMyProfileRow()`, `mockGetMyBeePointsRow()`, `mockUpdateMobileSuccess()`, `MOCK_MOBILE_MONTHLY_LIMIT_ERROR`, and `mockUpdateAddressSuccess()`.
+- **Verified Contracts (SQL migrations + `src/pages/profile.astro`):**
+  - `POST /rest/v1/rpc/get_my_profile` (`20261229000015_bill_of_supply_address_and_manual_orders.sql:50-98`): `{}` → `[{ mobile, mobile_updated_at, next_edit_at, can_edit_mobile, email, full_name, address }]`.
+  - `POST /rest/v1/rpc/update_my_profile_mobile` (`20261229000013_fix_profile_sync_name_email.sql:70-126`): `{ p_mobile: "<10 digits>" }` → `[{ mobile, mobile_updated_at, next_edit_at, can_edit_mobile: false }]`. Monthly limit raises PostgreSQL `P0001` (HTTP `400`): `"Mobile number can only be edited once per month. Next edit available after <DD Mon YYYY>."`.
+  - `POST /rest/v1/rpc/update_my_profile_address` (`20261229000015_bill_of_supply_address_and_manual_orders.sql:104-137`): `{ p_address: "<10..1000 chars>" }` → `[{ address, updated_at }]`.
+  - Side effect on mobile save: `POST /functions/v1/telegram-notify` (`profile_updated`) — explicitly mocked locally.
+- **Monthly-Limit Verification:** Tested both client lock (`can_edit_mobile: false` disables `#profEditMobileBtn` and blocks forced submit with `0` RPC calls) and server `P0001` rejection (`is-err` displayed, UI & `localStorage` unchanged, unsaved input preserved).
+- **Deferred to Phase 3:** Real Google OAuth authentication & live Postgres `FOR UPDATE` 30-day lock enforcement on `customer_profiles`.
+- **Safety Verification:** Every RPC (`get_my_profile`, `get_my_bee_points`, `update_my_profile_mobile`, `update_my_profile_address`), `/auth/v1/**`, and `telegram-notify` intercepted locally via `page.route()`; `safety-guard.ts` untouched; `unexpectedWrites === []`; zero live DB/auth/Edge calls.
+
 **Remaining Phase 2 Workflows (Not Started — Approval Required):**
-- Customer mocked writes: **T26** (profile update + monthly limit), **T28** (`customer_reviews` + `review-notify`), **T29** (`submit_website_enquiry`).
+- Customer mocked writes: **T28** (`customer_reviews` + `review-notify`), **T29** (`submit_website_enquiry`).
 - Admin mocked workflows: **T31–T39** payload contract assertions across Dashboard, Analytics, Inventory CRUD/bulk price/stock, Media Library upload/delete guard, Orders manual order/status/print invoice, Production, Procurement, CRM, Marketing, Loyalty, Reviews, Finance, Content, Settings.
 
 **Exit Criteria:**
