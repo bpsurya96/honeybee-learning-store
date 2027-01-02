@@ -71,9 +71,9 @@ test("BUG-003: Cart checks FormSubmit result, preserves IndexedDB photos on fail
   const cartJs = fs.readFileSync(path.join(ROOT, "js/cart.js"), "utf8");
   const confirmAstro = fs.readFileSync(path.join(ROOT, "src/pages/order-confirmation.astro"), "utf8");
 
-  // sendFormSubmitWithPhotos must inspect resp.ok and FormSubmit JSON success flag
-  assert.match(cartJs, /if\s*\(\s*!resp\s*\|\|\s*!resp\.ok\s*\)/, "Must check FormSubmit HTTP response status");
-  assert.match(cartJs, /parsed\.success === false/, "Must check FormSubmit soft failure JSON");
+  // sendOrderPhotosViaEdge must inspect resp.ok and Edge JSON ok flag (migrated off FormSubmit.co in BUG-049)
+  assert.match(cartJs, /if\s*\(\s*!resp\s*\|\|\s*!resp\.ok\s*\)/, "Must check Edge HTTP response status");
+  assert.match(cartJs, /!parsed\s*\|\|\s*parsed\.ok\s*!==\s*true/, "Must check Edge JSON ok flag");
 
   // Must preserve IndexedDB photos when neither Storage upload nor FormSubmit succeeded
   assert.match(cartJs, /var photoDeliveryWarning\s*=\s*(?:!confirmation\.duplicate\s*&&\s*)?missingStorageUploads\.length > 0\s*&&\s*!formSubmitOk/);

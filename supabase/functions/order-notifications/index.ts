@@ -391,15 +391,7 @@ Deno.serve(async (req) => {
     const envAdminEmail = Deno.env.get("ADMIN_ORDER_EMAIL") ?? "";
 
     const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
-    const body = await req.json().catch(() => ({}));
-    const isRetry = Boolean(body.retry);
-    const isStatusUpdate = Boolean(body.send_status_update);
-    const requestedTypes: string[] | null = Array.isArray(body.notification_types) ? body.notification_types : null;
-
-    // Admin JWT verification required when triggering retries or customer status update emails.
-    // Fresh-order dispatch requires either an internal CRON_SECRET header OR the order's
-    // matching idempotency_key (generated exclusively by the checkout client), eliminating
-    // unauthenticated order-number enumeration (404 vs 200) and arbitrary dispatch triggers.
+    const contentType = (req.headers.get("content-type") || "").toLowerCase();
     const safeEqual = (a: string, b: string): boolean => {
       const enc = new TextEncoder();
       const ab = enc.encode(a);
@@ -411,6 +403,159 @@ Deno.serve(async (req) => {
       }
       return diff === 0;
     };
+    const clientIp = (
+      req.headers.get("cf-connecting-ip") ||
+      (req.headers.get("x-forwarded-for") || "").split(",")[0] ||
+      req.headers.get("x-real-ip") ||
+      "unknown"
+    ).trim().slice(0, 80);
+
+    // ── BUG-049: Guest Child Photo Email Delivery via Resend (replaces formsubmit.co) ──
+    if (contentType.includes("multipart/form-data")) {
+      const fd = await req.formData();
+      const action = String(fd.get("action") || "").trim();
+      if (action !== "send_order_photos") {
+        return new Response(JSON.stringify({ ok: false, error: "Unsupported multipart action" }), {
+          status: 400,
+          headers: { ...cors, "Content-Type": "application/json" },
+        });
+      }
+      const orderNum = String(fd.get("order_number") || "").trim().slice(0, 40);
+      const idemKey = String(fd.get("idempotency_key") || "").trim().slice(0, 120);
+      if (!orderNum || idemKey.length < 8) {
+        return new Response(JSON.stringify({ ok: false, error: "Unauthorized: valid order_number and idempotency_key required." }), {
+          status: 401,
+          headers: { ...cors, "Content-Type": "application/json" },
+        });
+      }
+      const { data: rlAllowed, error: rlErr } = await admin.rpc("check_rate_limit", {
+        p_bucket: "order_photos_ip",
+        p_key: `${clientIp}:${orderNum}`,
+        p_max_hits: 5,
+        p_window_seconds: 600,
+      });
+      if (!rlErr && rlAllowed === false) {
+        return new Response(JSON.stringify({ ok: false, error: "Too many photo upload attempts. Please wait a few minutes." }), {
+          status: 429,
+          headers: { ...cors, "Content-Type": "application/json", "Retry-After": "600" },
+        });
+      }
+
+      const { data: ordRow } = await admin
+        .from("orders")
+        .select("id, order_number, idempotency_key, customer_name, customer_email, customer_phone, billing_address, total_amount, customer_notes")
+        .eq("order_number", orderNum)
+        .maybeSingle();
+      const storedKey = String(ordRow?.idempotency_key ?? "").trim();
+      if (!ordRow || !storedKey || !safeEqual(storedKey, idemKey)) {
+        return new Response(JSON.stringify({ ok: false, error: "Order verification failed" }), {
+          status: 403,
+          headers: { ...cors, "Content-Type": "application/json" },
+        });
+      }
+      if (!resendKey) {
+        return new Response(JSON.stringify({ ok: false, error: "RESEND_API_KEY not configured" }), {
+          status: 500,
+          headers: { ...cors, "Content-Type": "application/json" },
+        });
+      }
+
+      const allowedMime = new Set(["image/jpeg", "image/png", "image/webp"]);
+      const attachments: Array<{ filename: string; content: string }> = [];
+      let fileCount = 0;
+      for (const [, val] of fd.entries()) {
+        if (val instanceof File) {
+          fileCount += 1;
+          if (fileCount > 10) {
+            return new Response(JSON.stringify({ ok: false, error: "Maximum 10 photos allowed per request." }), {
+              status: 400,
+              headers: { ...cors, "Content-Type": "application/json" },
+            });
+          }
+          if (!allowedMime.has(val.type) || val.size <= 0 || val.size > 5 * 1024 * 1024) {
+            return new Response(JSON.stringify({ ok: false, error: "Photos must be JPEG, PNG, or WebP and <= 5 MB each." }), {
+              status: 400,
+              headers: { ...cors, "Content-Type": "application/json" },
+            });
+          }
+          const bytes = new Uint8Array(await val.arrayBuffer());
+          let bin = "";
+          for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+          const safeName = String(val.name || `photo-${fileCount}.jpg`).replace(/[^a-z0-9._-]/gi, "_").slice(0, 100);
+          attachments.push({ filename: safeName, content: btoa(bin) });
+        }
+      }
+      if (!attachments.length) {
+        return new Response(JSON.stringify({ ok: false, error: "No valid photo attachments provided." }), {
+          status: 400,
+          headers: { ...cors, "Content-Type": "application/json" },
+        });
+      }
+
+      let toEmail = envAdminEmail || "support@honeybeelearning.co.in";
+      try {
+        const { data: cfgRow } = await admin.from("store_settings").select("value_json").eq("key", "notification_config").maybeSingle();
+        const cfgEmail = String((cfgRow?.value_json as Record<string, unknown> | null)?.admin_order_email || "").trim();
+        if (cfgEmail && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(cfgEmail)) toEmail = cfgEmail;
+      } catch { /* fallback */ }
+
+      const isRetryPhoto = String(fd.get("is_retry") || "") === "1";
+      const html = `
+        <div style="font-family:Arial,sans-serif;color:#1f2937;max-width:600px;">
+          <h2 style="color:#0f766e;margin:0 0 12px;">${isRetryPhoto ? "Child Photo Retry" : "Child Photo Attachment"} — ${escHtml(ordRow.order_number)}</h2>
+          <p style="font-size:14px;margin:0 0 12px;">Attached are <strong>${attachments.length}</strong> customization photo(s) submitted for order <strong>${escHtml(ordRow.order_number)}</strong>.</p>
+          <table style="width:100%;border-collapse:collapse;font-size:14px;">
+            <tr><td style="padding:6px 8px;border:1px solid #e5e7eb;font-weight:700;">Customer</td><td style="padding:6px 8px;border:1px solid #e5e7eb;">${escHtml(ordRow.customer_name)}</td></tr>
+            <tr><td style="padding:6px 8px;border:1px solid #e5e7eb;font-weight:700;">Email</td><td style="padding:6px 8px;border:1px solid #e5e7eb;">${escHtml(ordRow.customer_email)}</td></tr>
+            <tr><td style="padding:6px 8px;border:1px solid #e5e7eb;font-weight:700;">Mobile</td><td style="padding:6px 8px;border:1px solid #e5e7eb;">${escHtml(ordRow.customer_phone)}</td></tr>
+            ${ordRow.billing_address ? `<tr><td style="padding:6px 8px;border:1px solid #e5e7eb;font-weight:700;">Address</td><td style="padding:6px 8px;border:1px solid #e5e7eb;">${escHtml(ordRow.billing_address)}</td></tr>` : ""}
+            <tr><td style="padding:6px 8px;border:1px solid #e5e7eb;font-weight:700;">Order Total</td><td style="padding:6px 8px;border:1px solid #e5e7eb;">${fmtINR(ordRow.total_amount)}</td></tr>
+          </table>
+        </div>`;
+
+      const ac = new AbortController();
+      const timer = setTimeout(() => ac.abort(), 15000);
+      let resp: Response;
+      try {
+        resp = await fetch("https://api.resend.com/emails", {
+          method: "POST",
+          signal: ac.signal,
+          headers: { Authorization: `Bearer ${resendKey}`, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            from: resendFrom,
+            to: [toEmail],
+            reply_to: ordRow.customer_email || undefined,
+            subject: `${isRetryPhoto ? "Child Photo Retry" : "Child Photo(s)"} – ${ordRow.order_number} | HoneyBee Learning`,
+            html,
+            attachments,
+          }),
+        });
+      } finally {
+        clearTimeout(timer);
+      }
+      if (!resp.ok) {
+        const errTxt = await resp.text().catch(() => "");
+        console.error("Resend order photos failed:", resp.status, errTxt);
+        return new Response(JSON.stringify({ ok: false, error: "Photo email delivery failed" }), {
+          status: 502,
+          headers: { ...cors, "Content-Type": "application/json" },
+        });
+      }
+      return new Response(JSON.stringify({ ok: true, attachCount: attachments.length }), {
+        status: 200,
+        headers: { ...cors, "Content-Type": "application/json" },
+      });
+    }
+
+    const body = await req.json().catch(() => ({}));
+    const isRetry = Boolean(body.retry);
+    const isStatusUpdate = Boolean(body.send_status_update);
+    const requestedTypes: string[] | null = Array.isArray(body.notification_types) ? body.notification_types : null;
+
+    // Admin JWT verification required when triggering retries or customer status update emails.
+    // Fresh-order dispatch requires either an internal CRON_SECRET header OR the order's
+    // matching idempotency_key (generated exclusively by the checkout client), eliminating
+    // unauthenticated order-number enumeration (404 vs 200) and arbitrary dispatch triggers.
 
     const cronSecretEnv = Deno.env.get("CRON_SECRET") ?? "";
     const cronHeader = req.headers.get("x-cron-secret") ?? "";

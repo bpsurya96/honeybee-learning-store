@@ -16,7 +16,6 @@
   var CART_KEY = 'hbl_v3_cart';
   var MOB_KEY = 'hbl_saved_mobile';
   var ADDR_KEY = 'hbl_saved_address';
-  var FORMSUBMIT_URL = 'https://formsubmit.co/ajax/support@honeybeelearning.co.in';
   var MAX_PHOTO_BYTES = 5 * 1024 * 1024;
   var ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
   var PT_VALUE_INR = 0.45; // Matches 100 Bee Points = ₹45
@@ -1156,67 +1155,34 @@
     if (form) form.addEventListener('submit', handlePlaceOrder);
   }
 
-  async function sendFormSubmitWithPhotos(confirmation, items, customer) {
+  async function sendOrderPhotosViaEdge(confirmation, items, orderIdemKey) {
     try {
+      var cfg = global.HBL_CONFIG || {};
+      if (!cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY) {
+        return { ok: false, attachCount: 0, error: 'Order notification service not configured.' };
+      }
       var fd = new FormData();
-      fd.append('_subject', 'New HoneyBee Order – ' + confirmation.order_number + ' (' + fmtINR(confirmation.total_amount) + ')');
-      fd.append('_template', 'table');
-      fd.append('OrderNumber', confirmation.order_number);
-      fd.append('CustomerName', customer.name);
-      fd.append('Mobile', customer.phone);
-      fd.append('Email', customer.email);
-      if (confirmation.billing_address || customer.billing_address) {
-        fd.append('BillingAddress', confirmation.billing_address || customer.billing_address);
-      }
-      fd.append('Subtotal', fmtINR(confirmation.subtotal_amount || confirmation.total_amount));
-      if (Number(confirmation.combo_discount || 0) > 0) {
-        fd.append('ComboDiscount', '-' + fmtINR(confirmation.combo_discount));
-        if (confirmation.combo_summary) fd.append('ComboSummary', confirmation.combo_summary);
-      }
-      if (Number(confirmation.coupon_discount || 0) > 0) {
-        fd.append('Coupon', (confirmation.coupon_code || '') + ' (-' + fmtINR(confirmation.coupon_discount) + ')');
-      }
-      if (Number(confirmation.points_discount || 0) > 0) {
-        fd.append('BeePointsRedeemed', confirmation.points_redeemed + ' pts (-' + fmtINR(confirmation.points_discount) + ')');
-      }
-      fd.append('TotalAmount', fmtINR(confirmation.total_amount));
-      fd.append('Status', 'Pending Confirmation');
-      if (customer.notes) fd.append('Notes', customer.notes);
-
-      var summaryLines = (confirmation.items || []).map(function (it, idx) {
-        var bits = [it.product_name, 'Qty: ' + it.quantity, fmtINR(it.total_price)];
-        if (it.material) bits.push('Format: ' + it.material);
-        if (it.age_band) bits.push('Age: ' + it.age_band + ' yrs');
-        if (it.product_type) bits.push('Edition: ' + it.product_type);
-        if (it.child_name) bits.push('Child Name: ' + it.child_name);
-        if (it.customization_details && typeof it.customization_details === 'object') {
-          Object.keys(it.customization_details).forEach(function (ck) {
-            var cv = it.customization_details[ck];
-            if (cv === null || cv === undefined || cv === '' || cv === false) return;
-            var label = ck.replace(/_/g, ' ');
-            var valStr = Array.isArray(cv) ? cv.join(', ') : (typeof cv === 'object' ? JSON.stringify(cv) : String(cv));
-            bits.push(label + ': ' + valStr);
-          });
-        }
-        if (it.has_photo_attachment) bits.push('[Photo Attached]');
-        return (idx + 1) + '. ' + bits.join(' | ');
-      }).join('\n');
-      fd.append('OrderItems', summaryLines);
+      fd.append('action', 'send_order_photos');
+      fd.append('order_number', confirmation.order_number);
+      fd.append('idempotency_key', orderIdemKey || '');
 
       var attachCount = 0;
       items.forEach(function (it) {
         var file = _pendingFiles[it.cart_key];
         if (file) {
           attachCount += 1;
-          var fieldName = attachCount === 1 ? 'attachment' : ('attachment' + attachCount);
           var safeLabel = (it.child_name || it.theme_slug || 'child').replace(/[^a-z0-9_-]/gi, '_');
-          fd.append(fieldName, file, safeLabel + '_' + file.name);
+          fd.append('photo_' + attachCount, file, safeLabel + '_' + file.name);
         }
       });
+      if (attachCount === 0) return { ok: true, attachCount: 0 };
 
-      var resp = await fetch(FORMSUBMIT_URL, {
+      var resp = await fetch(cfg.SUPABASE_URL + '/functions/v1/order-notifications', {
         method: 'POST',
-        headers: { Accept: 'application/json' },
+        headers: {
+          apikey: cfg.SUPABASE_ANON_KEY,
+          Authorization: 'Bearer ' + cfg.SUPABASE_ANON_KEY
+        },
         body: fd
       });
       if (!resp || !resp.ok) {
@@ -1224,8 +1190,8 @@
       }
       var parsed = null;
       try { parsed = await resp.json(); } catch (_) { }
-      if (parsed && (parsed.success === false || String(parsed.success).toLowerCase() === 'false')) {
-        return { ok: false, attachCount: attachCount, error: String(parsed.message || 'Email attachment rejected') };
+      if (!parsed || parsed.ok !== true) {
+        return { ok: false, attachCount: attachCount, error: String((parsed && parsed.error) || 'Photo delivery failed') };
       }
       return { ok: true, attachCount: attachCount };
     } catch (err) {
@@ -1400,15 +1366,21 @@
       var formSubmitOk = false;
 
       if (!confirmation.duplicate) {
-        var settled = await Promise.allSettled([
-          sendFormSubmitWithPhotos(confirmation, items, { name: name, email: email, phone: phone, notes: notes }),
-          triggerEdgeNotifications(confirmation.order_number, orderIdemKey)
-        ]);
-        var fsRes = settled[0];
-        formSubmitOk = Boolean(fsRes && fsRes.status === 'fulfilled' && fsRes.value && fsRes.value.ok === true);
+        var tasks = [triggerEdgeNotifications(confirmation.order_number, orderIdemKey)];
+        if (missingStorageUploads.length > 0) {
+          tasks.unshift(sendOrderPhotosViaEdge(confirmation, missingStorageUploads, orderIdemKey));
+        }
+        var settled = await Promise.allSettled(tasks);
+        if (missingStorageUploads.length > 0) {
+          var fsRes = settled[0];
+          formSubmitOk = Boolean(fsRes && fsRes.status === 'fulfilled' && fsRes.value && fsRes.value.ok === true);
+        }
       }
 
       var photoDeliveryWarning = !confirmation.duplicate && missingStorageUploads.length > 0 && !formSubmitOk;
+      if (photoDeliveryWarning) {
+        confirmation.photo_retry_key = orderIdemKey;
+      }
       var photoDeliveryStatus = 'none';
       if (photoItems.length > 0) {
         if (photoDeliveryWarning) {

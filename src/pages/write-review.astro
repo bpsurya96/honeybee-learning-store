@@ -227,6 +227,11 @@ const highlightChips = [
                 <input type="url" id="revMediaLink" maxlength="400" class="pd-input" placeholder="https://drive.google.com/… or Instagram link" />
               </label>
 
+              <div aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden;">
+                <label for="revWebsiteHp">Website</label>
+                <input type="text" id="revWebsiteHp" name="website" tabindex="-1" autocomplete="off" />
+              </div>
+
               <div id="wrErr" class="wr-alert wr-alert-err" style="display:none;" role="alert"></div>
 
               <button type="submit" id="wrSubmitBtn" class="sf-btn sf-btn-primary wr-submit-btn">
@@ -673,7 +678,8 @@ const highlightChips = [
           highlights: state.highlights.length ? state.highlights.join(', ') : '',
           review: parentQuote,
           suggestions: openFeedback || '',
-          media_link: mediaLink || ''
+          media_link: mediaLink || '',
+          website: (document.getElementById('revWebsiteHp') && document.getElementById('revWebsiteHp').value) || ''
         };
         try {
           var cfgFn = window.HBL_CONFIG || {};

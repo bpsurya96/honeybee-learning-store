@@ -42,7 +42,7 @@
       c.from('product_categories').select('*').order('sort_order', { ascending: true })
     ]);
     if (sRes.error) {
-      warn.innerHTML = '<strong>Database setup required:</strong> Apply <code>supabase/sql/dynamic_catalog_setup.sql</code> in Supabase SQL Editor to enable <code>public.site_content</code>.';
+      warn.innerHTML = '<strong>Database setup required:</strong> Apply <code>supabase/migrations/20261223000001_dynamic_catalog_and_storage.sql</code> and <code>20261223000002_seed_dynamic_catalog.sql</code> to enable <code>public.site_content</code>.';
       warn.style.display = 'block';
       document.getElementById('cntHeroList').innerHTML = '<div class="hba-empty">Migration pending</div>';
       return;

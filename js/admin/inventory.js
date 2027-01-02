@@ -125,7 +125,7 @@
     ]);
 
     if (pRes.error) {
-      warnEl.innerHTML = '<strong>Database setup required:</strong> Could not load <code>public.products</code> (' + A.esc(pRes.error.message) + '). Please apply <code>supabase/migrations/20261223000001_dynamic_catalog_and_storage.sql</code> and <code>20261223000002_seed_dynamic_catalog.sql</code> (or <code>supabase/sql/dynamic_catalog_setup.sql</code>) in your Supabase SQL Editor.';
+      warnEl.innerHTML = '<strong>Database setup required:</strong> Could not load <code>public.products</code> (' + A.esc(pRes.error.message) + '). Please apply <code>supabase/migrations/20261223000001_dynamic_catalog_and_storage.sql</code> and <code>20261223000002_seed_dynamic_catalog.sql</code> in your Supabase SQL Editor.';
       warnEl.style.display = 'block';
       document.getElementById('invProductsTable').innerHTML = '<div class="hba-empty"><strong>Migration pending</strong>Run the SQL setup script in Supabase to activate the dynamic product manager.</div>';
       return;

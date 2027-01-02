@@ -60,3 +60,42 @@ test("QA-V3 BUG-054: SiteHeader mobile drawer traps Tab focus and restores trigg
   assert.ok(hdr.includes("closeBtn.focus()"));
   assert.ok(hdr.includes("btn.focus()"));
 });
+
+test("QA-V3 BUG-022 & BUG-V3-006: rate limiting migrations & Edge guards are wired", () => {
+  const mig1 = fs.readFileSync(path.join(ROOT, "supabase/migrations/20270102000001_rate_limiting_and_data_cleanup.sql"), "utf8");
+  const mig2 = fs.readFileSync(path.join(ROOT, "supabase/migrations/20270102000002_rate_limit_create_store_order.sql"), "utf8");
+  assert.ok(mig1.includes("CREATE TABLE IF NOT EXISTS public.api_rate_limits"));
+  assert.ok(mig1.includes("ENABLE ROW LEVEL SECURITY"));
+  assert.ok(mig1.includes("REVOKE ALL ON FUNCTION public.check_rate_limit"));
+  assert.ok(mig1.includes("validate_coupon"));
+  assert.ok(mig1.includes("submit_website_enquiry"));
+  assert.ok(mig2.includes("check_rate_limit('create_order_ip'"));
+
+  const revFn = fs.readFileSync(path.join(ROOT, "supabase/functions/review-notify/index.ts"), "utf8");
+  assert.ok(revFn.includes("check_rate_limit"));
+  assert.ok(revFn.includes("Retry-After"));
+  assert.ok(revFn.includes("body.website"));
+  assert.ok(revFn.includes("customer_reviews"));
+
+  const tgFn = fs.readFileSync(path.join(ROOT, "supabase/functions/telegram-notify/index.ts"), "utf8");
+  assert.ok(tgFn.includes("telegram_event_ip"));
+});
+
+test("QA-V3 BUG-012: products/[slug].astro queries unified products tables instead of dropped legacy tables", () => {
+  const slugAstro = fs.readFileSync(path.join(ROOT, "src/pages/products/[slug].astro"), "utf8");
+  assert.ok(!slugAstro.includes("/rest/v1/product_variants"));
+  assert.ok(!slugAstro.includes("/rest/v1/legacy_catalog_items"));
+  assert.ok(!slugAstro.includes("/rest/v1/themes?"));
+  assert.ok(slugAstro.includes("/rest/v1/products?is_active=eq.true"));
+  assert.ok(slugAstro.includes("/rest/v1/product_variations?is_active=eq.true"));
+});
+
+test("QA-V3 BUG-049: zero active formsubmit.co fetch calls remain across storefront JS/Astro", () => {
+  for (const rel of ["js/cart.js", "js/product.js", "src/pages/order-confirmation.astro", "src/pages/write-review.astro"]) {
+    const src = fs.readFileSync(path.join(ROOT, rel), "utf8");
+    assert.ok(!/https:\/\/formsubmit\.co/i.test(src), `${rel} still contains formsubmit.co URL`);
+  }
+  const onFn = fs.readFileSync(path.join(ROOT, "supabase/functions/order-notifications/index.ts"), "utf8");
+  assert.ok(onFn.includes("send_order_photos"));
+  assert.ok(onFn.includes("attachments"));
+});

@@ -76,9 +76,8 @@ erDiagram
 
 ## 4. Setup Instructions
 
-1. **Apply SQL Setup in Supabase SQL Editor** (or via Supabase CLI):
-   - Option A (single script): Run `supabase/sql/dynamic_catalog_setup.sql`.
-   - Option B (migrations): Apply `20261223000001_dynamic_catalog_and_storage.sql` then `20261223000002_seed_dynamic_catalog.sql`.
+1. **Apply SQL Setup in Supabase** (via Supabase CLI migrations):
+   - Apply `supabase/migrations/20261223000001_dynamic_catalog_and_storage.sql` then `20261223000002_seed_dynamic_catalog.sql`.
 2. **Optional — Migrate existing repo images into Supabase Storage**:
    ```bash
    SUPABASE_URL="https://ahoxenaspjpnddpnctss.supabase.co" \

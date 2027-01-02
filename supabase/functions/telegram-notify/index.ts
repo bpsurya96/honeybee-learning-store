@@ -286,6 +286,28 @@ Deno.serve(async (req) => {
       return json({ error: "Verified sign-in required for this event." }, 401);
     }
 
+    // BUG-022: Server-side rate limit for public (non-admin) event hook calls (10 / 5 min per IP)
+    if (!auth.isAdmin) {
+      const clientIp = (
+        req.headers.get("cf-connecting-ip") ||
+        (req.headers.get("x-forwarded-for") || "").split(",")[0] ||
+        req.headers.get("x-real-ip") ||
+        "unknown"
+      ).trim().slice(0, 80);
+      const { data: rlAllowed, error: rlErr } = await admin.rpc("check_rate_limit", {
+        p_bucket: "telegram_event_ip",
+        p_key: `${clientIp}:${auth.user?.id || "anon"}`,
+        p_max_hits: 10,
+        p_window_seconds: 300,
+      });
+      if (!rlErr && rlAllowed === false) {
+        return new Response(JSON.stringify({ ok: false, error: "Too many events. Please slow down." }), {
+          status: 429,
+          headers: { ...getCorsHeaders(req), "Content-Type": "application/json", "Retry-After": "300" },
+        });
+      }
+    }
+
     const config = await loadTelegramConfig(admin);
     const channel = resolveChannelForEvent(eventType, config);
     if (!channel) {

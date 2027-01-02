@@ -101,8 +101,9 @@ test("BUG-005/006/008/009/010/018: Batch 3 security, checkout, catalog & asset i
   assert.match(dsFn, /!data\.user\.email_confirmed_at/);
 
   const cartJs = fs.readFileSync(path.join(ROOT, "js/cart.js"), "utf8");
-  assert.match(cartJs, /fd\.append\('BillingAddress'/);
-  assert.match(cartJs, /fd\.append\('ComboDiscount'/);
+  assert.ok(cartJs.includes("sendOrderPhotosViaEdge"));
+  assert.ok(!cartJs.includes("formsubmit.co"));
+  assert.ok(onFn.includes("ordRow.billing_address"));
   assert.match(cartJs, /it\.customization_details/);
 
   const pdJs = fs.readFileSync(path.join(ROOT, "js/product-dynamic.js"), "utf8");

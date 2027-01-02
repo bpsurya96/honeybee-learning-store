@@ -11,18 +11,67 @@ export async function getStaticPaths() {
   let variants: any[] = [];
   let legacyItems: any[] = [];
 
+  // BUG-012: Query unified active tables (products, product_variations, product_age_groups, product_images)
+  // instead of dropped legacy tables (themes, product_variants, legacy_catalog_items).
   try {
     const headers = { apikey: anonKey, Authorization: `Bearer ${anonKey}` };
-    const [tRes, vRes, lRes] = await Promise.all([
-      fetch(`${supabaseUrl}/rest/v1/themes?is_active=eq.true&order=sort_order.asc`, { headers }),
-      fetch(`${supabaseUrl}/rest/v1/product_variants?is_active=eq.true`, { headers }),
-      fetch(`${supabaseUrl}/rest/v1/legacy_catalog_items?is_active=eq.true`, { headers }),
+    const [pRes, vRes, aRes, imgRes] = await Promise.all([
+      fetch(`${supabaseUrl}/rest/v1/products?is_active=eq.true&is_archived=eq.false&order=sort_order.asc`, { headers }),
+      fetch(`${supabaseUrl}/rest/v1/product_variations?is_active=eq.true&order=sort_order.asc`, { headers }),
+      fetch(`${supabaseUrl}/rest/v1/product_age_groups?is_active=eq.true&order=sort_order.asc`, { headers }),
+      fetch(`${supabaseUrl}/rest/v1/product_images?order=sort_order.asc`, { headers }),
     ]);
-    if (tRes.ok && vRes.ok) {
-      themes = await tRes.json();
-      variants = await vRes.json();
+    if (pRes.ok) {
+      const products: any[] = await pRes.json();
+      const rawVars: any[] = vRes.ok ? await vRes.json() : [];
+      const ageGroups: any[] = aRes.ok ? await aRes.json() : [];
+      const rawImgs: any[] = imgRes.ok ? await imgRes.json() : [];
+      const ageById = Object.fromEntries(ageGroups.map((a) => [a.id, a]));
+      const imgsByProd: Record<string, string[]> = {};
+      for (const im of rawImgs) {
+        if (!im?.product_id || !im?.public_url) continue;
+        (imgsByProd[im.product_id] = imgsByProd[im.product_id] || []).push(im.public_url);
+      }
+
+      const themeProds = products.filter((p) => p.category_slug === "theme_books");
+      themes = themeProds.map((p) => {
+        const attrs = p.attributes && typeof p.attributes === "object" ? p.attributes : {};
+        const pImgs = imgsByProd[p.id] || [];
+        return {
+          id: p.id,
+          slug: p.slug,
+          name: p.name,
+          category: attrs.theme_category || attrs.sub_type || "activity",
+          short_desc: p.short_description || "",
+          description: p.full_description || p.short_description || "",
+          image_url: p.default_image_url || pImgs[0] || "images/logo/logo.png",
+          gallery_urls: pImgs.length ? pImgs : (p.default_image_url ? [p.default_image_url] : []),
+          features: Array.isArray(attrs.features) ? attrs.features : [],
+        };
+      });
+      const themeIds = new Set(themes.map((t) => t.id));
+      variants = rawVars
+        .filter((v) => themeIds.has(v.product_id))
+        .map((v) => {
+          const ag = v.age_group_id ? ageById[v.age_group_id] : null;
+          const ageBand = ag?.slug || (v.age_label ? String(v.age_label).replace(/[^0-9-]/g, "") : "2-5");
+          const hasDisc = v.discount_price_inr != null && Number(v.discount_price_inr) >= 0 && Number(v.discount_price_inr) < Number(v.price_inr);
+          return {
+            id: v.id,
+            theme_id: v.product_id,
+            sku: v.sku,
+            material: v.material || "paper",
+            edition_type: v.edition_type || "standard",
+            product_type: v.edition_type || "standard",
+            age_band: ageBand,
+            age_label: ag?.label || v.age_label || ageBand,
+            price_inr: hasDisc ? Number(v.discount_price_inr) : Number(v.price_inr || 299),
+            mrp_inr: Number(v.price_inr || 299),
+            stock_qty: v.stock_qty ?? 0,
+            is_active: v.is_active !== false,
+          };
+        });
     }
-    if (lRes.ok) legacyItems = await lRes.json();
   } catch (_) {}
 
   if (!themes.length) {

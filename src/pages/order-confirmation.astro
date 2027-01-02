@@ -159,25 +159,36 @@ const canonicalUrl = "https://honeybeelearning.co.in/order-confirmation";
                     retryBtn.textContent = 'Sending…';
                     if (statusEl) { statusEl.style.display = 'block'; statusEl.textContent = 'Uploading saved photo(s)…'; }
                     try {
+                      var cfg = window.HBL_CONFIG || {};
+                      if (!cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY || !stored.photo_retry_key) {
+                        throw new Error('Retry service unavailable');
+                      }
                       var fd = new FormData();
-                      fd.append('_subject', 'Child Photo Retry — Order ' + (stored.order_number || ''));
-                      fd.append('_template', 'table');
-                      fd.append('_captcha', 'false');
-                      fd.append('OrderNumber', stored.order_number || '');
-                      fd.append('CustomerName', stored.customer_name || '');
-                      fd.append('CustomerEmail', stored.customer_email || '');
+                      fd.append('action', 'send_order_photos');
+                      fd.append('is_retry', '1');
+                      fd.append('order_number', stored.order_number || '');
+                      fd.append('idempotency_key', stored.photo_retry_key);
                       records.forEach(function (rec, i) {
                         var ext = rec.type === 'image/png' ? 'png' : (rec.type === 'image/webp' ? 'webp' : 'jpg');
-                        fd.append('ChildPhoto_' + (i + 1), rec.blob, rec.name || ('child-photo-' + (i + 1) + '.' + ext));
+                        fd.append('photo_' + (i + 1), rec.blob, rec.name || ('child-photo-' + (i + 1) + '.' + ext));
                       });
-                      var resp = await fetch('https://formsubmit.co/ajax/support@honeybeelearning.co.in', { method: 'POST', body: fd, headers: { Accept: 'application/json' } });
-                      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+                      var resp = await fetch(cfg.SUPABASE_URL + '/functions/v1/order-notifications', {
+                        method: 'POST',
+                        body: fd,
+                        headers: {
+                          apikey: cfg.SUPABASE_ANON_KEY,
+                          Authorization: 'Bearer ' + cfg.SUPABASE_ANON_KEY
+                        }
+                      });
+                      var respJson = await resp.json().catch(function () { return {}; });
+                      if (!resp.ok || !respJson || respJson.ok !== true) throw new Error((respJson && respJson.error) || ('HTTP ' + resp.status));
                       try {
                         var cTx = db.transaction('files', 'readwrite');
                         cTx.objectStore('files').clear();
                       } catch (_) {}
                       stored.photo_delivery_warning = false;
                       stored.photo_delivery_status = 'emailed';
+                      delete stored.photo_retry_key;
                       try { sessionStorage.setItem('hbl_last_order', JSON.stringify(stored)); } catch (_) {}
                       if (statusEl) { statusEl.style.color = '#15803d'; statusEl.textContent = 'Photo sent successfully! Thank you.'; }
                       retryBtn.style.display = 'none';

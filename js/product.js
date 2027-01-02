@@ -809,35 +809,36 @@ function submitCustomOrder() {
         });
     }
 
-    // Async post to FormSubmit
-    const payload = {
-        _subject: "Custom Product Enquiry - HoneyBee Learning",
-        Theme: theme,
-        ProductType: selectedProductType || 'Not specified',
-        ChildName: childName,
-        AgeGroup: age,
-        Quantity: qty,
-        Budget: budget,
-        SpecialRequests: specials.join(', ') || 'None',
-        Notes: notes,
-        Phone: phone,
-        BestTime: time
-    };
-    
-    fetch('https://formsubmit.co/ajax/support@honeybeelearning.co.in', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-        body: JSON.stringify(payload)
-    }).then(resp => {
-        if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    // BUG-049: Submit custom/bulk enquiry directly to Supabase CRM RPC (replaces formsubmit.co)
+    const cleanPhone = phone.replace(/\D/g, '').slice(-10);
+    const client = window.HBLAuth && window.HBLAuth.getClient ? window.HBLAuth.getClient() : null;
+    if (!client) {
+        showCustError('Enquiry service is temporarily unavailable. Please email support@honeybeelearning.co.in.');
+        return;
+    }
+    const attr = window.HBLTracker && window.HBLTracker.getAttribution ? window.HBLTracker.getAttribution() : {};
+    client.rpc('submit_website_enquiry', {
+        p_name: childName,
+        p_email: null,
+        p_phone: cleanPhone,
+        p_subject: 'Custom / Bulk Enquiry — ' + theme,
+        p_product_interest: selectedProductType || theme,
+        p_message: msg,
+        p_attribution: {
+            utm_source: attr.utm_source || '',
+            utm_campaign: attr.utm_campaign || '',
+            landing_page: window.location.pathname || '/product.html'
+        }
+    }).then(res => {
+        if (res.error) throw new Error(res.error.message || 'Could not submit enquiry');
         const errEl = document.getElementById('custError');
         if (errEl) {
             errEl.style.display = 'block';
             errEl.style.color = '#15803d';
             errEl.textContent = 'Enquiry received! Our team will contact you shortly by phone/email.';
         }
-    }).catch(() => {
-        showCustError('Could not submit your enquiry right now. Please email support@honeybeelearning.co.in.');
+    }).catch((err) => {
+        showCustError((err && err.message) || 'Could not submit your enquiry right now. Please email support@honeybeelearning.co.in.');
     });
 }
 

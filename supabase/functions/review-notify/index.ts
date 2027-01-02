@@ -30,6 +30,18 @@ Deno.serve(async (req: Request) => {
       return json({ error: "Invalid request body" }, 400, req);
     }
 
+    // BUG-V3-006: Honeypot trap (bots filling hidden "website" field get silent OK)
+    if (String(body.website || body._hp || "").trim() !== "") {
+      return json({ ok: true, skipped: true }, 200, req);
+    }
+
+    const clientIp = (
+      req.headers.get("cf-connecting-ip") ||
+      (req.headers.get("x-forwarded-for") || "").split(",")[0] ||
+      req.headers.get("x-real-ip") ||
+      "unknown"
+    ).trim().slice(0, 80);
+
     const name = String(body.name || "").trim().slice(0, 120);
     const location = String(body.location || "").trim().slice(0, 120);
     const contact = String(body.contact || "").trim().slice(0, 120);
@@ -55,19 +67,48 @@ Deno.serve(async (req: Request) => {
       return json({ ok: false, skipped: true, reason: "RESEND_API_KEY not configured" }, 200, req);
     }
 
-    // Read admin email override from store_settings if configured
+    // Read admin email override, enforce rate limit (3 / 10 min per IP), and verify a matching
+    // pending review was genuinely inserted within the last 10 minutes (blocks arbitrary email relay).
     let toEmail = defaultAdminEmail;
-    try {
-      const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
-      const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-      if (supabaseUrl && serviceKey) {
-        const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
+    const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+    if (supabaseUrl && serviceKey) {
+      const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
+      const { data: rlAllowed, error: rlErr } = await admin.rpc("check_rate_limit", {
+        p_bucket: "review_notify_ip",
+        p_key: clientIp,
+        p_max_hits: 3,
+        p_window_seconds: 600,
+      });
+      if (!rlErr && rlAllowed === false) {
+        return new Response(JSON.stringify({ error: "Too many review notifications. Please wait a few minutes." }), {
+          status: 429,
+          headers: { ...getCorsHeaders(req), "Content-Type": "application/json", "Retry-After": "600" },
+        });
+      }
+
+      const tenMinAgo = new Date(Date.now() - 10 * 60 * 1000).toISOString();
+      const { data: recentMatch } = await admin
+        .from("customer_reviews")
+        .select("id")
+        .eq("status", "pending")
+        .eq("parent_name", name)
+        .eq("overall_rating", rating)
+        .eq("parent_quote", review)
+        .gte("created_at", tenMinAgo)
+        .limit(1)
+        .maybeSingle();
+      if (!recentMatch) {
+        return json({ error: "Matching pending review not found." }, 403, req);
+      }
+
+      try {
         const { data } = await admin.from("store_settings").select("value_json").eq("key", "notification_config").maybeSingle();
         const cfgEmail = String((data?.value_json as Record<string, unknown> | null)?.admin_order_email || "").trim();
         if (cfgEmail && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(cfgEmail)) toEmail = cfgEmail;
+      } catch (_) {
+        // Non-fatal fallback to env default
       }
-    } catch (_) {
-      // Non-fatal fallback to env default
     }
 
     const safeMediaHref = /^https?:\/\//i.test(mediaLink) ? mediaLink : "";
