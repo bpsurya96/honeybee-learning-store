@@ -23,8 +23,24 @@
     profiles: [],
     rules: DEFAULT_RULES,
     enqStatus: 'all',
-    search: ''
+    search: '',
+    errors: { customers: '', authProfiles: '', orders: '', enquiries: '', followups: '', rules: '' }
   };
+  var _inFlight = { load: false, editProfile: false, rules: false, enquiry: false, followup: false, addCustomer: false };
+  var _fuDoneInFlight = {};
+
+  function normalizeMobile(raw) {
+    var digits = String(raw || '').replace(/[^0-9]/g, '');
+    if (digits.length === 12 && digits.indexOf('91') === 0) return digits.slice(2);
+    return digits;
+  }
+
+  function bindRetry(el) {
+    if (!el) return;
+    el.querySelectorAll('[data-crm-retry]').forEach(function (b) {
+      b.onclick = function () { loadAll(); };
+    });
+  }
 
   function setTabFromHash() {
     var h = (global.location.hash || '').replace(/^#/, '');
@@ -212,50 +228,67 @@
   }
 
   async function loadAll() {
-    var c = A.client();
-    var [cRes, oRes, eRes, fRes, rRes, apRes] = await Promise.all([
-      c.from('bee_points_customers').select('*').order('updated_at', { ascending: false }).limit(500),
-      c.from('orders').select('order_number, user_id, customer_name, customer_email, customer_phone, customer_notes, total_amount, order_status, payment_status, traffic_source, created_at, order_items(item_kind, quantity)').order('created_at', { ascending: false }).limit(800),
-      c.from('customer_enquiries').select('*').order('created_at', { ascending: false }).limit(500),
-      c.from('enquiry_followups').select('*').order('followup_at', { ascending: true }).limit(500),
-      c.from('store_settings').select('value_json').eq('key', 'crm_segmentation_rules').maybeSingle(),
-      c.rpc('admin_list_customer_profiles').then(function (r) { return r; }, function () { return { data: [], error: true }; })
-    ]);
-    state.customers = cRes.data || [];
-    state.authProfiles = (!apRes.error && Array.isArray(apRes.data)) ? apRes.data : [];
-    if (oRes.error) {
-      A.toast('Could not load orders for CRM: ' + (oRes.error.message || 'unknown error'), 'err');
-    }
-    state.orders = (!oRes.error && Array.isArray(oRes.data)) ? oRes.data : [];
-    state.enquiries = (!eRes.error && eRes.data) ? eRes.data : [];
-    state.followups = (!fRes.error && fRes.data) ? fRes.data : [];
-    state.rules = Object.assign({}, DEFAULT_RULES, (rRes.data && rRes.data.value_json) || {});
-    state.contacts = buildContacts(state.orders, state.authProfiles);
-    state.profiles = buildProfiles(state.customers, state.authProfiles, state.orders, state.rules);
+    if (_inFlight.load) return;
+    _inFlight.load = true;
+    try {
+      var c = A.client();
+      var [cRes, oRes, eRes, fRes, rRes, apRes] = await Promise.all([
+        c.from('bee_points_customers').select('*').order('updated_at', { ascending: false }).limit(500),
+        c.from('orders').select('order_number, user_id, customer_name, customer_email, customer_phone, customer_notes, total_amount, order_status, payment_status, traffic_source, created_at, order_items(item_kind, quantity)').order('created_at', { ascending: false }).limit(800),
+        c.from('customer_enquiries').select('*').order('created_at', { ascending: false }).limit(500),
+        c.from('enquiry_followups').select('*').order('followup_at', { ascending: true }).limit(500),
+        c.from('store_settings').select('value_json').eq('key', 'crm_segmentation_rules').maybeSingle(),
+        c.rpc('admin_list_customer_profiles').then(function (r) { return r; }, function (err) { return { data: [], error: err || { message: 'Profile directory unavailable' } }; })
+      ]);
+      state.errors.customers = cRes.error ? (cRes.error.message || 'Unknown error') : '';
+      state.errors.authProfiles = apRes.error ? (apRes.error.message || 'Unknown error') : '';
+      state.errors.orders = oRes.error ? (oRes.error.message || 'Unknown error') : '';
+      state.errors.enquiries = eRes.error ? (eRes.error.message || 'Unknown error') : '';
+      state.errors.followups = fRes.error ? (fRes.error.message || 'Unknown error') : '';
+      state.errors.rules = rRes.error ? (rRes.error.message || 'Unknown error') : '';
 
-    renderStats();
-    renderCustomers();
-    renderSegments();
-    renderEnquiries();
-    renderFollowups();
-    renderContacts();
-    A.warnIfTruncated('crmStats', state.orders.length, 800, 'CRM orders');
-    A.warnIfTruncated('crmStats', state.customers.length, 500, 'loyalty profiles');
-    A.warnIfTruncated('crmStats', state.enquiries.length, 500, 'enquiries');
-    A.warnIfTruncated('crmStats', state.followups.length, 500, 'follow-ups');
+      state.customers = (!cRes.error && Array.isArray(cRes.data)) ? cRes.data : [];
+      state.authProfiles = (!apRes.error && Array.isArray(apRes.data)) ? apRes.data : [];
+      if (oRes.error) {
+        A.toast('Could not load orders for CRM: ' + (oRes.error.message || 'unknown error'), 'err');
+      }
+      state.orders = (!oRes.error && Array.isArray(oRes.data)) ? oRes.data : [];
+      state.enquiries = (!eRes.error && Array.isArray(eRes.data)) ? eRes.data : [];
+      state.followups = (!fRes.error && Array.isArray(fRes.data)) ? fRes.data : [];
+      state.rules = Object.assign({}, DEFAULT_RULES, (!rRes.error && rRes.data && rRes.data.value_json) || {});
+      state.contacts = buildContacts(state.orders, state.authProfiles);
+      state.profiles = buildProfiles(state.customers, state.authProfiles, state.orders, state.rules);
+
+      renderStats();
+      renderCustomers();
+      renderSegments();
+      renderEnquiries();
+      renderFollowups();
+      renderContacts();
+      if (!oRes.error) A.warnIfTruncated('crmStats', state.orders.length, 800, 'CRM orders');
+      if (!cRes.error) A.warnIfTruncated('crmStats', state.customers.length, 500, 'loyalty profiles');
+      if (!eRes.error) A.warnIfTruncated('crmStats', state.enquiries.length, 500, 'enquiries');
+      if (!fRes.error) A.warnIfTruncated('crmStats', state.followups.length, 500, 'follow-ups');
+    } finally {
+      _inFlight.load = false;
+    }
   }
 
   function renderStats() {
+    var profErr = Boolean(state.errors.customers || state.errors.authProfiles || state.errors.orders);
+    var ordErr = Boolean(state.errors.orders);
+    var enqErr = Boolean(state.errors.enquiries);
+    var fuErr = Boolean(state.errors.followups);
     var totalClv = state.profiles.reduce(function (s, p) { return s + p.clv; }, 0);
     var openEnq = state.enquiries.filter(function (e) { return ['converted', 'lost'].indexOf(e.status) === -1; }).length;
     var pendingFollow = state.followups.filter(function (f) { return f.status === 'scheduled'; }).length;
     var repeatCnt = state.profiles.filter(function (p) { return p.segments.indexOf('Repeat') !== -1; }).length;
     document.getElementById('crmStats').innerHTML =
-      '<div class="hba-kpi"><div class="hba-kpi-label">Profiles</div><div class="hba-kpi-val">' + A.fmtNum(state.profiles.length) + '</div></div>' +
-      '<div class="hba-kpi is-good"><div class="hba-kpi-label">Total CLV</div><div class="hba-kpi-val">' + A.fmtINR(totalClv) + '</div></div>' +
-      '<div class="hba-kpi"><div class="hba-kpi-label">Repeat Customers</div><div class="hba-kpi-val">' + A.fmtNum(repeatCnt) + '</div></div>' +
-      '<div class="hba-kpi ' + (openEnq > 0 ? 'is-warn' : '') + '"><div class="hba-kpi-label">Open Enquiries</div><div class="hba-kpi-val">' + A.fmtNum(openEnq) + '</div></div>' +
-      '<div class="hba-kpi"><div class="hba-kpi-label">Scheduled Follow-ups</div><div class="hba-kpi-val">' + A.fmtNum(pendingFollow) + '</div></div>';
+      '<div class="hba-kpi"><div class="hba-kpi-label">Profiles</div><div class="hba-kpi-val">' + (profErr ? '—' : A.fmtNum(state.profiles.length)) + '</div></div>' +
+      '<div class="hba-kpi is-good"><div class="hba-kpi-label">Total CLV</div><div class="hba-kpi-val">' + (ordErr ? '—' : A.fmtINR(totalClv)) + '</div></div>' +
+      '<div class="hba-kpi"><div class="hba-kpi-label">Repeat Customers</div><div class="hba-kpi-val">' + (ordErr ? '—' : A.fmtNum(repeatCnt)) + '</div></div>' +
+      '<div class="hba-kpi ' + (!enqErr && openEnq > 0 ? 'is-warn' : '') + '"><div class="hba-kpi-label">Open Enquiries</div><div class="hba-kpi-val">' + (enqErr ? '—' : A.fmtNum(openEnq)) + '</div></div>' +
+      '<div class="hba-kpi"><div class="hba-kpi-label">Scheduled Follow-ups</div><div class="hba-kpi-val">' + (fuErr ? '—' : A.fmtNum(pendingFollow)) + '</div></div>';
   }
 
   function renderCustomers() {
@@ -263,7 +296,15 @@
     var rows = state.profiles.filter(function (p) {
       return !q || [p.name, p.phone, p.email, p.city, p.source, p.segments.join(' ')].join(' ').toLowerCase().indexOf(q) !== -1;
     });
-    document.getElementById('crmCustTable').innerHTML = rows.length
+    var errParts = [];
+    if (state.errors.authProfiles) errParts.push('registered accounts (' + state.errors.authProfiles + ')');
+    if (state.errors.customers) errParts.push('Bee Points directory (' + state.errors.customers + ')');
+    if (state.errors.orders) errParts.push('orders (' + state.errors.orders + ')');
+    var errBanner = errParts.length
+      ? '<div class="hba-alert warn" style="margin:12px 16px;">Some CRM customer data failed to load: ' + A.esc(errParts.join('; ')) + ' <button type="button" class="hba-btn hba-btn-sm" data-crm-retry style="margin-left:8px;">Retry</button></div>'
+      : '';
+    var custWrap = document.getElementById('crmCustTable');
+    custWrap.innerHTML = errBanner + (rows.length
       ? '<table class="hba-table"><thead><tr><th>Customer</th><th>Segments</th><th>Orders</th><th>CLV / AOV</th><th>Source</th><th>Last Order</th><th>Action</th></tr></thead><tbody>' +
         rows.map(function (p) {
           var segBadges = p.segments.map(function (sg) {
@@ -275,7 +316,8 @@
             : ' <span class="hba-badge" title="Guest / directory record">Guest</span>';
           return '<tr><td class="hba-cell-main">' + A.esc(p.name) + acctBadge + '<div class="hba-cell-sub">' + A.esc(p.profileMobile || p.phone || '—') + (p.email ? ' · ' + A.esc(p.email) : '') + '</div></td><td>' + segBadges + '</td><td>' + p.orderCount + '</td><td><strong>' + A.fmtINR(p.clv) + '</strong><div class="hba-cell-sub">AOV: ' + A.fmtINR(p.aov) + '</div></td><td>' + A.esc(p.source) + '</td><td class="hba-cell-sub">' + (p.lastOrder ? A.fmtDate(p.lastOrder) : '—') + '</td><td><button type="button" class="hba-btn hba-btn-sm" data-view-prof="' + A.esc(p.key) + '">Profile / Edit</button></td></tr>';
         }).join('') + '</tbody></table>'
-      : '<div class="hba-empty"><strong>No matching customer profiles</strong></div>';
+      : '<div class="hba-empty"><strong>No matching customer profiles</strong></div>');
+    bindRetry(custWrap);
 
     document.getElementById('crmCustTable').querySelectorAll('[data-view-prof]').forEach(function (b) {
       b.onclick = function () {
@@ -322,7 +364,8 @@
         if (editForm) {
           editForm.onsubmit = async function (ev) {
             ev.preventDefault();
-            var mob = document.getElementById('cepMobile').value.replace(/[^0-9]/g, '').slice(0, 10);
+            if (_inFlight.editProfile) return;
+            var mob = normalizeMobile(document.getElementById('cepMobile').value);
             var nameEl = document.getElementById('cepName');
             var newName = nameEl ? (nameEl.value || '').trim() : p.name;
             var emailEl = document.getElementById('cepEmail');
@@ -331,31 +374,40 @@
             var newAddr = addrEl ? (addrEl.value || '').trim() : (p.address || '');
             if (mob && mob.length !== 10) { A.toast('Enter a valid 10-digit mobile number (or leave blank).', 'err'); return; }
             if (newEmail && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(newEmail)) { A.toast('Enter a valid contact email address.', 'err'); return; }
-            var hadError = false;
-            if (p.authUserId) {
-              var pr = await A.client().rpc('admin_update_customer_profile', {
-                p_auth_user_id: p.authUserId,
-                p_mobile: mob || null,
-                p_email: newEmail,
-                p_full_name: newName,
-                p_address: newAddr
-              });
-              if (pr.error) { A.toast(pr.error.message || 'Could not update registered profile.', 'err'); hadError = true; }
-            }
-            if (p.id && !hadError) {
-              var patch = {
-                name: newName || p.name,
-                city: (document.getElementById('cepCity').value || '').trim() || null,
-                email: newEmail || null
-              };
-              if (mob) patch.mobile = mob;
-              var cr = await A.client().from('bee_points_customers').update(patch).eq('id', p.id);
-              if (cr.error) { A.toast(cr.error.message || 'Could not update Bee Points customer.', 'err'); hadError = true; }
-            }
-            if (!hadError) {
-              A.toast('Customer profile updated!', 'ok');
-              A.closeDrawer();
-              loadAll();
+            if (!p.authUserId && p.id && !newName) { A.toast('Customer name is required.', 'err'); return; }
+            var btn = ev.currentTarget.querySelector('button[type="submit"]');
+            _inFlight.editProfile = true;
+            if (btn) { btn.disabled = true; btn.textContent = 'Saving…'; }
+            try {
+              var hadError = false;
+              if (p.authUserId) {
+                var pr = await A.client().rpc('admin_update_customer_profile', {
+                  p_auth_user_id: p.authUserId,
+                  p_mobile: mob || null,
+                  p_email: newEmail,
+                  p_full_name: newName,
+                  p_address: newAddr
+                });
+                if (pr.error) { A.toast(pr.error.message || 'Could not update registered profile.', 'err'); hadError = true; }
+              }
+              if (p.id && !hadError) {
+                var patch = {
+                  name: newName || p.name,
+                  city: (document.getElementById('cepCity').value || '').trim() || null,
+                  email: newEmail || null
+                };
+                if (mob) patch.mobile = mob;
+                var cr = await A.client().from('bee_points_customers').update(patch).eq('id', p.id);
+                if (cr.error) { A.toast(cr.error.message || 'Could not update Bee Points customer.', 'err'); hadError = true; }
+              }
+              if (!hadError) {
+                A.toast('Customer profile updated!', 'ok');
+                A.closeDrawer();
+                loadAll();
+              }
+            } finally {
+              _inFlight.editProfile = false;
+              if (btn && btn.isConnected) { btn.disabled = false; btn.textContent = 'Save Profile Changes'; }
             }
           };
         }
@@ -365,7 +417,14 @@
 
   function renderSegments() {
     var segNames = ['New', 'Repeat', 'High-Value', 'Potential', 'Inactive'];
-    document.getElementById('crmSegmentsBody').innerHTML =
+    var errParts = [];
+    if (state.errors.orders) errParts.push('orders (' + state.errors.orders + ')');
+    if (state.errors.rules) errParts.push('segmentation rules (' + state.errors.rules + ')');
+    var errBanner = errParts.length
+      ? '<div class="hba-alert warn" style="margin-bottom:12px;">Segmentation data may be incomplete: ' + A.esc(errParts.join('; ')) + ' <button type="button" class="hba-btn hba-btn-sm" data-crm-retry style="margin-left:8px;">Retry</button></div>'
+      : '';
+    var segBody = document.getElementById('crmSegmentsBody');
+    segBody.innerHTML = errBanner +
       '<div class="hba-kpi-grid" style="margin-bottom:14px;">' +
       segNames.map(function (name) {
         var list = state.profiles.filter(function (p) { return p.segments.indexOf(name) !== -1; });
@@ -374,6 +433,7 @@
       }).join('') +
       '</div>' +
       '<p class="hba-muted-sm">Rules: New = 1 order within ' + state.rules.new_days + 'd · Repeat = ≥' + state.rules.repeat_min_orders + ' orders · High-Value = CLV ≥ ' + A.fmtINR(state.rules.high_value_min_spend) + ' · Inactive = no order in ' + state.rules.inactive_days + '+ days · Potential = 0 completed orders.</p>';
+    bindRetry(segBody);
   }
 
   function openRulesDrawer() {
@@ -391,28 +451,42 @@
     });
     document.getElementById('segRuleForm').onsubmit = async function (ev) {
       ev.preventDefault();
+      if (_inFlight.rules) return;
+      var btn = ev.currentTarget.querySelector('button[type="submit"]');
       var val = {
         high_value_min_spend: Math.max(0, Number(document.getElementById('srHv').value || 1500)),
         repeat_min_orders: Math.max(2, parseInt(document.getElementById('srRep').value, 10) || 2),
         new_days: Math.max(1, parseInt(document.getElementById('srNew').value, 10) || 30),
         inactive_days: Math.max(7, parseInt(document.getElementById('srIna').value, 10) || 90)
       };
-      var res = await A.client().from('store_settings').upsert({
-        key: 'crm_segmentation_rules', category: 'crm', value_json: val, is_public: false,
-        updated_by: (A.getState().user && A.getState().user.email) || 'admin'
-      });
-      if (res.error) { A.toast(res.error.message, 'err'); return; }
-      A.closeDrawer(); A.toast('Segmentation rules saved!', 'ok'); loadAll();
+      _inFlight.rules = true;
+      if (btn) { btn.disabled = true; btn.textContent = 'Saving…'; }
+      try {
+        var res = await A.client().from('store_settings').upsert({
+          key: 'crm_segmentation_rules', category: 'crm', value_json: val, is_public: false,
+          updated_by: (A.getState().user && A.getState().user.email) || 'admin'
+        });
+        if (res.error) { A.toast(res.error.message, 'err'); return; }
+        A.closeDrawer(); A.toast('Segmentation rules saved!', 'ok'); loadAll();
+      } finally {
+        _inFlight.rules = false;
+        if (btn && btn.isConnected) { btn.disabled = false; btn.textContent = 'Save Rules'; }
+      }
     };
   }
 
   function renderEnquiries() {
+    var wrap = document.getElementById('crmEnqTable');
+    if (state.errors.enquiries) {
+      wrap.innerHTML = '<div class="hba-alert warn" style="margin:16px;">Failed to load enquiries. (' + A.esc(state.errors.enquiries) + ') <button type="button" class="hba-btn hba-btn-sm" data-crm-retry style="margin-left:8px;">Retry</button></div>';
+      bindRetry(wrap);
+      return;
+    }
     var q = state.search.toLowerCase().trim();
     var rows = state.enquiries.filter(function (e) {
       if (state.enqStatus !== 'all' && e.status !== state.enqStatus) return false;
       return !q || [e.name, e.email, e.phone, e.subject, e.product_interest, e.message, e.source].join(' ').toLowerCase().indexOf(q) !== -1;
     });
-    var wrap = document.getElementById('crmEnqTable');
     if (!rows.length) {
       wrap.innerHTML = '<div class="hba-empty"><strong>No enquiries yet</strong>Website enquiries submitted at <code>/enquiry.html</code> and manual entries appear here.</div>';
       return;
@@ -459,7 +533,14 @@
     });
     document.getElementById('enqManageForm').onsubmit = async function (ev) {
       ev.preventDefault();
-      var nextIso = document.getElementById('emNext').value ? new Date(document.getElementById('emNext').value).toISOString() : null;
+      if (_inFlight.enquiry) return;
+      var nextRaw = document.getElementById('emNext').value;
+      var nextIso = null;
+      if (nextRaw) {
+        var nd = new Date(nextRaw);
+        if (isNaN(nd.getTime())) { A.toast('Enter a valid next follow-up date/time.', 'err'); return; }
+        nextIso = nd.toISOString();
+      }
       var payload = {
         name: document.getElementById('emName').value.trim(),
         status: document.getElementById('emStatus').value,
@@ -472,33 +553,61 @@
         message: document.getElementById('emMsg').value.trim(),
         notes: document.getElementById('emNotes').value.trim() || null
       };
+      if (!payload.name) { A.toast('Name is required.', 'err'); return; }
+      if (!payload.message) { A.toast('Enquiry message is required.', 'err'); return; }
       if (!payload.phone && !payload.email) { A.toast('Provide phone or email.', 'err'); return; }
-      var res = isNew
-        ? await A.client().from('customer_enquiries').insert(Object.assign(payload, { source: 'manual' }))
-        : await A.client().from('customer_enquiries').update(payload).eq('id', e.id);
-      if (res.error) { A.toast(res.error.message, 'err'); return; }
-      A.closeDrawer(); A.toast(isNew ? 'Enquiry added' : 'Enquiry updated', 'ok'); loadAll();
+      if (payload.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(payload.email)) { A.toast('Enter a valid email address.', 'err'); return; }
+      var btn = ev.currentTarget.querySelector('button[type="submit"]');
+      _inFlight.enquiry = true;
+      if (btn) { btn.disabled = true; btn.textContent = 'Saving…'; }
+      try {
+        var res = isNew
+          ? await A.client().from('customer_enquiries').insert(Object.assign(payload, { source: 'manual' }))
+          : await A.client().from('customer_enquiries').update(payload).eq('id', e.id);
+        if (res.error) { A.toast(res.error.message, 'err'); return; }
+        A.closeDrawer(); A.toast(isNew ? 'Enquiry added' : 'Enquiry updated', 'ok'); loadAll();
+      } finally {
+        _inFlight.enquiry = false;
+        if (btn && btn.isConnected) { btn.disabled = false; btn.textContent = isNew ? 'Save Enquiry' : 'Update Enquiry'; }
+      }
     };
     var fuForm = document.getElementById('fuAddForm');
     if (fuForm) {
       fuForm.onsubmit = async function (ev) {
         ev.preventDefault();
-        var at = new Date(document.getElementById('fuAt').value).toISOString();
+        if (_inFlight.followup) return;
+        var atRaw = document.getElementById('fuAt').value;
+        var d = atRaw ? new Date(atRaw) : null;
+        if (!d || isNaN(d.getTime())) { A.toast('Select a valid follow-up date and time.', 'err'); return; }
         var note = document.getElementById('fuNote').value.trim();
-        var res = await A.client().from('enquiry_followups').insert({
-          enquiry_id: e.id, followup_at: at, note: note, status: 'scheduled',
-          created_by: (A.getState().user && A.getState().user.email) || 'admin'
-        });
-        if (res.error) { A.toast(res.error.message, 'err'); return; }
-        A.toast('Follow-up scheduled!', 'ok');
-        A.closeDrawer();
-        loadAll();
+        if (!note) { A.toast('Follow-up note is required.', 'err'); return; }
+        var btn = ev.currentTarget.querySelector('button[type="submit"]');
+        _inFlight.followup = true;
+        if (btn) { btn.disabled = true; btn.textContent = 'Saving…'; }
+        try {
+          var res = await A.client().from('enquiry_followups').insert({
+            enquiry_id: e.id, followup_at: d.toISOString(), note: note, status: 'scheduled',
+            created_by: (A.getState().user && A.getState().user.email) || 'admin'
+          });
+          if (res.error) { A.toast(res.error.message, 'err'); return; }
+          A.toast('Follow-up scheduled!', 'ok');
+          A.closeDrawer();
+          loadAll();
+        } finally {
+          _inFlight.followup = false;
+          if (btn && btn.isConnected) { btn.disabled = false; btn.textContent = '+ Add Follow-up'; }
+        }
       };
     }
   }
 
   function renderFollowups() {
     var wrap = document.getElementById('crmFollowupsTable');
+    if (state.errors.followups) {
+      wrap.innerHTML = '<div class="hba-alert warn" style="margin:16px;">Failed to load follow-ups. (' + A.esc(state.errors.followups) + ') <button type="button" class="hba-btn hba-btn-sm" data-crm-retry style="margin-left:8px;">Retry</button></div>';
+      bindRetry(wrap);
+      return;
+    }
     if (!state.followups.length) { wrap.innerHTML = '<div class="hba-empty"><strong>No follow-ups scheduled</strong>Open an enquiry to schedule a reminder.</div>'; return; }
     wrap.innerHTML = '<table class="hba-table"><thead><tr><th>When</th><th>Enquiry</th><th>Note</th><th>Status</th><th>Action</th></tr></thead><tbody>' +
       state.followups.map(function (f) {
@@ -507,19 +616,35 @@
       }).join('') + '</tbody></table>';
     wrap.querySelectorAll('[data-fu-done]').forEach(function (b) {
       b.onclick = async function () {
-        var res = await A.client().from('enquiry_followups').update({ status: 'done' }).eq('id', b.getAttribute('data-fu-done'));
-        if (res.error) { A.toast(res.error.message, 'err'); return; }
-        A.toast('Follow-up marked done', 'ok'); loadAll();
+        var fid = b.getAttribute('data-fu-done');
+        if (!fid || _fuDoneInFlight[fid]) return;
+        _fuDoneInFlight[fid] = true;
+        b.disabled = true;
+        b.textContent = 'Saving…';
+        try {
+          var res = await A.client().from('enquiry_followups').update({ status: 'done' }).eq('id', fid);
+          if (res.error) { A.toast(res.error.message, 'err'); return; }
+          A.toast('Follow-up marked done', 'ok'); loadAll();
+        } finally {
+          delete _fuDoneInFlight[fid];
+          if (b.isConnected) { b.disabled = false; b.textContent = 'Mark Done'; }
+        }
       };
     });
   }
 
   function renderContacts() {
+    var wrap = document.getElementById('crmContactsTable');
+    if (state.errors.orders) {
+      wrap.innerHTML = '<div class="hba-alert warn" style="margin:16px;">Failed to load order contacts. (' + A.esc(state.errors.orders) + ') <button type="button" class="hba-btn hba-btn-sm" data-crm-retry style="margin-left:8px;">Retry</button></div>';
+      bindRetry(wrap);
+      return;
+    }
     var q = state.search.toLowerCase().trim();
     var rows = state.contacts.filter(function (c) {
       return !q || [c.name, c.phone, c.email, c.source].join(' ').toLowerCase().indexOf(q) !== -1;
     });
-    document.getElementById('crmContactsTable').innerHTML = rows.length
+    wrap.innerHTML = rows.length
       ? '<table class="hba-table"><thead><tr><th>Customer</th><th>Phone</th><th>Orders</th><th>Valid Order Value</th><th>Source</th><th>Last Order</th></tr></thead><tbody>' +
         rows.map(function (c) {
           return '<tr><td class="hba-cell-main">' + A.esc(c.name) + (c.signedIn ? ' <span class="hba-badge green">Google</span>' : '') + '<div class="hba-cell-sub">' + A.esc(c.email) + '</div></td><td>' + A.esc(c.phone) + '</td><td>' + c.orders + '</td><td><strong>' + A.fmtINR(c.spent) + '</strong></td><td>' + A.esc(c.source) + '</td><td class="hba-cell-sub">' + A.fmtDate(c.lastOrder) + '</td></tr>';
@@ -535,14 +660,27 @@
     });
     document.getElementById('ncForm').onsubmit = async function (ev) {
       ev.preventDefault();
-      var mob = document.getElementById('ncMob').value.replace(/[^0-9]/g, '');
+      if (_inFlight.addCustomer) return;
+      var name = document.getElementById('ncName').value.trim();
+      var mob = normalizeMobile(document.getElementById('ncMob').value);
+      var email = document.getElementById('ncEmail').value.trim() || null;
+      if (!name) { A.toast('Customer name is required.', 'err'); return; }
       if (mob.length !== 10) { A.toast('Enter a 10-digit mobile number.', 'err'); return; }
-      var res = await A.client().from('bee_points_customers').insert({
-        name: document.getElementById('ncName').value.trim(), mobile: mob,
-        email: document.getElementById('ncEmail').value.trim() || null, city: document.getElementById('ncCity').value.trim() || null
-      });
-      if (res.error) { A.toast(res.error.message, 'err'); return; }
-      A.closeDrawer(); A.toast('Customer added', 'ok'); loadAll();
+      if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { A.toast('Enter a valid email address.', 'err'); return; }
+      var btn = ev.currentTarget.querySelector('button[type="submit"]');
+      _inFlight.addCustomer = true;
+      if (btn) { btn.disabled = true; btn.textContent = 'Saving…'; }
+      try {
+        var res = await A.client().from('bee_points_customers').insert({
+          name: name, mobile: mob,
+          email: email, city: document.getElementById('ncCity').value.trim() || null
+        });
+        if (res.error) { A.toast(res.error.message, 'err'); return; }
+        A.closeDrawer(); A.toast('Customer added', 'ok'); loadAll();
+      } finally {
+        _inFlight.addCustomer = false;
+        if (btn && btn.isConnected) { btn.disabled = false; btn.textContent = 'Save Customer'; }
+      }
     };
   }
 

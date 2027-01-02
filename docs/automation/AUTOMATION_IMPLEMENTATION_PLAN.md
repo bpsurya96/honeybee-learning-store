@@ -1,6 +1,6 @@
 # HoneyBee Learning Store — Phased Automation Implementation Plan
 
-> **Current Status:** **Phase 1 — COMPLETE** (99 passed, 0 failed, 1 skipped, 0 flaky). **Phase 2 — IN PROGRESS (Stage 1 / T19: 6/6; Stage 2 / T21: 3/3; Stage 3 / T23: 3/3; Stage 4 / T26: 5/5; Stage 5 / T28: 7/7; Stage 6 / T29: 7/7; Stage 7 / T31: 9/9; Stage 8 / T32: 12/12; Stage 9 / T33–T33.2: 26/26; Stage 10 / T34: 9/9; Stage 11 / T35: 10/10; Stage 12 / T36: 13/13 — mocked only, zero live writes).** See [PHASE_1_EXECUTION_REPORT.md](./PHASE_1_EXECUTION_REPORT.md) and portable summary [phase1-summary.json](./phase1-summary.json). **Awaiting explicit user approval** before starting T37–T39.
+> **Current Status:** **Phase 1 — COMPLETE** (99 passed, 0 failed, 1 skipped, 0 flaky). **Phase 2 — IN PROGRESS (Stage 1 / T19: 6/6; Stage 2 / T21: 3/3; Stage 3 / T23: 3/3; Stage 4 / T26: 5/5; Stage 5 / T28: 7/7; Stage 6 / T29: 7/7; Stage 7 / T31: 9/9; Stage 8 / T32: 12/12; Stage 9 / T33–T33.2: 26/26; Stage 10 / T34: 9/9; Stage 11 / T35: 10/10; Stage 12 / T36: 13/13; Stage 13 / T37: 7/7 — mocked only, zero live writes).** See [PHASE_1_EXECUTION_REPORT.md](./PHASE_1_EXECUTION_REPORT.md) and portable summary [phase1-summary.json](./phase1-summary.json). **Awaiting explicit user approval** before starting T38–T39.
 
 ---
 
@@ -291,9 +291,30 @@
 - **Missing / Unsupported Features (Documented, Not Invented):** Production has no standalone batch creation, delete, task checklist, or server-side pagination (`.limit(500)`). Procurement has no standalone Suppliers table/CRUD, no Purchase Orders/tax/goods-receipt workflow, no `adjustment` UI button, no material delete button, and no pagination.
 - **Safety Verification:** Every `/auth/v1/**`, `/functions/v1/**`, RPC, and PostgREST request was intercepted locally via LIFO `page.route()` (never `route.continue()`); `safety-guard.ts` untouched; `unexpectedWrites === []`, `blocked_edge_function === []`, `allowedSupabaseReads === []` across all 13 T36 tests.
 
+**Stage 13 Completed (2027-01-02) — T37 Admin CRM & Customer Enquiries (`e2e/admin/crm.spec.ts`):**
+- **Status:** Independent CRM **7 / 7 passed** (15.9s); standalone `safety-guard.spec.ts` **3 / 3 passed** (3.1s); combined Phase 2 suite (15 specs, `--workers=1`) **120 / 120 passed** (4.1m, 0 failed, 0 skipped, 0 flaky); `npm test` **114 / 114 passed**; `npm run check` **0 errors, 0 warnings, 31 hints** (110 files); `npm run build` **54 page(s) built** (2.32s).
+- **Fixtures:** Appended synthetic T37 fixtures (`MOCK_CRM_IDS`, `mockCrmAuthProfiles`, `mockCrmBeePointsCustomers`, `mockCrmOrders`, `mockCrmEnquiries`, `mockCrmFollowups`, `mockCrmSegmentationRules`) to `e2e/fixtures/mock-data.ts` without modifying T19–T36 fixtures.
+- **Verified Contracts (`src/pages/admin/crm.astro`, `js/admin/crm.js`, `20261229000016_fix_create_store_order_coupons_and_crm_clear.sql`, `20261225000008_phase4_crm_and_enquiries.sql`, `20261221000001_initial_v2_schema.sql`):**
+  - `POST /rest/v1/rpc/admin_list_customer_profiles` (no args; returns `auth_user_id`, `email`, `auth_email`, `full_name`, `mobile`, `address`, `mobile_updated_at`, `created_at`, `last_sign_in_at`).
+  - `POST /rest/v1/rpc/admin_update_customer_profile` (`{ p_auth_user_id, p_mobile, p_email, p_full_name, p_address }`). Note: SQL explicitly allows `''` to clear optional fields on auth profiles; `NULL` preserves.
+  - `GET/POST/PATCH /rest/v1/bee_points_customers` (`?id=eq.<id>` for edit).
+  - `GET /rest/v1/orders?select=order_number,user_id,customer_name,customer_email,customer_phone,customer_notes,total_amount,order_status,payment_status,traffic_source,created_at,order_items(item_kind,quantity)&order=created_at.desc&limit=800`.
+  - `GET/POST/PATCH /rest/v1/customer_enquiries` (`?id=eq.<id>` for edit; statuses: `new`, `contacted`, `interested`, `follow_up`, `converted`, `lost`).
+  - `GET/POST/PATCH /rest/v1/enquiry_followups` (`?id=eq.<id>` for `status: 'done'`).
+  - `GET/POST /rest/v1/store_settings` (`key: 'crm_segmentation_rules'`).
+- **Verified Defects Fixed in `js/admin/crm.js`:**
+  1. `loadAll()` / `renderStats()` / tab renderers: Replaced silent swallowing of 5 of 6 read errors (`bee_points_customers`, `admin_list_customer_profiles`, `customer_enquiries`, `enquiry_followups`, `store_settings`) and missing Retry buttons with independent `state.errors`, `—` KPI placeholders, per-tab error alerts with `[data-crm-retry]`, and `_inFlight.load` guard.
+  2. `normalizeMobile()`: Fixed `.slice(0, 10)` silent truncation of 11+ digit numbers (now strips leading `91` only for 12-digit inputs and rejects invalid lengths cleanly).
+  3. Validation across forms: Rejected whitespace-only name for Bee Points-only edit and Add Customer (`#ncForm`), whitespace-only `name`/`message` and invalid `email`/`next_followup_at` on enquiries (`#enqManageForm`), and whitespace-only `note` or invalid date on follow-ups (`#fuAddForm`).
+  4. In-flight / double-submit guards: Added `_inFlight` guards + disabled button labels (`Saving…`) on `#crmEditProfForm`, `#segRuleForm`, `#enqManageForm`, `#fuAddForm`, `#ncForm`, and per-ID `_fuDoneInFlight` on `[data-fu-done]`.
+- **Scenarios Covered (A–G):** A. auth denial (`0` CRM reads); B. unified Google account grouping, KPIs excluding cancelled orders, search, 5 tabs + hash sync, Segmentation rules upsert & Order Contacts; C. independent GET `500` errors with `—` KPIs & Retry recovery to empty states; D. profile drawer details, mobile/email/name validation, exact 5-arg RPC & `bee_points_customers` PATCH, error preservation, double-click guard & Add Customer POST; E. enquiry status filter, validations, exact `POST`/`PATCH`, error preservation & double-click guard; F. follow-up validation, exact `POST` (`400` retry recovery), double-click guard on create & `Mark Done`; G. HTML/script escaping across all 5 views + drawer (`__hblXssHit === false`).
+- **Missing / Unsupported Features (Documented, Not Invented):** No pagination (`.limit(500)`/`.limit(800)`), no delete customer/enquiry or cancel follow-up UI, no follow-up history list inside the Manage Enquiry drawer (shown in Follow-ups tab only), no enquiry-to-customer linking, no bulk enquiry actions, and no separate status-only RPC. Live `customer_profiles` sync to `/profile` & `/cart` is deferred to Phase 3.
+- **Numbering Reconciled:** `TEST_COVERAGE_MATRIX.md` aligned so `T36` = Admin Production & Procurement, `T37` = Admin CRM & Enquiries, and `T38`–`T39` remain pending.
+- **Safety Verification:** Every `/auth/v1/**`, `/functions/v1/**`, RPC, and PostgREST request was intercepted locally via LIFO `page.route()` (never `route.continue()`); `safety-guard.ts` untouched; `unexpectedWrites === []`, `blocked_edge_function === []`, `allowedSupabaseReads === []` across all 7 T37 tests.
+
 **Remaining Phase 2 Workflows (Not Started — Approval Required):**
 - Customer mocked writes: **All planned customer workflows complete (T19, T21, T23, T26, T28, T29).**
-- Admin mocked workflows: **T31 (9/9), T32 (12/12), T33–T33.2 (26/26), T34 (9/9), T35 (10/10), and T36 (13/13) complete.** Remaining **T37–T39** payload contract assertions across CRM, Marketing, Loyalty, Reviews, Finance, Content, Settings.
+- Admin mocked workflows: **T31 (9/9), T32 (12/12), T33–T33.2 (26/26), T34 (9/9), T35 (10/10), T36 (13/13), and T37 (7/7) complete.** Remaining **T38–T39** payload contract assertions across Marketing, Loyalty, Reviews, Finance, Content, Settings.
 
 **Exit Criteria:**
 - Exact request payloads verified against SQL migration signatures (prevents regressions like missing columns or renamed RPC parameters).

@@ -1845,3 +1845,183 @@ export function mockProcurementActiveOrders() {
     },
   ];
 }
+
+/* ============================================================================
+ * T37 — Admin CRM & Enquiries Fixtures (synthetic only)
+ * ============================================================================ */
+
+export const MOCK_CRM_IDS = {
+  authUser1: '00000000-0000-4000-8000-000000003101',
+  bpCust1: '00000000-0000-4000-8000-000000003201',
+  bpCustGuest: '00000000-0000-4000-8000-000000003202',
+  enq1: '00000000-0000-4000-8000-000000003301',
+  enq2: '00000000-0000-4000-8000-000000003302',
+  fu1: '00000000-0000-4000-8000-000000003401',
+  fu2: '00000000-0000-4000-8000-000000003402',
+};
+
+export function mockCrmAuthProfiles() {
+  return [
+    {
+      auth_user_id: MOCK_CRM_IDS.authUser1,
+      email: 'e2e-contact@example.test',
+      auth_email: 'e2e-google@example.test',
+      full_name: 'E2E Google Parent',
+      mobile: '9000000101',
+      address: '10 Synthetic Avenue, Adyar, Chennai 600020',
+      mobile_updated_at: '2026-12-20T08:00:00.000Z',
+      created_at: '2026-11-01T08:00:00.000Z',
+      last_sign_in_at: '2027-01-01T08:00:00.000Z',
+    },
+  ];
+}
+
+export function mockCrmBeePointsCustomers() {
+  return [
+    {
+      id: MOCK_CRM_IDS.bpCust1,
+      auth_user_id: MOCK_CRM_IDS.authUser1,
+      name: 'E2E Google Parent',
+      mobile: '9000000101',
+      email: 'e2e-contact@example.test',
+      points: 250,
+      city: 'Chennai',
+      notes: 'Synthetic repeat VIP',
+      created_at: '2026-11-01T08:00:00.000Z',
+      updated_at: '2027-01-01T09:00:00.000Z',
+    },
+    {
+      id: MOCK_CRM_IDS.bpCustGuest,
+      auth_user_id: null,
+      name: 'E2E Directory Guest',
+      mobile: '9000000102',
+      email: 'e2e-guest@example.test',
+      points: 40,
+      city: 'Coimbatore',
+      notes: '',
+      created_at: '2026-12-10T08:00:00.000Z',
+      updated_at: '2026-12-10T08:00:00.000Z',
+    },
+  ];
+}
+
+export function mockCrmOrders() {
+  return [
+    {
+      order_number: 'HB-20270101-CR01',
+      user_id: MOCK_CRM_IDS.authUser1,
+      customer_name: 'E2E Delivery Recipient',
+      customer_email: 'e2e-google@example.test',
+      customer_phone: '9000000999',
+      customer_notes: '',
+      total_amount: 1200,
+      order_status: 'delivered',
+      payment_status: 'paid',
+      traffic_source: 'Instagram',
+      created_at: '2027-01-01T10:00:00.000Z',
+      order_items: [{ item_kind: 'theme_books', quantity: 3 }],
+    },
+    {
+      order_number: 'HB-20261228-CR02',
+      user_id: MOCK_CRM_IDS.authUser1,
+      customer_name: 'E2E Google Parent',
+      customer_email: 'e2e-google@example.test',
+      customer_phone: '9000000101',
+      customer_notes: '',
+      total_amount: 800,
+      order_status: 'payment_confirmed',
+      payment_status: 'paid',
+      traffic_source: 'Direct',
+      created_at: '2026-12-28T10:00:00.000Z',
+      order_items: [{ item_kind: 'ocean_kits', quantity: 2 }],
+    },
+    {
+      order_number: 'HB-20261229-CR03',
+      user_id: MOCK_CRM_IDS.authUser1,
+      customer_name: 'E2E Google Parent',
+      customer_email: 'e2e-google@example.test',
+      customer_phone: '9000000101',
+      customer_notes: '',
+      total_amount: 500,
+      order_status: 'cancelled',
+      payment_status: 'refunded',
+      traffic_source: 'Direct',
+      created_at: '2026-12-29T10:00:00.000Z',
+      order_items: [{ item_kind: 'charts', quantity: 1 }],
+    },
+  ];
+}
+
+export function mockCrmEnquiries() {
+  return [
+    {
+      id: MOCK_CRM_IDS.enq1,
+      name: 'E2E Enquiry Lead One',
+      email: 'e2e-lead1@example.test',
+      phone: '9000000201',
+      subject: 'Bulk birthday return gifts',
+      product_interest: 'Return Gifts',
+      message: 'Need 40 customized packs for February.',
+      source: 'website_form',
+      status: 'new',
+      assigned_to: 'E2E Staff Alpha',
+      next_followup_at: '2027-01-05T10:00:00.000Z',
+      outcome: null,
+      notes: 'Requested sample quote',
+      created_at: '2027-01-01T11:00:00.000Z',
+    },
+    {
+      id: MOCK_CRM_IDS.enq2,
+      name: 'E2E Enquiry Converted',
+      email: 'e2e-lead2@example.test',
+      phone: '9000000202',
+      subject: 'Space book enquiry',
+      product_interest: 'Theme Books',
+      message: 'Ordered after call.',
+      source: 'instagram',
+      status: 'converted',
+      assigned_to: null,
+      next_followup_at: null,
+      outcome: 'Ordered',
+      notes: '',
+      created_at: '2026-12-25T11:00:00.000Z',
+    },
+  ];
+}
+
+export function mockCrmFollowups() {
+  return [
+    {
+      id: MOCK_CRM_IDS.fu1,
+      enquiry_id: MOCK_CRM_IDS.enq1,
+      followup_at: '2027-01-05T10:00:00.000Z',
+      note: 'Send return gift pricing PDF',
+      status: 'scheduled',
+      outcome: null,
+      created_by: 'e2e-admin@example.test',
+      created_at: '2027-01-01T12:00:00.000Z',
+    },
+    {
+      id: MOCK_CRM_IDS.fu2,
+      enquiry_id: MOCK_CRM_IDS.enq2,
+      followup_at: '2026-12-26T10:00:00.000Z',
+      note: 'Confirmed order payment',
+      status: 'done',
+      outcome: null,
+      created_by: 'e2e-admin@example.test',
+      created_at: '2026-12-25T12:00:00.000Z',
+    },
+  ];
+}
+
+export function mockCrmSegmentationRules() {
+  return {
+    key: 'crm_segmentation_rules',
+    value_json: {
+      high_value_min_spend: 1500,
+      repeat_min_orders: 2,
+      inactive_days: 90,
+      new_days: 30,
+    },
+  };
+}
