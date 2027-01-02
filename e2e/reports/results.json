@@ -1,0 +1,376 @@
+{
+  "config": {
+    "argv": [
+      "/home/bpsurya96/.nvm/versions/node/v20.20.2/bin/node",
+      "/home/bpsurya96/projects/honeybee_learning_store/node_modules/.bin/playwright",
+      "test",
+      "-c",
+      "e2e/playwright.config.ts",
+      "e2e/database/parity.spec.ts"
+    ],
+    "configFile": "/home/bpsurya96/projects/honeybee_learning_store/e2e/playwright.config.ts",
+    "rootDir": "/home/bpsurya96/projects/honeybee_learning_store/e2e",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "/home/bpsurya96/projects/honeybee_learning_store/e2e/reports/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "safety",
+        "name": "safety",
+        "testDir": "/home/bpsurya96/projects/honeybee_learning_store/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "/security\\/safety-guard\\.spec\\.ts$/"
+        ],
+        "timeout": 45000
+      },
+      {
+        "outputDir": "/home/bpsurya96/projects/honeybee_learning_store/e2e/reports/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "desktop",
+        "name": "desktop",
+        "testDir": "/home/bpsurya96/projects/honeybee_learning_store/e2e",
+        "testIgnore": [
+          "/security\\/safety-guard\\.spec\\.ts$/"
+        ],
+        "testMatch": [
+          "/.*\\.spec\\.ts$/"
+        ],
+        "timeout": 45000
+      },
+      {
+        "outputDir": "/home/bpsurya96/projects/honeybee_learning_store/e2e/reports/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "tablet",
+        "name": "tablet",
+        "testDir": "/home/bpsurya96/projects/honeybee_learning_store/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "/regression\\/.*\\.spec\\.ts$/"
+        ],
+        "timeout": 45000
+      },
+      {
+        "outputDir": "/home/bpsurya96/projects/honeybee_learning_store/e2e/reports/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "mobile",
+        "name": "mobile",
+        "testDir": "/home/bpsurya96/projects/honeybee_learning_store/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "/(regression\\/.*\\.spec\\.ts|customer\\/navigation\\.spec\\.ts)$/"
+        ],
+        "timeout": 45000
+      }
+    ],
+    "filteredProjects": [
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "/home/bpsurya96/projects/honeybee_learning_store/e2e/reports/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "name": "safety",
+        "testDir": "/home/bpsurya96/projects/honeybee_learning_store/e2e",
+        "snapshotDir": "/home/bpsurya96/projects/honeybee_learning_store/e2e",
+        "testIgnore": [],
+        "testMatch": {},
+        "timeout": 45000,
+        "use": {
+          "baseURL": "http://localhost:4321",
+          "headless": true,
+          "screenshot": "only-on-failure",
+          "trace": "retain-on-failure",
+          "video": "off",
+          "ignoreHTTPSErrors": false,
+          "actionTimeout": 15000,
+          "navigationTimeout": 30000,
+          "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/161.0.8219.4 Safari/537.36",
+          "viewport": {
+            "width": 1440,
+            "height": 900
+          },
+          "deviceScaleFactor": 1,
+          "isMobile": false,
+          "hasTouch": false,
+          "defaultBrowserType": "chromium",
+          "screen": {
+            "width": 1920,
+            "height": 1080
+          }
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "webServer": [],
+        "__projectId": "safety"
+      },
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "/home/bpsurya96/projects/honeybee_learning_store/e2e/reports/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "name": "desktop",
+        "testDir": "/home/bpsurya96/projects/honeybee_learning_store/e2e",
+        "snapshotDir": "/home/bpsurya96/projects/honeybee_learning_store/e2e",
+        "testIgnore": [
+          {}
+        ],
+        "testMatch": {},
+        "timeout": 45000,
+        "use": {
+          "baseURL": "http://localhost:4321",
+          "headless": true,
+          "screenshot": "only-on-failure",
+          "trace": "retain-on-failure",
+          "video": "off",
+          "ignoreHTTPSErrors": false,
+          "actionTimeout": 15000,
+          "navigationTimeout": 30000,
+          "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/161.0.8219.4 Safari/537.36",
+          "viewport": {
+            "width": 1440,
+            "height": 900
+          },
+          "deviceScaleFactor": 1,
+          "isMobile": false,
+          "hasTouch": false,
+          "defaultBrowserType": "chromium",
+          "screen": {
+            "width": 1920,
+            "height": 1080
+          }
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "webServer": [],
+        "__projectId": "desktop"
+      },
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "/home/bpsurya96/projects/honeybee_learning_store/e2e/reports/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "name": "tablet",
+        "testDir": "/home/bpsurya96/projects/honeybee_learning_store/e2e",
+        "snapshotDir": "/home/bpsurya96/projects/honeybee_learning_store/e2e",
+        "testIgnore": [],
+        "testMatch": {},
+        "timeout": 45000,
+        "use": {
+          "baseURL": "http://localhost:4321",
+          "headless": true,
+          "screenshot": "only-on-failure",
+          "trace": "retain-on-failure",
+          "video": "off",
+          "ignoreHTTPSErrors": false,
+          "actionTimeout": 15000,
+          "navigationTimeout": 30000,
+          "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/161.0.8219.4 Safari/537.36",
+          "viewport": {
+            "width": 768,
+            "height": 1024
+          },
+          "deviceScaleFactor": 1,
+          "isMobile": false,
+          "hasTouch": true,
+          "defaultBrowserType": "chromium",
+          "screen": {
+            "width": 1920,
+            "height": 1080
+          }
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "webServer": [],
+        "__projectId": "tablet"
+      },
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "/home/bpsurya96/projects/honeybee_learning_store/e2e/reports/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "name": "mobile",
+        "testDir": "/home/bpsurya96/projects/honeybee_learning_store/e2e",
+        "snapshotDir": "/home/bpsurya96/projects/honeybee_learning_store/e2e",
+        "testIgnore": [],
+        "testMatch": {},
+        "timeout": 45000,
+        "use": {
+          "baseURL": "http://localhost:4321",
+          "headless": true,
+          "screenshot": "only-on-failure",
+          "trace": "retain-on-failure",
+          "video": "off",
+          "ignoreHTTPSErrors": false,
+          "actionTimeout": 15000,
+          "navigationTimeout": 30000,
+          "userAgent": "Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/161.0.8219.4 Mobile Safari/537.36",
+          "viewport": {
+            "width": 390,
+            "height": 844
+          },
+          "deviceScaleFactor": 2.625,
+          "isMobile": true,
+          "hasTouch": true,
+          "defaultBrowserType": "chromium",
+          "screen": {
+            "width": 412,
+            "height": 915
+          }
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "webServer": [],
+        "__projectId": "mobile"
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "list",
+        null
+      ],
+      [
+        "html",
+        {
+          "outputFolder": "/home/bpsurya96/projects/honeybee_learning_store/e2e/reports/html",
+          "open": "never"
+        }
+      ],
+      [
+        "json",
+        {
+          "outputFile": "/home/bpsurya96/projects/honeybee_learning_store/e2e/reports/results.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "default",
+    "updateSourceMethod": "patch",
+    "version": "1.66.1",
+    "workers": 1,
+    "webServer": {
+      "command": "node ./node_modules/astro/astro.js preview --host 127.0.0.1 --port 4321",
+      "cwd": "/home/bpsurya96/projects/honeybee_learning_store",
+      "url": "http://localhost:4321/",
+      "reuseExistingServer": true,
+      "timeout": 60000
+    }
+  },
+  "suites": [
+    {
+      "title": "database/parity.spec.ts",
+      "file": "database/parity.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Database-to-Website Read-Only Parity",
+          "file": "database/parity.spec.ts",
+          "line": 28,
+          "column": 6,
+          "specs": [
+            {
+              "title": "Supabase active product names, prices, variations, categories, and public image URLs match rendered pages",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "desktop",
+                  "projectName": "desktop",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 10642,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2027-01-02T07:21:12.519Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "safety-guard-summary",
+                          "contentType": "application/json",
+                          "body": "ewogICJzdW1tYXJ5IjogImFsbG93ZWQ9MjQ5IHwgc3VwYWJhc2VfcmVhZHM9NzUgfCBibG9ja2VkX3RlbGVtZXRyeT0xNCB8IHVuZXhwZWN0ZWRfd3JpdGVzPTAiLAogICJibG9ja2VkQ291bnQiOiAxNCwKICAidW5leHBlY3RlZFdyaXRlQ291bnQiOiAwLAogICJibG9ja2VkU2FtcGxlIjogWwogICAgewogICAgICAidGltZXN0YW1wIjogIjIwMjctMDEtMDJUMDc6MjE6MTIuNjkyWiIsCiAgICAgICJtZXRob2QiOiAiR0VUIiwKICAgICAgInVybCI6ICJodHRwczovL3d3dy5nb29nbGV0YWdtYW5hZ2VyLmNvbS9ndGFnL2pzP2lkPUctUjRZTU5GUDBXUCIsCiAgICAgICJhY3Rpb24iOiAiYmxvY2tfdGVsZW1ldHJ5IiwKICAgICAgImNhdGVnb3J5IjogImJsb2NrZWRfdGVsZW1ldHJ5IiwKICAgICAgInJlYXNvbiI6ICJCbG9ja2VkIGV4dGVybmFsIHRyYWNrZXIvcGl4ZWwgaG9zdDogd3d3Lmdvb2dsZXRhZ21hbmFnZXIuY29tIgogICAgfSwKICAgIHsKICAgICAgInRpbWVzdGFtcCI6ICIyMDI3LTAxLTAyVDA3OjIxOjEyLjc4MVoiLAogICAgICAibWV0aG9kIjogIkdFVCIsCiAgICAgICJ1cmwiOiAiaHR0cHM6Ly9jb25uZWN0LmZhY2Vib29rLm5ldC9lbl9VUy9mYmV2ZW50cy5qcyIsCiAgICAgICJhY3Rpb24iOiAiYmxvY2tfdGVsZW1ldHJ5IiwKICAgICAgImNhdGVnb3J5IjogImJsb2NrZWRfdGVsZW1ldHJ5IiwKICAgICAgInJlYXNvbiI6ICJCbG9ja2VkIGV4dGVybmFsIHRyYWNrZXIvcGl4ZWwgaG9zdDogY29ubmVjdC5mYWNlYm9vay5uZXQiCiAgICB9LAogICAgewogICAgICAidGltZXN0YW1wIjogIjIwMjctMDEtMDJUMDc6MjE6MTQuMDk5WiIsCiAgICAgICJtZXRob2QiOiAiR0VUIiwKICAgICAgInVybCI6ICJodHRwczovL3d3dy5nb29nbGV0YWdtYW5hZ2VyLmNvbS9ndGFnL2pzP2lkPUctUjRZTU5GUDBXUCIsCiAgICAgICJhY3Rpb24iOiAiYmxvY2tfdGVsZW1ldHJ5IiwKICAgICAgImNhdGVnb3J5IjogImJsb2NrZWRfdGVsZW1ldHJ5IiwKICAgICAgInJlYXNvbiI6ICJCbG9ja2VkIGV4dGVybmFsIHRyYWNrZXIvcGl4ZWwgaG9zdDogd3d3Lmdvb2dsZXRhZ21hbmFnZXIuY29tIgogICAgfSwKICAgIHsKICAgICAgInRpbWVzdGFtcCI6ICIyMDI3LTAxLTAyVDA3OjIxOjE0LjIwNFoiLAogICAgICAibWV0aG9kIjogIkdFVCIsCiAgICAgICJ1cmwiOiAiaHR0cHM6Ly9jb25uZWN0LmZhY2Vib29rLm5ldC9lbl9VUy9mYmV2ZW50cy5qcyIsCiAgICAgICJhY3Rpb24iOiAiYmxvY2tfdGVsZW1ldHJ5IiwKICAgICAgImNhdGVnb3J5IjogImJsb2NrZWRfdGVsZW1ldHJ5IiwKICAgICAgInJlYXNvbiI6ICJCbG9ja2VkIGV4dGVybmFsIHRyYWNrZXIvcGl4ZWwgaG9zdDogY29ubmVjdC5mYWNlYm9vay5uZXQiCiAgICB9LAogICAgewogICAgICAidGltZXN0YW1wIjogIjIwMjctMDEtMDJUMDc6MjE6MTUuNTIwWiIsCiAgICAgICJtZXRob2QiOiAiR0VUIiwKICAgICAgInVybCI6ICJodHRwczovL3d3dy5nb29nbGV0YWdtYW5hZ2VyLmNvbS9ndGFnL2pzP2lkPUctUjRZTU5GUDBXUCIsCiAgICAgICJhY3Rpb24iOiAiYmxvY2tfdGVsZW1ldHJ5IiwKICAgICAgImNhdGVnb3J5IjogImJsb2NrZWRfdGVsZW1ldHJ5IiwKICAgICAgInJlYXNvbiI6ICJCbG9ja2VkIGV4dGVybmFsIHRyYWNrZXIvcGl4ZWwgaG9zdDogd3d3Lmdvb2dsZXRhZ21hbmFnZXIuY29tIgogICAgfSwKICAgIHsKICAgICAgInRpbWVzdGFtcCI6ICIyMDI3LTAxLTAyVDA3OjIxOjE1LjU4NFoiLAogICAgICAibWV0aG9kIjogIkdFVCIsCiAgICAgICJ1cmwiOiAiaHR0cHM6Ly9jb25uZWN0LmZhY2Vib29rLm5ldC9lbl9VUy9mYmV2ZW50cy5qcyIsCiAgICAgICJhY3Rpb24iOiAiYmxvY2tfdGVsZW1ldHJ5IiwKICAgICAgImNhdGVnb3J5IjogImJsb2NrZWRfdGVsZW1ldHJ5IiwKICAgICAgInJlYXNvbiI6ICJCbG9ja2VkIGV4dGVybmFsIHRyYWNrZXIvcGl4ZWwgaG9zdDogY29ubmVjdC5mYWNlYm9vay5uZXQiCiAgICB9LAogICAgewogICAgICAidGltZXN0YW1wIjogIjIwMjctMDEtMDJUMDc6MjE6MTcuMzMxWiIsCiAgICAgICJtZXRob2QiOiAiR0VUIiwKICAgICAgInVybCI6ICJodHRwczovL3d3dy5nb29nbGV0YWdtYW5hZ2VyLmNvbS9ndGFnL2pzP2lkPUctUjRZTU5GUDBXUCIsCiAgICAgICJhY3Rpb24iOiAiYmxvY2tfdGVsZW1ldHJ5IiwKICAgICAgImNhdGVnb3J5IjogImJsb2NrZWRfdGVsZW1ldHJ5IiwKICAgICAgInJlYXNvbiI6ICJCbG9ja2VkIGV4dGVybmFsIHRyYWNrZXIvcGl4ZWwgaG9zdDogd3d3Lmdvb2dsZXRhZ21hbmFnZXIuY29tIgogICAgfSwKICAgIHsKICAgICAgInRpbWVzdGFtcCI6ICIyMDI3LTAxLTAyVDA3OjIxOjE3LjM5OVoiLAogICAgICAibWV0aG9kIjogIkdFVCIsCiAgICAgICJ1cmwiOiAiaHR0cHM6Ly9jb25uZWN0LmZhY2Vib29rLm5ldC9lbl9VUy9mYmV2ZW50cy5qcyIsCiAgICAgICJhY3Rpb24iOiAiYmxvY2tfdGVsZW1ldHJ5IiwKICAgICAgImNhdGVnb3J5IjogImJsb2NrZWRfdGVsZW1ldHJ5IiwKICAgICAgInJlYXNvbiI6ICJCbG9ja2VkIGV4dGVybmFsIHRyYWNrZXIvcGl4ZWwgaG9zdDogY29ubmVjdC5mYWNlYm9vay5uZXQiCiAgICB9LAogICAgewogICAgICAidGltZXN0YW1wIjogIjIwMjctMDEtMDJUMDc6MjE6MTguNjU3WiIsCiAgICAgICJtZXRob2QiOiAiR0VUIiwKICAgICAgInVybCI6ICJodHRwczovL3d3dy5nb29nbGV0YWdtYW5hZ2VyLmNvbS9ndGFnL2pzP2lkPUctUjRZTU5GUDBXUCIsCiAgICAgICJhY3Rpb24iOiAiYmxvY2tfdGVsZW1ldHJ5IiwKICAgICAgImNhdGVnb3J5IjogImJsb2NrZWRfdGVsZW1ldHJ5IiwKICAgICAgInJlYXNvbiI6ICJCbG9ja2VkIGV4dGVybmFsIHRyYWNrZXIvcGl4ZWwgaG9zdDogd3d3Lmdvb2dsZXRhZ21hbmFnZXIuY29tIgogICAgfSwKICAgIHsKICAgICAgInRpbWVzdGFtcCI6ICIyMDI3LTAxLTAyVDA3OjIxOjE4LjcyM1oiLAogICAgICAibWV0aG9kIjogIkdFVCIsCiAgICAgICJ1cmwiOiAiaHR0cHM6Ly9jb25uZWN0LmZhY2Vib29rLm5ldC9lbl9VUy9mYmV2ZW50cy5qcyIsCiAgICAgICJhY3Rpb24iOiAiYmxvY2tfdGVsZW1ldHJ5IiwKICAgICAgImNhdGVnb3J5IjogImJsb2NrZWRfdGVsZW1ldHJ5IiwKICAgICAgInJlYXNvbiI6ICJCbG9ja2VkIGV4dGVybmFsIHRyYWNrZXIvcGl4ZWwgaG9zdDogY29ubmVjdC5mYWNlYm9vay5uZXQiCiAgICB9LAogICAgewogICAgICAidGltZXN0YW1wIjogIjIwMjctMDEtMDJUMDc6MjE6MjAuMTY4WiIsCiAgICAgICJtZXRob2QiOiAiR0VUIiwKICAgICAgInVybCI6ICJodHRwczovL3d3dy5nb29nbGV0YWdtYW5hZ2VyLmNvbS9ndGFnL2pzP2lkPUctUjRZTU5GUDBXUCIsCiAgICAgICJhY3Rpb24iOiAiYmxvY2tfdGVsZW1ldHJ5IiwKICAgICAgImNhdGVnb3J5IjogImJsb2NrZWRfdGVsZW1ldHJ5IiwKICAgICAgInJlYXNvbiI6ICJCbG9ja2VkIGV4dGVybmFsIHRyYWNrZXIvcGl4ZWwgaG9zdDogd3d3Lmdvb2dsZXRhZ21hbmFnZXIuY29tIgogICAgfSwKICAgIHsKICAgICAgInRpbWVzdGFtcCI6ICIyMDI3LTAxLTAyVDA3OjIxOjIwLjIzMloiLAogICAgICAibWV0aG9kIjogIkdFVCIsCiAgICAgICJ1cmwiOiAiaHR0cHM6Ly9jb25uZWN0LmZhY2Vib29rLm5ldC9lbl9VUy9mYmV2ZW50cy5qcyIsCiAgICAgICJhY3Rpb24iOiAiYmxvY2tfdGVsZW1ldHJ5IiwKICAgICAgImNhdGVnb3J5IjogImJsb2NrZWRfdGVsZW1ldHJ5IiwKICAgICAgInJlYXNvbiI6ICJCbG9ja2VkIGV4dGVybmFsIHRyYWNrZXIvcGl4ZWwgaG9zdDogY29ubmVjdC5mYWNlYm9vay5uZXQiCiAgICB9LAogICAgewogICAgICAidGltZXN0YW1wIjogIjIwMjctMDEtMDJUMDc6MjE6MjEuNjQ5WiIsCiAgICAgICJtZXRob2QiOiAiR0VUIiwKICAgICAgInVybCI6ICJodHRwczovL3d3dy5nb29nbGV0YWdtYW5hZ2VyLmNvbS9ndGFnL2pzP2lkPUctUjRZTU5GUDBXUCIsCiAgICAgICJhY3Rpb24iOiAiYmxvY2tfdGVsZW1ldHJ5IiwKICAgICAgImNhdGVnb3J5IjogImJsb2NrZWRfdGVsZW1ldHJ5IiwKICAgICAgInJlYXNvbiI6ICJCbG9ja2VkIGV4dGVybmFsIHRyYWNrZXIvcGl4ZWwgaG9zdDogd3d3Lmdvb2dsZXRhZ21hbmFnZXIuY29tIgogICAgfSwKICAgIHsKICAgICAgInRpbWVzdGFtcCI6ICIyMDI3LTAxLTAyVDA3OjIxOjIxLjcwMVoiLAogICAgICAibWV0aG9kIjogIkdFVCIsCiAgICAgICJ1cmwiOiAiaHR0cHM6Ly9jb25uZWN0LmZhY2Vib29rLm5ldC9lbl9VUy9mYmV2ZW50cy5qcyIsCiAgICAgICJhY3Rpb24iOiAiYmxvY2tfdGVsZW1ldHJ5IiwKICAgICAgImNhdGVnb3J5IjogImJsb2NrZWRfdGVsZW1ldHJ5IiwKICAgICAgInJlYXNvbiI6ICJCbG9ja2VkIGV4dGVybmFsIHRyYWNrZXIvcGl4ZWwgaG9zdDogY29ubmVjdC5mYWNlYm9vay5uZXQiCiAgICB9CiAgXSwKICAidW5leHBlY3RlZFdyaXRlcyI6IFtdCn0="
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "9b1e8ab954a745e9c1e7-915bbc7b9d40a4eea918",
+              "file": "database/parity.spec.ts",
+              "line": 29,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2027-01-02T07:21:10.404Z",
+    "duration": 12089.811,
+    "expected": 1,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

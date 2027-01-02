@@ -4,5 +4,5 @@
     "strictNullChecks": true,
     "baseUrl": "."
   },
-  "exclude": ["dist", "node_modules", "supabase/functions"]
+  "exclude": ["dist", "node_modules", "supabase/functions", "e2e"]
 }
