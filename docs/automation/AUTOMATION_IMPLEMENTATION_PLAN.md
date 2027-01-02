@@ -1,6 +1,6 @@
 # HoneyBee Learning Store — Phased Automation Implementation Plan
 
-> **Current Status:** **Phase 1 — COMPLETE** (99 passed, 0 failed, 1 skipped, 0 flaky). **Phase 2 — IN PROGRESS (Stage 1 / T19: 6/6; Stage 2 / T21: 3/3; Stage 3 / T23: 3/3; Stage 4 / T26: 5/5; Stage 5 / T28: 7/7 — mocked only, zero live writes).** See [PHASE_1_EXECUTION_REPORT.md](./PHASE_1_EXECUTION_REPORT.md) and portable summary [phase1-summary.json](./phase1-summary.json). **Awaiting explicit user approval** before starting T29 or admin workflows.
+> **Current Status:** **Phase 1 — COMPLETE** (99 passed, 0 failed, 1 skipped, 0 flaky). **Phase 2 — IN PROGRESS (Stage 1 / T19: 6/6; Stage 2 / T21: 3/3; Stage 3 / T23: 3/3; Stage 4 / T26: 5/5; Stage 5 / T28: 7/7; Stage 6 / T29: 7/7 — mocked only, zero live writes).** See [PHASE_1_EXECUTION_REPORT.md](./PHASE_1_EXECUTION_REPORT.md) and portable summary [phase1-summary.json](./phase1-summary.json). **Awaiting explicit user approval** before starting admin workflows (T31–T39).
 
 ---
 
@@ -120,8 +120,28 @@
 - **Deferred / Not Applicable:** No email format regex exists on the optional `"Mobile / Email"` text field (`#revPhone`); live RLS INSERT enforcement (`status='pending'`, `media_link` regex) and real Resend delivery belong to Phase 3.
 - **Safety Verification:** Both `/rest/v1/customer_reviews` and `/functions/v1/review-notify` explicitly intercepted locally via `page.route()`; `safety-guard.ts` untouched; `unexpectedWrites === []`; zero live DB/Edge/email calls.
 
+**Stage 6 Completed (2027-01-02) — T29 Mocked Website Enquiry Submission (`e2e/customer/website-enquiry.spec.ts`):**
+- **Status:** **7 / 7 passed** independently (26.7s, wall-clock 29s) and **34 / 34 passed** combined with `safety-guard` (3), T19 (6), T21 (3), T23 (3), T26 (5), and T28 (7) in 1.6m (`workers: 1`).
+- **Existing Checks:** `npm test` **114 / 114 passed** (167.47ms), `npm run check` **0 errors, 0 warnings, 30 hints** (110 files), `npm run build` **54 pages built in 3.04s** (+ `copy-assets.mjs` asset/route check passed), secret scan **0 hits**.
+- **Files Created / Modified:** Created `e2e/customer/website-enquiry.spec.ts`; extended `e2e/fixtures/mock-data.ts` with synthetic `MOCK_ENQUIRY_INPUT`, `MOCK_ENQUIRY_ID`, `mockEnquirySuccess()`, `MOCK_ENQUIRY_VALIDATION_ERROR`, and `MOCK_ENQUIRY_RATE_LIMIT_ERROR`. Existing T19/T21/T23/T26/T28 fixtures and `e2e/fixtures/safety-guard.ts` untouched.
+- **Verified Contract (`POST /rest/v1/rpc/submit_website_enquiry` — `src/pages/enquiry.astro:510` & `supabase/migrations/20270102000001_rate_limiting_and_data_cleanup.sql:188-246`):**
+  - Request JSON (7 exact SQL params): `{ p_name, p_email, p_phone, p_subject, p_product_interest, p_message, p_attribution: { utm_source, utm_campaign, landing_page } }` (optional fields `null` when empty; `landing_page` defaults to `'/enquiry.html'`).
+  - Success (`200`): `{ "ok": true, "enquiry_id": "<uuid>" }`. Resets form & char counter (`0 / 2500`), hides `#enqFormWrap`, displays `#enqSuccessView` (`Enquiry Received!`), exposes `#enqResetBtn`.
+  - Validation error (`400`, PostgreSQL `P0001`): e.g. `{ code: "P0001", details: null, hint: null, message: "Please enter a valid email address." }` (also validates name, email/phone required, and message required).
+  - Rate-limit error (`400`, PostgreSQL `P0001` — 5 / 10 min per IP & contact): `"Too many enquiries submitted. Please wait a few minutes and try again."` (or contact-specific variant `"Too many enquiries submitted for this contact. Please wait a few minutes and try again."`).
+  - Anti-spam / consent / notifications: No honeypot field, no consent checkbox, and **no** Edge Function, email, or Telegram notification invoked from `/enquiry.html`.
+- **Scenarios Covered:** A & H. successful enquiry + exact 7-param RPC payload + form reset + zero Edge Function/notification calls; B. client-side validation (empty, missing email/phone, invalid email, short phone `< 10` digits, missing message) with `0` RPC calls; C. UI duplicate-click guard while pending (`#enqSubmit` disabled, `Sending…`, `1` call); D. server-side validation error (`400 P0001`) preserves input & hides success; E. rate-limit error (`400 P0001`) shows guidance & hides success; F. backend HTTP `500` preserves data & succeeds on retry (`2` calls); G. network failure (`abort('failed')`) shows error, preserves data & recovers on retry (`2` calls).
+- **Discovered Application Findings (Documented Only — NOT Fixed in T29):**
+  1. `src/pages/enquiry.astro:510`: `client.rpc('submit_website_enquiry', ...)` has no `try/catch` wrapper (currently `@supabase/supabase-js` v2 resolves network aborts as `{ error }`, so retry works cleanly, but an unexpected thrown exception would leave `#enqSubmit` disabled).
+  2. `src/pages/enquiry.astro:506-507`: Duplicate submission relies on `btn.disabled = true; btn.textContent = 'Sending…';` with no JS `_submitting` flag guarding against programmatic duplicate `submit` events.
+  3. Minor mismatch: frontend accepts phone strings with `>= 10` digits (`src/pages/enquiry.astro:491`), whereas SQL truncates digits to `left(v_phone_raw, 15)` (`20270102000001_rate_limiting_and_data_cleanup.sql:206`).
+  4. Legacy `/product.html` (`js/product.js:820`) also calls `submit_website_enquiry` (T29 covers canonical `/enquiry.html`).
+- **Pre-existing Unresolved Findings (Still Open, Untouched):** `supabase/functions/review-notify/index.ts:95` (`parent_name` vs `name` column mismatch), `js/admin/core.js:391-392` (`onAuthChange` parameter mismatch with `js/auth.js:58`), and `src/pages/write-review.astro:606-607` (no JS `_submitting` guard).
+- **Deferred to Phase 3:** Real server-side `check_rate_limit` enforcement against `api_rate_limits` (5 / 10 min per IP & contact), live `customer_enquiries` INSERT verification, and legacy `/product.html` enquiry path (`js/product.js:820`).
+- **Safety Verification:** Every `submit_website_enquiry` call was intercepted locally via `page.route()` (never `route.continue()`); `safety-guard.ts` remained active and unmodified; `blocked_edge_function === []`; `unexpectedWrites === []`; zero live DB/Storage/Edge/email/Telegram calls.
+
 **Remaining Phase 2 Workflows (Not Started — Approval Required):**
-- Customer mocked writes: **T29** (`submit_website_enquiry`).
+- Customer mocked writes: **All planned customer workflows complete (T19, T21, T23, T26, T28, T29).**
 - Admin mocked workflows: **T31–T39** payload contract assertions across Dashboard, Analytics, Inventory CRUD/bulk price/stock, Media Library upload/delete guard, Orders manual order/status/print invoice, Production, Procurement, CRM, Marketing, Loyalty, Reviews, Finance, Content, Settings.
 
 **Exit Criteria:**
